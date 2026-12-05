@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Attach a file when answering an approval.** The approval bar has a paperclip: pick screenshots or logs, then press a choice; after the answer is accepted the session gets a short message naming the files, so a yes or a no can come with evidence.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added

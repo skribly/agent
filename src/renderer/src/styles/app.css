@@ -3977,6 +3977,16 @@ html.sk-a11y-font body {
   flex: none;
   gap: 6px;
 }
+.approval-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 18ch;
+  padding-left: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+}
 .approval-option {
   display: inline-block;
   max-width: 22ch;

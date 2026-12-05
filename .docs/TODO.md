@@ -103,7 +103,7 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 - [ ] **Pull requests on GitLab too.** After the GitHub panel, talk to GitLab through `glab` the same way, so a project whose origin is not on GitHub is not left out.
 - [ ] **Issues inside the app.** Browse, open and comment on the project's issues (and later Linear or Jira when a tracker is already connected), and link one to the current session.
 - [ ] **An agent-written review tour, on request.** Besides a checked-in or default review guide, ask an agent to write a short ordered tour of the pull request, with spots to look at closely, and show it on the pull request without merging anything.
-- [ ] **Attach a file when answering an approval.** When the agent asks a question, attach a file or an image with the answer, so a yes or no can come with evidence.
+- [x] **Attach a file when answering an approval.** When the agent asks a question, attach a file or an image with the answer, so a yes or no can come with evidence.
 - [ ] **Capture a window with its on-screen text.** A snapshot of a desktop window plus the text the system can already read from it, attached to the draft, so the agent can see a UI you cannot paste.
 - [ ] **Checked-in settle and dev actions.** A project file (or the existing project config) can name scripts that run when a worktree is created or a session is settled, so setup and tidy-up are the same for everyone on the repo.
 - [ ] **Import a session from an agent's own history.** After the existing consent, offer to open an existing Claude Code, Codex or similar session in the app instead of only listing it.
