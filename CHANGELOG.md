@@ -4,6 +4,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-05
+
 ### Added
 
 - **Build an extension by describing it** (Extend the agent → **Describe a new extension**): write what you need in your own words, pick one of your installed coding agents, check the time limit (30 minutes, 5 to 120) and the budget (2 USD, 0.25 to 10), and the agent builds a plugin in `extensions/<name>/` with its plan, code, tests and README. The app writes the brief from a versioned template (`resources/extension-brief.md`: the wish, the `@skribly/agent-plugin` types and the plugin guide that now ship with the app, the manifest rules and allowed permissions, no network unless allowed, never touching the app or other plugins, how to run the tests) and starts the agent in a pane with the brief as its first prompt. Each finished step is committed into the plugin's history, and when the agent exits or you stop it the review page opens: permissions in plain words, the diff, the tests on click. Nothing is enabled automatically.
