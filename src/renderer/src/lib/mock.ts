@@ -17,7 +17,8 @@
  * --all --date-order. A file without a hand-written diff gets a plausible skeleton by extension and a HEAD
  * version a few lines shorter, so the diff has something to show. Themes are built in VS Code format from a
  * few colors, so switching really works. Docker: containers of three demo projects, where the api-django
- * worker falls into a restart loop and an alert arrives now and then. Translations in the demo: the English
+ * worker falls into a restart loop and an alert arrives now and then. The app version and the update check show the
+ * version of package.json, so the status bar of screenshots names the real release. Translations in the demo: the English
  * dictionary of the app, and other languages through Google Translate straight from the browser (a GET with
  * the batch in the address, since a POST fails CORS; no-cors, because only a response matters and a 429
  * still means online), cached in localStorage. Task management is in memory until the page is refreshed.
@@ -121,6 +122,7 @@ import {
 } from '@shared/additions'
 import { normalizePipeline, pruneLayout, upsertPipeline } from '@shared/pipeline-layout'
 import { emitLocal } from './api'
+import { version as APP_VERSION } from '../../../../package.json'
 import type { PrWatch } from '@shared/pr-watch'
 import { allRepos, findRepo } from '@shared/project-repos'
 import { isProblem, makeAlert } from '@shared/docker'
@@ -6855,7 +6857,7 @@ export const mockApi: Api = {
     await tick()
     const ua = navigator.userAgent
     return {
-      version: '0.1.0',
+      version: APP_VERSION,
       platform: ua.includes('Mac') ? 'darwin' : ua.includes('Win') ? 'win32' : 'linux',
       arch: 'arm64',
       dataDir: DATA_DIR,
@@ -8625,7 +8627,7 @@ export const mockApi: Api = {
 
   async updateCheck() {
     await tick(400, 800)
-    return { status: 'none', version: '0.1.0', message: 'Masz najnowszą wersję.' }
+    return { status: 'none', version: APP_VERSION, message: 'Masz najnowszą wersję.' }
   },
   async updateInstall() {},
 
