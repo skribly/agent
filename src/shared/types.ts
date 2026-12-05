@@ -111,6 +111,7 @@ export type { RunSubject }
 
 import type { A11ySettings } from '@skribly/ui/site/a11y.js'
 import type { AppSchedule } from './app-schedule'
+import type { BuildRequest, BuildState } from './extension-build'
 export type { AppSchedule }
 import type { CommitRange, ProductionError } from './production-error'
 export type { CommitRange, ProductionError }
@@ -1477,6 +1478,10 @@ export interface Api {
   extPluginReview(name: string): Promise<ExtPluginReview>
   extPluginRollback(name: string, sha: string): Promise<ExtPluginInfo[]>
   extPluginTest(name: string): Promise<ExtPluginTestRun>
+  extBuildStart(request: BuildRequest): Promise<BuildState>
+  extBuildStop(): Promise<BuildState | undefined>
+  extBuildState(): Promise<BuildState | undefined>
+  extBuildDismiss(): Promise<void>
   mcpList(projectId?: string): Promise<McpServer[]>
   mcpToggle(opts: { server: McpServer; enabled: boolean; projectId?: string }): Promise<void>
   mcpAdd(opts: { agents: McpAgent[]; scope: PluginScope; projectId?: string; spec: McpSpec }): Promise<string[]>
@@ -1649,6 +1654,7 @@ export interface Api {
 export type ApiMethod = keyof Api
 
 export interface Events {
+  'ext:build': BuildState
   'term:data': { id: string; data: string }
   'term:status': TerminalInfo
   'term:exit': { id: string; exitCode: number }

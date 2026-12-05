@@ -13,6 +13,12 @@ extraResources:
     to: cli
   - from: resources/hooks
     to: hooks
+  - from: resources/extension-brief.md
+    to: extension-brief.md
+  - from: packages/agent-plugin
+    to: agent-plugin
+  - from: .docs/how-to/plugins.md
+    to: agent-plugin/plugins.md
   - from: resources/tray.png
     to: tray.png
   - from: resources/trayTemplate.png

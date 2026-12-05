@@ -12,13 +12,27 @@
  * the page; a button moves the keyboard focus into the page and Escape brings it back.
  */
 
-import { FlaskConical, History, Play, Power, PowerOff, Puzzle, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  FlaskConical,
+  History,
+  Pencil,
+  Play,
+  Power,
+  PowerOff,
+  Puzzle,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  X
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { BuildState } from '@shared/extension-build'
 import type { ExtPluginInfo, ExtPluginReview, ExtPluginTestRun, PluginPageKind, PluginPageRect } from '@shared/types'
 import type { PluginContributions, PluginPermission } from '@shared/plugin-api'
 import { Empty, Modal, Spinner } from '../components/ui'
-import { api } from '../lib/api'
+import { api, on as onEvent } from '../lib/api'
 import { attempt } from '../store/app'
+import { BuildPane, WishForm, phaseText } from '../components/ExtensionBuild'
 import { Button } from '@skribly/ui/actions'
 import { Checkbox } from '@skribly/ui/forms'
 
@@ -241,7 +255,15 @@ function Runner({ plugin, covered }: { plugin: ExtPluginInfo; covered: boolean }
   )
 }
 
-function Review({ plugin, onChange }: { plugin: ExtPluginInfo; onChange: (list: ExtPluginInfo[]) => void }) {
+function Review({
+  plugin,
+  onChange,
+  onChangeWish
+}: {
+  plugin: ExtPluginInfo
+  onChange: (list: ExtPluginInfo[]) => void
+  onChangeWish: () => void
+}) {
   const declared = plugin.manifest?.permissions ?? []
   const [ticked, setTicked] = useState<PluginPermission[]>(() =>
     declared.filter((p) => plugin.granted.some((g) => same(g, p)))
@@ -363,6 +385,9 @@ function Review({ plugin, onChange }: { plugin: ExtPluginInfo; onChange: (list: 
         )}
         <Button variant="outline" isDisabled={busy} onPress={() => setConfirm('test')}>
           <FlaskConical /> Uruchom testy wtyczki
+        </Button>
+        <Button variant="outline" isDisabled={busy} onPress={onChangeWish}>
+          <Pencil /> Zmień to rozszerzenie
         </Button>
         <Button variant="outline" isDisabled={busy} onPress={() => setConfirm('remove')}>
           <Trash2 /> Usuń
@@ -507,6 +532,8 @@ function Review({ plugin, onChange }: { plugin: ExtPluginInfo; onChange: (list: 
 export default function Extend() {
   const [plugins, setPlugins] = useState<ExtPluginInfo[]>()
   const [selected, setSelected] = useState<string>()
+  const [build, setBuild] = useState<BuildState>()
+  const [wish, setWish] = useState<{ change?: string }>()
 
   const [round, setRound] = useState(0)
 
@@ -518,9 +545,24 @@ export default function Extend() {
 
   useEffect(() => {
     void attempt(() => api.extPlugins()).then((list) => setPlugins(list ?? []))
-  }, [])
+    void attempt(() => api.extBuildState()).then(setBuild)
+    return onEvent('ext:build', (next) => {
+      setBuild(next)
+      if (next.phase !== 'running') {
+        setSelected(next.name)
+        void load()
+      }
+    })
+  }, [load])
 
   const current = plugins?.find((p) => p.name === selected) ?? plugins?.[0]
+  const running = build?.phase === 'running'
+  const ended = build && !running ? build : undefined
+
+  const dismiss = () => {
+    setBuild(undefined)
+    void attempt(() => api.extBuildDismiss())
+  }
 
   return (
     <div className="view">
@@ -533,40 +575,84 @@ export default function Extend() {
           </p>
         </div>
         <div className="toolbar">
+          <Button isDisabled={running || wish !== undefined} onPress={() => setWish({})}>
+            <Sparkles /> Opisz nowe rozszerzenie
+          </Button>
           <Button variant="outline" onPress={() => void load()}>
             <RefreshCw /> Odśwież
           </Button>
         </div>
       </div>
-      {!plugins ? (
-        <Spinner />
-      ) : plugins.length === 0 ? (
-        <Empty
-          icon={<Puzzle />}
-          title="Nie ma jeszcze wtyczek"
-          text="Wtyczka to folder z plikiem skribly-plugin.json w folderze extensions katalogu danych aplikacji."
-        />
+      {running && build ? (
+        <BuildPane build={build} />
       ) : (
-        <div className="ext-layout">
-          <nav aria-label="Wtyczki" className="ext-plugins">
-            <ul>
-              {plugins.map((p) => (
-                <li key={p.name}>
-                  <button
-                    type="button"
-                    className="card hover ext-plugin"
-                    aria-current={current?.name === p.name ? 'true' : undefined}
-                    onClick={() => setSelected(p.name)}
-                  >
-                    <b>{p.manifest?.displayName ?? p.name}</b>
-                    <span className={`badge ${stateOf(p).tone}`}>{stateOf(p).text}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          {current && <Review key={`${current.name}-${round}`} plugin={current} onChange={setPlugins} />}
-        </div>
+        <>
+          {wish && (
+            <WishForm
+              key={wish.change ?? 'new'}
+              taken={plugins?.map((p) => p.name) ?? []}
+              change={wish.change}
+              onStarted={(next) => {
+                setWish(undefined)
+                setBuild(next)
+              }}
+              onCancel={() => setWish(undefined)}
+            />
+          )}
+          {ended && (
+            <output className="ext-note ext-ended">
+              <span>
+                <b>{phaseText(ended.phase)}</b>{' '}
+                <span>
+                  Wtyczka trafiła do przeglądu. Sprawdź uprawnienia i zmiany, uruchom testy i dopiero wtedy ją włącz.
+                </span>
+              </span>
+              {ended.error && <code>{ended.error}</code>}
+              <Button size="sm" variant="ghost" aria-label="Zamknij komunikat" onPress={dismiss}>
+                <X />
+              </Button>
+            </output>
+          )}
+          {!plugins ? (
+            <Spinner />
+          ) : plugins.length === 0 ? (
+            !wish && (
+              <Empty
+                icon={<Puzzle />}
+                title="Nie ma jeszcze wtyczek"
+                text="Opisz, czego potrzebujesz, a Twój agent zbuduje wtyczkę. Możesz też samodzielnie dodać folder z plikiem skribly-plugin.json w folderze extensions katalogu danych aplikacji."
+              />
+            )
+          ) : (
+            <div className="ext-layout">
+              <nav aria-label="Wtyczki" className="ext-plugins">
+                <ul>
+                  {plugins.map((p) => (
+                    <li key={p.name}>
+                      <button
+                        type="button"
+                        className="card hover ext-plugin"
+                        aria-current={current?.name === p.name ? 'true' : undefined}
+                        onClick={() => setSelected(p.name)}
+                      >
+                        <b>{p.manifest?.displayName ?? p.name}</b>
+                        <span className={`badge ${stateOf(p).tone}`}>{stateOf(p).text}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              {current && (
+                <Review
+                  key={`${current.name}-${round}`}
+                  plugin={current}
+                  onChange={setPlugins}
+                  onChangeWish={() => setWish({ change: current.name })}
+                />
+              )}
+            </div>
+          )}
+        </>
       )}
     </div>
   )

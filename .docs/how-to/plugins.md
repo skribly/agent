@@ -145,3 +145,59 @@ are the plugin's code running outside the sandbox.
   eight run at once. Starting has 15 s and each call 30 s.
 - A request of a plugin is a network call of the app: the switch "no network calls by the app" (Settings → Privacy
   and network) stops it, and the privacy sheet lists it as "Plugins from extensions".
+
+## Build a plugin from a wish
+
+You do not have to write a plugin yourself. In **Extend the agent**, press **Describe a new extension**:
+
+1. Describe what you need in your own words ("a view with a counter that counts button clicks"). The plugin name is
+   suggested from the wish; change it if you like (2 to 50 lowercase letters, digits or dashes).
+2. Pick the coding agent that builds it. Only agents the app can guard may build: **Claude Code** and **Codex**. Other
+   installed agents are listed but cannot be chosen yet.
+3. Check the time limit (30 minutes by default, 5 to 120) and the budget (2 USD by default, 0.25 to 10). Tick **Let the
+   agent install packages from the network** only when the plugin needs a dependency.
+4. Press **Build**.
+
+The app writes `BRIEF.md` into `extensions/<name>/` from the versioned template `resources/extension-brief.md`: your
+wish, where the `@skribly/agent-plugin` types and this guide are (both ship with the app), the manifest rules and the
+allowed permissions, what to deliver (`PLAN.md` first, then the code, tests run by `node --test` and a `README.md`), no
+network unless you allowed installs, never touching the app or another plugin, and how to run the tests. The brief is
+committed as the first step, and the agent starts in a pane in that folder with "read BRIEF.md and follow it" as its
+first prompt.
+
+### The guard
+
+- **Claude Code** runs with a settings file of the build (in `extension-builds/<name>/` of the data folder, outside the
+  plugin, so the agent cannot change its own guard) whose pre-tool hook judges every tool call. It allows reading
+  anywhere, edits inside the plugin folder, reading commands, `mkdir` and `touch` inside the folder, `node` on the
+  folder's files and the plugin tests (`node --test`, `npm test`). It refuses writes anywhere else, a `.git` path,
+  deleting, git and `gh`, redirects, pipes into files, command substitution and variables, inline code (`node -e`),
+  package installs and downloads (unless you allowed installs) and the web tools. A path is judged by where it really
+  is, through links. Each refusal goes back to the agent with its reason, so it can take another way. It needs `node`
+  on the PATH.
+- **Codex** runs in its own `workspace-write` sandbox in the plugin folder with approvals on request and no network
+  unless you allowed installs.
+- The agent never runs in a full-access mode. The plugin's tests are code the agent wrote and run with your rights,
+  like the test button of the review page; the guard keeps the agent's own edits and commands inside the folder.
+
+### The pane, the limits and the steps
+
+Beside the agent's terminal the pane shows the time left, the session cost against the budget and the steps saved.
+The app stops the agent when the time limit or the budget is spent. The cost of a Claude Code build is read from its
+own session file (the app gives the session a fixed id) and priced like the usage board; it needs your consent to read
+Claude Code's history (Settings → Privacy). Without it, or for Codex, only the time limit applies and the pane says so.
+
+Each finished turn of the agent commits the folder into the plugin's history when it changed. When the agent exits
+(the brief tells it to end its session when its tests pass) or you press **Stop and review**, the last state is
+committed and the review page of the plugin opens: what it adds, its permissions in plain words, the diff and the tests
+on click. Nothing is enabled automatically; you enable it as any other plugin.
+
+### Change an extension
+
+On the review page of a plugin, **Change this extension** opens the same form with the name fixed. The new wish goes
+into `BRIEF.md` (the old one stays in the history), the agent reads the plugin's files first and changes only what the
+wish asks, and the result is a new reviewed commit. An enabled plugin counts as changed until you review and enable it
+again.
+
+One build runs at a time. A build stopped before it wrote a manifest leaves a folder the list does not show; a new
+wish with the same name continues in it.

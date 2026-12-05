@@ -32,6 +32,8 @@ const runProgram: BrokerRun = async (program, args, options) => {
   return run(file, args, { cwd: options.cwd, timeout: options.timeoutMs, env: options.env })
 }
 
+export const pluginGit = createPluginGit(runProgram, path.join(dataDir(), 'plugin-repos'))
+
 export const plugins = createPluginService({
   base: extensionsDir(),
   start: startPluginWindow,
@@ -45,7 +47,7 @@ export const plugins = createPluginService({
     return { status: answer.status, headers: Object.fromEntries(answer.headers.entries()), text: await answer.text() }
   },
   run: runProgram,
-  git: createPluginGit(runProgram, path.join(dataDir(), 'plugin-repos')),
+  git: pluginGit,
   language: () => getSettings().language,
   trash: (folder) => shell.trashItem(folder),
   closePage: (name) => closePluginPage(name)

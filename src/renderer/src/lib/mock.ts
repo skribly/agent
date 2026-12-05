@@ -8361,6 +8361,32 @@ export const mockApi: Api = {
     return 'about:blank'
   },
   async extPluginPageMove() {},
+  async extBuildStart(request) {
+    await tick()
+    return {
+      id: 'demo-build',
+      name: request.name,
+      wish: request.wish,
+      agent: request.agent,
+      change: Boolean(request.change),
+      network: request.network,
+      terminal: 'demo-build-pane',
+      startedAt: Date.now(),
+      minutes: request.minutes,
+      budget: request.budget,
+      cost: 0,
+      costKnown: request.agent === 'claude',
+      phase: 'running',
+      steps: 0
+    }
+  },
+  async extBuildStop() {
+    return undefined
+  },
+  async extBuildState() {
+    return undefined
+  },
+  async extBuildDismiss() {},
   async extPluginPageFocus() {},
   async extPluginPageClose() {},
   async mcpList(projectId) {
