@@ -1,6 +1,6 @@
 /*
  * Release notes of one version: its section of CHANGELOG.md, followed by the install notes in Polish and English: the
- * download names of scripts/release.mjs, what macOS (Gatekeeper) and Windows (SmartScreen) say about an unsigned app
+ * download names of scripts/release.mjs, the one-line installers of agent.skribly.pl, what macOS (Gatekeeper) and Windows (SmartScreen) say about an unsigned app
  * and how to get past it, and how to check SHA256SUMS.txt.
  * Usage: node scripts/release-notes.mjs <version> > notes.md
  * The section is `## [<version>]`. A prerelease (1.1.0-beta.1) without a section of its own takes the section of its
@@ -47,11 +47,18 @@ const described = (system) =>
 export const INSTALL_NOTES = [
   '### Instalacja',
   '',
+  'Najprościej jednym poleceniem: sprawdza SHA-256 z `SHA256SUMS.txt` i instaluje bez ostrzeżenia przy pierwszym uruchomieniu.',
+  '',
+  '- **macOS i Linux:** `curl -fsSL https://agent.skribly.pl/install.sh | bash` (macOS także `brew install --cask skribly/tap/skribly-agent`)',
+  '- **Windows (PowerShell):** `irm https://agent.skribly.pl/install.ps1 | iex`',
+  '',
+  'Albo pobierz plik:',
+  '',
   `- **macOS:** ${names('macOS')}. Otwórz plik i przeciągnij Skribly Agent do Aplikacji.`,
   `- **Windows:** ${names('Windows')} (pierwszy zawiera x64 i arm64, wersja Portable działa bez instalacji).`,
   `- **Linux:** ${names('Linux')}. AppImage: \`chmod +x\` i uruchom; .deb: \`sudo apt install ./Skribly-linux-amd64.deb\`; .rpm: \`sudo dnf install ./Skribly-linux-x86_64.rpm\`.`,
   '',
-  'Aplikacja nie jest podpisana certyfikatem Apple ani Microsoftu, dlatego system ostrzega przy pierwszym uruchomieniu:',
+  'Skribly to darmowy projekt open source i nie płaci za certyfikaty Apple ani Microsoftu, dlatego przy pliku pobranym w przeglądarce system pyta przy pierwszym uruchomieniu:',
   '',
   '- **macOS (Gatekeeper):** gdy system zablokuje pierwsze uruchomienie, otwórz Ustawienia systemowe → Prywatność i ochrona, przewiń do sekcji Ochrona i kliknij „Otwórz mimo to” przy Skribly Agent, potem potwierdź hasłem. Jeśli macOS pisze, że aplikacja jest uszkodzona, w Terminalu: `xattr -dr com.apple.quarantine "/Applications/Skribly Agent.app"`.',
   '- **Windows (SmartScreen):** w oknie „System Windows ochronił ten komputer” kliknij „Więcej informacji”, a potem „Uruchom mimo to”.',
@@ -62,11 +69,18 @@ export const INSTALL_NOTES = [
   '',
   '### Install',
   '',
+  'The quickest way is one command: it checks the SHA-256 from `SHA256SUMS.txt` and installs with no first-run warning.',
+  '',
+  '- **macOS and Linux:** `curl -fsSL https://agent.skribly.pl/install.sh | bash` (on macOS also `brew install --cask skribly/tap/skribly-agent`)',
+  '- **Windows (PowerShell):** `irm https://agent.skribly.pl/install.ps1 | iex`',
+  '',
+  'Or download a file:',
+  '',
   `- **macOS:** ${described('macOS')}. Open it and drag Skribly Agent to Applications.`,
   `- **Windows:** ${described('Windows')}.`,
   `- **Linux:** ${described('Linux')}. AppImage: \`chmod +x\` and run it; .deb: \`sudo apt install ./Skribly-linux-amd64.deb\`; .rpm: \`sudo dnf install ./Skribly-linux-x86_64.rpm\`.`,
   '',
-  'The app is not signed with an Apple or Microsoft certificate, so the system warns on the first start:',
+  'Skribly is a free open-source project and does not pay for Apple or Microsoft certificates, so for a file downloaded in a browser the system asks on the first start:',
   '',
   '- **macOS (Gatekeeper):** when macOS blocks the first start, open System Settings → Privacy & Security, scroll to Security and click "Open Anyway" next to Skribly Agent, then confirm with your password. If macOS says the app is damaged, run in Terminal: `xattr -dr com.apple.quarantine "/Applications/Skribly Agent.app"`.',
   '- **Windows (SmartScreen):** in "Windows protected your PC" click "More info", then "Run anyway".',

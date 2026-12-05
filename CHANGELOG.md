@@ -4,6 +4,12 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Install with one command, with no first-run warning:** `curl -fsSL https://agent.skribly.pl/install.sh | bash` on macOS and Linux, `irm https://agent.skribly.pl/install.ps1 | iex` in Windows PowerShell. Each picks the file of your system and chip, checks its SHA-256 against the release's `SHA256SUMS.txt` and stops on any difference. macOS gets the app in `/Applications` (or `~/Applications`), Linux the `.deb` or `.rpm` with sudo or the AppImage for your user without it, Windows a silent install for your user with no administrator rights.
+- **Homebrew and Scoop:** `brew install --cask skribly/tap/skribly-agent` and `scoop install skribly/skribly-agent` (after `scoop bucket add skribly https://github.com/skribly/scoop-bucket`); both follow new releases by themselves.
+- [Code signing](.docs/how-to/code-signing.md): why these routes open with no warning while the installers stay unsigned, and the free SignPath Foundation route for Windows, ready to switch on in the release workflow.
+
 ### Changed
 
 - README: Skribly is described as a private, non-commercial project of five co-authors whose code is now open source; the ecosystem table says agent-skills installs for fifteen agents (it said seven), and the tracker list names Skribly Tracker. The ADR index no longer points at the private core repository, and the 1.1.0 entry of this changelog no longer names an internal task id.
