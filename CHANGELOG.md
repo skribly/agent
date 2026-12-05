@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Send a session for review in one step.** The rocket button in the session toolbar reads the git status, proposes a commit message and lists the steps (commit all changes, push the branch, open a pull or merge request). Nothing runs until you confirm, and base branches, conflicts, a branch behind its remote or a missing gh/glab login stop it.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
