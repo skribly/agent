@@ -402,7 +402,12 @@ export async function sessionTrackerEnv(projectId?: string): Promise<Record<stri
   }
 }
 
-function launchLine(opts: TerminalCreate, remote: boolean): { line?: string; typePrompt: boolean } {
+function launchLine(
+  opts: TerminalCreate,
+  remote: boolean,
+  extraArgs: string[] = [],
+  program?: string
+): { line?: string; typePrompt: boolean } {
   if (opts.kind === 'shell' && opts.command) return { line: opts.command, typePrompt: false }
   const builtin = builtinAgent(opts.kind)
   if (builtin) {
@@ -414,8 +419,8 @@ function launchLine(opts: TerminalCreate, remote: boolean): { line?: string; typ
     const effortFlags = validEffort(opts.effort) && spec.effortArgs ? spec.effortArgs(opts.effort) : []
     const base = resume || spec.interactive(opts.prompt)
     const mcpFlags = getSettings().experimental.sessionMcp ? sessionMcpArgs(builtin) : []
-    const args = [...base, ...modelFlags, ...effortFlags, ...remoteFlags, ...mcpFlags]
-    const bin = remote || which(spec.command) ? spec.command : resolveAgent(spec.id) || spec.command
+    const args = [...base, ...modelFlags, ...effortFlags, ...remoteFlags, ...mcpFlags, ...extraArgs]
+    const bin = program || (remote || which(spec.command) ? spec.command : resolveAgent(spec.id) || spec.command)
     const line = (isWin && bin !== spec.command ? '& ' : '') + [bin, ...args].map(remote ? posixQuote : quote).join(' ')
     return { line, typePrompt: Boolean(opts.prompt) && (Boolean(resume) || !base.length) }
   }
@@ -449,6 +454,9 @@ interface Extra {
   restored?: boolean
   attach?: boolean
   hint?: string
+  args?: string[]
+  exitAfter?: boolean
+  program?: string
 }
 
 function wslFor(opts: TerminalCreate): { file: string; args: string[] } | undefined {
@@ -505,7 +513,10 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   const builtin = builtinAgent(opts.kind)
   const custom = customAgent(opts.kind)
   const wsl = !machine && isWin ? wslFor(opts) : undefined
-  const launch = extra.attach ? { typePrompt: false } : launchLine(opts, Boolean(machine) || Boolean(wsl))
+  const launched = extra.attach
+    ? { typePrompt: false }
+    : launchLine(opts, Boolean(machine) || Boolean(wsl), extra.args, extra.program)
+  const launch = launched.line && extra.exitAfter ? { ...launched, line: `${launched.line}; exit` } : launched
   const info: TerminalInfo = {
     id,
     kind: opts.kind,
@@ -621,6 +632,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     for (const t of session.timers) clearTimeout(t)
     evaluate(session, Date.now())
     emit('term:exit', { id, exitCode })
+    terminalEvents.emit('exit', { id, exitCode })
     persistSoon()
   })
 
