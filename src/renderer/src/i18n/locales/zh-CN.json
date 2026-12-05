@@ -4120,7 +4120,7 @@
   "Koszt sesji": "会话费用",
   "Zapisane kroki": "已保存的步骤",
   "Kosztu nie widać, bo aplikacja nie czyta historii tego agenta (Ustawienia → Prywatność). Działa tylko limit czasu.": "未显示费用，因为应用不会读取此智能体的历史记录（设置 → 隐私）。仅时间限制生效。",
-  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki i uruchamiać jej testy. Każdy skończony krok trafia do historii wtyczki.": "守卫只允许智能体修改插件文件夹中的文件并运行其测试。每个完成的步骤都会记入插件的历史记录。",
+  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki. Zanim agent uruchomi kod wtyczki, na przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi. Każdy skończony krok trafia do historii wtyczki.": "守护只允许代理修改插件文件夹中的文件。在运行插件的代码（例如测试）之前，代理会在其会话中询问你：这些代码在你的电脑上运行，请检查它在做什么。每个完成的步骤都会记入插件的历史。",
   "Zatrzymaj i przejrzyj": "停止并审查",
   "Wtyczka trafiła do przeglądu. Sprawdź uprawnienia i zmiany, uruchom testy i dopiero wtedy ją włącz.": "插件已进入审查。请检查其权限和更改，运行测试，然后再启用。",
   "Zamknij komunikat": "关闭消息",

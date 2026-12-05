@@ -4120,7 +4120,7 @@
   "Koszt sesji": "Session cost",
   "Zapisane kroki": "Saved steps",
   "Kosztu nie widać, bo aplikacja nie czyta historii tego agenta (Ustawienia → Prywatność). Działa tylko limit czasu.": "The cost is not shown because the app does not read this agent's history (Settings → Privacy). Only the time limit applies.",
-  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki i uruchamiać jej testy. Każdy skończony krok trafia do historii wtyczki.": "The guard lets the agent change files only in the plugin's folder and run its tests. Every finished step goes into the plugin's history.",
+  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki. Zanim agent uruchomi kod wtyczki, na przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi. Każdy skończony krok trafia do historii wtyczki.": "The guard lets the agent change files only in the plugin's folder. Before the agent runs the plugin's code, such as its tests, it asks you in its session: that code runs on your computer, so check what it does. Every finished step goes into the plugin's history.",
   "Zatrzymaj i przejrzyj": "Stop and review",
   "Wtyczka trafiła do przeglądu. Sprawdź uprawnienia i zmiany, uruchom testy i dopiero wtedy ją włącz.": "The plugin is ready for review. Check its permissions and changes, run its tests, and only then enable it.",
   "Zamknij komunikat": "Close the message",

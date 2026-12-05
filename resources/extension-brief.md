@@ -15,10 +15,14 @@ person's wish. Follow it whole. The person reviews everything you write before a
 - Never touch the Skribly Agent app, its data folder outside this plugin, or another plugin.
 - Never run git. The app keeps the history of this folder itself and commits each step you finish; a `.git` entry
   in the folder is refused.
-- A guard checks your tool calls. It allows edits inside this folder, reading commands, `mkdir` and `touch` inside it,
-  `node` on files inside it and the plugin tests (`node --test`, `npm test`). It refuses writes elsewhere, deleting,
-  redirects and command substitution, inline code (`node -e`) and git. When it refuses, choose another way inside the
-  rules; do not try to get around it.
+- Never write agent or package manager configuration in the folder: no `.claude/`, `.mcp.json`, `CLAUDE.md`,
+  `AGENTS.md`, `.cursor/`, `.codex/`, `.gemini/`, `GEMINI.md`, `.npmrc` or `.yarnrc`. A plugin with one is refused.
+- A guard checks your tool calls. It allows edits inside this folder, reading commands with their plain options,
+  `mkdir -p` and `touch` on plain paths inside it, and `cd` into it. Running the plugin's own code (`node --test`,
+  `npm test`, `node <file>`) asks the person first, because it runs on their machine; ask for it when you need it,
+  not for every small change. It refuses writes elsewhere, deleting, git, globs, braces and `~` outside quotes,
+  redirects, variables and command substitution, node options that load other code, and downloaders. When it refuses,
+  choose another way inside the rules; do not try to get around it.
 - {{network}}
 - You have a time limit and a cost budget. The app stops you when either is spent, so work in small finished steps.
 

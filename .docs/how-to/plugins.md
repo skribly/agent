@@ -168,17 +168,29 @@ first prompt.
 ### The guard
 
 - **Claude Code** runs with a settings file of the build (in `extension-builds/<name>/` of the data folder, outside the
-  plugin, so the agent cannot change its own guard) whose pre-tool hook judges every tool call. It allows reading
-  anywhere, edits inside the plugin folder, reading commands, `mkdir` and `touch` inside the folder, `node` on the
-  folder's files and the plugin tests (`node --test`, `npm test`). It refuses writes anywhere else, a `.git` path,
-  deleting, git and `gh`, redirects, pipes into files, command substitution and variables, inline code (`node -e`),
-  package installs and downloads (unless you allowed installs) and the web tools. A path is judged by where it really
-  is, through links. Each refusal goes back to the agent with its reason, so it can take another way. It needs `node`
-  on the PATH.
-- **Codex** runs in its own `workspace-write` sandbox in the plugin folder with approvals on request and no network
-  unless you allowed installs.
-- The agent never runs in a full-access mode. The plugin's tests are code the agent wrote and run with your rights,
-  like the test button of the review page; the guard keeps the agent's own edits and commands inside the folder.
+  plugin, so the agent cannot change its own guard) and with project settings switched off (`--setting-sources user`),
+  so a settings file planted in the folder is never read. Its pre-tool hook judges every tool call:
+  - allowed: reading anywhere, edits inside the plugin folder, reading commands with the options on their own allowlist
+    (`ls`, `cat`, `head`, `tail`, `wc`, `grep`, `rg`, `find` with tests only, `tree`, `file`, `diff` and a few more),
+    `mkdir -p` and `touch` on plain paths inside the folder, `cd` into a plain path inside it;
+  - asked: running the plugin's own code (`node --test` with a few test options, `npm test`, `node <file>` with no
+    option) and, when you allowed installs, a package install; you answer in Claude Code's own prompt in the pane;
+  - refused: writes anywhere else, agent and package manager configuration inside the folder (`.claude/`, `.mcp.json`,
+    `CLAUDE.md`, `AGENTS.md`, `.cursor/`, `.codex/`, `.gemini/`, `GEMINI.md`, `.npmrc`, `.yarnrc*`) and `.git`,
+    deleting, git and `gh`, any option not on a command's allowlist (`sort -o`, `rg --pre`, `tree -o`, `file -C`, a
+    `find` action), unquoted globs, braces, `~` and brackets, `$`, backticks, redirects and background jobs, node
+    options that load other code in any spelling (`--require=`, `--import`, `--loader`, `-r`, `-e`, `-p` ...),
+    downloaders and tools that run downloaded code (`curl`, `wget`, `npx`, `bunx`, `deno`, `pip`, `npm exec`) and the
+    web tools unless you allowed installs.
+    A path is judged by where it really is, through links. Each refusal goes back to the agent with its reason. The hook
+    fails closed and needs `node` on the PATH.
+- **Codex** runs in its own `workspace-write` sandbox in the plugin folder with approvals on request, no network unless
+  you allowed installs and no `AGENTS.md` read from the folder.
+- The agent never runs in a full-access mode.
+- What remains: the guard reads command lines, it is not a sandbox of the operating system. The plugin's code (its
+  tests) runs with your rights once you allow it in the agent's prompt, like the test button of the review page, so
+  read what the agent wrote before you allow it. The review page refuses a plugin that carries agent or package
+  manager configuration. A sandbox of the operating system around the test runs is planned.
 
 ### The pane, the limits and the steps
 

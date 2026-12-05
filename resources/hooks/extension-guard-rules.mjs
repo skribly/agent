@@ -1,11 +1,19 @@
 /*
- * The rules of the guard on the coding agent that builds a plugin from a wish (.docs/adr/0005-extension-runtime-and-review.md):
- * the agent may read anywhere, edit files only inside the plugin's folder and run only the plugin's tests and a short list
- * of reading commands there. Writes elsewhere, git, deleting, a command that cannot be read safely (redirects, command
- * substitution, variables, an interpreter given code inline) and network installs are refused; installs and web tools
- * are allowed only when the person ticked "allow installing packages" for this build. judgeTool answers a tool call of
- * Claude Code (its PreToolUse hook, extension-guard.mjs, prints the answer), judgeCommand one shell command line, judgePath
- * one path to write. Every answer is { allow, reason }; the reason is shown to the agent so it can choose another way.
+ * The rules of the guard on the coding agent that builds a plugin from a wish (.docs/adr/0005-extension-runtime-and-review.md).
+ * The agent may read anywhere and edit files only inside the plugin's folder, never an agent or package manager
+ * configuration there (.claude/, .mcp.json, CLAUDE.md, AGENTS.md, .cursor/, .codex/, .gemini/, GEMINI.md, .npmrc,
+ * .yarnrc*) and never a .git path. Shell commands are judged word by word: a short list of reading commands runs only
+ * with the flags on its own allowlist (so no `sort -o`, `rg --pre`, `tree -o`, `file -C` or a `find` action that writes
+ * or runs), `mkdir -p` and `touch` only on plain paths inside the folder, and `cd` only into a plain path inside it.
+ * A word with an unquoted glob, brace, tilde or bracket, any `$`, backtick, redirect, background job, subshell or
+ * variable assignment is refused, because the shell would turn it into something this parser did not see. Running the
+ * plugin's own code (`node <file>`, `node --test`, `npm test`) and, when the person allowed installs, a package install
+ * (which runs install scripts) are never allowed outright: the answer is "ask", so the person decides in the agent's
+ * own prompt, and node may carry only the few options on its allowlist (no code-loading flag in any spelling, no test
+ * reporter destination). git, gh, deleting, downloaders and anything that runs downloaded code (curl, wget, npx, bunx,
+ * deno, pip, npm exec) are refused even with installs allowed; the web tools follow that switch. judgeTool answers a
+ * tool call of Claude Code (its PreToolUse hook, extension-guard.mjs, prints the answer), judgeCommand one shell
+ * command line, judgePath one path to write. Every answer is { allow, ask, reason }; the reason goes back to the agent.
  * Paths are compared after rules.real when it is given (the hook passes the real path of the deepest existing folder),
  * so a link in the path or a folder reached through another spelling (/var and /private/var on macOS) is judged by
  * where it really is. The module is plain JavaScript without imports so the hook runs it with any Node and the app's
@@ -28,52 +36,113 @@ const READ_TOOLS = new Set([
 const WRITE_TOOLS = { Edit: 'file_path', Write: 'file_path', MultiEdit: 'file_path', NotebookEdit: 'notebook_path' }
 const WEB_TOOLS = new Set(['WebFetch', 'WebSearch'])
 
-const READ_COMMANDS = new Set([
-  'ls',
-  'cat',
-  'head',
-  'tail',
-  'wc',
-  'pwd',
-  'grep',
-  'rg',
-  'tree',
-  'echo',
-  'which',
-  'stat',
-  'file',
-  'diff',
-  'sort',
-  'uniq',
-  'true',
-  'test',
-  'find'
-])
-const FIND_REFUSED = new Set(['-delete', '-exec', '-execdir', '-ok', '-okdir', '-fprint', '-fprintf', '-fls'])
-const INSTALLERS = {
-  npm: ['install', 'i', 'ci', 'add', 'update', 'exec', 'x'],
-  pnpm: ['install', 'i', 'add', 'update', 'dlx'],
-  yarn: ['install', 'add', 'dlx'],
-  bun: ['install', 'add', 'x']
+const any = () => true
+const flags = (pattern) => (word) => pattern.test(word)
+
+const READ_COMMANDS = {
+  ls: flags(/^-[A-Za-z1]+$|^--(?:all|almost-all|long|human-readable|recursive|classify|color(?:=\w+)?)$/),
+  cat: flags(/^-[nAbestuv]+$/),
+  head: flags(/^-(?:n|c)?\d*$|^--(?:lines|bytes)=\d+$/),
+  tail: flags(/^-(?:n|c)?\d*$|^--(?:lines|bytes)=\d+$/),
+  wc: flags(/^-[lwcm]+$/),
+  pwd: flags(/^-[LP]$/),
+  echo: flags(/^-[neE]+$/),
+  which: flags(/^-a$/),
+  stat: flags(/^-[Lfx]+$/),
+  true: any,
+  grep: flags(
+    /^-[A-Za-z]+\d*$|^--(?:include|exclude|exclude-dir|color|line-number|ignore-case|recursive|count|files-with-matches|fixed-strings|extended-regexp|word-regexp|invert-match)(?:=[^\s]*)?$/
+  ),
+  rg: flags(
+    /^-[nilcwFSsvHNuABCme]+\d*$|^--(?:hidden|no-ignore|files|json|line-number|ignore-case|files-with-matches|count|fixed-strings|glob=[^\s]*|type=\w+|max-count=\d+)$|^-[gt]$/
+  ),
+  tree: flags(/^-[adfFICsShpugDL]+$|^--(?:noreport|dirsfirst)$/),
+  file: flags(/^-[biLz]+$|^--(?:mime|mime-type|brief)$/),
+  diff: flags(/^-[uqrNwbB]+$|^-U\d+$|^--(?:brief|unified(?:=\d+)?|recursive)$/)
 }
-const NETWORK_PROGRAMS = new Set(['npx', 'bunx', 'curl', 'wget', 'pip', 'pip3', 'deno'])
+const FIND_TESTS = new Set([
+  '-name',
+  '-iname',
+  '-type',
+  '-maxdepth',
+  '-mindepth',
+  '-path',
+  '-ipath',
+  '-newer',
+  '-size',
+  '-mtime',
+  '-empty',
+  '-print',
+  '-not',
+  '-and',
+  '-or',
+  '-a',
+  '-o',
+  '!'
+])
+const INSTALLERS = {
+  npm: ['install', 'i', 'ci', 'add'],
+  pnpm: ['install', 'i', 'add'],
+  yarn: ['install', 'add'],
+  bun: ['install', 'add']
+}
+const CODE_DOWNLOADERS = new Set(['npx', 'bunx', 'deno', 'pip', 'pip3', 'pipx', 'uvx', 'curl', 'wget'])
+const REFUSED_SUBCOMMANDS = new Set([
+  'exec',
+  'x',
+  'dlx',
+  'create',
+  'init',
+  'publish',
+  'link',
+  'update',
+  'up',
+  'run-script'
+])
 const TEST_SCRIPTS = new Set(['test', 'lint', 'check'])
+const NODE_TEST_OPTION =
+  /^--test-(?:only|name-pattern=[^\s]+|skip-pattern=[^\s]+|timeout=\d+|concurrency=\d+|reporter=(?:spec|tap|dot))$/
+const CONFIG_NAMES = [
+  '.claude',
+  '.mcp.json',
+  'claude.md',
+  'claude.local.md',
+  'agents.md',
+  '.cursor',
+  '.cursorrules',
+  '.codex',
+  '.gemini',
+  'gemini.md',
+  '.npmrc',
+  '.yarnrc',
+  '.yarnrc.yml',
+  '.pnpmfile.cjs',
+  '.git'
+]
 
 export const REASON = {
   outside: 'writes outside the plugin folder are refused; edit only files inside it',
+  config:
+    'agent and package manager configuration files (.claude, .mcp.json, CLAUDE.md, AGENTS.md, .npmrc ...) are refused in a plugin',
   git: 'git is refused: the app keeps the plugin history itself',
   network: 'network installs and downloads are refused for this build',
+  downloader:
+    'downloaders and tools that run downloaded code are refused; declare a dependency and ask for an install instead',
   web: 'web tools are refused for this build',
-  shell: 'redirects, pipes into files, command substitution and variables are refused; use the edit tools',
+  shell:
+    'globs, braces, tilde, redirects, command substitution, variables and background jobs are refused; use plain words and the edit tools',
   delete: 'deleting files is refused; overwrite them with the edit tools instead',
-  inline: 'running code given inline is refused; write it to a file in the plugin folder and test it',
-  command: 'only reading commands, mkdir and touch in the folder, node on its files and the plugin tests may run',
+  inline: 'node options that load or run other code are refused; run a file of the plugin with no option',
+  flag: 'this option is not on the guard allowlist for this command',
+  runs: 'this runs the plugin code on the machine, so the person is asked first',
+  command: 'only reading commands, mkdir -p and touch in the folder, node on its files and the plugin tests may run',
   tool: 'this tool is refused for a plugin build',
   unknown: 'the call could not be read, so it is refused'
 }
 
-const ok = { allow: true, reason: '' }
-const no = (reason) => ({ allow: false, reason })
+const ok = { allow: true, ask: false, reason: '' }
+const no = (reason) => ({ allow: false, ask: false, reason })
+const ask = (reason = REASON.runs) => ({ allow: false, ask: true, reason })
 
 const fold = (p) => {
   const slashed = String(p).replace(/\\/g, '/')
@@ -110,17 +179,33 @@ const canon = (rules, p) => (typeof rules.real === 'function' && p ? rules.real(
 
 export const within = (rules, target) => Boolean(target) && inside(canon(rules, rules.folder), canon(rules, target))
 
-const hasGitPart = (target) =>
-  fold(target)
+const plainPart = (part) =>
+  part
+    .toLowerCase()
+    .normalize('NFC')
+    .replace(/[. ]+$/, '')
+
+export function isConfigPath(folder, target) {
+  const base = fold(folder).split('/').length
+  return fold(target)
     .split('/')
-    .some((part) => part.toLowerCase().replace(/[. ]+$/, '') === '.git')
+    .slice(base)
+    .some((part) => {
+      const name = plainPart(part)
+      return CONFIG_NAMES.some((c) => name === plainPart(c)) || name.startsWith('.yarnrc')
+    })
+}
 
 export function judgePath(rules, target, cwd = rules.folder) {
   const at = resolveIn(cwd, target)
   if (!at || !within(rules, at)) return no(REASON.outside)
-  if (hasGitPart(at)) return no(REASON.git)
+  const real = canon(rules, at)
+  if (isConfigPath(rules.folder, at) || isConfigPath(canon(rules, rules.folder), real))
+    return no(/(^|\/)\.git(\/|$)/i.test(fold(real)) ? REASON.git : REASON.config)
   return ok
 }
+
+const UNQUOTED_REFUSED = new Set(['{', '}', '*', '?', '[', ']', '~', '#', '!'])
 
 function tokens(segment) {
   const out = []
@@ -140,6 +225,8 @@ function tokens(segment) {
       if (has) out.push(current)
       current = ''
       has = false
+    } else if (UNQUOTED_REFUSED.has(c)) {
+      return undefined
     } else {
       current += c
       has = true
@@ -152,7 +239,7 @@ function tokens(segment) {
 
 function segmentsOf(command) {
   const text = String(command).replace(/\s2>&1(?=\s|$)/g, ' ')
-  if (/[`<>\n\r]|\$[({A-Za-z_]|\\/.test(text)) return undefined
+  if (/[`<>\n\r$\\]/.test(text)) return undefined
   const parts = []
   let current = ''
   let quote = ''
@@ -185,54 +272,82 @@ const base = (program) =>
     .pop()
     .replace(/\.(?:exe|cmd)$/i, '')
 
+const strongest = (verdicts) => verdicts.find((v) => !v.allow && !v.ask) ?? verdicts.find((v) => v.ask) ?? ok
+
+function judgeFind(rest) {
+  for (let i = 0; i < rest.length; i++) {
+    const word = rest[i]
+    if (!word.startsWith('-') && word !== '!') continue
+    if (!FIND_TESTS.has(word))
+      return no(['-delete', '-exec', '-execdir', '-ok', '-okdir'].includes(word) ? REASON.delete : REASON.flag)
+    if (!['-print', '-not', '-and', '-or', '-a', '-o', '!', '-empty'].includes(word)) i++
+  }
+  return ok
+}
+
+function judgeNode(rules, rest, cwd) {
+  if (rest[0] === '--test') {
+    if (!within(rules, cwd)) return no(REASON.outside)
+    for (const word of rest.slice(1)) {
+      if (word.startsWith('-')) {
+        if (!NODE_TEST_OPTION.test(word))
+          return no(
+            /^-(?:-?(?:e|p|r|i|c|C|-eval|-print|-require|-import|-loader|-experimental-loader|-conditions))/.test(word)
+              ? REASON.inline
+              : REASON.flag
+          )
+      } else if (!within(rules, resolveIn(cwd, word))) return no(REASON.outside)
+    }
+    return ask()
+  }
+  if (rest.length === 0) return no(REASON.inline)
+  if (rest[0].startsWith('-')) return no(REASON.inline)
+  return within(rules, resolveIn(cwd, rest[0])) ? ask() : no(REASON.outside)
+}
+
+function judgePackageManager(rules, program, rest, cwd) {
+  const sub = rest.find((w) => !w.startsWith('-'))
+  if (sub && REFUSED_SUBCOMMANDS.has(sub)) return no(REASON.downloader)
+  if (sub && INSTALLERS[program].includes(sub)) {
+    if (!rules.network) return no(REASON.network)
+    if (!within(rules, cwd)) return no(REASON.outside)
+    if (rest.some((w) => /^-(?:g|-global|-prefix|C|-dir|-cwd)/.test(w))) return no(REASON.flag)
+    return ask()
+  }
+  if (rest.some((w) => w.startsWith('-'))) return no(REASON.flag)
+  const script = sub === 'run' ? rest[rest.indexOf(sub) + 1] : sub
+  if (sub === 't' || TEST_SCRIPTS.has(script ?? '')) return within(rules, cwd) ? ask() : no(REASON.outside)
+  return no(REASON.command)
+}
+
 function judgeSegment(rules, words, cwd) {
   const [first, ...rest] = words
   const program = base(first)
   if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(first)) return { verdict: no(REASON.shell) }
   if (program === 'cd') {
-    const to = rest.length ? resolveIn(cwd, rest[0]) : undefined
+    if (rest.length !== 1) return { verdict: no(REASON.outside) }
+    const to = resolveIn(cwd, rest[0])
     if (!to || !within(rules, to)) return { verdict: no(REASON.outside) }
     return { verdict: ok, cwd: to }
   }
   if (program === 'git' || program === 'gh') return { verdict: no(REASON.git) }
-  if (
-    ['rm', 'rmdir', 'unlink', 'shred', 'mv', 'cp', 'ln', 'chmod', 'chown', 'dd', 'tee', 'sed', 'perl', 'awk'].includes(
-      program
-    )
-  )
-    return {
-      verdict: no(program === 'rm' || program === 'rmdir' || program === 'unlink' ? REASON.delete : REASON.command)
-    }
-  if (READ_COMMANDS.has(program)) {
-    if (program === 'find' && rest.some((w) => FIND_REFUSED.has(w))) return { verdict: no(REASON.delete) }
-    return { verdict: ok }
+  if (['rm', 'rmdir', 'unlink', 'shred'].includes(program)) return { verdict: no(REASON.delete) }
+  if (Object.hasOwn(READ_COMMANDS, program)) {
+    const allowed = READ_COMMANDS[program]
+    const bad = rest.find((w) => w.startsWith('-') && w !== '-' && !allowed(w))
+    return { verdict: bad ? no(REASON.flag) : ok }
   }
+  if (program === 'find') return { verdict: judgeFind(rest) }
   if (program === 'mkdir' || program === 'touch') {
+    const options = rest.filter((w) => w.startsWith('-'))
+    if (options.some((w) => !(program === 'mkdir' && w === '-p'))) return { verdict: no(REASON.flag) }
     const paths = rest.filter((w) => !w.startsWith('-'))
     if (!paths.length) return { verdict: no(REASON.command) }
-    for (const p of paths) {
-      const verdict = judgePath(rules, p, cwd)
-      if (!verdict.allow) return { verdict }
-    }
-    return { verdict: ok }
+    return { verdict: strongest(paths.map((p) => judgePath(rules, p, cwd))) }
   }
-  if (program === 'node') {
-    if (rest[0] === '--test') return { verdict: within(rules, cwd) ? ok : no(REASON.outside) }
-    if (rest.some((w) => ['-e', '--eval', '-p', '--print', '-r', '--require', '--import'].includes(w)))
-      return { verdict: no(REASON.inline) }
-    const file = rest.find((w) => !w.startsWith('-'))
-    if (!file) return { verdict: no(REASON.inline) }
-    return { verdict: within(rules, resolveIn(cwd, file)) ? ok : no(REASON.outside) }
-  }
-  if (program in INSTALLERS) {
-    const sub = rest.find((w) => !w.startsWith('-'))
-    if (sub && INSTALLERS[program].includes(sub))
-      return { verdict: rules.network ? (within(rules, cwd) ? ok : no(REASON.outside)) : no(REASON.network) }
-    const script = sub === 'run' || sub === 'run-script' ? rest[rest.indexOf(sub) + 1] : sub
-    if (sub === 't' || TEST_SCRIPTS.has(script ?? '')) return { verdict: within(rules, cwd) ? ok : no(REASON.outside) }
-    return { verdict: no(REASON.command) }
-  }
-  if (NETWORK_PROGRAMS.has(program)) return { verdict: rules.network ? ok : no(REASON.network) }
+  if (program === 'node') return { verdict: judgeNode(rules, rest, cwd) }
+  if (Object.hasOwn(INSTALLERS, program)) return { verdict: judgePackageManager(rules, program, rest, cwd) }
+  if (CODE_DOWNLOADERS.has(program)) return { verdict: no(REASON.downloader) }
   return { verdict: no(REASON.command) }
 }
 
@@ -240,12 +355,14 @@ export function judgeCommand(rules, command, cwd = rules.folder) {
   const list = segmentsOf(command)
   if (!list) return no(REASON.shell)
   let at = resolveIn(rules.folder, cwd) ?? rules.folder
+  const verdicts = []
   for (const words of list) {
     const { verdict, cwd: next } = judgeSegment(rules, words, at)
-    if (!verdict.allow) return verdict
+    if (!verdict.allow && !verdict.ask) return verdict
+    verdicts.push(verdict)
     if (next) at = next
   }
-  return ok
+  return strongest(verdicts)
 }
 
 export function judgeTool(rules, call) {

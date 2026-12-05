@@ -10,7 +10,9 @@
  * exactly as on disk: on macOS and Windows a name that differs only by case or Unicode form would open the same file
  * under a spelling the data checks do not expect. The contract itself refuses code inside a writable data path in
  * any spelling. A folder holding a `.git` entry anywhere is refused, because git would read its config outside the
- * sandbox (plugin-git.ts keeps the history in the app's own repository). A plugin is either ready, with its typed manifest, or refused, with every problem at once, so the
+ * sandbox (plugin-git.ts keeps the history in the app's own repository), and so is a folder holding an agent or package
+ * manager configuration file (.claude/, .mcp.json, CLAUDE.md, AGENTS.md, .npmrc and the rest of the build guard's
+ * list), because a coding agent started in that folder later would read it. A plugin is either ready, with its typed manifest, or refused, with every problem at once, so the
  * review page can show them. Nothing here runs plugin code, grants a permission or writes a file; the module takes its
  * folder as an argument and has no Electron import, so it is tested on temporary folders.
  */
@@ -19,6 +21,7 @@ import path from 'node:path'
 import { PLUGIN_MANIFEST_FILE, validateManifest, type PluginManifest } from '@shared/plugin-api'
 import { inside, readInside } from './contained'
 import { gitEntryIn } from './plugin-git'
+import { isConfigPath } from '../../../resources/hooks/extension-guard-rules.mjs'
 
 export type FoundPlugin =
   | { name: string; folder: string; ok: true; manifest: PluginManifest }
@@ -76,11 +79,40 @@ const flatTexts = (value: unknown): boolean =>
   !Array.isArray(value) &&
   Object.values(value).every((text) => typeof text === 'string')
 
+const CONFIG_SCAN_LIMIT = 2000
+
+export function configEntriesIn(folder: string): string[] {
+  const found: string[] = []
+  const queue = ['']
+  let seen = 0
+  while (queue.length && seen < CONFIG_SCAN_LIMIT) {
+    const rel = queue.shift() as string
+    let entries: fs.Dirent[]
+    try {
+      entries = fs.readdirSync(path.join(folder, rel), { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      seen++
+      const at = rel ? `${rel}/${entry.name}` : entry.name
+      if (entry.name.toLowerCase() === '.git') continue
+      if (isConfigPath('/plugin', `/plugin/${at}`)) found.push(at)
+      else if (entry.isDirectory()) queue.push(at)
+    }
+  }
+  return found
+}
+
 function checkFiles(base: string, name: string, manifest: PluginManifest): string[] {
   const problems: string[] = []
   const gitEntry = gitEntryIn(path.join(base, name))
   if (gitEntry !== undefined)
     problems.push(`${gitEntry} is a git repository; Skribly keeps the plugin's history itself, so remove it`)
+  for (const entry of configEntriesIn(path.join(base, name)))
+    problems.push(
+      `${entry} is an agent or package manager configuration file; a plugin may not carry one, so remove it`
+    )
   if (manifest.name !== name) problems.push(`the folder is "${name}" but the manifest names "${manifest.name}"`)
   const main = fileThere(base, name, manifest.main)
   if (main === 'linked') problems.push(`main ${manifest.main}: ${LINKED}`)

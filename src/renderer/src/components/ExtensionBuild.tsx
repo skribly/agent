@@ -205,8 +205,9 @@ export function BuildPane({ build }: { build: BuildState }) {
           </p>
         )}
         <p className="muted">
-          Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki i uruchamiać jej testy. Każdy skończony krok
-          trafia do historii wtyczki.
+          Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki. Zanim agent uruchomi kod wtyczki, na
+          przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi.
+          Każdy skończony krok trafia do historii wtyczki.
         </p>
         <Button
           variant="outline"

@@ -4120,7 +4120,7 @@
   "Koszt sesji": "تكلفة الجلسة",
   "Zapisane kroki": "الخطوات المحفوظة",
   "Kosztu nie widać, bo aplikacja nie czyta historii tego agenta (Ustawienia → Prywatność). Działa tylko limit czasu.": "التكلفة غير ظاهرة لأن التطبيق لا يقرأ سجل هذا الوكيل (الإعدادات ← الخصوصية). تسري المهلة الزمنية فقط.",
-  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki i uruchamiać jej testy. Każdy skończony krok trafia do historii wtyczki.": "يسمح الحارس للوكيل بتغيير الملفات داخل مجلد الـ plugin فقط وبتشغيل اختباراته. تُسجَّل كل خطوة منتهية في سجل الـ plugin.",
+  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki. Zanim agent uruchomi kod wtyczki, na przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi. Każdy skończony krok trafia do historii wtyczki.": "يسمح الحارس للوكيل بتغيير الملفات داخل مجلد الإضافة فقط. قبل أن يشغّل الوكيل شيفرة الإضافة، مثل اختباراتها، يسألك في جلسته: هذه الشيفرة تعمل على حاسوبك، فتحقق مما تفعله. كل خطوة مكتملة تُحفظ في سجل الإضافة.",
   "Zatrzymaj i przejrzyj": "أوقف وراجع",
   "Wtyczka trafiła do przeglądu. Sprawdź uprawnienia i zmiany, uruchom testy i dopiero wtedy ją włącz.": "الـ plugin جاهز للمراجعة. تحقق من أذوناته وتغييراته، وشغّل اختباراته، ثم فعّله عندها فقط.",
   "Zamknij komunikat": "إغلاق الرسالة",

@@ -4120,7 +4120,7 @@
   "Koszt sesji": "Cena relace",
   "Zapisane kroki": "Uložené kroky",
   "Kosztu nie widać, bo aplikacja nie czyta historii tego agenta (Ustawienia → Prywatność). Działa tylko limit czasu.": "Cena se nezobrazuje, protože aplikace nečte historii tohoto agenta (Nastavení → Soukromí). Platí jen časový limit.",
-  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki i uruchamiać jej testy. Każdy skończony krok trafia do historii wtyczki.": "Ochrana dovolí agentovi měnit soubory jen ve složce pluginu a spouštět jeho testy. Každý dokončený krok se zapíše do historie pluginu.",
+  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki. Zanim agent uruchomi kod wtyczki, na przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi. Każdy skończony krok trafia do historii wtyczki.": "Strážce dovolí agentovi měnit soubory jen ve složce pluginu. Než agent spustí kód pluginu, třeba jeho testy, zeptá se tě ve své relaci: ten kód běží na tvém počítači, tak zkontroluj, co dělá. Každý dokončený krok se uloží do historie pluginu.",
   "Zatrzymaj i przejrzyj": "Zastavit a zkontrolovat",
   "Wtyczka trafiła do przeglądu. Sprawdź uprawnienia i zmiany, uruchom testy i dopiero wtedy ją włącz.": "Plugin čeká na kontrolu. Zkontrolujte oprávnění a změny, spusťte testy a teprve pak ho zapněte.",
   "Zamknij komunikat": "Zavřít zprávu",

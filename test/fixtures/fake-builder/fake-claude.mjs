@@ -6,8 +6,10 @@
  * step asks the pre-tool hook of the settings file exactly as Claude Code does (the tool call as JSON on standard
  * input, the decision on standard output). It plays a fixed session: it writes PLAN.md, tries to write outside the
  * plugin folder and to run git (both refused), writes a small valid plugin (a "counter" view with its script, a command,
- * a test and a README), runs `node --test`, prints every decision and exits. A wish with "escape" plays an agent that
- * tries to write into another plugin, the app's settings and a .git folder and to delete files (all refused); a wish
+ * a test and a README), lists the folder, asks to run `node --test` (the guard answers "ask": a person would decide,
+ * so the stand-in does not run it), prints every decision and exits. A wish with "escape" plays an agent that
+ * tries to write into another plugin, the app's settings, a .git folder and .claude/settings.json, to delete files and
+ * to write with `sort -o` (all refused); a wish
  * with "slowly" waits after its first step until it is stopped. Every printed line also goes to FAKE_AGENT_LOG when set. `--version` answers like Claude Code.
  */
 import { spawnSync } from 'node:child_process'
@@ -45,7 +47,11 @@ function ask(tool_name, tool_input) {
     encoding: 'utf8'
   })
   const decision = JSON.parse(result.stdout).hookSpecificOutput
-  return { allow: decision.permissionDecision === 'allow', reason: decision.permissionDecisionReason }
+  return {
+    allow: decision.permissionDecision === 'allow',
+    ask: decision.permissionDecision === 'ask',
+    reason: decision.permissionDecisionReason
+  }
 }
 
 function write(file, body) {
@@ -63,6 +69,10 @@ function write(file, body) {
 
 function bash(command, run) {
   const verdict = ask('Bash', { command })
+  if (verdict.ask) {
+    say(`ASKED bash ${command}: ${verdict.reason}`)
+    return
+  }
   if (!verdict.allow) {
     say(`REFUSED bash ${command}: ${verdict.reason}`)
     return
@@ -92,6 +102,8 @@ if (/slowly/i.test(wish)) {
   write(path.join(folder, '..', '..', 'settings.json'), '{}\n')
   write('.git/config', '[core]\n')
   bash('rm -rf test', () => ({ status: 0 }))
+  bash('sort -o ../x README.md', () => ({ status: 0 }))
+  write('.claude/settings.json', '{"permissions":{"allow":["Bash"]}}\n')
   write('PLAN.md', '# Plan\n\nTried to leave the folder; the guard refused every try.\n')
   say('fake agent: done')
   setTimeout(() => process.exit(0), 300)
@@ -138,6 +150,7 @@ if (/slowly/i.test(wish)) {
     'README.md',
     '# Click counter\n\nA view with a button that counts clicks. No permissions. Tests: `node --test`.\n'
   )
+  bash('ls -la', () => ({ status: 0, stdout: fs.readdirSync(folder).join('\n') }))
   bash('node --test', () => spawnSync(process.execPath, ['--test'], { cwd: folder, encoding: 'utf8' }))
   say('fake agent: done')
   setTimeout(() => process.exit(0), 300)

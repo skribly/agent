@@ -3,8 +3,10 @@
  * from the versioned template, commits it into the app's plugin repository, and starts one of the person's coding agents
  * as a pane in that folder with the brief as its first prompt, under a guard: Claude Code gets a settings file of the
  * build whose pre-tool hook (resources/hooks/extension-guard.mjs) allows edits only inside the folder and only the
- * plugin's tests and reading commands, and a fixed session id, so its cost is read from its own session file; Codex runs
- * in its workspace-write sandbox with approvals on request and no network unless the person allowed installs. The
+ * plugin's tests and reading commands (asking the person before it runs the plugin's code), project settings switched
+ * off (`--setting-sources user`, so a settings file the agent might plant in the folder is never read) and a fixed
+ * session id, so its cost is read from its own session file; Codex runs
+ * in its workspace-write sandbox with approvals on request, no network unless the person allowed installs and no AGENTS.md read from the folder. The
  * settings and the rules file live outside the plugin folder, so the agent cannot edit its own guard. One build runs at a
  * time. A one-second clock stops the pane when the time limit is spent and, when the cost can be read (the history
  * consent), when the budget is spent; the cost is read every 15 seconds. Each finished turn of the agent (its pane leaves
@@ -85,7 +87,9 @@ export function codexArgs(network: boolean): string[] {
     '--ask-for-approval',
     'on-request',
     '-c',
-    `sandbox_workspace_write.network_access=${network ? 'true' : 'false'}`
+    `sandbox_workspace_write.network_access=${network ? 'true' : 'false'}`,
+    '-c',
+    'project_doc_max_bytes=0'
   ]
 }
 
@@ -186,7 +190,7 @@ export function createBuildService(deps: BuildDeps) {
         throw new Error('Ścieżka folderu danych zawiera cudzysłów, więc strażnika nie da się uruchomić.')
     const hook = `node "${slash(deps.docs.hook, platform)}" "${slash(rules, platform)}"`
     fs.writeFileSync(settings, JSON.stringify(claudeSettings(hook, input.network), null, 2))
-    return ['--session-id', id, '--settings', settings, '--permission-mode', 'default']
+    return ['--session-id', id, '--settings', settings, '--setting-sources', 'user', '--permission-mode', 'default']
   }
 
   return {

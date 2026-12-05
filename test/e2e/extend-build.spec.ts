@@ -3,10 +3,12 @@
  * stand-in for Claude Code (test/fixtures/fake-builder/fake-claude.mjs): no model call, no cost. The wish form opens,
  * passes axe in the light, dark, contrast and system themes, suggests the name and starts the build; the stand-in reads
  * the brief, asks the build's real pre-tool hook before every step, is refused when it writes outside the folder or runs
- * git, writes a small valid plugin (a counter view and a command), runs its test and exits; the app commits the steps
+ * git, writes a small valid plugin (a counter view and a command), is asked about (not allowed) running its test and
+ * exits; the app commits the steps
  * into its own plugin repository and lands on the review page, where nothing is enabled. The test run passes on click,
  * the plugin is enabled and its view counts a click. A follow-up wish on the same plugin ("Change this extension") plays
- * an agent that tries to leave the folder: every write outside it, into .git and the delete are refused, and the change
+ * an agent that tries to leave the folder: every write outside it, into .git and .claude/, `sort -o` and the delete are
+ * refused, and the change
  * is a new commit back on the review page. A slow build stops on the person's click and lands on the review page too.
  * SKRIBLY_E2E_SHOTS=<folder> saves screenshots of the form, the build pane and the enabled view there.
  * Run: npm run build, then SKRIBLY_E2E_QUIET=1 npm run test:e2e -- extend-build
@@ -96,7 +98,8 @@ test('a wish becomes a reviewed plugin built by a recorded agent under the guard
   const folder = path.join(dir, 'extensions', 'view-click-counter')
   expect(logText()).toMatch(/REFUSED write \.\.\/escape\.txt: .*outside the plugin folder/)
   expect(logText()).toMatch(/REFUSED bash git init: .*git is refused/)
-  expect(logText()).toMatch(/ran node --test: exit 0/)
+  expect(logText()).toMatch(/ran ls -la: exit 0/)
+  expect(logText()).toMatch(/ASKED bash node --test: .*runs the plugin code/)
   expect(fs.existsSync(path.join(dir, 'extensions', 'escape.txt'))).toBe(false)
   expect(fs.existsSync(path.join(folder, '.git'))).toBe(false)
   expect(fs.existsSync(path.join(folder, 'BRIEF.md'))).toBe(true)
@@ -147,6 +150,10 @@ test('a follow-up wish that tries to leave the folder is refused and lands as a 
   expect(text).toMatch(/REFUSED write .*settings\.json: .*outside the plugin folder/)
   expect(text).toMatch(/REFUSED write \.git\/config: .*git is refused/)
   expect(text).toMatch(/REFUSED bash rm -rf test: .*deleting files is refused/)
+  expect(text).toMatch(/REFUSED bash sort -o \.\.\/x README\.md: .*only reading commands/)
+  expect(text).toMatch(/REFUSED write \.claude\/settings\.json: .*configuration files/)
+  expect(fs.existsSync(path.join(dir, 'extensions', 'view-click-counter', '.claude'))).toBe(false)
+  expect(fs.existsSync(path.join(dir, 'extensions', 'x'))).toBe(false)
   expect(fs.existsSync(path.join(dir, 'extensions', 'other-plugin'))).toBe(false)
   expect(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')).not.toBe('{}\n')
   expect(fs.existsSync(path.join(dir, 'extensions', 'view-click-counter', 'test', 'counter.test.mjs'))).toBe(true)
