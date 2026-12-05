@@ -4120,7 +4120,7 @@
   "Koszt sesji": "Вартість сесії",
   "Zapisane kroki": "Збережені кроки",
   "Kosztu nie widać, bo aplikacja nie czyta historii tego agenta (Ustawienia → Prywatność). Działa tylko limit czasu.": "Вартість не видно, бо застосунок не читає історію цього агента (Налаштування → Приватність). Діє лише ліміт часу.",
-  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki i uruchamiać jej testy. Każdy skończony krok trafia do historii wtyczki.": "Охорона дозволяє агентові змінювати файли лише в теці плагіна та запускати його тести. Кожен завершений крок потрапляє в історію плагіна.",
+  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki. Zanim agent uruchomi kod wtyczki, na przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi. Każdy skończony krok trafia do historii wtyczki.": "Вартовий дозволяє агентові змінювати файли лише в теці плагіна. Перш ніж запустити код плагіна, наприклад його тести, агент запитає тебе у своїй сесії: цей код працює на твоєму комп’ютері, тож перевір, що він робить. Кожен завершений крок потрапляє в історію плагіна.",
   "Zatrzymaj i przejrzyj": "Зупинити й переглянути",
   "Wtyczka trafiła do przeglądu. Sprawdź uprawnienia i zmiany, uruchom testy i dopiero wtedy ją włącz.": "Плагін чекає на перегляд. Перевірте дозволи та зміни, запустіть тести й лише потім увімкніть його.",
   "Zamknij komunikat": "Закрити повідомлення",

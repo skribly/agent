@@ -4120,7 +4120,7 @@
   "Koszt sesji": "Coût de la session",
   "Zapisane kroki": "Étapes enregistrées",
   "Kosztu nie widać, bo aplikacja nie czyta historii tego agenta (Ustawienia → Prywatność). Działa tylko limit czasu.": "Le coût n'est pas affiché, car l'application ne lit pas l'historique de cet agent (Paramètres → Confidentialité). Seule la limite de temps s'applique.",
-  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki i uruchamiać jej testy. Każdy skończony krok trafia do historii wtyczki.": "Le garde-fou n'autorise l'agent à modifier des fichiers que dans le dossier du plugin et à lancer ses tests. Chaque étape terminée est ajoutée à l'historique du plugin.",
+  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki. Zanim agent uruchomi kod wtyczki, na przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi. Każdy skończony krok trafia do historii wtyczki.": "Le garde-fou ne laisse l'agent modifier que les fichiers du dossier du plugin. Avant d'exécuter le code du plugin, par exemple ses tests, l'agent vous le demande dans sa session : ce code s'exécute sur votre ordinateur, vérifiez donc ce qu'il fait. Chaque étape terminée est enregistrée dans l'historique du plugin.",
   "Zatrzymaj i przejrzyj": "Arrêter et examiner",
   "Wtyczka trafiła do przeglądu. Sprawdź uprawnienia i zmiany, uruchom testy i dopiero wtedy ją włącz.": "Le plugin est prêt pour la revue. Vérifiez ses autorisations et ses modifications, lancez ses tests, puis seulement ensuite activez-le.",
   "Zamknij komunikat": "Fermer le message",

@@ -4120,7 +4120,7 @@
   "Koszt sesji": "Sitzungskosten",
   "Zapisane kroki": "Gespeicherte Schritte",
   "Kosztu nie widać, bo aplikacja nie czyta historii tego agenta (Ustawienia → Prywatność). Działa tylko limit czasu.": "Die Kosten werden nicht angezeigt, weil die App den Verlauf dieses Agenten nicht liest (Einstellungen → Datenschutz). Nur das Zeitlimit gilt.",
-  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki i uruchamiać jej testy. Każdy skończony krok trafia do historii wtyczki.": "Der Wächter erlaubt dem Agenten, Dateien nur im Ordner des Plugins zu ändern und dessen Tests auszuführen. Jeder abgeschlossene Schritt landet im Verlauf des Plugins.",
+  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki. Zanim agent uruchomi kod wtyczki, na przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi. Każdy skończony krok trafia do historii wtyczki.": "Der Wächter erlaubt dem Agenten, Dateien nur im Ordner des Plugins zu ändern. Bevor der Agent Code des Plugins ausführt, etwa seine Tests, fragt er dich in seiner Sitzung: Dieser Code läuft auf deinem Rechner, also prüfe, was er tut. Jeder fertige Schritt landet im Verlauf des Plugins.",
   "Zatrzymaj i przejrzyj": "Stoppen und prüfen",
   "Wtyczka trafiła do przeglądu. Sprawdź uprawnienia i zmiany, uruchom testy i dopiero wtedy ją włącz.": "Das Plugin wartet auf die Prüfung. Prüfe Berechtigungen und Änderungen, führe die Tests aus und aktiviere es erst dann.",
   "Zamknij komunikat": "Meldung schließen",

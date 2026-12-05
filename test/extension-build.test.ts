@@ -23,6 +23,7 @@ import {
   type BuildState
 } from '../src/shared/extension-build'
 import { judgeCommand, judgePath, judgeTool } from '../resources/hooks/extension-guard-rules.mjs'
+import { configEntriesIn } from '../src/main/services/plugin-discovery'
 import { claudeSettings, codexArgs, createBuildService, type TerminalEvent } from '../src/main/services/extension-build'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -152,50 +153,162 @@ describe('build guard rules', () => {
     ).toBe(true)
   })
 
-  it('allows reading commands, the plugin tests and node on its files', () => {
+  it('allows reading commands with their plain options, mkdir -p, touch and cd inside the folder', () => {
     for (const command of [
       'ls -la',
       'cat README.md',
-      'node --test',
-      'node --test test/',
-      'npm test',
-      'npm run test',
+      'head -n 20 index.mjs',
       'mkdir -p views test',
       'touch test/a.test.mjs',
-      'node index.mjs',
-      'node --test 2>&1 | tail -20',
-      `cd ${folder} && node --test`,
-      'grep -rn "activate" .'
+      'grep -rn "activate" .',
+      'rg -n activate',
+      "find . -name '*.mjs' -type f",
+      'tree -a -L 2',
+      'diff -u a.mjs b.mjs',
+      `cd ${folder} && ls`,
+      'cat /etc/hosts'
     ])
       expect({ command, verdict: judgeCommand(rules, command) }).toEqual({
         command,
-        verdict: { allow: true, reason: '' }
+        verdict: { allow: true, ask: false, reason: '' }
       })
   })
 
-  it('refuses writes elsewhere, git, deleting, shell tricks, inline code and network installs', () => {
+  it('asks before the plugin code runs and checks every node option', () => {
+    for (const command of [
+      'node --test',
+      'node --test test/',
+      'node --test --test-reporter=spec',
+      'npm test',
+      'npm run test',
+      'node index.mjs',
+      'node --test 2>&1 | tail -20',
+      `cd ${folder} && node --test`
+    ])
+      expect(`${command} => ${JSON.stringify(judgeCommand(rules, command))}`).toMatch(/"ask":true/)
+    expect(judgeCommand({ folder, network: true }, 'npm install left-pad').ask).toBe(true)
     for (const [command, reason] of [
-      ['git status', /git/],
-      ['git init', /git/],
-      ['rm -rf test', /deleting/],
-      ['echo hi > ../x', /redirects/],
-      ['cat $(which node)', /redirects/],
-      ['echo `id`', /redirects/],
-      ['node -e "require(\'fs\')"', /inline/],
+      ['node -e "1"', /load or run/],
+      ['node --eval=1', /load or run/],
+      ['node -pe 1', /load or run/],
+      ['node -r ./x index.mjs', /load or run/],
+      ['node --require=./x index.mjs', /load or run/],
+      ['node --import=data:text/javascript,1 index.mjs', /load or run/],
+      ['node --loader ./l.mjs index.mjs', /load or run/],
+      ['node --experimental-loader=./l.mjs index.mjs', /load or run/],
+      ['node -C dev index.mjs', /load or run/],
+      ['node --test --require=./x', /load or run/],
+      ['node --test --import ./x', /load or run/],
+      ['node --test --test-reporter-destination=../out.txt', /allowlist/],
+      ['node --test --test-reporter=./reporter.mjs', /allowlist/],
+      ['node --test ../other/test.mjs', /outside/],
+      ['NODE_OPTIONS=--require=./x node --test', /globs, braces/],
       ['node ../other/index.mjs', /outside/],
-      ['cd .. && ls', /outside/],
-      ['mkdir ../escape', /outside/],
-      ['npm install left-pad', /network/],
-      ['npx vitest', /network/],
-      ['curl https://example.com', /network/],
-      ['python3 -c "print(1)"', /only reading/],
-      ['sleep 1 &', /redirects/],
-      ['FOO=1 node --test', /redirects/],
-      ['find . -delete', /deleting/],
-      ['npm run build', /only reading/]
+      ['npm test --prefix ..', /allowlist/],
+      ['npm install -g left-pad', /network installs/]
     ] as const)
       expect(`${command} => ${judgeCommand(rules, command).reason}`).toMatch(reason)
-    expect(judgeCommand({ folder, network: true }, 'npm install left-pad').allow).toBe(true)
+    expect(judgeCommand({ folder, network: true }, 'npm install -g left-pad').reason).toMatch(/allowlist/)
+  })
+
+  it('refuses every write or run escape of the reading commands', () => {
+    for (const command of [
+      'sort -o ../x README.md',
+      'sort --output=../x README.md',
+      'uniq README.md ../x',
+      'rg --pre ./evil.sh x',
+      'rg --pre-glob x --pre ./evil.sh y',
+      'rg -z x',
+      'rg --search-zip x',
+      'find . -fprint ../x',
+      'find . -fprint0 ../x',
+      'find . -fls ../x',
+      'find . -fprintf ../x %p',
+      'find . -exec touch ../x ;',
+      'find . -execdir sh x ;',
+      'find . -ok rm x ;',
+      'find . -delete',
+      'file -C -m magic',
+      'file -m ../magic x',
+      'tree -o ../x',
+      'diff --to-file=../x a',
+      'ls --format=long --hyperlink',
+      'cat -- ../x',
+      './sort -o ../x a',
+      '/tmp/x/cat a',
+      'bin/node index.mjs',
+      './node_modules/.bin/vitest',
+      'node_modules\\.bin\\npm test',
+      '/usr/bin/ls'
+    ])
+      expect(`${command} => ${JSON.stringify(judgeCommand(rules, command))}`).toMatch(/"allow":false,"ask":false/)
+  })
+
+  it('refuses unquoted globs, braces, tilde and brackets that the shell would expand', () => {
+    for (const command of [
+      'mkdir {a,../../x}',
+      'touch ../*',
+      'cd ~',
+      'cd ..?',
+      'touch a[1]',
+      'mkdir ~/x',
+      'cd /',
+      'cd views extra',
+      'ls * ',
+      'echo $HOME',
+      'echo `id`',
+      'cat $(which node)',
+      'echo hi > ../x',
+      'echo hi >> x',
+      'sleep 1 &',
+      '(cd .. && ls)'
+    ])
+      expect(`${command} => ${JSON.stringify(judgeCommand(rules, command))}`).toMatch(/"allow":false,"ask":false/)
+    expect(judgeCommand(rules, "find . -name '*.mjs'").allow).toBe(true)
+  })
+
+  it('refuses git, deleting, downloaders and code runners even with installs allowed', () => {
+    const open = { folder, network: true }
+    for (const [command, reason] of [
+      ['git status', /git/],
+      ['gh pr list', /git/],
+      ['rm -rf test', /deleting/],
+      ['curl -o ../x https://example.com', /downloaders/],
+      ['wget -O /tmp/x https://example.com', /downloaders/],
+      ['npx vitest', /downloaders/],
+      ['bunx thing', /downloaders/],
+      ['deno run https://x', /downloaders/],
+      ['pip install x', /downloaders/],
+      ['npm exec thing', /downloaders/],
+      ['pnpm dlx thing', /downloaders/],
+      ['python3 -c "print(1)"', /only reading/],
+      ['npm run build', /only reading/]
+    ] as const)
+      expect(`${command} => ${judgeCommand(open, command).reason}`).toMatch(reason)
+    expect(judgeCommand(rules, 'npm install left-pad').reason).toMatch(/network installs/)
+    expect(judgeCommand({ folder, network: true }, `cd ${folder}/.. && npm install x`).reason).toMatch(/outside/)
+  })
+
+  it('refuses writes to agent and package manager configuration inside the folder', () => {
+    for (const file of [
+      '.claude/settings.json',
+      '.Claude/settings.local.json',
+      'sub/.claude/hooks.json',
+      '.mcp.json',
+      'CLAUDE.md',
+      'claude.local.md',
+      'AGENTS.md',
+      '.cursor/rules',
+      '.codex/config.toml',
+      '.gemini/settings.json',
+      'GEMINI.md',
+      '.npmrc',
+      '.yarnrc',
+      '.yarnrc.yml'
+    ])
+      expect(`${file} => ${judgePath(rules, file).reason}`).toMatch(/configuration files/)
+    expect(judgePath(rules, 'README.md').allow).toBe(true)
+    expect(judgePath(rules, 'docs/agents-guide.md').allow).toBe(true)
   })
 
   it('judges the tool calls of Claude Code', () => {
@@ -205,7 +318,8 @@ describe('build guard rules', () => {
     expect(judgeTool(rules, call('Edit', { file_path: '/data/settings.json' })).allow).toBe(false)
     expect(judgeTool(rules, call('MultiEdit', { file_path: 'lib/a.mjs' })).allow).toBe(true)
     expect(judgeTool(rules, call('NotebookEdit', { notebook_path: '/tmp/a.ipynb' })).allow).toBe(false)
-    expect(judgeTool(rules, call('Bash', { command: 'node --test' })).allow).toBe(true)
+    expect(judgeTool(rules, call('Bash', { command: 'node --test' })).ask).toBe(true)
+    expect(judgeTool(rules, call('Write', { file_path: `${folder}/.claude/settings.json` })).allow).toBe(false)
     expect(judgeTool(rules, call('Bash', { command: 'git log' })).allow).toBe(false)
     expect(judgeTool(rules, call('WebFetch', { url: 'https://x' })).allow).toBe(false)
     expect(judgeTool({ folder, network: true }, call('WebFetch', { url: 'https://x' })).allow).toBe(true)
@@ -250,6 +364,46 @@ describe('the pre-tool hook of a build', () => {
     const call = (file: string) => JSON.stringify({ tool_name: 'Write', tool_input: { file_path: file }, cwd: folder })
     expect(hook(rules, call(path.join(folder, 'new', 'a.mjs'))).permissionDecision).toBe('allow')
     expect(hook(rules, call(path.join(folder, 'up', 'x.txt'))).permissionDecision).toBe('deny')
+  })
+
+  it('lets the review find agent configuration a plugin brought along', () => {
+    const folder = path.join(dir, 'counter')
+    for (const file of ['index.mjs', '.claude/settings.json', 'docs/CLAUDE.md', '.npmrc', 'views/a.html']) {
+      fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true })
+      fs.writeFileSync(path.join(folder, file), 'x')
+    }
+    expect(configEntriesIn(folder)).toEqual({ found: ['.claude', '.npmrc', 'docs/CLAUDE.md'], unreadable: false })
+  })
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('fails closed on a folder it cannot read', () => {
+    const folder = path.join(dir, 'locked')
+    fs.mkdirSync(path.join(folder, 'secret'), { recursive: true })
+    fs.chmodSync(path.join(folder, 'secret'), 0o000)
+    try {
+      expect(configEntriesIn(folder).unreadable).toBe(true)
+    } finally {
+      fs.chmodSync(path.join(folder, 'secret'), 0o755)
+    }
+  })
+
+  it('walks a large plugin tree whole, so configuration past many files is still found', () => {
+    const folder = path.join(dir, 'big')
+    for (let i = 0; i < 30; i++) {
+      const sub = path.join(folder, `d${String(i).padStart(2, '0')}`)
+      fs.mkdirSync(sub, { recursive: true })
+      for (let j = 0; j < 80; j++) fs.writeFileSync(path.join(sub, `f${j}.txt`), '')
+    }
+    fs.mkdirSync(path.join(folder, 'zz', 'deep', '.claude'), { recursive: true })
+    expect(configEntriesIn(folder)).toEqual({ found: ['zz/deep/.claude'], unreadable: false })
+  })
+
+  it('answers ask before the plugin code runs', () => {
+    const folder = path.join(dir, 'counter')
+    fs.mkdirSync(folder)
+    const rules = path.join(dir, 'guard.json')
+    fs.writeFileSync(rules, JSON.stringify({ folder, network: false }))
+    const run = hook(rules, JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'node --test' }, cwd: folder }))
+    expect(run.permissionDecision).toBe('ask')
   })
 
   it('fails closed on unreadable input or a missing rules file', () => {

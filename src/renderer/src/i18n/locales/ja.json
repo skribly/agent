@@ -4120,7 +4120,7 @@
   "Koszt sesji": "セッションの費用",
   "Zapisane kroki": "保存されたステップ",
   "Kosztu nie widać, bo aplikacja nie czyta historii tego agenta (Ustawienia → Prywatność). Działa tylko limit czasu.": "アプリがこのエージェントの履歴を読み取らないため、費用は表示されません(設定 → プライバシー)。制限時間のみ有効です。",
-  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki i uruchamiać jej testy. Każdy skończony krok trafia do historii wtyczki.": "ガードにより、エージェントはプラグインのフォルダー内のファイルだけを変更し、そのテストを実行できます。完了した各ステップはプラグインの履歴に記録されます。",
+  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki. Zanim agent uruchomi kod wtyczki, na przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi. Każdy skończony krok trafia do historii wtyczki.": "ガードはエージェントにプラグインのフォルダー内のファイルだけを変更させます。テストなどプラグインのコードを実行する前に、エージェントはセッション内であなたに確認します。そのコードはあなたのコンピューターで動くので、何をするか確認してください。完了した各ステップはプラグインの履歴に保存されます。",
   "Zatrzymaj i przejrzyj": "停止して確認",
   "Wtyczka trafiła do przeglądu. Sprawdź uprawnienia i zmiany, uruchom testy i dopiero wtedy ją włącz.": "プラグインはレビュー待ちです。権限と変更を確認し、テストを実行してから有効にしてください。",
   "Zamknij komunikat": "メッセージを閉じる",

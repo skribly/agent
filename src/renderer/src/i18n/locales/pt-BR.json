@@ -4120,7 +4120,7 @@
   "Koszt sesji": "Custo da sessão",
   "Zapisane kroki": "Etapas salvas",
   "Kosztu nie widać, bo aplikacja nie czyta historii tego agenta (Ustawienia → Prywatność). Działa tylko limit czasu.": "O custo não aparece porque o app não lê o histórico deste agente (Configurações → Privacidade). Só vale o limite de tempo.",
-  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki i uruchamiać jej testy. Każdy skończony krok trafia do historii wtyczki.": "A proteção permite que o agente altere arquivos apenas na pasta do plugin e execute os testes dele. Cada etapa concluída vai para o histórico do plugin.",
+  "Strażnik pozwala agentowi zmieniać pliki tylko w folderze wtyczki. Zanim agent uruchomi kod wtyczki, na przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi. Każdy skończony krok trafia do historii wtyczki.": "A proteção só deixa o agente alterar arquivos na pasta do plugin. Antes de executar o código do plugin, como os testes, o agente pergunta a você na sessão dele: esse código roda no seu computador, então confira o que ele faz. Cada etapa concluída vai para o histórico do plugin.",
   "Zatrzymaj i przejrzyj": "Parar e revisar",
   "Wtyczka trafiła do przeglądu. Sprawdź uprawnienia i zmiany, uruchom testy i dopiero wtedy ją włącz.": "O plugin está pronto para revisão. Confira as permissões e as alterações, execute os testes e só então ative-o.",
   "Zamknij komunikat": "Fechar a mensagem",
