@@ -14,7 +14,8 @@
  * manager configuration file (.claude/, .mcp.json, CLAUDE.md, AGENTS.md, .npmrc and the rest of the build guard's
  * list), because a coding agent started in that folder later would read it; the whole tree is walked (links are not
  * followed) and a folder that cannot be read refuses the plugin too. A plugin is either ready, with its typed manifest, or refused, with every problem at once, so the
- * review page can show them. Nothing here runs plugin code, grants a permission or writes a file; the module takes its
+ * review page can show them; a plugin built for another plugin API is refused with the plain reason as its first
+ * problem and marked incompatible, so the review page offers to update it. Nothing here runs plugin code, grants a permission or writes a file; the module takes its
  * folder as an argument and has no Electron import, so it is tested on temporary folders.
  */
 import fs from 'node:fs'
@@ -22,11 +23,12 @@ import path from 'node:path'
 import { PLUGIN_MANIFEST_FILE, validateManifest, type PluginManifest } from '@shared/plugin-api'
 import { inside, readInside } from './contained'
 import { gitEntryIn } from './plugin-git'
+import { apiFit, incompatibleReason } from '@shared/plugin-compat'
 import { isConfigPath } from '../../../resources/hooks/extension-guard-rules.mjs'
 
 export type FoundPlugin =
   | { name: string; folder: string; ok: true; manifest: PluginManifest }
-  | { name: string; folder: string; ok: false; problems: string[] }
+  | { name: string; folder: string; ok: false; problems: string[]; incompatible?: string }
 
 export const NOT_PLUGINS = ['skills']
 export const MANIFEST_LIMIT = 64 * 1024
@@ -149,7 +151,16 @@ function readPlugin(base: string, name: string): FoundPlugin {
   const read = readJson(base, [name, PLUGIN_MANIFEST_FILE], MANIFEST_LIMIT)
   if (read.problem) return { name, folder, ok: false, problems: [`${PLUGIN_MANIFEST_FILE} is ${read.problem}`] }
   const checked = validateManifest(read.value)
-  if (!checked.ok) return { name, folder, ok: false, problems: checked.problems }
+  if (!checked.ok) {
+    const range = (read.value as { apiVersion?: unknown } | null)?.apiVersion
+    const reason =
+      typeof range === 'string' || range === undefined
+        ? incompatibleReason(apiFit(range), String(range ?? ''))
+        : undefined
+    if (!reason) return { name, folder, ok: false, problems: checked.problems }
+    const others = checked.problems.filter((p) => !p.startsWith('apiVersion '))
+    return { name, folder, ok: false, problems: [reason, ...others], incompatible: reason }
+  }
   const problems = checkFiles(base, name, checked.manifest)
   return problems.length
     ? { name, folder, ok: false, problems }

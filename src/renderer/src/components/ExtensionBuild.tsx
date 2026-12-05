@@ -27,15 +27,17 @@ const usd = (value: number): string => `$${value.toFixed(2)}`
 export function WishForm({
   taken,
   change,
+  initialWish,
   onStarted,
   onCancel
 }: {
   taken: string[]
   change?: string
+  initialWish?: string
   onStarted: (build: BuildState) => void
   onCancel: () => void
 }) {
-  const [wish, setWish] = useState('')
+  const [wish, setWish] = useState(initialWish ?? '')
   const [name, setName] = useState(change ?? '')
   const [named, setNamed] = useState(Boolean(change))
   const [agents, setAgents] = useState<AgentInfo[]>()

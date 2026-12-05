@@ -3,7 +3,8 @@
  * a plugin ships as skribly-plugin.json, what it may contribute, the permissions it declares and the range of API
  * versions it was built for. validateManifest reads an unknown JSON value and returns either a typed manifest or the
  * full list of problems, so a review page can show all of them at once; it never throws. A plugin whose apiVersion
- * range does not include PLUGIN_API_VERSION is refused (supportsApi), and nothing a plugin contributes reaches the
+ * range does not include PLUGIN_API_VERSION is refused (supportsApi); a manifest without apiVersion targets the current
+ * API, and nothing a plugin contributes reaches the
  * app without a declared permission. Paths are compared as the file systems of macOS and Windows see them
  * (samePath: Unicode NFC, any case, trailing dots and spaces dropped, a declared folder with or without its trailing
  * slash), so a writable data path may not overlap the
@@ -12,6 +13,7 @@
  * builds on these types.
  */
 export const PLUGIN_API_VERSION = '1.0.0';
+const DEFAULT_RANGE = `^${PLUGIN_API_VERSION.split('.').slice(0, 2).join('.')}`;
 export const PLUGIN_MANIFEST_FILE = 'skribly-plugin.json';
 export const CONTRIBUTION_KINDS = [
     'views',
@@ -196,10 +198,11 @@ export function validateManifest(raw) {
         problems.push('version must be x.y.z');
     if (!text(raw.description, 300))
         problems.push('description must be text of at most 300 characters');
-    if (typeof raw.apiVersion !== 'string' || !RANGE.test(raw.apiVersion.trim()))
+    const apiVersion = raw.apiVersion === undefined ? DEFAULT_RANGE : raw.apiVersion;
+    if (typeof apiVersion !== 'string' || !RANGE.test(apiVersion.trim()))
         problems.push('apiVersion must be a range such as ^1.0');
-    else if (!supportsApi(raw.apiVersion))
-        problems.push(`apiVersion ${raw.apiVersion} does not include the API of this app (${PLUGIN_API_VERSION})`);
+    else if (!supportsApi(apiVersion))
+        problems.push(`apiVersion ${apiVersion} does not include the API of this app (${PLUGIN_API_VERSION})`);
     if (typeof raw.main !== 'string' || !insidePlugin(raw.main) || !/\.m?js$/.test(raw.main))
         problems.push('main must be a .js or .mjs file inside the plugin');
     const permissions = [];
@@ -230,7 +233,7 @@ export function validateManifest(raw) {
             displayName: raw.displayName.trim(),
             version: raw.version,
             description: raw.description.trim(),
-            apiVersion: raw.apiVersion.trim(),
+            apiVersion: apiVersion.trim(),
             main: raw.main,
             permissions,
             contributes

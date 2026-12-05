@@ -33,9 +33,15 @@ person's wish. Follow it whole. The person reviews everything you write before a
   the pages and the review. Read it before you write the manifest.
 - More about the app, if you need it: `{{knowledge}}`.
 
+## Plugin API changes
+
+This Agent runs plugin API {{api}}. What changed in each version:
+
+{{apiChanges}}
+
 ## The manifest rules
 
-- `skribly-plugin.json` in the folder root. `name` is exactly `{{name}}`. `apiVersion` is `^1.0`.
+- `skribly-plugin.json` in the folder root. `name` is exactly `{{name}}`. `apiVersion` is `{{apiRange}}`.
 - `main` is a `.mjs` file inside the folder whose default export has `activate(context)`.
 - At least one contribution. A view `<id>` is the static page `views/<id>.html` (its own scripts and styles, no
   requests); a settings section `<id>` is `settings/<id>.html`.

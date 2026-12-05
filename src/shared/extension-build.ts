@@ -150,6 +150,9 @@ export interface BriefValues {
   guide: string
   knowledge: string
   permissions: string
+  api?: string
+  apiRange?: string
+  apiChanges?: string
 }
 
 export function renderBrief(template: string, values: BriefValues): string {
@@ -162,6 +165,9 @@ export function renderBrief(template: string, values: BriefValues): string {
     guide: values.guide,
     knowledge: values.knowledge,
     permissions: values.permissions,
+    api: values.api ?? '1.0.0',
+    apiRange: values.apiRange ?? '^1.0',
+    apiChanges: values.apiChanges ?? '- API 1.0.0: the first version.',
     mode: values.change
       ? 'This is a change to the existing plugin in this folder. Read its files, its README and its tests first, keep what still fits the wish and change only what the wish asks for.'
       : 'The folder is new and holds only this brief. Build the plugin from nothing.',

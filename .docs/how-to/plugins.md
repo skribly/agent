@@ -146,6 +146,25 @@ are the plugin's code running outside the sandbox.
 - A request of a plugin is a network call of the app: the switch "no network calls by the app" (Settings → Privacy
   and network) stops it, and the privacy sheet lists it as "Plugins from extensions".
 
+## After an app update
+
+- **API versions.** `apiVersion` in the manifest is the plugin API range the plugin was built for; without it the
+  plugin targets the current API. The app runs the current API major and, from the next major on, the previous one
+  through shims. A plugin outside that range is never loaded: it is switched off and listed as **Needs an update**
+  with the reason ("built for an older Agent, needs an update", or "built for a newer Agent, update Skribly Agent").
+  A broken plugin never stops the app from starting.
+- **Ids.** Every command, status item, view and settings section is known as `<plugin>.<id>`. Plugin names are
+  unique, so plugins never clash with each other. If a later app version has a built-in with the same qualified id,
+  the built-in wins: the plugin's entry is hidden, the review page names it and the plugin's log says why. Nothing
+  is overwritten.
+- **The app's own files.** On the first start after an update the app moves `extensions/plugin-grants.json`,
+  `extensions/index.json` and the layout of `plugin-repos/` to the formats it knows, keeping the old file beside it as
+  `<file>.v<old>.bak`. A file in a newer format (after a downgrade) is left alone. Running it again changes nothing.
+  No plugin folder is touched, so the digest each switch is bound to stays the same and enabled plugins stay enabled.
+- **Repair.** A plugin switched off for its API shows **Update for this version**. It opens **Change this extension**
+  with the reason and the list of API changes as the wish. Your agent starts only when you press **Build**, under the
+  same guard, time limit and budget, and the result goes through the review before you enable it.
+
 ## Build a plugin from a wish
 
 You do not have to write a plugin yourself. In **Extend the agent**, press **Describe a new extension**:

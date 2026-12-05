@@ -7,7 +7,8 @@
  * there. The view and settings pages of an enabled plugin open in the page view of page-view.ts, in the plugin's own
  * locked session (showPage); the app's own session never serves the plugin scheme. The plugin sessions ask the
  * service on every request whether the plugin is still enabled and unchanged (setPluginGate), and every path of the
- * service that turns a plugin off closes its page.
+ * service that turns a plugin off closes its page. Before the service reads anything, the app's own extension files
+ * are moved forward to this version's formats (extension-migrate.ts), with a backup and without touching a plugin.
  */
 import { shell } from 'electron'
 import path from 'node:path'
@@ -16,6 +17,7 @@ import { dataDir } from '../store'
 import { netFetch } from '../services/network'
 import { createPluginGit } from '../services/plugin-git'
 import { createPluginService } from '../services/plugins'
+import { migrateExtensionData } from '../services/extension-migrate'
 import { pageOf } from '../services/plugin-discovery'
 import type { BrokerRun } from './broker'
 import { getSettings } from '../services/settings'
@@ -31,6 +33,11 @@ const runProgram: BrokerRun = async (program, args, options) => {
   if (!file) return { code: 127, stdout: '', stderr: `${program} was not found on the PATH` }
   return run(file, args, { cwd: options.cwd, timeout: options.timeoutMs, env: options.env })
 }
+
+export const migration = migrateExtensionData({
+  extensions: extensionsDir(),
+  repos: path.join(dataDir(), 'plugin-repos')
+})
 
 export const pluginGit = createPluginGit(runProgram, path.join(dataDir(), 'plugin-repos'))
 

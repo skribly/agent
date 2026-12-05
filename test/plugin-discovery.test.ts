@@ -87,7 +87,7 @@ describe('plugin discovery', () => {
     plant('invalid', { 'skribly-plugin.json': JSON.stringify({ name: 'invalid', apiVersion: '^2.0' }) })
     expect(problemsOf('broken')).toEqual(['skribly-plugin.json is not valid JSON'])
     const invalid = problemsOf('invalid')
-    expect(invalid).toContain('apiVersion ^2.0 does not include the API of this app (1.0.0)')
+    expect(invalid[0]).toMatch(/^built for a newer Agent \(plugin API \^2\.0\)/)
     expect(invalid).toContain('contributes is empty')
     expect(invalid.length).toBeGreaterThan(3)
   })
