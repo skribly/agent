@@ -1,0 +1,161 @@
+{
+  "extends": ["./node_modules/@skribly/core/oxlint/react.json"],
+  "ignorePatterns": ["out", "release", "node_modules", ".claude"],
+  "rules": {
+    "react-perf/jsx-no-new-function-as-prop": "off",
+    "react-perf/jsx-no-new-object-as-prop": "off",
+    "react-perf/jsx-no-new-array-as-prop": "off",
+    "react-perf/jsx-no-jsx-as-prop": "off",
+    "jsx-a11y/label-has-associated-control": [
+      "error",
+      {
+        "controlComponents": ["Input", "RefInput"]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["test/e2e/responsive.spec.ts"],
+      "rules": {
+        "unicorn/consistent-function-scoping": "off"
+      }
+    },
+    {
+      "files": ["src/main/services/tracker-watch-core.ts"],
+      "rules": {
+        "no-await-in-loop": "off"
+      }
+    },
+    {
+      "files": ["src/renderer/src/lib/monaco.ts"],
+      "rules": {
+        "import/default": "off"
+      }
+    },
+    {
+      "files": [
+        "src/renderer/src/components/code/models.ts",
+        "src/renderer/src/main.tsx",
+        "src/renderer/src/views/Pipelines.tsx"
+      ],
+      "rules": {
+        "import/no-unassigned-import": "off"
+      }
+    },
+    {
+      "files": ["src/renderer/src/App.tsx"],
+      "rules": {
+        "jsx-a11y/click-events-have-key-events": "off"
+      }
+    },
+    {
+      "files": ["src/renderer/src/components/AttentionInbox.tsx", "src/renderer/src/components/code/DiffReview.tsx"],
+      "rules": {
+        "jsx-a11y/no-noninteractive-element-interactions": "off"
+      }
+    },
+    {
+      "files": [
+        "src/renderer/src/components/UsageBoard.tsx",
+        "src/renderer/src/components/code/EditorArea.tsx",
+        "src/renderer/src/views/Tasks.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/no-noninteractive-tabindex": "off"
+      }
+    },
+    {
+      "files": ["src/renderer/src/App.tsx"],
+      "rules": {
+        "jsx-a11y/no-static-element-interactions": "off"
+      }
+    },
+    {
+      "files": [
+        "src/renderer/src/App.tsx",
+        "src/renderer/src/components/AccessibilitySettings.tsx",
+        "src/renderer/src/components/ActivityCard.tsx",
+        "src/renderer/src/components/AgentDock.tsx",
+        "src/renderer/src/components/AgentToolbar.tsx",
+        "src/renderer/src/components/AppearanceSettings.tsx",
+        "src/renderer/src/components/Palette.tsx",
+        "src/renderer/src/components/PromptSuggest.tsx",
+        "src/renderer/src/components/SessionHistory.tsx",
+        "src/renderer/src/components/TokenChart.tsx",
+        "src/renderer/src/components/UsageBoard.tsx",
+        "src/renderer/src/components/code/AgentSend.tsx",
+        "src/renderer/src/components/code/BottomPanel.tsx",
+        "src/renderer/src/components/code/ChangesPanel.tsx",
+        "src/renderer/src/components/code/QuickOpen.tsx",
+        "src/renderer/src/components/code/ReviewSend.tsx",
+        "src/renderer/src/components/code/SearchPanel.tsx",
+        "src/renderer/src/components/ui.tsx",
+        "src/renderer/src/i18n/LanguagePicker.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    },
+    {
+      "files": [
+        "src/renderer/src/views/Agents.tsx",
+        "src/renderer/src/views/Browser.tsx",
+        "src/renderer/src/views/TaskManage.tsx",
+        "src/renderer/src/views/Tasks.tsx"
+      ],
+      "rules": {
+        "react-hooks/exhaustive-deps": "off"
+      }
+    },
+    {
+      "files": [
+        "src/renderer/src/components/AgentChat.tsx",
+        "src/renderer/src/components/AgentToolbar.tsx",
+        "src/renderer/src/components/AttentionInbox.tsx",
+        "src/renderer/src/components/UsageBoard.tsx",
+        "src/renderer/src/components/code/DiffReview.tsx",
+        "src/renderer/src/components/code/PullRequest.tsx",
+        "src/renderer/src/components/code/QuickOpen.tsx",
+        "src/renderer/src/views/Agents.tsx",
+        "src/renderer/src/views/Docker.tsx",
+        "src/renderer/src/views/Home.tsx",
+        "src/renderer/src/views/Settings.tsx",
+        "src/renderer/src/views/TaskManage.tsx",
+        "src/renderer/src/views/Tasks.tsx"
+      ],
+      "rules": {
+        "react/exhaustive-effect-dependencies": "off"
+      }
+    },
+    {
+      "files": ["src/renderer/src/components/AgentChat.tsx", "src/renderer/src/views/Agents.tsx"],
+      "rules": {
+        "react/no-array-index-key": "off"
+      }
+    },
+    {
+      "files": [
+        "src/renderer/src/components/AdditionsPanel.tsx",
+        "src/renderer/src/components/AgentToolbar.tsx",
+        "src/renderer/src/components/CodeEditor.tsx",
+        "src/renderer/src/components/CursorPanel.tsx",
+        "src/renderer/src/components/HerdrPanel.tsx",
+        "src/renderer/src/components/McpHealth.tsx",
+        "src/renderer/src/components/Onboarding.tsx",
+        "src/renderer/src/components/UsageBoard.tsx",
+        "src/renderer/src/components/code/PullRequest.tsx",
+        "src/renderer/src/views/Agents.tsx",
+        "src/renderer/src/views/Docker.tsx",
+        "src/renderer/src/views/Pipelines.tsx",
+        "src/renderer/src/views/Plugins.tsx",
+        "src/renderer/src/views/Settings.tsx",
+        "src/renderer/src/views/TaskManage.tsx",
+        "src/renderer/src/views/Tasks.tsx",
+        "src/renderer/src/views/Themes.tsx"
+      ],
+      "rules": {
+        "react/set-state-in-effect": "off"
+      }
+    }
+  ]
+}

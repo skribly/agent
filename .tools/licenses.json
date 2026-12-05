@@ -1,0 +1,19 @@
+{
+  "allow": [
+    {
+      "name": "argparse",
+      "version": "2.0.1",
+      "reason": "Python-2.0, a permissive licence. Comes in at run time through electron-updater and js-yaml, so it ships in the packaged app; it is only read by js-yaml's own tools."
+    },
+    {
+      "name": "caniuse-lite",
+      "version": "1.0.30001820",
+      "reason": "CC-BY-4.0 browser data. Comes in only while building, through electron-vite, Babel and browserslist; it is not shipped."
+    },
+    {
+      "name": "truncate-utf8-bytes",
+      "version": "1.0.2",
+      "reason": "WTFPL, a permissive licence. Comes in only while packaging, through electron-builder and sanitize-filename; it is not shipped."
+    }
+  ]
+}

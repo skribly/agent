@@ -1,0 +1,893 @@
+/*
+ * Registers the Electron IPC handlers that expose the application API to the renderer.
+ * It routes project, agent, file, terminal, integration, and settings operations to main services.
+ * Task management in the tracker, saving a pasted image into the data folder, and editor detection live here;
+ * a failed editor detection never blocks the start. Every request waits for the startup promise of startup.ts, so it
+ * runs with the login shell's PATH and after the panes from before a restart are back; editor detection runs first.
+ */
+import { app, dialog, ipcMain, shell, BrowserWindow } from 'electron'
+import fs from 'node:fs'
+import path from 'node:path'
+import type { Api, ApiMethod } from '@shared/types'
+import { PROJECT_DIR } from './legacy'
+import { isAppUrl } from './window-security'
+import { afterReady } from './startup'
+import { dataDir, readJson, writeJson } from './store'
+import { detectAgents } from './services/agents'
+import { agentCliUpdates } from './services/cli-update'
+import { auditSecurity } from './services/audits/security'
+import { visualCheck, visualClear, visualShot } from './services/audits/visual'
+import { auditToPrompt, auditWeb } from './services/audits/web'
+import { randomUUID } from 'node:crypto'
+import nodePath from 'node:path'
+import { agentToolbox, terminalStats } from './services/agent-tools'
+import { expandAttachments } from './services/attach-folder'
+import { chatSend, chatSteer, chatSteerState, chatStop } from './services/chat'
+import { chatStashList, chatStashRemove, chatStashSave } from './services/chat-stash'
+import { installHook, propose } from './services/commit'
+import { dashboard } from './services/dashboard'
+import { usageBoard, usageBoardExport } from './services/usage-board'
+import { costSummary, refreshEcbRates } from './services/cost'
+import { historyList, historyResume } from './services/session-history'
+import { docsGenerate } from './services/docs'
+import * as files from './services/files'
+import * as git from './services/git'
+import { diffNotes } from './services/diff-notes'
+import { reviewMarks } from './services/review-marks'
+import { lastTurn } from './services/turn-snapshots'
+import { reviewScope } from '@shared/review'
+import { readSkillFindings } from './services/skill-findings'
+import { searchText } from './services/search'
+import { runHeadless } from './services/headless'
+import { scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
+import {
+  pipelineAnswer,
+  pipelineRemove,
+  pipelineRun,
+  pipelineRuns,
+  pipelineSave,
+  pipelineStop,
+  pipelineResume,
+  pipelineWaiting,
+  pipelineWithdraw,
+  pipelinesList
+} from './services/pipelines'
+import { addProject, detectConfig, getProject, listProjects, removeProject, updateProject } from './services/projects'
+import { attentionSnapshot } from './services/attention'
+import { listParks, setPark } from './services/session-park'
+import { setVisiblePanes } from './services/notices'
+import {
+  broadcast,
+  createTerminal,
+  terminalPreviews,
+  explainTerminal,
+  killTerminal,
+  listTerminals,
+  approveTerminal,
+  currentApproval,
+  markSeen,
+  readTerminal,
+  renameTerminal,
+  resizeTerminal,
+  terminalBuffer,
+  writeTerminal,
+  sendText,
+  terminalProcesses
+} from './services/pty'
+import { controlInfo, syncControl } from './services/control'
+import { installCli } from './services/cli-shim'
+import { installSkriblySkill } from './services/skribly-skill'
+import { worktreeCreate, worktreeList, worktreeRemove } from './services/worktrees'
+import {
+  designDownloads,
+  designImport,
+  mcpAdd,
+  mcpList,
+  mcpRemove,
+  mcpToggle,
+  pluginInstall,
+  pluginsCatalog,
+  pluginToggle,
+  pluginUninstall
+} from './services/integrations'
+import { mcpCopyApply, mcpCopyPreview, mcpPlan, mcpTest } from './services/mcp-health'
+import { getSettings, setSettings } from './services/settings'
+import { policySnapshot, writeMachinePolicy } from './services/agent-policy'
+import { mt, uiLanguageChanged } from './services/ui-language'
+import {
+  skillsAdapt,
+  skillsInit,
+  skillsInstall,
+  skillsInstalled,
+  skillsProject,
+  skillsState,
+  skillsSwitch,
+  skillsSync,
+  skillsTrain
+} from './services/skills'
+import { forgetPromptSkills, promptContext, promptSkills } from './services/prompt-context'
+import {
+  addTaskFiles,
+  localState,
+  localTasks,
+  localTaskText,
+  removeTaskFile,
+  saveTaskNotes,
+  startTask,
+  taskFiles,
+  taskNotes
+} from './services/tasks'
+import { runTaskStage, taskStageInfo } from './services/task-stage'
+import { taskMergeRequest } from './services/merge-request'
+import { removeTaskDraft, saveTaskDraft, taskDrafts } from './services/task-drafts'
+import { dismissRecentWork, recentWork, rememberWhere, restoreRecentWork } from './services/recent-work'
+import { setTaskLabels, taskLabels } from './services/task-labels'
+import { opencodeProvider } from './services/opencode-provider'
+import { terminalChanges } from './services/pane-changes'
+import { syncMergedTasks } from './services/task-merged'
+import { taskLifecycle } from './services/task-lifecycle'
+import { releaseTaskWorktree, taskBusy, worktreePool, worktreePoolClean } from './services/worktree-pool'
+import { taskTokens } from './services/task-tokens'
+import { addToQueue, clearQueue, queueState } from './services/start-queue'
+import { commentWithShots, listE2eShots } from './services/task-e2e-shots'
+import { acceptOwnChange, trackerChangeSeen, trackerChanges, trackerWatchKick } from './services/tracker-watch'
+import {
+  editorCli,
+  extensionInstallInEditor,
+  extensionsInstalled,
+  marketInstallTheme,
+  marketSearch,
+  themeLoad,
+  themesList
+} from './services/themes'
+import {
+  capabilities,
+  client,
+  listAccounts,
+  logTime,
+  removeAccount,
+  saveAccount,
+  searchTasks,
+  tasksMine,
+  trackerProjects
+} from './services/trackers'
+import { updateCheck, updateInstall } from './services/updater'
+import { i18nCache, i18nClear, i18nOnline, i18nTranslate } from './services/i18n'
+import { deleteUserLanguage, exportLanguageFile, saveUserLanguage, userLanguages } from './services/user-languages'
+import { cleanSuggestion, collectCommitContext, commitPrompt } from './services/commit-context'
+import { parsePrSuggestion, prPrompt } from './services/pr-text'
+import { which } from './env'
+import {
+  additionCheck,
+  additionCommandRun,
+  additionEnable,
+  additionMcpApply,
+  additionPickSkillFolder,
+  additionRemove,
+  additionSave,
+  additionsExport,
+  additionsImportApply,
+  additionsImportPick,
+  additionsList
+} from './services/additions'
+import {
+  sessionPresetRemove,
+  sessionPresetsList,
+  sourceItems,
+  sourcesDetect,
+  sourceTake,
+  transferExport,
+  transferImportApply,
+  transferImportPick,
+  transferSections
+} from './services/transfer/service'
+import { herdrFocus, herdrPrompt, herdrSnapshot } from './services/herdr'
+import {
+  autoEditorDefault,
+  cursorInfo,
+  cursorOpenProject,
+  cursorRuleRemove,
+  cursorRules,
+  cursorRuleSave
+} from './services/cursor'
+import {
+  ghInfo,
+  ghPrAutoMerge,
+  ghPrCheckout,
+  ghPrCreate,
+  ghPrDraft,
+  ghPrLog,
+  ghPrGet,
+  ghPrList,
+  ghPrListMerged,
+  ghPrMerge,
+  ghPrRevert,
+  ghPrReview,
+  ghPrView,
+  ghPrSetBase,
+  ghPrRebase,
+  ghPrMergeStack,
+  ghPrRebaseStack,
+  ghRepoPublish,
+  ghIssueComment,
+  ghIssueList,
+  ghIssueView
+} from './services/github'
+import { prViewDelete, prViewSave, prViewSelect, prViews } from './services/pr-views'
+import { reviewGuide } from './services/review-guide'
+import { prWatchList, prWatchStart, prWatchStop } from './services/pr-watch'
+import { productionErrorDraft, productionErrorRange, productionErrorStart } from './services/production-error'
+import { forgePrCreate, forgePrInfo, forgePrView } from './services/forge-pr'
+import * as docker from './services/docker'
+import {
+  guardApply,
+  guardPreview,
+  guardRemove,
+  guardState,
+  nodeOnPath,
+  emptyLedger,
+  type GuardEnv
+} from './services/agent-guard'
+import { normalizeGuardSettings } from '@shared/agent-guard'
+import { guardDraftAllowed } from '@shared/settings-experimental'
+import os from 'node:os'
+import { installPlan, installTool } from './services/install'
+import {
+  listVcsAccounts,
+  vcsCliStatus,
+  vcsClone,
+  vcsConnect,
+  vcsRemove,
+  vcsRepos,
+  vcsCloneCancel,
+  vcsCloneUrl
+} from './services/vcs'
+import { activityConfigSet, activityConfigState, getActivity, invalidateActivity } from './services/activity'
+import { removeWorktreeChecked, worktreeBoard } from './services/worktree-board'
+import { resourcesRead, resourcesStop } from './services/resources'
+import { planPatternsOf } from '@shared/plan'
+import { allRepos, findRepo } from '@shared/project-repos'
+import { planStamp, scanPlan } from './services/plan'
+import { docsAsset, docsIndex, docsRead, docsSearch, docsStamp } from './services/documents'
+
+const selectedRepo = new Map<string, string>()
+
+function reposOf(projectId: string) {
+  const project = getProject(projectId)
+  return allRepos(project.path, project.config.repos, project.name)
+}
+
+const cwdOf = (projectId: string) => {
+  const project = getProject(projectId)
+  const repo = findRepo(reposOf(projectId), selectedRepo.get(projectId))
+  return path.resolve(project.path, repo.path)
+}
+
+function repoState(projectId: string) {
+  const repos = reposOf(projectId)
+  const current = findRepo(repos, selectedRepo.get(projectId))
+  return { repos, selected: current.path, cwd: cwdOf(projectId) }
+}
+
+const guardEnv = (): GuardEnv => ({
+  home: os.homedir(),
+  env: process.env,
+  dataDir: dataDir(),
+  hooksSource: app.isPackaged
+    ? path.join(process.resourcesPath, 'hooks')
+    : path.join(app.getAppPath(), 'resources', 'hooks'),
+  now: () => new Date(),
+  nodeAvailable: () => nodeOnPath(process.env),
+  ledger: {
+    load: () => readJson('agent-guard', emptyLedger()),
+    save: (ledger) => void writeJson('agent-guard', ledger)
+  }
+})
+
+const handlers: Api = {
+  appInfo: async () => ({
+    version: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+    dataDir: dataDir(),
+    demo: false,
+    cdpEndpoint: getSettings().shareBrowserWithAgents ? `http://127.0.0.1:${getSettings().cdpPort}` : undefined
+  }),
+  settingsGet: async () => getSettings(),
+  agentPolicy: async (projectId) => policySnapshot(projectId ? getProject(projectId).path : undefined),
+  agentPolicySetMachine: async (policy, projectId) =>
+    writeMachinePolicy(policy, projectId ? getProject(projectId).path : undefined),
+  settingsSet: async (patch) => {
+    const next = setSettings(patch)
+    if ('controlApi' in patch) await syncControl()
+    if ('docker' in patch) docker.dockerSettingsChanged()
+    if ('language' in patch) uiLanguageChanged()
+    return next
+  },
+
+  projectsList: async () => listProjects(),
+  projectAdd: async (dir) => {
+    if (!dir) {
+      const win = BrowserWindow.getFocusedWindow()
+      const result = win
+        ? await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: mt('Dodaj projekt') })
+        : await dialog.showOpenDialog({ properties: ['openDirectory'] })
+      if (result.canceled || !result.filePaths[0]) return null
+      dir = result.filePaths[0]
+    }
+    return addProject(dir)
+  },
+  projectUpdate: async (id, patch) => updateProject(id, patch),
+  projectRemove: async (id) => removeProject(id),
+  projectDetectConfig: async (id) => detectConfig(getProject(id)),
+  openInEditor: async (target, editor) => {
+    const chosen = editor || getSettings().editor
+    if (chosen === 'none') {
+      await shell.openPath(target)
+      return
+    }
+    const cli = editorCli(chosen)
+    if (!cli)
+      throw new Error(
+        `Nie znaleziono edytora ${chosen}. Zainstaluj polecenie w PATH (w VS Code: „Shell Command: Install 'code' command”).`
+      )
+    const { spawn } = await import('node:child_process')
+    spawn(cli, [target], { detached: true, stdio: 'ignore', shell: process.platform === 'win32' }).unref()
+  },
+  openExternal: async (url) => {
+    if (!/^https?:\/\//.test(url)) throw new Error('Tylko adresy http(s).')
+    await shell.openExternal(url)
+  },
+  revealPath: async (target) => shell.showItemInFolder(target),
+
+  agentsDetect: async (force) => detectAgents(force),
+  agentCliUpdates: async (force) => agentCliUpdates(force),
+
+  termCreate: async (opts) => createTerminal(opts),
+  termList: async () => listTerminals(),
+  termWrite: async (id, data) => writeTerminal(id, data),
+  termResize: async (id, cols, rows) => resizeTerminal(id, cols, rows),
+  termKill: async (id) => killTerminal(id),
+  termBuffer: async (id) => terminalBuffer(id),
+  termPreviews: async () => terminalPreviews(),
+  termBroadcast: async (ids, text) => broadcast(ids, text),
+  termSeen: async (id) => markSeen(id),
+  termApproval: async (id) => currentApproval(id),
+  termApprove: async (id, fingerprint, kind) =>
+    kind === 'yes' || kind === 'always' || kind === 'no'
+      ? approveTerminal(id, String(fingerprint), kind)
+      : { ok: false, reason: 'no-option' },
+  termVisible: async (ids) => setVisiblePanes(Array.isArray(ids) ? ids.filter((i) => typeof i === 'string') : []),
+  attentionList: async () => attentionSnapshot(),
+  sessionParks: async () => listParks(),
+  sessionPark: async (id, patch) => setPark(id, patch),
+  termExplain: async (id) => explainTerminal(id),
+  termRead: async (id, lines) => readTerminal(id, lines),
+  termRename: async (id, title) => renameTerminal(id, title),
+  layoutGet: async () => readJson<unknown>('layout', null),
+  layoutSet: async (layout) => void writeJson('layout', layout),
+  chatsGet: async () => readJson<unknown[]>('chats', []),
+  chatStashList: async () => chatStashList(),
+  chatStashSave: async (input) => chatStashSave(input),
+  chatStashRemove: async (id) => chatStashRemove(id),
+  chatsSet: async (chats) => void writeJson('chats', chats),
+
+  worktreeList: async (projectId) => worktreeList(projectId),
+  worktreeCreate: async (opts) => worktreeCreate(opts),
+  worktreeRemove: async (opts) => worktreeRemove(opts),
+
+  controlInfo: async () => controlInfo(),
+  controlInstallCli: async () => installCli(),
+  skillInstallSkribly: async (projectId) => installSkriblySkill(projectId),
+
+  chatSend: async (opts) => {
+    void chatSend(opts)
+  },
+  chatStop: async (id) => chatStop(id),
+  chatSteerState: async (id) => chatSteerState(typeof id === 'string' ? id : ''),
+  chatSteer: async (id, text) => chatSteer(typeof id === 'string' ? id : '', typeof text === 'string' ? text : ''),
+  agentToolbox: async (agent, cwd, force) => agentToolbox(agent, cwd, force),
+  termStats: async (id) => terminalStats(id),
+  termSend: async (id, text) => sendText(id, text),
+  pickFiles: async (title) => pickFiles(title),
+  expandAttachments: async (paths) => expandAttachments(paths),
+  attachmentSave: async (name, base64) => saveAttachment(name, base64),
+  imageDataUrl: async (file) => imageDataUrl(file),
+  vcsCloneUrl: async ({ url, parentDir, branch }) => {
+    writeJson('vcs-clone', { dir: parentDir })
+    const project = await vcsCloneUrl({ url, parentDir, branch })
+    invalidateActivity()
+    return project
+  },
+  vcsCloneCancel: async () => vcsCloneCancel(),
+  cloneFolder: async () => readJson<{ dir?: string }>('vcs-clone', {}).dir,
+
+  trackersList: async () => listAccounts(),
+  trackerSave: async (input) => {
+    const saved = await saveAccount(input)
+    trackerWatchKick()
+    return saved
+  },
+  trackerRemove: async (id) => {
+    await removeAccount(id)
+    trackerWatchKick()
+  },
+  trackerChanges: async () => trackerChanges(),
+  trackerChangeSeen: async (trackerId, key) => trackerChangeSeen(trackerId, key),
+  trackerTest: async (id) => {
+    try {
+      return { ok: true, message: `Połączono jako ${await (await client(id)).whoami()}.` }
+    } catch (error) {
+      return { ok: false, message: (error as Error).message }
+    }
+  },
+  tasksMine: async (trackerId) => tasksMine(trackerId),
+  taskGet: async (trackerId, key) => (await client(trackerId)).get(key),
+  trackerCapabilities: async (trackerId) => capabilities(trackerId),
+  trackerProjects: async (trackerId, projectId) => trackerProjects(trackerId, projectId),
+  trackerCreateMeta: async (trackerId, project) => (await client(trackerId)).createMeta(project),
+  trackerActivities: async (trackerId) => (await (await client(trackerId)).activities?.()) || [],
+  taskComment: async (trackerId, key, markdown) => {
+    if (!markdown.trim()) throw new Error('Komentarz jest pusty.')
+    await (await client(trackerId)).comment(key, markdown)
+    acceptOwnChange(trackerId, key)
+  },
+  taskE2eShots: async (projectId, key) => listE2eShots(projectId, key),
+  taskCommentShots: async (opts) => {
+    const result = await commentWithShots(opts)
+    acceptOwnChange(opts.trackerId, opts.key)
+    return result
+  },
+  taskStatuses: async (trackerId, key) => (await client(trackerId)).statuses(key),
+  taskSetStatus: async (trackerId, key, statusId) => {
+    await (await client(trackerId)).setStatus(key, statusId)
+    acceptOwnChange(trackerId, key)
+  },
+  taskAssign: async (trackerId, key, to) => (await client(trackerId)).assign(key, to),
+  taskCreate: async ({ trackerId, ...input }) => {
+    if (!input.title.trim()) throw new Error('Podaj tytuł zadania.')
+    if (!input.project) throw new Error('Wybierz projekt, repozytorium albo zespół.')
+    return (await client(trackerId)).create({ ...input, title: input.title.trim() })
+  },
+  taskLogTime: async (trackerId, key, entry) => logTime(trackerId, key, entry),
+  taskSearch: async (query, opts) => searchTasks(query, opts),
+  taskLocalState: async (key, projectId) => localState(key, projectId),
+  taskNotes: async (key, projectId) => taskNotes(key, projectId),
+  taskNotesSave: async (opts) => saveTaskNotes(opts),
+  taskFiles: async (key, projectId) => taskFiles(key, projectId),
+  taskFilesAdd: async ({ projectId, key }) =>
+    addTaskFiles({ projectId, key, paths: await pickFiles('Dodaj plik do zadania') }),
+  taskFileRemove: async (opts) => removeTaskFile(opts),
+  taskStart: async (opts) => startTask(opts),
+  taskBusy: async (projectId, key) => taskBusy(projectId, key),
+  taskWorktreeRelease: async (projectId, key) => releaseTaskWorktree(projectId, key),
+  worktreePool: async (projectId) => worktreePool(projectId),
+  worktreePoolClean: async (projectId) => worktreePoolClean(projectId),
+  localTasks: async (projectId, archived) => localTasks(projectId, archived),
+  taskLifecycle: async (opts) => taskLifecycle(opts),
+  localTaskText: async (opts) => localTaskText(opts),
+  taskLabels: async () => taskLabels(),
+  taskLabelsSet: async (trackerId, key, labels) => setTaskLabels(trackerId, key, labels),
+  taskSyncMerged: async (projectId) => syncMergedTasks(projectId),
+  taskStageInfo: async (key, projectId) => taskStageInfo(key, projectId),
+  taskStage: async (opts) => runTaskStage(opts),
+  taskDrafts: async (key, projectId) => taskDrafts(key, projectId),
+  taskDraftSave: async (opts) => saveTaskDraft(opts),
+  taskDraftRemove: async (opts) => removeTaskDraft(opts),
+  taskMergeRequest: async (opts) => taskMergeRequest(opts),
+  startQueueAdd: async (jobs) => addToQueue(jobs),
+  startQueueState: async () => queueState(),
+  startQueueClear: async () => clearQueue(),
+  recentWork: async () => recentWork(),
+  taskTokens: async (key, projectId) => taskTokens(key, projectId),
+  recentWorkDismiss: async (day) => dismissRecentWork(day),
+  recentWorkRestore: async () => restoreRecentWork(),
+  recentWorkWhere: async (opts) => rememberWhere(opts),
+
+  gitStatus: async (projectId) => git.status(cwdOf(projectId)),
+  projectRepos: async (projectId) => repoState(projectId),
+  projectSelectRepo: async (projectId, key) => {
+    if (typeof key === 'string' && key.trim()) selectedRepo.set(projectId, key.trim())
+    else selectedRepo.delete(projectId)
+    return repoState(projectId)
+  },
+  termChanges: async (id) => terminalChanges(id),
+  gitDiff: async (projectId, file, staged) => git.diff(cwdOf(projectId), file, staged),
+  gitStage: async (projectId, list, stage) => git.stage(cwdOf(projectId), list, stage),
+  gitDiscard: async (projectId, list) => git.discard(cwdOf(projectId), list),
+  reviewLoad: async (projectId, scope) => {
+    const mode = reviewScope(scope)
+    if (mode === 'turn') {
+      const cwd = cwdOf(projectId)
+      const turn = await lastTurn(cwd)
+      const changed = turn ? await git.reviewTurnFiles(cwd, turn.tree) : []
+      return {
+        scope: mode,
+        ...(turn ? { turnAt: turn.at } : {}),
+        files: changed,
+        reviewed: reviewMarks.reviewed(projectId, mode, changed)
+      }
+    }
+    const { base, files: changed } = await git.reviewFiles(
+      cwdOf(projectId),
+      mode,
+      getProject(projectId).config.baseBranch
+    )
+    return {
+      scope: mode,
+      ...(base ? { base } : {}),
+      files: changed,
+      reviewed: reviewMarks.reviewed(projectId, mode, changed)
+    }
+  },
+  reviewMark: async (projectId, scope, file, print) => {
+    if (typeof file !== 'string' || !file) return
+    reviewMarks.mark(projectId, reviewScope(scope), file, typeof print === 'string' ? print : null)
+  },
+  skillFindings: async (projectId) => readSkillFindings(cwdOf(projectId)),
+  diffNotesList: async (projectId) => diffNotes.list(projectId),
+  diffNoteSave: async (projectId, note) => diffNotes.save(projectId, note),
+  diffNotesRemove: async (projectId, ids) =>
+    diffNotes.remove(projectId, Array.isArray(ids) ? ids.filter((i) => typeof i === 'string') : []),
+  gitLog: async (projectId, limit) => git.log(cwdOf(projectId), limit),
+  productionErrorRange: async (projectId, input) => productionErrorRange(projectId, input),
+  productionErrorStart: async (projectId, input, agent) => productionErrorStart(projectId, input, agent),
+  productionErrorDraft: async (projectId, input) => productionErrorDraft(projectId, input),
+  gitBranches: async (projectId) => git.branches(cwdOf(projectId)),
+  gitCheckout: async (projectId, branch, create) => git.checkout(cwdOf(projectId), branch, create),
+  gitCommit: async (projectId, message) => git.commit(cwdOf(projectId), message),
+  gitPush: async (projectId) => git.push(cwdOf(projectId)),
+  gitPull: async (projectId) => git.pull(cwdOf(projectId)),
+  gitHead: async (cwd) => (typeof cwd === 'string' && cwd.trim() ? git.headSha(cwd.trim()) : undefined),
+  gitRestoreTo: async (cwd, sha) => {
+    if (typeof cwd !== 'string' || !cwd.trim() || typeof sha !== 'string') throw new Error('Invalid restore')
+    await git.restoreTo(cwd.trim(), sha)
+  },
+  commitPropose: async (projectId) => {
+    const project = getProject(projectId)
+    const st = await git.status(project.path)
+    const staged = st.files.filter((f) => f.staged)
+    const subjects = (await git.git(project.path, ['log', '-80', '--no-merges', '--format=%s']).catch(() => '')).split(
+      '\n'
+    )
+    const task = localTasks(projectId).find((t) => st.branch.includes(t.key.replace(/[^\w.-]+/g, '-')))
+    return propose({
+      files: staged.length ? staged : st.files,
+      branch: st.branch,
+      subjects,
+      projectTemplate: project.config.commitTemplate,
+      projectLanguage: project.config.commitLanguage,
+      taskTitle: task?.title,
+      taskKey: task?.key
+    })
+  },
+  commitRefine: async (projectId, agent, draft) => {
+    const project = getProject(projectId)
+    const prompt = commitPrompt(await collectCommitContext(project), draft)
+    const result = await runHeadless({ agent, cwd: project.path, prompt, allowEdits: false, timeoutMs: 120_000 })
+    return cleanSuggestion(result.text, draft)
+  },
+  commitHookInstall: async (projectId) => {
+    const cwd = cwdOf(projectId)
+    const gitDir = (await git.git(cwd, ['rev-parse', '--git-common-dir'])).trim()
+    return installHook(path.resolve(cwd, gitDir))
+  },
+
+  filesTree: async (projectId) => files.tree(cwdOf(projectId)),
+  fileRead: async (projectId, file) => files.read(cwdOf(projectId), file),
+  fileWrite: async (projectId, file, content) => files.write(cwdOf(projectId), file, content),
+  fileStat: async (projectId, file) => files.stat(cwdOf(projectId), file),
+  searchText: async (projectId, query, opts) => searchText(cwdOf(projectId), query, opts),
+
+  skillsState: async () => skillsState(),
+  skillsSync: async () => skillsSync().finally(forgetPromptSkills),
+  skillsInstalled: async (projectId) => skillsInstalled(projectId),
+  skillsInstall: async (opts) => skillsInstall(opts).finally(forgetPromptSkills),
+  skillsAdapt: async (opts) => skillsAdapt(opts).finally(forgetPromptSkills),
+  skillsProject: async (projectId) => skillsProject(projectId),
+  skillsInit: async (projectId) => skillsInit(projectId).finally(forgetPromptSkills),
+  skillsSwitch: async (opts) => skillsSwitch(opts).finally(forgetPromptSkills),
+  skillsTrain: async (opts) => skillsTrain(opts),
+  promptSkills: async (projectId) => promptSkills(projectId),
+  promptContext: async (opts) => promptContext(opts),
+  docsGenerate: async (opts) => docsGenerate(opts),
+
+  auditSecurity: async (projectId) => auditSecurity(projectId),
+  auditWeb: async (url, kind) => auditWeb(url, kind),
+  auditToPrompt: async (report, ids) => auditToPrompt(report, ids),
+  visualCheck: async (input) => visualCheck(input),
+  visualShot: async (opts) => visualShot(opts),
+  visualClear: async (projectId) => visualClear(projectId),
+
+  themesList: async () => themesList(),
+  themeLoad: async (id) => themeLoad(id),
+  marketSearch: async (query, category) => marketSearch(query, category),
+  marketInstallTheme: async (ext) => marketInstallTheme(ext),
+  extensionsInstalled: async () => extensionsInstalled(),
+  extensionInstallInEditor: async (id, editor) => extensionInstallInEditor(id, editor),
+
+  pipelinesList: async () => pipelinesList(),
+  pipelineSave: async (p) => pipelineSave(p),
+  pipelineRemove: async (id) => pipelineRemove(id),
+  pipelineRun: async (opts) => pipelineRun(opts),
+  pipelineStop: async (id) => pipelineStop(id),
+  pipelineResume: async (id) => pipelineResume(id),
+  pipelineRuns: async () => pipelineRuns(),
+  pipelineWaiting: async () => pipelineWaiting(),
+  pipelineAnswer: async (opts) => pipelineAnswer(opts),
+  pipelineWithdraw: async (opts) => pipelineWithdraw(opts),
+  scheduleList: async () => scheduleList(),
+  scheduleSave: async (input) => scheduleSave(input),
+  scheduleRemove: async (id) => scheduleRemove(id),
+
+  pluginsCatalog: async (projectId, force) => pluginsCatalog(projectId, force),
+  pluginToggle: async (opts) => pluginToggle(opts),
+  pluginInstall: async (opts) => pluginInstall(opts),
+  pluginUninstall: async (opts) => pluginUninstall(opts),
+  mcpList: async (projectId) => mcpList(projectId),
+  mcpToggle: async (opts) => mcpToggle(opts),
+  mcpAdd: async (opts) => mcpAdd(opts),
+  mcpPlan: async (opts) => mcpPlan(opts),
+  mcpTest: async (opts) => mcpTest(opts),
+  mcpCopyPreview: async (opts) => mcpCopyPreview(opts),
+  mcpCopyApply: async (opts) => mcpCopyApply(opts),
+  mcpRemove: async (opts) => mcpRemove(opts),
+  designDownloads: async () => designDownloads(),
+  designImport: async (opts) => designImport(opts),
+
+  dashboard: async () => dashboard(),
+  usageBoard: async (period) => usageBoard(period),
+  usageBoardExport: async (csv) => usageBoardExport(csv),
+  costSummary: async () => costSummary(),
+  costRates: async (force) => refreshEcbRates(force === true),
+  historyList: async () => historyList(),
+  historyResume: async (agent, id) => historyResume(agent, id),
+  shotSave: async (projectId, dataUrl) => {
+    const base = projectId ? path.join(getProject(projectId).path, PROJECT_DIR, 'shots') : path.join(dataDir(), 'shots')
+    fs.mkdirSync(base, { recursive: true })
+    const file = path.join(base, `podglad-${new Date().toISOString().replace(/[:.]/g, '-')}.png`)
+    fs.writeFileSync(file, Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64'))
+    if (projectId) await git.excludeLocally(getProject(projectId).path, `${PROJECT_DIR}/`)
+    return file
+  },
+
+  updateCheck: async () => updateCheck(),
+  updateInstall: async () => updateInstall(),
+  i18nTranslate: async (lang, texts) => i18nTranslate(lang, texts),
+  i18nCache: async (lang) => i18nCache(lang),
+  i18nClear: async (lang) => i18nClear(lang),
+  i18nOnline: async () => i18nOnline(),
+  i18nUserLanguages: async () => userLanguages(),
+  i18nUserLanguageSave: async (language) => {
+    const saved = saveUserLanguage(language)
+    uiLanguageChanged()
+    return saved
+  },
+  i18nUserLanguageDelete: async (code) => {
+    deleteUserLanguage(code)
+    uiLanguageChanged()
+  },
+  i18nExportFile: async (fileName, content) => exportLanguageFile(fileName, content),
+
+  cursorInfo: async () => cursorInfo(),
+  cursorRules: async (projectId) => cursorRules(projectId),
+  cursorRuleSave: async (projectId, rule) => cursorRuleSave(projectId, rule),
+  cursorRuleRemove: async (projectId, file) => cursorRuleRemove(projectId, file),
+  cursorOpenProject: async (projectId) => cursorOpenProject(projectId),
+  herdrSnapshot: async () => herdrSnapshot(),
+  herdrFocus: async (kind, id) => herdrFocus(kind, id),
+  herdrPrompt: async (paneId, text) => herdrPrompt(paneId, text),
+
+  additionsList: async (projectId) => additionsList(projectId),
+  additionSave: async (input, opts) => additionSave(input, opts),
+  additionRemove: async (id, projectId) => additionRemove(id, projectId),
+  additionCheck: async (id, projectId) => additionCheck(id, projectId),
+  additionEnable: async (opts) => additionEnable(opts),
+  additionPickSkillFolder: async () => additionPickSkillFolder(),
+  additionsExport: async (opts) => additionsExport(opts),
+  additionsImportPick: async (projectId) => additionsImportPick(projectId),
+  additionsImportApply: async (opts) => additionsImportApply(opts),
+  transferSections: async () => transferSections(),
+  transferExport: async (sections) => transferExport(sections),
+  transferImportPick: async () => transferImportPick(),
+  transferImportApply: async (opts) => transferImportApply(opts),
+  importSources: async () => sourcesDetect(),
+  importSourcePreview: async (id) => sourceItems(id),
+  importSourceApply: async (id, items) => sourceTake(id, items),
+  sessionPresetsList: async () => sessionPresetsList(),
+  sessionPresetRemove: async (id) => sessionPresetRemove(id),
+  additionMcpApply: async (opts) => additionMcpApply(opts),
+  additionCommandRun: async (opts) => additionCommandRun(opts),
+
+  ghInfo: async (projectId) => ghInfo(projectId),
+  ghPrView: async (projectId) => ghPrView(projectId),
+  ghPrList: async (projectId) => ghPrList(projectId),
+  ghPrGet: async (projectId, number) => ghPrGet(projectId, number),
+  ghPrReview: async (projectId, number, kind, body) => ghPrReview(projectId, number, kind, body),
+  ghPrMerge: async (projectId, number, method, deleteBranch) => ghPrMerge(projectId, number, method, deleteBranch),
+  ghPrCheckout: async (projectId, number) => ghPrCheckout(projectId, number),
+  ghPrAutoMerge: async (projectId, number, enable, method) => ghPrAutoMerge(projectId, number, enable, method),
+  ghPrRevert: async (projectId, number) => ghPrRevert(projectId, number),
+  ghPrListMerged: async (projectId) => ghPrListMerged(projectId),
+  ghPrSetBase: async (projectId, number, base) => ghPrSetBase(projectId, number, base),
+  ghPrRebase: async (projectId, number) => ghPrRebase(projectId, number),
+  ghPrMergeStack: async (projectId, numbers, method, base) => ghPrMergeStack(projectId, numbers, method, base),
+  ghPrRebaseStack: async (projectId, numbers) => ghPrRebaseStack(projectId, numbers),
+  reviewGuide: async (projectId) => reviewGuide(projectId),
+  prViews: async (projectId) => prViews(projectId),
+  prViewSelect: async (projectId, id) => prViewSelect(projectId, id),
+  prViewSave: async (projectId, draft) => prViewSave(projectId, draft),
+  prViewDelete: async (projectId, id) => prViewDelete(projectId, id),
+  ghPrCreate: async (projectId, title, body) => ghPrCreate(projectId, title, body),
+  ghPrDraft: async (projectId) => ghPrDraft(projectId),
+  prRefine: async (projectId, agent, draft) => {
+    const project = getProject(projectId)
+    const { branch, base, log } = await ghPrLog(projectId)
+    const prompt = prPrompt(log, branch, base, draft)
+    const result = await runHeadless({ agent, cwd: project.path, prompt, allowEdits: false, timeoutMs: 120_000 })
+    return parsePrSuggestion(result.text, draft)
+  },
+  ghRepoPublish: async (projectId, opts) => ghRepoPublish(projectId, opts),
+  ghIssueList: async (projectId, state) => ghIssueList(projectId, state),
+  ghIssueView: async (projectId, number) => ghIssueView(projectId, number),
+  ghIssueComment: async (projectId, number, body) => {
+    if (typeof body !== 'string') throw new Error('Komentarz jest pusty.')
+    await ghIssueComment(projectId, number, body)
+  },
+  prWatchStart: async (opts) => prWatchStart(opts),
+  prWatchStop: async (id) => {
+    if (typeof id !== 'string') return
+    prWatchStop(id)
+  },
+  prWatchList: async (chatId) => prWatchList(typeof chatId === 'string' ? chatId : undefined),
+  forgePrInfo: async (projectId) => forgePrInfo(projectId),
+  forgePrView: async (projectId) => forgePrView(projectId),
+  forgePrCreate: async (projectId) => forgePrCreate(projectId),
+
+  opencodeProvider: async (action, input) => opencodeProvider(guardEnv(), action, input),
+  agentGuardState: async () => guardState(guardEnv(), getSettings().agentGuard),
+  agentGuardPreview: async (draft) => guardPreview(guardEnv(), guardDraftAllowed(draft, getSettings().experimental)),
+  agentGuardApply: async (input) => {
+    const draft = guardDraftAllowed(input, getSettings().experimental)
+    const state = guardApply(guardEnv(), draft)
+    const saved = normalizeGuardSettings({ ...draft, enabled: true })
+    setSettings({ agentGuard: saved })
+    return state
+  },
+  agentGuardRemove: async (agents) => {
+    const state = guardRemove(guardEnv(), agents)
+    const left = state.agents.filter((a) => a.installed).map((a) => a.id)
+    const current = getSettings().agentGuard
+    setSettings({ agentGuard: { ...current, enabled: left.length > 0, agents: left } })
+    return state
+  },
+  dockerInfo: async () => docker.dockerInfo(),
+  dockerStart: async () => docker.dockerStart(),
+  dockerContainers: async () => docker.dockerContainers(),
+  dockerStats: async () => docker.dockerStats(),
+  dockerAction: async (id, action) => docker.dockerAction(id, action),
+  dockerLogs: async (id, tail) => docker.dockerLogs(id, tail),
+  dockerTerminal: async (id, mode, projectId) => docker.dockerTerminal(id, mode, projectId),
+  dockerFix: async (id, opts) => docker.dockerFix(id, opts),
+  dockerComposeFiles: async (projectId) => docker.dockerComposeFiles(projectId),
+  dockerCompose: async (target, action) => docker.dockerCompose(target, action),
+  dockerImages: async () => docker.dockerImages(),
+  dockerImagesPrune: async (all) => docker.dockerImagesPrune(all),
+  dockerVolumes: async () => docker.dockerVolumes(),
+  dockerContexts: async () => docker.dockerContexts(),
+  dockerAlerts: async () => docker.dockerAlerts(),
+  dockerAlertsClear: async () => docker.dockerAlertsClear(),
+
+  installPlan: async (id) => installPlan(id),
+  installTool: async (id) => installTool(id),
+
+  vcsAccounts: async () => listVcsAccounts(),
+  vcsCliStatus: async () => vcsCliStatus(),
+  vcsConnect: async (input) => {
+    const account = await vcsConnect(input)
+    invalidateActivity()
+    return account
+  },
+  vcsRemove: async (id) => {
+    await vcsRemove(id)
+    invalidateActivity()
+  },
+  vcsRepos: async (accountId, query) => vcsRepos(accountId, query),
+  vcsClone: async ({ accountId, repo, parentDir }) => {
+    if (!parentDir) {
+      parentDir =
+        (await pickFolder('Gdzie sklonować repozytorium?', readJson<{ dir?: string }>('vcs-clone', {}).dir)) ||
+        undefined
+      if (!parentDir) return null
+    }
+    writeJson('vcs-clone', { dir: parentDir })
+    const project = await vcsClone({ accountId, repo, parentDir })
+    invalidateActivity()
+    return project
+  },
+  activity: async (force) => getActivity(force),
+  activityConfig: async () => activityConfigState(),
+  activityConfigSet: async (patch) => activityConfigSet(patch),
+  pickFolder: async (title) => pickFolder(title),
+  worktreeBoard: async () => worktreeBoard(listProjects(), listTerminals()),
+  worktreeRemoveChecked: async ({ projectId, path: tree }) =>
+    removeWorktreeChecked(getProject(projectId), tree, listTerminals()),
+  resourcesRead: async () => resourcesRead(terminalProcesses()),
+  resourcesStop: async (request) => resourcesStop(terminalProcesses(), request),
+  planScan: async (projectId) => scanPlan(cwdOf(projectId), planPatternsOf(getProject(projectId).config)),
+  planStamp: async (projectId) => planStamp(cwdOf(projectId), planPatternsOf(getProject(projectId).config)),
+  docsIndex: async (projectId) => docsIndex(cwdOf(projectId)),
+  docsStamp: async (projectId) => docsStamp(cwdOf(projectId)),
+  docsRead: async (projectId, file) => docsRead(cwdOf(projectId), file),
+  docsSearch: async (projectId, query) => docsSearch(cwdOf(projectId), query),
+  docsAsset: async (projectId, from, src) => docsAsset(cwdOf(projectId), from, src)
+}
+
+async function pickFiles(title?: string): Promise<string[]> {
+  const win = BrowserWindow.getFocusedWindow()
+  const options = {
+    properties: ['openFile', 'multiSelections'] as Array<'openFile' | 'multiSelections'>,
+    title: title ? mt(title) : mt('Wybierz pliki')
+  }
+  const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+  return result.canceled ? [] : result.filePaths
+}
+
+const ATTACHMENT_LIMIT = 25 * 1024 * 1024
+
+const IMAGE_MIME: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.bmp': 'image/bmp'
+}
+
+function imageDataUrl(file: string): string {
+  const ext = nodePath.extname(file).toLowerCase()
+  const type = IMAGE_MIME[ext]
+  if (!type) throw new Error('To nie jest obraz.')
+  const full = nodePath.resolve(file)
+  const buffer = fs.readFileSync(full)
+  if (buffer.length > ATTACHMENT_LIMIT) throw new Error('Plik jest za duży (limit 25 MB).')
+  return `data:${type};base64,${buffer.toString('base64')}`
+}
+
+function saveAttachment(name: string, base64: string): string {
+  const buffer = Buffer.from(base64, 'base64')
+  if (buffer.length > ATTACHMENT_LIMIT) throw new Error('Plik jest za duży (limit 25 MB).')
+  const dir = nodePath.join(dataDir(), 'attachments')
+  fs.mkdirSync(dir, { recursive: true })
+  const safe = nodePath.basename(name).replace(/[^\w.-]+/g, '-') || 'file'
+  const file = nodePath.join(dir, `${randomUUID().slice(0, 8)}-${safe}`)
+  fs.writeFileSync(file, buffer)
+  return file
+}
+
+async function pickFolder(title?: string, defaultPath?: string): Promise<string | null> {
+  const win = BrowserWindow.getFocusedWindow()
+  const options = {
+    properties: ['openDirectory', 'createDirectory'] as Array<'openDirectory' | 'createDirectory'>,
+    title: title ? mt(title) : mt('Wybierz folder'),
+    defaultPath
+  }
+  const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+  return result.canceled || !result.filePaths[0] ? null : result.filePaths[0]
+}
+
+export function registerIpc(appUrl: string, ready: Promise<void> = Promise.resolve()): void {
+  void ready.then(() => {
+    try {
+      autoEditorDefault()
+    } catch {}
+    return undefined
+  })
+  ipcMain.handle('skribly:invoke', async (event, method: ApiMethod, args: unknown[]) => {
+    if (!isAppUrl(event.senderFrame?.url ?? '', appUrl)) throw new Error('Odmowa: to okno nie jest stroną aplikacji.')
+    const handler = handlers[method] as (...a: unknown[]) => Promise<unknown>
+    if (!handler) throw new Error(`Nieznana operacja: ${method}`)
+    return afterReady(ready, handler)(...args)
+  })
+  void which
+}

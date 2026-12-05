@@ -1,0 +1,250 @@
+/*
+ * Runs coding agents in headless child processes and streams their chat output.
+ * It builds agent commands, manages process lifecycle, and forwards session events to the application.
+ * Runs an agent without an interface: one message, the answer as a stream. Chat, multi-agent pipelines and the commit
+ * improve step use it. Agents with JSON output (Claude, Codex, Cursor) give events (text, tools, the session id to continue
+ * with), the others plain text. A line of plain text that happens to be valid JSON ("null", "42") stays text. Agent formats
+ * differ and change, so lines are read defensively. Codex sends a command twice (item.started and item.completed), shown
+ * once, at the start. Tracker accounts from the settings are offered to the agent's skills, preferring the one assigned to
+ * the project the agent works in. A TodoWrite payload is kept whole so the session bar can read the agent's task list.
+ */
+import { spawn } from 'node:child_process'
+import type { PermissionMode } from '@shared/permission-mode'
+import { agentAllowed, capPermissionMode } from '@shared/agent-policy'
+import { allowsEdits, resolvePermissionMode } from '@shared/permission-mode'
+import { effectivePolicy } from './agent-policy'
+import type { AgentId, ChatEvent } from '@shared/types'
+import { TODO_TOOL_NAMES } from '@shared/agent-todos'
+import path from 'node:path'
+import { agentPath, agentSpec } from './agents'
+import { listProjects } from './projects'
+import { trackerEnv } from './trackers/env'
+
+async function agentTrackerEnv(cwd: string): Promise<Record<string, string>> {
+  try {
+    const project = listProjects()
+      .filter((p) => cwd === p.path || cwd.startsWith(p.path + path.sep))
+      .toSorted((a, b) => b.path.length - a.path.length)[0]
+    return await trackerEnv(project?.config.trackerId)
+  } catch {
+    return {}
+  }
+}
+
+export interface HeadlessOptions {
+  agent: AgentId
+  cwd: string
+  prompt: string
+  allowEdits: boolean
+  permissionMode?: PermissionMode
+  sessionId?: string
+  model?: string
+  effort?: string
+  addDirs?: string[]
+  timeoutMs?: number
+  onEvent?: (event: ChatEvent) => void
+  signal?: AbortSignal
+}
+
+export function withOptions(
+  agent: AgentId,
+  args: string[],
+  opts: Pick<HeadlessOptions, 'model' | 'effort' | 'addDirs'>
+): string[] {
+  const spec = agentSpec(agent)
+  const extra = [
+    ...(opts.model && spec.modelArgs ? spec.modelArgs(opts.model) : []),
+    ...(opts.effort && spec.effortArgs ? spec.effortArgs(opts.effort) : []),
+    ...(opts.addDirs?.length && agent === 'claude' ? ['--add-dir', ...opts.addDirs] : [])
+  ]
+  const at = args[0] === 'exec' || args[0] === 'run' ? 1 : 0
+  return [...args.slice(0, at), ...extra, ...args.slice(at)]
+}
+
+export interface HeadlessResult {
+  text: string
+  sessionId?: string
+  code: number
+}
+
+const short = (value: unknown, max = 160): string => {
+  const text = typeof value === 'string' ? value : JSON.stringify(value ?? '')
+  return text.length > max ? text.slice(0, max) + '…' : text
+}
+
+const toolDetail = (name: string, input: unknown): string => {
+  if (TODO_TOOL_NAMES.has(name)) return JSON.stringify(input ?? {})
+  const fields =
+    input && typeof input === 'object'
+      ? (input as { command?: string; file_path?: string; pattern?: string })
+      : undefined
+  return short(fields?.command || fields?.file_path || fields?.pattern || input)
+}
+
+interface StreamBlock {
+  type?: string
+  text?: string
+  name: string
+  input?: { command?: string; file_path?: string; pattern?: string }
+}
+
+interface StreamItem {
+  type?: string
+  text?: string
+  message?: string
+  command?: string
+  changes?: Array<{ path: string }>
+}
+
+interface StreamLine {
+  type?: string
+  subtype?: string
+  model?: string
+  session_id?: string
+  slash_commands?: unknown
+  plugins?: unknown
+  message?: { content?: StreamBlock[] } | string
+  tool_call?: Record<string, { args?: { path?: string; command?: string } } | undefined>
+  usage?: { input_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
+  modelUsage?: Record<string, { contextWindow?: number } | undefined>
+  total_cost_usd?: number
+  item?: StreamItem
+  msg?: StreamItem
+}
+
+export function parseLine(line: string): ChatEvent[] {
+  let obj: StreamLine | undefined
+  try {
+    obj = JSON.parse(line) as StreamLine | undefined
+  } catch {
+    obj = undefined
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj))
+    return line.trim() ? [{ t: 'text', text: line + '\n' }] : []
+  const out: ChatEvent[] = []
+  if (obj.type === 'system' && obj.subtype === 'init')
+    return [
+      {
+        t: 'init',
+        model: obj.model,
+        sessionId: obj.session_id,
+        commands: Array.isArray(obj.slash_commands) ? (obj.slash_commands as string[]) : undefined,
+        plugins: Array.isArray(obj.plugins) ? (obj.plugins as unknown[]).length : undefined
+      }
+    ]
+  if (obj.type === 'assistant' && typeof obj.message === 'object' && obj.message?.content) {
+    for (const block of obj.message.content) {
+      if (block.type === 'text' && block.text) out.push({ t: 'text', text: block.text })
+      if (block.type === 'tool_use')
+        out.push({
+          t: 'tool',
+          name: block.name,
+          detail: toolDetail(block.name, block.input)
+        })
+    }
+    return out
+  }
+  if (obj.type === 'tool_call' && obj.subtype === 'started') {
+    const call = obj.tool_call || {}
+    const name = Object.keys(call)[0] || 'narzędzie'
+    return [
+      {
+        t: 'tool',
+        name: name.replace(/ToolCall$/, ''),
+        detail: short(call[name]?.args?.path || call[name]?.args?.command || call[name]?.args)
+      }
+    ]
+  }
+  if (obj.type === 'result') {
+    const usage = obj.usage || {}
+    const tokens =
+      (usage.input_tokens || 0) + (usage.cache_read_input_tokens || 0) + (usage.cache_creation_input_tokens || 0)
+    const window = Object.values(obj.modelUsage || {})[0]?.contextWindow
+    return [
+      {
+        t: 'done',
+        sessionId: obj.session_id,
+        cost: obj.total_cost_usd,
+        tokens: tokens || undefined,
+        contextWindow: window
+      }
+    ]
+  }
+  if (obj.type === 'thread.started') return []
+  const item = obj.item || obj.msg
+  if (item) {
+    if ((item.type === 'agent_message' || item.type === 'assistant_message') && (item.text || item.message))
+      out.push({ t: 'text', text: (item.text || item.message) as string })
+    const finished = obj.type === 'item.completed' || obj.type === 'item.updated'
+    if ((item.type === 'command_execution' && !finished) || item.type === 'exec_command_begin')
+      out.push({ t: 'tool', name: 'shell', detail: short(item.command) })
+    if (item.type === 'file_change')
+      out.push({ t: 'tool', name: 'edycja', detail: short((item.changes || []).map((c) => c.path).join(', ')) })
+    if (item.type === 'error') out.push({ t: 'error', message: short(item.message, 400) })
+  }
+  if (obj.type === 'error') out.push({ t: 'error', message: short(obj.message, 400) })
+  return out
+}
+
+export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult> {
+  const spec = agentSpec(opts.agent)
+  const file = agentPath(opts.agent)
+  const policy = effectivePolicy(opts.cwd)
+  if (!agentAllowed(opts.agent, policy)) throw new Error('Ten agent jest niedozwolony przez politykę uprawnień.')
+  const mode = capPermissionMode(resolvePermissionMode(opts), policy.maxPermissionMode)
+  const args = withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, mode), opts)
+  const trackerVars = await agentTrackerEnv(opts.cwd)
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, {
+      cwd: opts.cwd,
+      env: { ...process.env, ...trackerVars, NO_COLOR: '1', FORCE_COLOR: '0' },
+      windowsHide: true,
+      shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(file)
+    })
+    child.stdin.end()
+    let text = ''
+    let sessionId = opts.sessionId
+    let summary: Extract<ChatEvent, { t: 'done' }> = { t: 'done' }
+    let pending = ''
+    let stderr = ''
+    const timer = setTimeout(() => child.kill(), opts.timeoutMs ?? 30 * 60_000)
+    opts.signal?.addEventListener('abort', () => child.kill())
+    const handle = (events: ChatEvent[]) => {
+      for (const event of events) {
+        if (event.t === 'text') text += event.text
+        if (event.t === 'done' && event.sessionId) sessionId = event.sessionId
+        if (event.t === 'done') summary = event
+        else opts.onEvent?.(event)
+      }
+    }
+    child.stdout.on('data', (chunk: Buffer) => {
+      if (!spec.json) {
+        const s = chunk.toString()
+        text += s
+        opts.onEvent?.({ t: 'text', text: s })
+        return
+      }
+      pending += chunk.toString()
+      const lines = pending.split('\n')
+      pending = lines.pop() || ''
+      for (const line of lines) {
+        const thread = /"thread_id"\s*:\s*"([^"]+)"/.exec(line)
+        if (thread) sessionId = thread[1]
+        handle(parseLine(line))
+      }
+    })
+    child.stderr.on('data', (d) => (stderr += d.toString()))
+    child.on('error', (err) => {
+      clearTimeout(timer)
+      reject(err)
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      if (pending.trim()) handle(parseLine(pending))
+      if (code && !text.trim())
+        opts.onEvent?.({ t: 'error', message: stderr.trim().slice(-800) || `Agent zakończył się kodem ${code}` })
+      opts.onEvent?.({ ...summary, sessionId })
+      resolve({ text, sessionId, code: code ?? 0 })
+    })
+  })
+}

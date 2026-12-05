@@ -1,0 +1,28 @@
+/*
+ * Initializes the renderer entry point and mounts the React application.
+ * It is used by the browser window to load styles, legacy storage migration, and the app root.
+ * The @skribly/ui kit (tokens, page defaults, component classes and the Tailwind utilities of its React parts, see
+ * styles/kit.css) loads before app.css, which aliases its variables to the kit's tokens.
+ */
+
+import './lib/legacy-storage'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import '@xterm/xterm/css/xterm.css'
+import '@xyflow/react/dist/style.css'
+import './styles/kit.css'
+import './styles/app.css'
+import './styles/handoff.css'
+import './styles/plan.css'
+import './styles/documents.css'
+import './styles/language.css'
+import { App } from './App'
+
+const root = document.getElementById('root')
+
+if (root)
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  )

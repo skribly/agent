@@ -1,0 +1,11 @@
+#!/bin/sh
+# pre-merge-commit: git runs it before the commit of a clean merge. On main only a
+# merge of develop is accepted; everywhere else a merge is never blocked.
+# Installed by npm run setup.
+
+root=$(git rev-parse --show-toplevel) || exit 1
+. "$root/.tools/hooks/guard-lib.sh"
+
+if [ "$(guard_branch)" = "main" ]; then
+  guard_require_clean_develop_merge
+fi

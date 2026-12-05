@@ -1,0 +1,107 @@
+# Pipelines
+
+A pipeline is several agents (including ones from different vendors) working toward one goal: steps in the same stage
+run in parallel, later stages wait for earlier ones, and results pass through a `handoff.md` file instead of through you.
+
+← [Documentation index](../README.md)
+
+## How it works
+
+```mermaid
+flowchart LR
+  G[Goal] --> H[(handoff.md)]
+  H --> S1[Stage 1: Planner · Claude]
+  S1 -->|result appended| H
+  H --> S2[Stage 2: Implementer · Codex]
+  S2 -->|result appended| H
+  H --> S3[Stage 3: Reviewer · Claude]
+```
+
+1. Skribly creates `.skribly/runs/<id>/handoff.md` in the project with a header and the goal (`.skribly/` is added to
+   `.git/info/exclude`).
+2. For each stage, in order, it starts all of the stage's steps at once. Each step is a headless agent in the project
+   directory. It gets:
+   - the step's role and prompt,
+   - the goal of the whole job,
+   - the current content of `handoff.md` (the last 16,000 characters),
+   - a request for a concise answer, because it goes to the next agent.
+3. When all steps of a stage are done, their answers are appended to `handoff.md` as `## Etap N: <role> (<agent>)`
+   sections (stage N).
+4. When a step fails (error and no answer), the run is **paused** (`paused`): the remaining steps wait, and nothing of
+   that stage goes into `handoff.md`. **Wznów** (Resume) runs the failed step again and carries on.
+5. **Stop** interrupts the working agents; the pipeline ends with the `stopped` state.
+6. The run is saved after every step with each finished step's result and a copy of the pipeline. A run that was still
+   going when the app closed or crashed is paused on the next start, with its interrupted steps back to pending.
+   Resuming carries on from the first stage that did not finish; finished steps keep their result and aren't run
+   again, and editing the pipeline in the meantime doesn't change the run.
+
+A step with **changes files** checked gets edit permissions (e.g. Claude `acceptEdits`, Codex `--full-auto`). Without
+it, the step is read-only (Claude in `plan` mode, Codex with `--sandbox read-only`). The full table of flags is in
+[chat mode](workspaces.md#chat-mode).
+
+An agent doesn't get the predecessor's whole conversation, only its result. This saves tokens and lets you combine
+agents from different vendors.
+
+## Built-in pipelines
+
+| Pipeline                      | Steps                                                                                                                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Plan → implement → review** | 1: Planner (Claude, read-only) → 2: Implementer (Codex, changes files, runs checks) → 3: Reviewer (Claude, read-only: reviews `git diff` and suggests a commit message) |
+| **Three audits in parallel**  | 1: Security (Claude), WCAG 2.2 AA accessibility (Gemini) and SEO (Codex) in parallel → 2: Coordinator (Claude) merges the results into one fix plan                     |
+| **Fix, tests, docs**          | 1: Fix (Codex) → 2: Tests (Claude, runs only the tests affected by the change) → 3: Documentation (Gemini updates `.docs/` and the README)                              |
+
+Built-in pipelines are shown until you save your own. From the first save on, the list comes from `pipelines.json` in
+the data directory.
+
+## Running
+
+**How to do it:**
+
+1. Open **Pipelines** (`⌘5`) and pick a pipeline on the left.
+2. Select a project in the top bar.
+3. Enter a goal, e.g. "Add report export to CSV with filters like in the table view", and press `Enter` or **Run**.
+4. Progress is shown live on the graph. Click a node to see the step's prompt and its result.
+5. **Show handoff.md** opens the handoff file in the file manager.
+
+The run button is disabled when one of the pipeline's agents is missing; the "Not detected: …" message tells you whom
+to install or change in the step. The last 30 runs are in the **Recent runs** section (`runs.json` in the data
+directory).
+
+## Custom pipeline
+
+**How to do it:**
+
+1. **+** (New pipeline) or **Duplicate** an existing one.
+2. Give it a name and description.
+3. Add steps. Each step has:
+
+   | Field         | Meaning                                                        |
+   | ------------- | -------------------------------------------------------------- |
+   | Stage         | a number from 1; steps with the same number run in parallel    |
+   | Role          | e.g. "Planner", "Tests"; goes into the prompt ("Your role: …") |
+   | Agent         | which agent performs the step                                  |
+   | changes files | whether the agent may edit files                               |
+   | Prompt        | what it should do                                              |
+
+4. **Save**. On the graph, every step of stage N connects to every step of stage N+1.
+
+## Arranging the graph
+
+Steps start in columns by stage. You can arrange them yourself:
+
+- Drag a node to move it, and drag an edge of the selected node to resize it. Positions and sizes snap to a small grid.
+- With a node focused (Tab), the arrow keys move it by one grid step and Shift with the arrow keys resizes it. Enter
+  opens the step's details. Moves and resizes are announced politely for screen readers.
+- **Reset layout** (the circular arrow in the toolbar) puts every node back to the computed place.
+
+Moving or resizing a node only changes where it is drawn. It does not change the step's stage or the run order. The
+layout is saved with the pipeline (the optional `layout` map in `pipelines.json`, step id to `x`, `y`, `width`,
+`height`), so it survives a restart and run updates never discard it. A step without a saved position keeps the
+computed place, so new steps appear where they always did.
+
+Tips:
+
+- Steps that change files in the same stage can interfere with each other, because they work in the same directory. Put
+  them in separate stages or use [worktrees via the CLI](../reference/cli-and-mcp.md#parallel-worktrees).
+- A final "reviewer" or "coordinator" step gathers the results into a single list for decision.
+- Agents without a JSON mode (Gemini, OpenCode, Copilot, Aider) return plain text; that's enough for the handoff.

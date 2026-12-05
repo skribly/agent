@@ -1,0 +1,493 @@
+# Code map
+
+The first sentence of the header comment of every source file, by folder.
+
+## `src/main/`
+
+Main process: window, tray, IPC, store and start-up.
+
+- `bus.ts`: Implements the main process event bus for broadcasting application events to renderer windows.
+- `cli-mode.ts`: The headless mode of the app binary: `<app> --skribly-cli <args>` runs the `skribly` command inside the app process, so the command needs no Node.js of its own while the RunAsNode fuse is off (.docs/adr/0001-cli-without-run-as-node.md).
+- `env.ts`: Provides process environment and command execution helpers for the main process.
+- `focus-wait.ts`: Waits for the person to come back to the app before it asks something in a native dialog.
+- `index.ts`: Creates and manages the Electron application shell and its main window lifecycle.
+- `ipc.ts`: Registers the Electron IPC handlers that expose the application API to the renderer.
+- `legacy.ts`: Compatibility with the previous product name.
+- `menus.ts`: Template of the application menu (the tray menu is in tray-menu.ts).
+- `profile.ts`: Configures the Electron application profile and compatibility paths before startup.
+- `sequential.ts`: This module runs asynchronous work over a list strictly one item after another.
+- `startup.ts`: The order of the app's start, apart from Electron so tests can drive it with fakes.
+- `store.ts`: This module provides the application data directory and JSON persistence helpers.
+- `tray-menu.ts`: The menu of the icon in the macOS menu bar (the system tray on Windows and Linux), as one pure function.
+- `ui-text.ts`: Translation of main process texts (tray, application menu, notifications, dialog titles).
+- `window-security.ts`: The window security rules of the Electron security checklist (.docs/reference/electron-checklist.md) in one place.
+- `window-show.ts`: Brings the main window forward from the tray, the tray menu and a second start of the app, each a step the person took; a question the app asks on its own never does (focus-wait.ts).
+- `window-state.ts`: Remembers the size, position and maximised state of the main window in window-state.json of the data folder.
+
+## `src/main/services/`
+
+One module per feature of the main process.
+
+- `activity.ts`: Collects and aggregates local Git activity for the dashboard and activity views.
+- `additions-store.ts`: Plain-file store of the Extensions tab.
+- `additions.ts`: Glue of the Extensions tab between the plain-file store and the rest of the app: the folder in the app's data folder, the agent registry that decides which agent scopes exist, the projects, the file dialogs, the MCP integration code and the terminals.
+- `agent-guard.ts`: The IO of the agent guard: it writes Skribly's rules into the configuration of other agents and takes exactly those rules out again.
+- `agent-policy.ts`: Reads the managed policy files and answers with the effective caps for a project folder.
+- `agent-tools.ts`: Implements tools and command handling for running and tracking coding agent sessions.
+- `agents.ts`: Manages configured coding agents and their project-specific specifications.
+- `app-schedule.ts`: Schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request appears.
+- `approvals.ts`: The link between the places that answer an approval (the pane's buttons through IPC and the buttons of a system notification) and the sessions that own the screens.
+- `attach-folder.ts`: Turns a mixed list of files and folders into the files that can be attached to a message.
+- `attention.ts`: Keeps the attention inbox of the main process: one small mark per agent session that needs the person.
+- `auto-compact.ts`: Compacts a large Claude Code session by itself when Settings → Agents → "Kompaktuj sam" (autoCompact) is on.
+- `chat-stash.ts`: Stores half-written chat drafts (text and attachment paths) in the app data folder.
+- `chat.ts`: Maintains chat messages and command state for agent sessions.
+- `cli-shim.ts`: Creates compatibility command line shims for installed Skribly command names.
+- `cli-update.ts`: Asks the public npm registry whether an installed agent's CLI has a newer version, then hands the UI the agent's own update command.
+- `commit-context.ts`: Builds the context for a commit message suggestion and cleans the answer.
+- `commit-rules.ts`: Reads the commit rules a repository states for itself, so a commit message suggestion can follow them: the commit related parts of AGENTS.md, CLAUDE.md and CONTRIBUTING.md, a commitlint configuration and .gitmessage.
+- `commit.ts`: Prepares and applies Git commit proposals for project changes.
+- `concurrency-pools.ts`: Live slots for named concurrency pools.
+- `contained.ts`: Containment helper for the Extensions store: every read, write and removal under a trusted base folder walks from the base to the target one component at a time with lstat.
+- `control.ts`: Runs the local authenticated HTTP control server for external Skribly commands.
+- `cost.ts`: The cost side of the main process: the price table in force, the cost of today and of this month, the budget notifications and the optional daily rate of the European Central Bank.
+- `cursor.ts`: Integrates project settings and commands with the Cursor editor.
+- `dashboard.ts`: Builds the dashboard data shown by the renderer.
+- `detect.ts`: Detects terminal status and activity from headless terminal output.
+- `diff-notes.ts`: The store of notes on a diff, one list per project folder (a session's worktree is its own project folder).
+- `diff-summary.ts`: Turns a unified diff into a text summary that fits a character budget.
+- `docker.ts`: Manages Docker based development environments for projects.
+- `docs.ts`: Manages project documentation generated or maintained by Skribly agents.
+- `documents.ts`: The Documents view's reader: the README and the changelog at the top of the project, the Markdown files of the `.docs/` and `docs/` folders as a tree, and the decision records (the Markdown files of a folder named `adr`, also at the top or under `doc/`) with their number, title, status and date.
+- `files.ts`: Provides project file browsing and file content operations for the renderer.
+- `forge-pr.ts`: Chooses GitHub (gh) or GitLab (glab) for a project's origin remote and exposes one set of helpers to view or create a pull request or merge request.
+- `git.ts`: Provides Git repository inspection and command helpers for project services.
+- `github.ts`: Integrates projects with the GitHub CLI and pull request and issue workflows, including a snapshot for watching a PR.
+- `gitlab.ts`: Integrates projects with the GitLab CLI (glab) for merge requests.
+- `headless.ts`: Runs coding agents in headless child processes and streams their chat output.
+- `herdr.ts`: Herdr panel service: reads the Herdr terminal workspace manager through its command line as JSON.
+- `history-consent.ts`: Stores and asks the per-agent consent that gates reads of an agent's history files.
+- `i18n.ts`: Manages application language settings and translation of renderer text.
+- `install.ts`: Plans and executes installation of tools required by coding agents.
+- `integrations.ts`: Manages external application integrations and their local configuration.
+- `mac-updater.ts`: Checks for and applies application updates on macOS.
+- `mcp-health.ts`: The health check of the MCP servers that the agents have configured, and the copy of one server entry from one agent to another.
+- `measure.ts`: Measures the light-app budgets of `.docs/reference/budgets.md`, and only when the app is started with --measure (scripts/measure.mjs starts it that way five times).
+- `merge-request.ts`: The "new merge request" address of a task: the origin remote of the project, the branch the task recorded in its meta.json and the draft the person has in front of them.
+- `native-sessions.ts`: Stores and restores native agent session metadata for local projects.
+- `network.ts`: The one place where the switch "no network calls by the app" is applied.
+- `notices.ts`: Raises the operating-system notifications of agent sessions so that they respect attention.
+- `opencode-provider.ts`: Sets up an OpenAI-compatible provider for OpenCode from Settings.
+- `pane-changes.ts`: Reads the change preview of one terminal pane: git status and `git diff --numstat HEAD` of the pane's own working folder (its worktree when it has one), so the list is the pane's work and not the project's.
+- `pipelines.ts`: Manages reusable project pipelines and their execution history.
+- `plan.ts`: The Plan view's reader: finds the plan files of a project by its path patterns (the project's settings, or the defaults `TODO.md`, `.docs/TODO.md`, `.docs/plan/**`, `docs/plan/**`), reads them and counts done and open checkboxes per file and per heading.
+- `plugin-discovery.ts`: Finds the plugins installed in the app's data folder, the first part of the loader of the extension API (.docs/adr/0002-plugin-api.md).
+- `plugin-grants-store.ts`: The person's switches for plugins: whether each plugin is enabled and which of its declared permissions are granted, kept in `plugin-grants.json` of the extensions folder in the app's data folder, never in a plugin's folder or a repository.
+- `pr-text.ts`: Builds the prompt for an optional model-written pull request title and body, and reads a title and a body out of the model's answer.
+- `pr-views.ts`: The saved views of the pull requests panel, kept in the app data folder.
+- `pr-watch.ts`: Watches pull requests from a session: polls GitHub through `gh` only while a window is open, with no webhooks, and stops on merge, close, or a quiet streak.
+- `production-error.ts`: From a grouped production error, rank a suspected commit range in the current project and start an agent or a draft pull request that describes the cause and a proposed fix.
+- `profiles-store.ts`: Plain-file store of extension profiles.
+- `project-read.ts`: Read-only views of one project for the MCP tools of `skribly mcp`: the project profile, the local tasks, one task, the sessions, the staged diff summary and the commit rules.
+- `project-reader.ts`: Read-only access to the text files of one project for the Plan and Documents views.
+- `projects.ts`: Manages the projects known to the Skribly application.
+- `prompt-context.ts`: Feeds the prompt suggestions of the agent composer: the skills of a project and the context of the folder an agent works in.
+- `pty.ts`: Manages pseudo terminals used for shells and coding agent sessions.
+- `recent-work.ts`: The Recent work card: the tasks agents worked on during the last working day that had sessions, each with its last session and a recommendation (resume it, or start fresh from the state file when it is large and old).
+- `resources.ts`: Reads the memory, processor share and listening ports of the process tree of every pane of the app, and the free memory and swap of the machine, for the Resources view; and stops one process of a pane's tree after a check.
+- `review-guide.ts`: Reads the review guide of a project: `.skribly/review-guide.md` or `.docs/review-guide.md`, or the default checklist when neither file is there.
+- `review-marks.ts`: The reviewed marks of the review page, one set per project folder.
+- `script-worker.ts`: Runs one script in a worker thread of the running app and collects its output.
+- `search.ts`: This service searches project files with ripgrep or a Node based fallback.
+- `secrets-warning.ts`: The one warning shown on Linux when safeStorage has no password store and falls back to basic_text: tokens are then only obfuscated (or kept until the app closes), and the dialog says how to install a keyring.
+- `selftest.ts`: The hidden start flag `--self-test-secrets`: the release workflow runs it on each packaged app (scripts/release-smoke.mjs) to prove that the system password store works through the asynchronous safeStorage API.
+- `session-history.ts`: The session history: one list of the past sessions of the agents whose own session files the app can read (Claude Code, Codex, Copilot CLI), for every project, and the resume of one of them.
+- `session-park.ts`: Keeps the pin and snooze records of agent sessions in the main process.
+- `settings.ts`: This service defines application defaults and reads and writes user settings.
+- `skill-findings.ts`: Reads the findings files the agent-skills skills leave in a project: every `.skribly/findings/<skill>.json` of the project folder, at most 20 files of at most 256 KB each, parsed and checked by `sanitizeFindings`.
+- `skills-cli.ts`: The one door of the main process to the agent-skills data of a project.
+- `skills.ts`: This service reads skills from the configured agent skills repository.
+- `skribly-skill.ts`: This service contains the Skribly skill instructions for coding agents.
+- `start-queue.ts`: The background start queue: jobs that start agent sessions (batch estimates, resuming recent work) wait here and start a few at a time, so picking ten tasks does not open ten terminals at once.
+- `system-certs.ts`: Trusts the system certificate store, so trackers and forges behind a company VPN or a TLS-inspecting proxy work.
+- `task-drafts.ts`: The drafts of a task: estimate, comment, merge request and end-to-end test report text that a stage wrote into the task folder (`drafts/`).
+- `task-e2e-shots.ts`: The screenshots of a task's end-to-end report (`drafts/e2e/` of the task folder, written by the e2e stage) and the comment that carries them to the tracker.
+- `task-files.ts`: Files that sit next to a task: attachments downloaded from the tracker into `attachments/` and files the person added into `attachments/user/`.
+- `task-labels.ts`: Stores the person's own labels of tasks in task-labels.json in the app's data folder (no secrets, no project folder, no tracker).
+- `task-ledger.ts`: The ledger of terminals started from a task: which task, project and agent each one belongs to, and the id of the agent's own session once it is found.
+- `task-lifecycle.ts`: Keeps the in-progress list short: archive a finished task, restore it, reset its state file or purge its folder.
+- `task-merged.ts`: Sets a task's stage by itself when its branch has been merged into the project's base branch, so nobody has to click it by hand.
+- `task-news.ts`: Joins starting a task with the agent's "only what's new" text.
+- `task-stage.ts`: Starts one stage of a task (plan, implement per plan, review, end-to-end tests, estimate, comment draft, merge request draft) in a fresh agent session, and tells the renderer what it needs to suggest a model.
+- `task-state-file.ts`: Reads and rewrites the STATE.md of a task folder through the containment helper: a task folder lives in a project that may come from a repository, so a link in the path, a STATE.md that is not a regular file or a path that leaves the project is refused and the caller skips the task.
+- `task-tokens.ts`: The tokens of one task: its agent sessions (linked by shared/recent-work.ts and by the folder they ran in), each with its tokens by model, the effort the app started it with and the size of its conversation, and the advice to start fresh.
+- `tasks.ts`: This service stores tracker tasks and their agent state in project directories.
+- `tech-detect.ts`: Technology detection for the Extensions tab: reads the manifest files at the root of a project (package.json, composer.json, pyproject.toml, requirements.txt, go.mod, Cargo.toml, Gemfile, pom.xml, build.gradle, *.csproj) and a few marker files, and returns the technologies found with the entry that proved each one.
+- `themes.ts`: This service discovers editor themes from installed extensions and Open VSX.
+- `ticket-seen.ts`: The agent's "seen up to" marker and the "only what's new" text for it, kept in the task folder.
+- `tracker-watch-core.ts`: The logic of the tracker watcher, with its storage and its tracker calls passed in, so a test runs it without Electron, files or a network.
+- `tracker-watch.ts`: The tracker watcher of the app: the timer, the window state, the stored snapshots and the notification around the logic in tracker-watch-core.
+- `tray-state.ts`: Collects the state behind the tray menu and tells the tray when it must be rebuilt.
+- `turn-snapshots.ts`: The start of an agent's last turn, per working folder, for the "last turn" scope of the review page.
+- `ui-language.ts`: Display language in the main process.
+- `updater.ts`: This service checks for application releases and manages downloaded updates.
+- `usage-board.ts`: The usage board behind the usage window: token use per day, agent and project for a chosen period, and the statement of which agents could be measured at all.
+- `usage.ts`: Token use of the coding agents, read from their own session files and cut into the user's local days.
+- `user-languages.ts`: User languages: the translations a user added or fixed in Settings, "Translate the Agent".
+- `vcs.ts`: This service manages Git hosting accounts, repositories, and contribution data.
+- `visual-store.ts`: The screenshots of the visual regression check, kept in the app's data folder under `visual/<project>/`: one baseline per page and width (`<page>-<width>.png`, taken before a release) and the latest capture next to it (`<page>-<width>.after.png`).
+- `worktree-board.ts`: Reads the worktrees of every project for the Worktrees view and removes one only after checking it again.
+- `worktree-pool.ts`: Busy-folder detection and the pool of prepared worktrees.
+- `worktrees.ts`: This service creates, lists, and removes Git worktrees for project agents.
+
+## `src/main/services/audits/`
+
+Security, WCAG and SEO audits.
+
+- `rules.ts`: Defines offline audit rules and finding builders shared by project quality checks.
+- `security.ts`: Runs security audits against a project and its Git metadata.
+- `seo.ts`: Defines SEO audit rules for evaluating data collected from a project web page.
+- `visual.ts`: The visual regression check of a project's key pages (local task "Visual regression after a deploy").
+- `web.ts`: Runs browser based web audits for a project and collects page accessibility and SEO data.
+
+## `src/main/services/trackers/`
+
+Tracker clients behind one TrackerClient interface.
+
+- `env.ts`: This service converts tracker accounts into agent session environment variables.
+- `format.ts`: Pure conversions for trackers: Markdown to ADF (Jira Cloud v3) and to wiki notation (Jira Server v2), task keys and work time.
+- `github.ts`: This module implements the GitHub issue tracker client.
+- `gitlab.ts`: This module implements the GitLab issue tracker client.
+- `http.ts`: This module provides HTTP requests and error formatting for tracker clients.
+- `index.ts`: This module defines the tracker client interface and account management functions.
+- `jira.ts`: This module implements the Jira Cloud and Jira Server tracker clients.
+- `linear.ts`: This module implements the Linear issue tracker client through GraphQL.
+- `redmine.ts`: This module implements the Redmine issue tracker client.
+- `skribly.ts`: The Skribly Tracker adapter of the Agent's TrackerClient interface, built on createTrackerClient from @skribly/core/client.
+
+## `src/main/services/importers/`
+
+Imports from other tools and from the agents’ own files.
+
+- `agent-files.ts`: Importer of what the agents themselves hold in the home folder, offered as extensions with the source file named: global rules (CLAUDE.md, AGENTS.md, GEMINI.md, Cursor rules, Copilot instructions), custom commands as prompts, skills (folders with SKILL.md) and MCP entries of Claude Code, Codex, Cursor, Gemini CLI, OpenCode and Copilot.
+- `files.ts`: Read-only file access of the importers.
+- `herdr-app.ts`: Importer of the Herdr desktop app (read only).
+- `herdr-terminal.ts`: Importer of the Herdr terminal app (read only): ~/.config/herdr/session.json holds workspaces with a name, a working folder and tabs whose panes have a folder and a label such as "codex: docs".
+- `index.ts`: The list of importers and the entry points the IPC layer calls.
+- `layout.ts`: What the two Herdr importers share: turning a list of spaces (name, folder, panes) into project items and one session-layout proposal per space, and the guess of which agent a program or a pane label stands for.
+- `types.ts`: The one interface every importer of another tool's files implements: detect() says whether the tool left files on this machine, preview() reads them (read only, nothing is ever written to the other tool's folders) and returns the items that could be brought in with secrets masked, and apply() brings in the items the person ticked.
+
+## `src/main/services/transfer/`
+
+Export and import of the data archive.
+
+- `archive.ts`: Export and import of the person's own data as one archive (format in .docs/how-to/import-export.md).
+- `mt.ts`: The translator of the user-facing text produced by the transfer and importer modules.
+- `service.ts`: Glue of "Import and export" in Settings between the pure modules and the app: the file dialogs, the data folder, the stores of projects, pipelines, settings and extensions, and the session presets.
+- `zip.ts`: A small zip writer and reader on node:zlib, so the export needs no dependency.
+
+## `src/preload/`
+
+The bridge between the renderer and the main process.
+
+- `index.ts`: This preload bridge exposes the limited Electron APIs used by the renderer.
+
+## `src/shared/`
+
+Types and pure helpers compiled into both processes; no Node or Electron import.
+
+- `accessibility.ts`: This module holds the reader settings of the Agent: the switches of the accessibility panel of the Skribly sites, with the same names, values and order, taken from @skribly/ui (site/a11y): text sizes 100 to 140, the colour modes grayscale, contrast, invert and light (one at a time), and the reading options links, font, motion and focus.
+- `additions.ts`: Shared model of the Extensions tab ("Rozszerzenia"): the kinds of additions a developer can bring to an agent or to a technology, their scopes, the checks every addition passes before it is stored, and the one-file bundle used by export and import.
+- `agent-guard.ts`: The agent guard: which dangerous commands always ask, which groups of commands an agent may run without asking, and the rule entries these become for each agent (Claude Code, Codex, OpenCode).
+- `agent-policy.ts`: A managed policy that caps permission modes and a few other agent settings for every project on the machine or in a team.
+- `agent-todos.ts`: Reads the task list an agent keeps while it works (Claude Code's TodoWrite tool).
+- `app-schedule.ts`: Pure helpers for schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request appears.
+- `approval.ts`: Reads an approval question off the screen of an agent session that waits for a decision: the question, the command or file it is about, the name of a subagent when the screen names one, and the choices (yes, yes and do not ask again, no) with the keys that answer each of them.
+- `attach-folder.ts`: Which files of a folder can be attached to a chat or a terminal session: the folders that are skipped (dependencies, build output, version control and caches) and the cap, so a large tree does not flood the composer.
+- `attention.ts`: Rules of the attention inbox, shared by the main process, the renderer and the demo.
+- `authors.ts`: The five authors of Skribly Agent, in the order the project shows them everywhere: the About and authors section of Settings, the authors table of README.md and AUTHORS.md (test/authors.test.ts keeps both files in step with this list).
+- `automation.ts`: Automation levels of a project: for each of commit, push and merge the person picks "ask first" (the default), "do it without asking" or "never".
+- `brand.ts`: The product colour of the Skribly Agent mark: the light, the dark and the high contrast value.
+- `chat-fork.ts`: Pure helpers for forking a chat from a chosen message: a new session keeps the earlier turns, including that message, and the original chat is unchanged.
+- `chat-goal.ts`: Pure helpers for a goal that stays on a chat until it is met, paused or cleared, so each turn can keep the same target without repeating it.
+- `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
+- `chat-quote.ts`: Pure helpers for quoting a span of an agent answer in the next prompt.
+- `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
+- `chat-stash.ts`: Pure helpers for the chat composer stash: a short list of half-written prompts and their attachments, capped so the file in the app data folder stays small.
+- `chat-steer.ts`: Pure helpers for steering a follow-up into a running turn: inject when the agent process accepts it, otherwise keep the message on the existing chat queue.
+- `cli-update.ts`: How the app tells that a newer version of an agent's CLI exists, and which command updates it.
+- `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
+- `concurrency-pools.ts`: Pure helpers for named concurrency pools: each pool caps how many pipeline steps or runs work at once and lets the rest wait in order.
+- `cost.ts`: The cost estimate of token use: pure functions shared by the main process (tray, budgets), the renderer (board, chart, dashboard, toolbar, Settings) and the tests.
+- `diff-notes.ts`: Notes on a diff: the type of one note, the checks that keep a stored note sane, the order the notes are read in and the single message that carries them to an agent.
+- `docker.ts`: This module parses Docker command output and classifies container activity and alerts.
+- `documents.ts`: The documentation a project keeps beside its code, for the Documents view: the types of the index, the front matter and title of a Markdown file, the fields of a decision record (number, title, status, date), the changelog with its unreleased part moved first, the search over the listed files, and the rule for links inside a document.
+- `e2e-report.ts`: Reads the end-to-end test report that the e2e task stage writes to `drafts/e2e.md` (src/shared/task-stages.ts).
+- `github-issues.ts`: Pure helpers for GitHub issues returned by the GitHub CLI: a list or a single issue with comments, used by the issues panel in the code view.
+- `hash.ts`: A short hash of a piece of text, to tell two versions of it apart: the diff of a file in the review page and the approval question that is on a pane's screen.
+- `history-consent.ts`: Per-agent consent before the app reads an agent's history files, shared by the main process, the renderer and the tests.
+- `history.ts`: Rules of the session history, shared by the main process, the renderer and the demo.
+- `html-preview.ts`: Which HTML files of the Code view open as a sandboxed preview, and helpers for a preview of HTML an agent wrote in a chat answer.
+- `i18n-check.ts`: Checks a language file against the source and reads and writes the files a translator exchanges.
+- `i18n-plural.ts`: Plural forms of the interface, with the plural rules of each language from Intl.PluralRules.
+- `i18n.ts`: Machine translation of the interface: shared, pure functions for the main process, the demo mode and the tests.
+- `image-annotate.ts`: Which attached files can be marked before they go to an agent, and the name of the marked copy.
+- `keep-sessions.ts`: Terminals that survive a restart.
+- `labels.ts`: Labels of a project: names with a colour that the person puts on a task, a TODO item or a pipeline.
+- `languages.ts`: The catalogue of interface languages: code (BCP 47, as the machine translator and Intl take it), native name and Polish name.
+- `markdown-preview.ts`: Which files of the Code view open as a rendered Markdown preview: a .md or .markdown file opened from the file tree (a new tab, with no line to jump to).
+- `markdown-table.ts`: The Markdown tables of an agent's answer and the ways to copy one: the GFM pipe tables (a header row, a separator row of one or more dashes with optional colons, then the body rows) found outside code fences, as tab-separated text for a spreadsheet and as a plain HTML table for documents and mail.
+- `merge-request.ts`: The address of the "new merge request" page of a forge, for GitHub and GitLab alike.
+- `opencode-provider.ts`: An OpenAI-compatible provider for OpenCode: the checks of what the person types and the provider entry that goes into OpenCode's own configuration.
+- `pane-changes.ts`: The change preview beside a pane: the files its working folder changed, with added and removed lines.
+- `path-pattern.ts`: Path patterns of a project, as the Plan and Documents views use them: `TODO.md`, `.docs/plan/**\/*.md`.
+- `permission-mode.ts`: The four permission modes of a session: supervised (the person is asked), accept edits, auto with the agent's own review, and full access.
+- `pipeline-layout.ts`: Pure layout logic for the pipeline canvas ("Potoki"), shared by the main process and the renderer.
+- `pipeline-questions.ts`: Pure helpers for a pipeline step that asks a person a question: described choices, an optional required reason and links, a recorded answer, and a withdrawn question that no longer matters.
+- `plan.ts`: The plan of a project as Markdown checkboxes: the parser of one file and the summary of the Plan view.
+- `plugin-api.ts`: The contract of a Skribly Agent plugin, version 1 of the extension API (.docs/adr/0002-plugin-api.md): the manifest a plugin ships as skribly-plugin.json, what it may contribute, the permissions it declares and the range of API versions it was built for.
+- `plugin-grants.ts`: What a person may grant a plugin: only what its manifest declares, or less.
+- `plugin-host-protocol.ts`: The messages between the app and a plugin host (.docs/adr/0002-plugin-api.md).
+- `plugin-permissions.ts`: The permission checks of the extension API (.docs/adr/0002-plugin-api.md): what a plugin asks for is compared with what it declared in its manifest, and anything not declared is refused.
+- `plugin-profiles.ts`: Extension profiles: a named set of plugins for a project or a team, each kept with the wish it was built from, so the set can be picked by a workspace, moved to another machine as one file and rebuilt by a coding agent after an update of the app.
+- `plugin-sdk.ts`: The SDK side of the extension API, version 1 (.docs/adr/0002-plugin-api.md): what a plugin's entry file exports and what it gets from the app.
+- `pr-watch.ts`: Pure helpers for watching a pull request from a session: parse a number or URL, fingerprint a snapshot, and stop on merge, close, or a quiet streak.
+- `preferences.ts`: The person's choices about how the Agent looks and behaves that used to be fixed in the code: the accent colour, density and font of the interface, the sidebar, the panel layout, which agent events notify, the keyboard shortcuts, a default model per agent, date and number formats, the tray and the view shown at start.
+- `prices.ts`: The dated price table behind the cost estimates: data, not code.
+- `privacy.ts`: The privacy sheet: every place where the app itself talks to the network, every folder outside its own data folder that it reads or writes, and the local ports it opens.
+- `production-error.ts`: Pure helpers for a grouped production error: parse the report, pick files from a stack, and suggest a commit range that may have introduced it.
+- `project-repos.ts`: Pure helpers for a project that spans several repositories: the main folder plus extra repos, a picker key, and grouping of changes by repository.
+- `prompt-suggest.ts`: Prompt suggestions for the composer of an agent: the saved prompt library, the skills read from the agent-skills CLI, and the ranking that turns what the person typed into a short list.
+- `prompt-text.ts`: Cleans text that came from a project's files before it goes into an agent's terminal as a prompt.
+- `pull-request.ts`: Pure helpers for GitHub pull requests as GitHub CLI returns them: a list item, a detail, a short summary of status checks, and the saved-view filters of the pull requests panel.
+- `quiet.ts`: Rules of quiet notifications, shared by the main process, the settings screen and the tests.
+- `recent-work.ts`: The pure rules of the "Recent work" card: which agent sessions belong to which task, which day counts as the last working day, and whether to offer the last session or a fresh one from the state file.
+- `resources.ts`: The model of the Resources view and the parsers of the operating systems' own tools, shared by the main process, the demo and the tests.
+- `review-guide.ts`: The review guide shown on a pull request: the first of a short list of Markdown files in the project, or a default checklist when none of those files is present.
+- `review.ts`: The review page of the code view, without the screen: the shape of one changed file with its hunks, the parser that turns the text of `git diff` into those hunks, the fingerprint of a file's diff, the reviewed marks that go with it and the order the "next unreviewed file" key walks in.
+- `run-links.ts`: Pure helpers for linking a pipeline run to a subject (a task, a pull request or a session) and to tags, so the run can be found from them.
+- `session-handoff.ts`: Builds the prompt that hands a chat from one agent to another without starting a new thread.
+- `session-mcp.ts`: One MCP entry for every agent pane the app starts (behind the experimental switch `experimental.sessionMcp`): the flags that hand the Skribly MCP server (`skribly mcp`, on the PATH of every pane through the app's shim) to one pane's agent, without writing any of the agent's own configuration files.
+- `session-park.ts`: Pure rules for pinning and snoozing agent sessions, shared by the main process, the renderer and tests.
+- `settings-experimental.ts`: The switches of Settings → Eksperymentalne: features that pass their tests but could not be tried against the real tool they depend on, so they stay hidden until the person turns them on.
+- `skill-findings.ts`: The findings file of an agent-skills skill run, read as data: `.skribly/findings/<skill>.json`, version 1, the shape of agent-skills `schema/findings.schema.json` (written by the review and security-audit skills).
+- `skill-offer.ts`: Which skills to offer to an agent session: the skills that are on for its project (enabled by hand or fitting the stack and installed, as the agent-skills CLI reports them) but not yet in the place where this agent reads skills.
+- `start-queue.ts`: The pure part of the background start queue: which waiting items may start now, given the limit of concurrent starts.
+- `system-certs.ts`: Pure helper for the system certificate store: the bundled roots first, then the system's, each certificate once (compared without whitespace differences), so the list stays stable however often it is applied.
+- `task-attachments.ts`: Pure helpers for task attachments: safe file names, limits, plain-text copies of HTML and Word files and the "Załączniki" list that goes into TASK.md.
+- `task-labels.ts`: Own labels of a task: words the person puts on a task to find it again, kept in the app's data folder and never sent to a tracker.
+- `task-merged.ts`: Pure helper for the stage of a task that is set from a merge: STATE.md gets "Etap: gotowe" and a next step that says why, with the rest of the file and its line endings untouched.
+- `task-notes.ts`: Pure helpers for the binding notes a person writes for the agent in a task: they live in STATE.md under one fixed heading, and only the body of that section is ever read or replaced.
+- `task-stages.ts`: The stages of a task that each start a fresh agent session (plan, start, implement per plan, review, end-to-end tests from the acceptance criteria, estimate, comment draft, merge request draft) and the model suggestion by task size.
+- `task-tokens.ts`: The per-task token view: the agent sessions that belong to one task, each with its tokens by model, the effort the app started it with, and the size of its current conversation, plus the advice to start fresh from the state file.
+- `themes.ts`: This module defines built-in themes and converts theme colors into renderer and terminal variables.
+- `ticket-diff.ts`: Pure comparison of a tracker ticket with what was seen before, shared by the main process, the renderer and the tests.
+- `ticket-slim.ts`: Slims the text of a tracker ticket before it is saved for an agent: quoted e-mail history, signatures and quotes that repeat what the ticket already says are cut, and a marker such as "[… cut: quoted history]" stays where text was cut, so a reader sees that something was removed.
+- `transfer.ts`: Types and pure helpers of "Import and export" in Settings.
+- `types.ts`: The contract between the main process and the interface.
+- `ui-language.ts`: Display language choice shared by the main process and the renderer.
+- `update-feed.ts`: Where Skribly Agent reads its updates: the GitHub Releases of its own public repository skribly/agent, with no token.
+- `usage-limit.ts`: Reads from the bottom of an agent's screen that it stopped on a usage limit, and when the limit resets.
+- `usage.ts`: Pure helpers for the token chart, shared by the main process (which cuts local days) and the renderer (which turns a usage report into chart series).
+- `vcs.ts`: Git accounts (GitHub, GitLab, Bitbucket, Gitea or Forgejo, Azure DevOps) and activity in repositories.
+- `visual-diff.ts`: The comparison behind the visual regression check (local task "Visual regression after a deploy"): two screenshots as raw bitmaps of four bytes per pixel (the order of the colour channels does not matter as long as both use the same, as Electron's `toBitmap` does), compared pixel by pixel on the colour channels with a tolerance per channel, so antialiasing and compression noise do not count.
+- `visual-pages.ts`: The key pages and widths of a project's visual regression check, as kept in the project settings (ProjectConfig.visualPages and visualWidths).
+- `waiting-tasks.ts`: The tasks that wait for the person, for the "Waiting for you" list next to the agent sessions.
+- `worktree-board.ts`: The model of the Worktrees view, shared by the main process, the interface and the demo: one row per git worktree of every project in the app, the rules that decide whether a row may be removed, the filters of the view and the parser of `git status --porcelain=v2 --branch -z` that gives the state of one tree in a single call.
+- `worktree-pool.ts`: The pure rules of busy-folder detection and the pool of prepared worktrees.
+- `wsl.ts`: Windows Subsystem for Linux: running a pane's shell and agent inside a WSL distribution instead of in Windows.
+
+## `src/renderer/src/views/`
+
+One file per screen of the activity bar.
+
+- `Agents.tsx`: This component displays agent sessions, workspaces, and their controls.
+- `Audits.tsx`: This component presents project audit findings for security, accessibility, and search quality.
+- `Browser.tsx`: This component provides an embedded browser with navigation, device views, and page tools.
+- `Code.tsx`: This component provides project file browsing, search, editing, and code actions.
+- `Docker.tsx`: This component displays Docker containers, images, volumes, contexts, and alerts.
+- `Documents.tsx`: The Documents view: the documentation the open project keeps beside its code.
+- `Help.tsx`: This component presents application guidance, shortcuts, workflows, and support links.
+- `Home.tsx`: This component displays the project dashboard with recent activity and common actions.
+- `Pipelines.tsx`: This component renders visual pipelines, their steps, and pipeline execution controls.
+- `Plan.tsx`: The Plan view: the Markdown checkboxes of the open project's plan files (TODO.md, .docs/TODO.md, a folder of step files; the list of path patterns is kept in the project's settings and edited here).
+- `Plugins.tsx`: This component lists installed and available plugins and their management actions.
+- `Resources.tsx`: The Resources view: for every pane of the app, the memory and processor share of its whole process tree (the agent, its shells, test runners, dev servers, browsers) and the ports those processes listen on, next to the machine's free memory and swap, with a warning in words when free memory is short.
+- `Settings.tsx`: This component provides controls for application, agent, tracker, accessibility, and project settings.
+- `Skills.tsx`: This component lists agent skills, their repository state, and installation actions.
+- `TaskManage.tsx`: This component displays a task and manages its comments, assignment, timing, and agent actions.
+- `Tasks.tsx`: This component lists project tasks and provides filtering, searching, and task creation controls.
+- `Themes.tsx`: This component displays built-in and imported themes with preview and selection controls.
+- `Worktrees.tsx`: The Worktrees view: every git worktree of every project in the app in one list, with its branch, last commit and its age, the distance to its upstream and to the project's main branch, whether it is clean and merged, and the pane of the app that works in its folder.
+
+## `src/renderer/src/components/`
+
+Shared React components.
+
+- `AboutSettings.tsx`: Settings → "O aplikacji i autorzy": the version and the update channel (stable or beta, from the settings, read from the GitHub Releases of skribly/agent) with the same check for updates as the Updates section, the five authors of src/shared/authors.ts with their bundled photos and links (cards that swipe one at a time in a narrow window), the links to the repository, issues, changelog and documentation, the MIT licence text read from the LICENSE file at build time and, in a section that opens on demand, THIRD_PARTY_NOTICES.md (written by scripts/notices.mjs), loaded as its own chunk only when the section is opened.
+- `AccessibilitySettings.tsx`: This component renders the reader settings of the application interface.
+- `ActivityCard.tsx`: This component displays repository activity as recent charts and contribution heatmaps.
+- `AdditionsPanel.tsx`: Tab "Rozszerzenia" of the Plugins and MCP view: the developer's own prompts, rules, skills, MCP servers and shell commands, per agent or per technology.
+- `AgentChat.tsx`: This component renders agent chat messages and the message composer.
+- `AgentDock.tsx`: This component provides the docked agent conversation panel.
+- `AgentGuardSettings.tsx`: This component renders the agent guard section in Settings: the main switch (off by default), per agent the groups of commands it may run without asking, the read-only list of commands that always ask, a preview of the exact files and entries that will change, and the removal of everything Skribly added.
+- `AgentHandoff.tsx`: The dialog that hands a plan item or a document to an agent as a task, the same way the Code view sends code: the prompt is shown first and the person edits it, then it goes to a running session of the project (typed into its terminal) or starts a new session of an installed agent in the Agents layout.
+- `AgentOverview.tsx`: This component shows a keyboard navigable overview of active agent sessions.
+- `AgentToolbar.tsx`: This module contains controls shared by agent chats and terminal sessions.
+- `AppSidebar.tsx`: The sidebar of the window, built on the kit's SidebarRail: a compact rail with one button per section, the section's panel opening to the side over the content (the pin docks it), and below 900 px a drawer whose levels slide in as screens.
+- `AppearanceSettings.tsx`: This component renders appearance and onboarding preferences.
+- `ApprovalBar.tsx`: The bar under a pane whose agent waits for a decision: the question, the subagent name when the screen names one, the command or file it is about, and a button for each choice the screen offers (yes, yes and do not ask again, no), labelled with the agent's own words.
+- `AttentionInbox.tsx`: The attention inbox of the Agents view and the live region that announces its count.
+- `CardGrid.tsx`: This component lays out a collection of cards as a grid, or as the kit's swipe row in a narrow window.
+- `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
+- `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
+- `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.
+- `CostSettings.tsx`: Settings → Koszt: every option of the cost estimate, each with a one-line explanation.
+- `CursorPanel.tsx`: This component manages Cursor detection, project rules, and integration actions.
+- `DockerSettings.tsx`: This component renders Docker monitoring preferences and daemon connection settings.
+- `DockerStatus.tsx`: This component displays Docker health in the application status bar.
+- `GitGraph.tsx`: This component lays out Git commits into lanes and renders their history graph.
+- `HerdrPanel.tsx`: Tab of the Agents view that lists the workspaces and agents of Herdr with their states.
+- `HtmlPreview.tsx`: A sandboxed preview of HTML an agent wrote in a chat answer.
+- `ImageAnnotate.tsx`: A canvas editor for marking an image with a pen, arrows and boxes before it is sent to an agent.
+- `Install.tsx`: This module manages agent and tool installation jobs from the renderer.
+- `Labels.tsx`: The labels of the open project in the look of the kit: a badge per label (a kit tone, or a custom colour that passed the 3:1 check, filled with it and with black or white text, whichever contrasts more), a menu that puts labels on one item (opened from a button or from the context menu of a task, a TODO item or a pipeline), the manager where a label is created, renamed, recoloured and deleted, and the filter and group bar of a list.
+- `LanguageSettings.tsx`: Settings, "Language and translation": the interface language select and "Translate the Agent", where a user adds or fixes a language without a build.
+- `LayoutSettings.tsx`: Settings → Układ i skróty: the view shown at start, the sidebar (pinned at start, labels, panel width), the panels of a tab (how many, where a new one stands), the agent panel (open at start, width) and the keyboard shortcuts.
+- `Logo.tsx`: The Skribly Agent mark, drawn by the Logo of @skribly/ui (kind `agent`), the same mark as ui.skribly.pl.
+- `McpHealth.tsx`: The two dialogs behind the buttons of an MCP server row: the health check and the copy of one entry to another agent.
+- `Onboarding.tsx`: This component presents the first steps for setting up a project in Skribly.
+- `OpencodeProvider.tsx`: The OpenCode provider section in Settings: set up an OpenAI-compatible provider (name, API address, the name of the environment variable that holds the key, the models) so OpenCode can use other models.
+- `Palette.tsx`: This component provides the command palette for navigating and performing actions.
+- `PaneChanges.tsx`: The change preview beside an agent pane: the files that the pane's working folder changed, with added and removed lines, opened from the pane header.
+- `PermissionModePicker.tsx`: The four permission modes of a session: supervised, accept edits, auto (with the agent's own review) and full access.
+- `PolicySettings.tsx`: The managed policy section in Settings: the effective caps for the open project, the files they come from, and a form that writes only the machine file in the app data directory.
+- `PrefRow.tsx`: One row of Settings for a choice of src/shared/preferences.ts: the title and hint, the control and a reset button that writes the default back (disabled while the default is in place).
+- `PrivacySettings.tsx`: This component renders the privacy sheet in Settings: the switch "no network calls by the app", the per-agent answers for reading history files, and the lists of network calls, folders and local ports.
+- `ProductionErrorPanel.tsx`: A panel that takes a grouped production error, shows the suspected commit range, starts an agent to propose a fix, and can open a draft pull request.
+- `ProjectSkills.tsx`: The skills of the open workspace, as the agent-skills CLI sees them.
+- `PromptSuggest.tsx`: Prompt suggestions while the person types to an agent, and the library of saved prompts.
+- `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.
+- `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
+- `SessionParkAlarms.tsx`: When a timed snooze ends, refresh the attention inbox so the session is listed again without a click.
+- `SessionParkControls.tsx`: Pin and snooze controls for one agent session, used on the session list and the overview cards.
+- `SkillsOffer.tsx`: The skills offer of a live agent session: when the project has skills switched on that this agent does not have yet in the folder where it reads skills, the session bar shows a button with their number.
+- `StageModelSettings.tsx`: Settings → Agents, "Models by task size": for each installed agent that can take a model, a model and effort for small, medium and large tasks, one model for every stage, or no suggestion.
+- `StartQueue.tsx`: The start queue strip: shows the jobs waiting or starting in the background queue (batch estimates, resumed work), with the number of concurrent starts allowed, and clears the finished ones.
+- `TaskDrafts.tsx`: The drafts of a task: the estimate, the comment, the merge request text and the end-to-end test report that the stage buttons write into the task folder.
+- `TaskFiles.tsx`: The attachments list in the task details: files fetched from the tracker into the task folder and files the person added with "Dodaj plik".
+- `TaskLifecycle.tsx`: Archive, restore, reset and purge buttons of a task that has a folder in the project.
+- `TaskNotes.tsx`: The notes box in the task details: what the task is about, which files, what not to touch.
+- `TaskOwnFields.tsx`: The person's own additions to a task in its details: for a task made in Skribly, a button that edits its title and description after the folder exists (labels live in Labels.tsx).
+- `TaskStages.tsx`: The stage buttons of a task: plan, start, implement per plan, review, estimate, comment draft and merge request draft.
+- `TaskTokens.tsx`: The tokens of a task: its agent sessions with tokens by model, the effort the app started them with and the size of the current conversation, and the advice to start fresh from the state file when the context is large after a long break or the conversation is very long.
+- `TerminalBar.tsx`: This component renders controls for a live agent terminal session.
+- `TerminalView.tsx`: This component connects an xterm terminal to a session in the main process.
+- `TitleActions.tsx`: Provides title bar actions for theme selection and help.
+- `Toasts.tsx`: Renders transient success, error, and information notifications.
+- `TokenChart.tsx`: The token chart of the home screen.
+- `Tour.tsx`: Defines and renders the guided tour through the application interface.
+- `TrackerChanged.tsx`: The "changed in tracker" badge for task lists and the box that says what changed: the new comments of others, a changed description and a changed status.
+- `TransferSettings.tsx`: Settings → "Import i eksport": export of the person's own data as one archive, import of such an archive with a shown plan (tick what to take, keep mine or take theirs for what differs), and import from other tools (Herdr and the agents' own files) always through a preview first.
+- `UsageBoard.tsx`: The usage board: token use per day, agent and project for a chosen period, opened from the token chart.
+- `VcsSettings.tsx`: Provides account, repository, folder, and author identity settings for Git services.
+- `VisualRegression.tsx`: The visual regression tab of the Audits view.
+- `WorktreePool.tsx`: The interface of busy-folder detection and the pool of prepared worktrees: the "main folder is busy" notice in the start dialog with "Pracuj równolegle", the first-worktree questions (setup command, local files to copy, "Nie czekaj"), the project settings for them, and the "Usuń wolne worktree" button.
+- `ui.tsx`: Contains shared renderer controls such as modals, empty states, badges, and toggles.
+
+## `src/renderer/src/components/code/`
+
+Components of the Code and changes view.
+
+- `AgentSend.tsx`: Builds the dialog for sending selected code or files to an agent session.
+- `BottomPanel.tsx`: Manages the project shell shown in the expandable bottom terminal panel.
+- `ChangesPanel.tsx`: Displays Git changes and actions for staging, committing, branching, and synchronizing.
+- `Confirm.tsx`: Renders a focused confirmation dialog for an action that needs explicit approval.
+- `DiffReview.tsx`: The diff of one file with the review notes beside it: write a note on a line or a range of lines, see every note of the review in one list, edit, remove or jump to one, and send them all to an agent.
+- `EditorArea.tsx`: Coordinates editor tabs, file loading, diffs, history, and agent actions.
+- `FileTree.tsx`: Renders a recursive tree of project files and directories.
+- `IssuesPanel.tsx`: Browse, open and comment on the project's GitHub issues in the code view, and link one to a chat session of the same project.
+- `MonacoEditor.tsx`: Hosts the shared Monaco editor and preserves view state between file tabs.
+- `PullRequest.tsx`: Shows pull request or merge request status and creation controls for a project branch.
+- `PullRequestsPanel.tsx`: The pull requests side panel of the Code view: the open pull requests of the project, recently merged ones, saved filter views, stacked pull requests, a review guide and the detail of one (title, body, branches, checks and files).
+- `QuickOpen.tsx`: Provides fuzzy file opening with recent files and optional line and column targets.
+- `ReviewPage.tsx`: The review page of the code view: every changed file of the project on one scrollable page, in one of three scopes (the uncommitted changes; everything going into the merge request: the changes since the merge base with the base branch plus the uncommitted ones; or the last turn: what changed in the folder since an agent last started working).
+- `ReviewSend.tsx`: The dialog that sends the notes of a review to an agent session as one message, or copies the message.
+- `SearchPanel.tsx`: Searches project files and groups matching lines into a virtualized result list.
+- `VirtualList.tsx`: Renders only the visible rows of a fixed-height list with overscan.
+- `fuzzy.ts`: Provides file tree flattening, query parsing, fuzzy scoring, and file ranking.
+- `models.ts`: Maintains Monaco models, saved versions, editor access, and incremental file replacement.
+- `notes.ts`: The notes of the review that is open in the code view, for the active project.
+- `prompt.ts`: Defines code actions and builds bounded prompts for agents.
+- `store.ts`: Defines and persists the state of code tabs, searches, panels, and editor requests.
+
+## `src/renderer/src/store/`
+
+Zustand stores of the renderer.
+
+- `app.ts`: This module stores application-wide state such as projects, settings, agents, themes, and updates.
+- `chats.ts`: This module stores chat sessions, messages, and their active conversation state.
+- `layout.ts`: This module stores the renderer layout state, including panels, docking, and view dimensions.
+
+## `src/renderer/src/lib/`
+
+Renderer helpers, the IPC proxy and the demo API.
+
+- `accessibility.ts`: Applies accessibility settings, page scaling, guest zoom, and reduced-motion behavior.
+- `api.ts`: Provides the typed renderer API over the Electron preload bridge or demo mock.
+- `cost.ts`: The cost settings of the interface in one hook: the price table in force (the shipped one with the user's overrides, rebuilt only when they change), the rate of the chosen currency, whether cost is on for a place, and the functions that price a usage row and format an amount in the interface language.
+- `doc-render.tsx`: Renders a project's Markdown document for the Documents view as React elements, read only.
+- `fit.ts`: Keeps the app's own floating boxes inside the window: the overlays that do not come from the kit (whose React Aria popovers flip and shift on their own), such as the label menu opened at the pointer, the session peek beside the sidebar and the menus that open above a composer.
+- `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
+- `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
+- `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions.
+- `mock-docs.ts`: Demo data of the Documents view: the demo project's README (the one the Code view shows), a changelog with its unreleased part below a release, a small `.docs/` folder with a how-to page, a reference page with a diagram and three decision records.
+- `mock-drafts.ts`: Demo data of the task drafts and the background start queue: SKLEP-142 comes with an estimate and a merge request draft, saved drafts are kept in memory, and queued starts finish after a short pause, as the app's queue would.
+- `mock-guard.ts`: Demo data of the agent guard section in Settings: Claude Code is guarded with the groups read, edit and git, Codex and OpenCode are not, and a preview shows the entries that the real shared module would write for the chosen groups.
+- `mock-plan.ts`: Demo data of the Plan view: a TODO.md and a folder of step files for each demo project, read through the demo's own file calls so the Code view opens the same text and an edit made there shows up in the plan.
+- `mock-pool.ts`: Demo data of busy-folder detection and the worktree pool: the main folder of the demo project is held by SKLEP-142, so starting another task offers "Pracuj równolegle", and the pool has one free worktree that "Usuń wolne worktree" removes.
+- `mock-recent.ts`: Demo data of the Recent work card: three tasks worked on during the last working day (a Monday shows Friday), one of them with a large old session so that "fresh" is preselected.
+- `mock-resources.ts`: Demo data of the Resources view: every demo pane gets a believable process tree (the shell, the agent, a dev server, a test runner, a headless browser) whose processor share moves a little on every read, so the refresh is visible.
+- `mock-review.ts`: The review page in demo mode: turns the changed files of a demo project into hunks with a small line diff and keeps the reviewed marks in memory, through the same shared helpers the main process uses, so the browser demo behaves like the app.
+- `mock-tokens.ts`: Demo data of the tokens of a task: SKLEP-142 has two sessions (one large that ended a day ago, so the advice to start fresh shows), SKLEP-151 one small session, any other task none.
+- `mock-tracker-watch.ts`: Demo data of the tracker watcher: SKLEP-142 is marked "changed in tracker" with a new comment from a colleague and a changed description, and opening the task in the demo clears the mark, as the app does.
+- `mock-vcs.ts`: Supplies deterministic demo data and behavior for Git service accounts and activity.
+- `mock-worktrees.ts`: Demo data of the Worktrees view: a board built from the demo projects, their worktrees in ./mock and a few more trees with fixed states (changes, merged, pushed, locked, detached, a folder that is gone), so every badge and every reason a removal is refused can be seen.
+- `mock.ts`: Implements the in-browser mock of the main process API with realistic project data.
+- `monaco.ts`: Configures Monaco workers, editor motion options, and application themes.
+- `narrow.ts`: This hook tells the renderer whether the window is narrower than the kit's 48rem breakpoint.
+- `prompt-starters.ts`: The context starters of the agent composer: the prompts offered while the input is empty, built from what the app knows about the folder the agent works in.
+- `session.ts`: Matches agent slash commands and formats durations and token counts.
+- `settings-index.ts`: The index behind the search field of Settings: every stored setting with the title it has on screen and the section that holds it.
+- `settings-section.ts`: Opens one section of the Settings view from anywhere in the renderer: the remembered section is set first, so a Settings view that mounts now starts on it, and the skribly:settings-section event moves a view that is already open.
+- `shortcuts.ts`: Converts shortcut specifications into platform-specific labels.
+- `stamp-watch.ts`: Reloads a view when the files it shows change, the way the Code view notices an edit on disk: a cheap stamp of the files (paths, sizes, modification times) is asked for at once, then every few seconds, only while the window is visible and focused, and again when the window comes back.
+- `table-copy.ts`: Copies a Markdown table of a chat answer to the clipboard as tab-separated text, as HTML with a plain-text fallback, or as a PNG drawn on a canvas in the theme's text and border colours over the panel background.
+- `theme.ts`: Applies theme variables and converts theme token colors for terminal and Monaco editors.
+- `update-text.ts`: The one-line description of each update state, shared by the Updates and the About and authors sections of Settings so both say the same thing.
+- `visible-panes.ts`: Tells which agent panes are on the screen of the app right now.
+- `visible-poll.ts`: Repeats a read while the page is visible and never while it is hidden: the app's budget is no polling while the window or the view is hidden.
+
+## `resources/cli/`
+
+The `skribly` command and the `skribly mcp` server.
+
+- `mcp-events.mjs`: Pure helpers for the milestone notifications of `skribly mcp`: a turn ended, an agent waits for the person, or a pull request changed.
+- `skribly.mjs`: skribly: control of Skribly Agent from a terminal, from scripts and from other agents.
+
+## `scripts/`
+
+Build, release, screenshot and documentation scripts.
+
+- `check-languages.mjs`: Browser check of the interface languages in the demo mode (the renderer on the data of src/renderer/src/lib/mock.ts).
+- `demo.mjs`: The shared server and helpers of the demo mode for screenshots (screenshots.mjs) and recordings (recordings.mjs): the interface runs in a plain browser on sample data (src/renderer/src/lib/mock.ts), so neither Electron nor real projects are needed.
+- `i18n-extract.mjs`: Lists the Polish interface strings found in the sources that have no entry in en.json.
+- `knowledge.mjs`: Writes the self-knowledge pack of Skribly Agent into resources/cli/knowledge/: a versioned description of how the Agent works and how it is extended, for coding agents that change or extend it.
+- `measure.mjs`: Measures the light-app budgets of Skribly Agent (.docs/reference/budgets.md): it starts the built app (out/, from `npm run build`) or a packaged one (--app) with --measure several times, each from a fresh process on an empty temporary home and data folder, so the person's profile, `~/.skribly/control.json` and `skribly` command are never touched and no window stays open.
+- `notices.mjs`: Writes THIRD_PARTY_NOTICES.md: the licence of every package Skribly Agent ships, with each licence text.
+- `privacy-doc.mjs`: Writes .docs/reference/privacy.md from the privacy sheet (src/shared/privacy.ts) and the English dictionary, so the page cannot say anything the code does not.
+- `recordings.mjs`: Short recordings for the README from the demo mode (data from src/renderer/src/lib/mock.ts), with the interface in English by default (SKRIBLY_DEMO_LANG=pl for Polish).
+- `release-notes.mjs`: Release notes of one version: its section of CHANGELOG.md, followed by the install notes in Polish and English: the download names of scripts/release.mjs, what macOS (Gatekeeper) and Windows (SmartScreen) say about an unsigned app and how to get past it, and how to check SHA256SUMS.txt.
+- `release-smoke.mjs`: Smoke test of a packaged Skribly Agent, run by the release workflow on each system after electron-builder.
+- `release.mjs`: The release files of Skribly Agent in one place: the release home (the GitHub Releases of the public repository skribly/agent itself), the fixed download names beside the versioned installers, the update feeds and the checks the release workflow runs on them.
+- `screenshots.mjs`: Screenshots for the README and .docs/how-to from the demo mode (the interface in a browser on the data of src/renderer/src/lib/mock.ts), with the interface in English by default (SKRIBLY_DEMO_LANG=pl for Polish).

@@ -1,0 +1,459 @@
+/*
+ * The language select (title bar and Settings) and the "Translate the Agent" panel, on the kit's tokens. The trigger
+ * copies the pill of the Skribly sites' language switch: a sunken track with the current language raised in the
+ * accent text. Options are 44 px high, every box uses logical properties so the select mirrors in right-to-left
+ * languages, and focus is the kit's ring. The title bar trigger is shorter to fit the bar but its hit area fills the
+ * bar's height.
+ */
+
+.lang-select {
+  display: inline-flex;
+  min-width: 0;
+}
+
+.lang-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  max-width: 220px;
+  min-height: 44px;
+  padding-inline: 12px 10px;
+  border: 1px solid var(--sk-border-strong);
+  border-radius: var(--sk-radius-full);
+  background: var(--sk-sunken);
+  color: var(--sk-fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+}
+
+.lang-trigger:hover,
+.lang-trigger[data-hovered] {
+  background: var(--sk-hover);
+}
+
+.lang-trigger[data-pressed],
+.lang-select[data-open] .lang-trigger {
+  background: var(--sk-surface);
+  box-shadow:
+    var(--sk-shadow-sm),
+    0 0 0 1px var(--sk-border-strong);
+}
+
+.lang-trigger[data-focus-visible] {
+  outline: var(--sk-focus-width) solid var(--sk-focus);
+  outline-offset: var(--sk-focus-offset);
+}
+
+.lang-trigger-icon {
+  inline-size: 15px;
+  block-size: 15px;
+  flex-shrink: 0;
+  color: var(--sk-accent-text);
+}
+
+.lang-trigger-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sk-accent-text);
+}
+
+.lang-trigger-hint {
+  color: var(--sk-muted);
+  font-weight: 400;
+}
+
+.lang-trigger-chevron {
+  inline-size: 14px;
+  block-size: 14px;
+  flex-shrink: 0;
+  color: var(--sk-muted);
+  transition: transform 0.12s;
+}
+
+.lang-select[data-open] .lang-trigger-chevron {
+  transform: rotate(180deg);
+}
+
+.lang-select-toolbar .lang-trigger {
+  min-height: 28px;
+  padding-inline: 9px 7px;
+  font-size: 12px;
+}
+
+.lang-select-toolbar .lang-trigger::after {
+  content: '';
+  position: absolute;
+  inset-block: -6px;
+  inset-inline: 0;
+}
+
+.lang-popover {
+  inline-size: min(340px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius-lg);
+  background: var(--sk-surface);
+  box-shadow: var(--sk-shadow-lg);
+  color: var(--sk-fg);
+  overflow: hidden;
+  z-index: 1000;
+}
+
+.lang-popover[data-entering] {
+  animation: lang-pop 0.12s ease-out;
+}
+
+@keyframes lang-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-popover[data-entering] {
+    animation: none;
+  }
+}
+
+.lang-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px;
+  padding-inline: 10px;
+  min-height: 44px;
+  border: 1px solid var(--sk-border-strong);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-input);
+}
+
+.lang-search:focus-within {
+  border-color: var(--sk-accent);
+}
+
+.lang-search-icon {
+  inline-size: 15px;
+  block-size: 15px;
+  flex-shrink: 0;
+  color: var(--sk-muted);
+}
+
+.lang-search-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--sk-fg);
+  font: inherit;
+}
+
+.lang-search-input::placeholder {
+  color: var(--sk-muted);
+}
+
+.lang-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.lang-list {
+  max-block-size: min(420px, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 6px 6px;
+  outline: none;
+}
+
+.lang-section + .lang-section {
+  margin-block-start: 4px;
+  padding-block-start: 4px;
+  border-block-start: 1px solid var(--sk-border);
+}
+
+.lang-section-head {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sk-muted);
+}
+
+.lang-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: var(--sk-radius-md);
+  cursor: pointer;
+  outline: none;
+}
+
+.lang-option[data-focused],
+.lang-option[data-hovered] {
+  background: var(--sk-hover);
+}
+
+.lang-option[data-selected] {
+  background: var(--sk-selected);
+}
+
+.lang-option[data-focus-visible] {
+  outline: var(--sk-focus-width) solid var(--sk-focus);
+  outline-offset: -2px;
+}
+
+.lang-option-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.lang-option-name {
+  font-weight: 500;
+}
+
+.lang-option-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--sk-muted);
+}
+
+.lang-badge {
+  padding: 0 6px;
+  border: 1px solid var(--sk-border-strong);
+  border-radius: var(--sk-radius-full);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--sk-muted);
+}
+
+.lang-badge.yours {
+  border-color: color-mix(in srgb, var(--sk-accent) 45%, var(--sk-border));
+  color: var(--sk-accent-text);
+}
+
+.lang-option-code {
+  font-family: var(--sk-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--sk-muted);
+}
+
+.lang-option-check {
+  inline-size: 15px;
+  block-size: 15px;
+  flex-shrink: 0;
+  color: var(--sk-accent-text);
+}
+
+.lang-empty {
+  margin: 0;
+  padding: 14px 10px;
+  color: var(--sk-muted);
+  font-size: 13px;
+}
+
+.translate-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.translate-langs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.translate-lang {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--sk-border);
+  border-radius: var(--sk-radius-md);
+  background: var(--sk-surface);
+  color: var(--sk-fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.translate-lang:hover {
+  background: var(--sk-hover);
+}
+
+.translate-lang[aria-pressed='true'] {
+  border-color: var(--sk-accent);
+  box-shadow: 0 0 0 1px var(--sk-accent);
+}
+
+.translate-lang:focus-visible {
+  outline: var(--sk-focus-width) solid var(--sk-focus);
+  outline-offset: var(--sk-focus-offset);
+}
+
+.translate-lang-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.translate-meter {
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--sk-border);
+  overflow: hidden;
+}
+
+.translate-meter > span {
+  display: block;
+  block-size: 100%;
+  background: var(--sk-accent);
+}
+
+.translate-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.translate-problems {
+  margin: 0;
+  padding: 10px 12px;
+  padding-inline-start: 28px;
+  border: 1px solid color-mix(in srgb, var(--sk-danger) 50%, var(--sk-border));
+  border-radius: var(--sk-radius-md);
+  background: color-mix(in srgb, var(--sk-danger) 6%, var(--sk-surface));
+  max-block-size: 220px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+
+.translate-problems.ok {
+  padding-inline-start: 12px;
+  border-color: color-mix(in srgb, var(--sk-ok) 50%, var(--sk-border));
+  background: color-mix(in srgb, var(--sk-ok) 6%, var(--sk-surface));
+  list-style: none;
+}
+
+.translate-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+
+.translate-table th {
+  padding: 6px 8px;
+  border-block-end: 1px solid var(--sk-border);
+  color: var(--sk-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: start;
+  text-transform: uppercase;
+}
+
+.translate-table td {
+  padding: 6px 8px;
+  border-block-end: 1px solid var(--sk-border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.translate-table td.source {
+  color: var(--sk-fg);
+}
+
+.translate-table td.source small {
+  display: block;
+  margin-block-start: 2px;
+  color: var(--sk-muted);
+}
+
+.translate-table textarea {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--sk-border-strong);
+  border-radius: var(--sk-radius-sm);
+  background: var(--sk-input);
+  color: var(--sk-fg);
+  font: inherit;
+  resize: vertical;
+}
+
+.translate-table textarea:focus {
+  outline: var(--sk-focus-width) solid var(--sk-focus);
+  outline-offset: 0;
+}
+
+.translate-table tr.missing textarea {
+  border-color: color-mix(in srgb, var(--sk-warn) 60%, var(--sk-border-strong));
+}
+
+.translate-table tr.bad textarea {
+  border-color: var(--sk-danger);
+}
+
+.translate-row-note {
+  display: block;
+  margin-block-start: 3px;
+  font-size: 12px;
+  color: var(--sk-danger);
+}
+
+[dir='rtl'] :is(.xterm, .monaco-editor, pre, code, kbd, .diff-view, .git-graph, .rv-table) {
+  direction: ltr;
+}
+
+.lang-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 16px;
+  border: 0;
+  border-block-start: 1px solid var(--sk-border);
+  background: var(--sk-sunken);
+  color: var(--sk-fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.lang-footer[data-hovered] {
+  background: var(--sk-hover);
+}
+
+.lang-footer[data-focus-visible] {
+  outline: var(--sk-focus-width) solid var(--sk-focus);
+  outline-offset: -2px;
+}
+
+fieldset.translate-langs {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}

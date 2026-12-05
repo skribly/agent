@@ -1,0 +1,127 @@
+/*
+ * Looks a translation up in the dictionary. The interface often joins dictionary texts with values, such as a
+ * label with a shortcut, a count with a noun, or a name with a hint. Such a text is translated part by part, and
+ * the values (numbers, shortcuts, proper names) are left as they are.
+ *
+ * Parts that have no letters, or are proper names and identifiers (no Polish characters), need no
+ * translation. Handled shapes: values inside a text (an address in a sentence matches an entry with {0}),
+ * template entries with {0}, {1}, a number at the start (3 sesji), shortcuts and counters in parentheses
+ * glued on, punctuation at the edges, and texts joined by a separator. A template must have some fixed text,
+ * since a bare {0} {1} would match everything. Templates are compiled once per dictionary (again when it
+ * grows), longest fixed text first. A value that is itself in the dictionary is translated too.
+ *
+ * lookupStrictIn is the same lookup for the coverage check: a template takes a value only when it is a value (no
+ * letters, a proper name, an identifier, a path or a number) or a text of the dictionary, so "Zamknij bez zapisu"
+ * is not covered by "Zamknij {0}" (which would show "Close bez zapisu") and needs its own entry.
+ */
+
+const POLISH = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/
+const SEPARATOR = /( (?:—|–|·|\||→) |: )/
+
+const isValue = (part: string): boolean =>
+  !/\p{L}{2}/u.test(part) ||
+  (!POLISH.test(part) && /^[A-Z0-9@#][\w.\-+@#/ ]{0,40}$/.test(part) && part.split(' ').length <= 3)
+
+const isIdentifier = (part: string): boolean => !POLISH.test(part) && /^[\w-]*[./\\@:#~\d][\w.\-/\\@:#~]*$/.test(part)
+
+export function lookupIn(dict: Map<string, string>, key: string, depth = 0): string | undefined {
+  return find(dict, key, depth, false)
+}
+
+export function lookupStrictIn(dict: Map<string, string>, key: string): string | undefined {
+  return find(dict, key, 0, true)
+}
+
+function find(dict: Map<string, string>, key: string, depth: number, strict: boolean): string | undefined {
+  const direct = dict.get(key)
+  if (direct !== undefined) return direct
+  if (depth > 3 || !key) return undefined
+  const sub = (k: string) => find(dict, k, depth + 1, strict)
+
+  const values: string[] = []
+  const template = key.replace(/https?:\/\/\S+|\d+(?:[.,:]\d+)*/g, (m) => `{${values.push(m) - 1}}`)
+  if (values.length) {
+    const t = dict.get(template)
+    if (t !== undefined) return t.replace(/\{(\d+)\}/g, (m, i: string) => values[Number(i)] ?? m)
+  }
+  const tpl = matchTemplate(dict, key, strict)
+  if (tpl !== undefined) return tpl
+  const num = key.match(/^([\d][\d\s.,]*)\s+(\D.*)$/)
+  if (num) {
+    const t = sub(num[2])
+    if (t !== undefined) return `${num[1]} ${t}`
+  }
+  const paren = key.match(/^(.*\p{L}.*?)(\s*\([^()]*\))$/u)
+  if (paren) {
+    const t = sub(paren[1])
+    if (t !== undefined) return t + paren[2]
+  }
+  const edges = key.match(/^([\s·—–:,)(]*)(.*?\p{L}.*?)([\s:.…(·—–,]*)$/u)
+  if (edges && (edges[1] || edges[3])) {
+    const t = sub(edges[2])
+    if (t !== undefined) return edges[1] + t + edges[3]
+  }
+  if (SEPARATOR.test(key)) {
+    const parts = key.split(SEPARATOR)
+    let translated = 0
+    let ok = true
+    const out = parts.map((p, i) => {
+      if (i % 2) return p
+      const t = sub(p)
+      if (t !== undefined) {
+        translated++
+        return t
+      }
+      if (!isValue(p)) ok = false
+      return p
+    })
+    if (ok && translated) return out.join('')
+  }
+  return undefined
+}
+
+interface Template {
+  re: RegExp
+  order: number[]
+  out: string
+}
+
+const templates = new WeakMap<Map<string, string>, { size: number; list: Template[] }>()
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+function templatesOf(dict: Map<string, string>): Template[] {
+  const cached = templates.get(dict)
+  if (cached && cached.size === dict.size) return cached.list
+  const list: Template[] = []
+  for (const [key, out] of dict) {
+    if (!/\{\d+\}/.test(key)) continue
+    const literal = key.replace(/\{\d+\}/g, '')
+    if (!/\p{L}{2}/u.test(literal)) continue
+    const order: number[] = []
+    const re = new RegExp(
+      '^' +
+        key
+          .split(/(\{\d+\})/)
+          .map((part, i) => (i % 2 ? (order.push(Number(part.slice(1, -1))), '(.+?)') : escapeRe(part)))
+          .join('') +
+        '$',
+      'u'
+    )
+    list.push({ re, order, out })
+  }
+  list.sort((a, b) => b.re.source.length - a.re.source.length)
+  templates.set(dict, { size: dict.size, list })
+  return list
+}
+
+function matchTemplate(dict: Map<string, string>, key: string, strict: boolean): string | undefined {
+  for (const t of templatesOf(dict)) {
+    const m = key.match(t.re)
+    if (!m) continue
+    if (strict && !m.slice(1).every((v) => dict.has(v) || isValue(v) || isIdentifier(v))) continue
+    const values: string[] = []
+    t.order.forEach((n, i) => (values[n] = dict.get(m[i + 1]) ?? m[i + 1]))
+    return t.out.replace(/\{(\d+)\}/g, (all, n: string) => values[Number(n)] ?? all)
+  }
+  return undefined
+}

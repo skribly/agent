@@ -1,0 +1,370 @@
+/*
+ * This module stores chat sessions, messages, and their active conversation state.
+ * Agent views use it to display conversations and send or manage chat messages.
+ *
+ * The model picked by the user is stored with the chat; empty means the agent default. Chats live in the
+ * right-hand panel, not in the Agents layout. The model the agent reports also resolves aliases and the
+ * default. Only the end of each conversation is kept, so a long chat does not grow the file forever. A chat
+ * that was answering when the app closed returns as stopped, with its session id for resuming. Switching the agent
+ * keeps the same thread: the native session id is cleared and the next send includes a transcript of what was said
+ * (src/shared/session-handoff.ts), because another agent cannot resume it. A TodoWrite tool event updates the task
+ * list shown beside the subagents and the context. A rewind drops later turns, puts that prompt back in the
+ * composer, and the next send starts a new agent session with the remaining history; a git checkpoint taken at
+ * send time can restore the worktree when no other chat uses that folder. A fork opens a new chat with the turns
+ * up to a chosen message and leaves the original session unchanged. A GitHub issue can be linked to a chat so the
+ * session stays attached to that ticket. A message sent while the agent answers waits in the chat's queue and goes
+ * out, in order, when the turn ends (also after an error); Stop empties the queue, and the queue is not saved, so
+ * a restart never sends a message the person no longer sees. A follow-up is injected into the current turn when
+ * the agent accepts it; otherwise it waits on the queue, including when steer is off.
+ */
+
+import { create } from 'zustand'
+import { allowsEdits, resolvePermissionMode, type PermissionMode } from '@shared/permission-mode'
+import type { AgentId } from '@shared/types'
+import { agentLabel, handoffPrompt, hasTranscript } from '@shared/session-handoff'
+import { todosFromTool, type AgentTodo } from '@shared/agent-todos'
+import { parseIssueLink, type IssueLink } from '@shared/github-issues'
+import { api, on } from '../lib/api'
+import { quoteBlock } from '@shared/chat-quote'
+import { parseChatGoal, withGoal, type ChatGoal } from '@shared/chat-goal'
+import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@shared/chat-rewind'
+import { forkMessages, forkTitle } from '@shared/chat-fork'
+import { decideSteer, steerQueueHint } from '@shared/chat-steer'
+
+export interface ChatMessage {
+  role: 'user' | 'agent' | 'tool' | 'error'
+  text: string
+  head?: string
+}
+
+export interface QueuedMessage {
+  text: string
+  files: string[]
+  hint?: string
+}
+
+export interface Chat {
+  id: string
+  agent: AgentId
+  cwd: string
+  projectId?: string
+  title: string
+  sessionId?: string
+  allowEdits: boolean
+  permissionMode?: PermissionMode
+  busy: boolean
+  messages: ChatMessage[]
+  model?: string
+  effort?: string
+  dock?: boolean
+  startedAt?: number
+  stats?: ChatStats
+  handoffFrom?: AgentId
+  goal?: ChatGoal
+  rewound?: boolean
+  forked?: boolean
+  issue?: IssueLink
+  queue?: QueuedMessage[]
+  steer?: boolean
+}
+
+export interface ChatStats {
+  model?: string
+  subagents: number
+  cost?: number
+  tokens?: number
+  contextWindow?: number
+  todos?: AgentTodo[]
+}
+
+interface ChatState {
+  chats: Chat[]
+  loaded: boolean
+  load: () => Promise<void>
+  open: (c: Omit<Chat, 'busy' | 'messages' | 'id'>) => string
+  send: (id: string, text: string, files?: string[]) => Promise<void>
+  switchAgent: (id: string, agent: AgentId) => boolean
+  patch: (id: string, patch: Partial<Chat>) => void
+  stop: (id: string) => void
+  unqueue: (id: string, index: number) => void
+  close: (id: string) => void
+  composerInsert?: { chatId: string; chunk: string; at: number; replace?: boolean }
+  quoteInto: (chatId: string, span: string) => void
+  clearComposerInsert: () => void
+  rewind: (id: string, index: number, restoreTree?: boolean) => Promise<void>
+  fork: (id: string, index: number) => string | undefined
+  focusId?: string
+  clearFocus: () => void
+}
+
+export const useChats = create<ChatState>((set, get) => ({
+  chats: [],
+  loaded: false,
+  load: async () => {
+    if (get().loaded) return
+    const saved = await api.chatsGet().catch(() => [])
+    set({ chats: restoreChats(saved as Chat[]), loaded: true })
+  },
+  open: (c) => {
+    const id = `chat-${Date.now().toString(36)}`
+    const permissionMode = resolvePermissionMode(c)
+    set({
+      chats: [
+        ...get().chats,
+        { ...c, id, busy: false, messages: [], permissionMode, allowEdits: allowsEdits(permissionMode) }
+      ]
+    })
+    return id
+  },
+  send: async (id, text, files = []) => {
+    const chat = get().chats.find((c) => c.id === id)
+    if (!chat || (!text.trim() && !files.length)) return
+    if (chat.busy) {
+      const state = await api.chatSteerState(id).catch(() => ({ busy: true, injectable: false }))
+      const decision = decideSteer({ busy: true, steer: chat.steer, injectable: state.injectable })
+      if (decision.action === 'inject') {
+        const result = await api.chatSteer(id, text)
+        if (result.ok) return
+      }
+      const hint = steerQueueHint(decision.reason === 'send' ? 'queued-unsupported' : decision.reason)
+      const item: QueuedMessage = { text, files, ...(hint ? { hint } : {}) }
+      return update(id, (c) => ({ ...c, queue: [...(c.queue || []), item] }))
+    }
+    const shown = files.length
+      ? `${text}\n\n${files.map((f) => `📎 ${f.split(/[\\/]/).pop()}`).join('\n')}`.trim()
+      : text
+    const head = parseHead(await api.gitHead(chat.cwd).catch(() => undefined))
+    const replay = chat.rewound === true || chat.forked === true
+    const prompt = withGoal(text.trim() || 'Przeczytaj załączone pliki.', chat.goal)
+    const outgoing = chat.handoffFrom
+      ? handoffPrompt({
+          from: agentLabel(chat.handoffFrom),
+          to: agentLabel(chat.agent),
+          messages: chat.messages,
+          next: prompt
+        })
+      : withRewindHistory(prompt, chat.messages, replay)
+    update(id, (c) => ({
+      ...c,
+      busy: true,
+      rewound: false,
+      forked: false,
+      startedAt: c.startedAt ?? Date.now(),
+      handoffFrom: undefined,
+      messages: [...c.messages, { role: 'user', text: shown, ...(head ? { head } : {}) }, { role: 'agent', text: '' }]
+    }))
+    await api.chatSend({
+      chatId: id,
+      agent: chat.agent,
+      cwd: chat.cwd,
+      text: outgoing,
+      sessionId: replay || chat.handoffFrom ? undefined : chat.sessionId,
+      allowEdits: allowsEdits(resolvePermissionMode(chat)),
+      permissionMode: resolvePermissionMode(chat),
+      model: chat.model,
+      effort: chat.effort,
+      files
+    })
+  },
+  switchAgent: (id, agent) => {
+    const chat = get().chats.find((c) => c.id === id)
+    if (!chat || chat.agent === agent || chat.busy) return false
+    const passing = hasTranscript(chat.messages)
+    update(id, (c) => ({
+      ...c,
+      agent,
+      sessionId: passing ? undefined : c.sessionId,
+      model: undefined,
+      effort: undefined,
+      stats: c.stats ? { ...c.stats, model: undefined } : undefined,
+      handoffFrom: passing ? (c.handoffFrom ?? c.agent) : undefined,
+      messages: passing
+        ? [
+            ...c.messages,
+            {
+              role: 'tool',
+              text: `Kontynuacja z ${agentLabel(agent)} (wcześniej ${agentLabel(c.agent)})`
+            }
+          ]
+        : c.messages
+    }))
+    return true
+  },
+  patch: (id, patch) => update(id, (c) => ({ ...c, ...patch })),
+  stop: (id) => {
+    void api.chatStop(id)
+    update(id, (c) => ({
+      ...c,
+      busy: false,
+      queue: undefined,
+      messages: c.messages.filter((m) => m.role !== 'agent' || m.text.trim())
+    }))
+  },
+  unqueue: (id, index) => update(id, (c) => ({ ...c, queue: c.queue?.filter((_, i) => i !== index) })),
+  close: (id) => {
+    void api.chatStop(id)
+    set({ chats: get().chats.filter((c) => c.id !== id) })
+  },
+  quoteInto: (chatId, span) => {
+    const chunk = quoteBlock(span)
+    if (!chunk) return
+    set({ composerInsert: { chatId, chunk, at: Date.now() } })
+  },
+  clearComposerInsert: () => set({ composerInsert: undefined }),
+  rewind: async (id, index, restoreTree = false) => {
+    const chats = get().chats
+    const chat = chats.find((c) => c.id === id)
+    if (!chat) return
+    const result = rewindChat(chat.messages, index)
+    if (!result) return
+    if (restoreTree) {
+      if (!result.head || otherChatUsesTree(chats, id, chat.cwd)) return
+      await api.gitRestoreTo(chat.cwd, result.head)
+    }
+    if (chat.busy) void api.chatStop(id)
+    set({
+      chats: chats.map((c) => {
+        if (c.id !== id) return c
+        const next: Chat = Object.assign({}, c)
+        next.messages = result.messages
+        next.sessionId = undefined
+        next.rewound = true
+        next.busy = false
+        return next
+      }),
+      composerInsert: { chatId: id, chunk: result.prompt, at: Date.now(), replace: true }
+    })
+  },
+  fork: (id, index) => {
+    const chat = get().chats.find((c) => c.id === id)
+    if (!chat) return undefined
+    const messages = forkMessages(chat.messages, index)
+    if (!messages) return undefined
+    const forkId = `chat-${Date.now().toString(36)}`
+    const next: Chat = Object.assign({}, chat)
+    next.id = forkId
+    next.title = forkTitle(chat.title)
+    next.messages = messages
+    next.sessionId = undefined
+    next.busy = false
+    next.forked = true
+    next.rewound = false
+    next.startedAt = Date.now()
+    next.stats = undefined
+    set({ chats: [...get().chats, next], focusId: forkId })
+    return forkId
+  },
+  clearFocus: () => set({ focusId: undefined })
+}))
+
+const KEEP_MESSAGES = 200
+const SUBAGENT_TOOLS = new Set(['Task', 'Agent'])
+
+function restoreMessage(m: ChatMessage): ChatMessage | undefined {
+  if (!m || !m.text) return undefined
+  const head = parseHead(m.head)
+  return { role: m.role, text: m.text, ...(head ? { head } : {}) }
+}
+
+export const chatsToSave = (chats: Chat[]): Chat[] =>
+  chats.map((c) => {
+    const next: Chat = Object.assign({}, c)
+    next.busy = false
+    delete next.queue
+    next.messages = c.messages
+      .slice(-KEEP_MESSAGES)
+      .map((m) => restoreMessage(m))
+      .filter((m): m is ChatMessage => !!m)
+    next.goal = parseChatGoal(c.goal)
+    if (c.rewound) next.rewound = true
+    else delete next.rewound
+    if (c.forked) next.forked = true
+    else delete next.forked
+    const issue = parseIssueLink(c.issue)
+    if (issue) next.issue = issue
+    else delete next.issue
+    return next
+  })
+
+export const restoreChats = (saved: Chat[]): Chat[] =>
+  Array.isArray(saved)
+    ? saved.map((c) => {
+        const permissionMode = resolvePermissionMode(c)
+        const next: Chat = Object.assign({}, c)
+        next.busy = false
+        delete next.queue
+        next.permissionMode = permissionMode
+        next.allowEdits = allowsEdits(permissionMode)
+        next.messages = c.messages.map((m) => restoreMessage(m)).filter((m): m is ChatMessage => !!m)
+        next.goal = parseChatGoal(c.goal)
+        next.rewound = c.rewound === true
+        next.forked = c.forked === true
+        const issue = parseIssueLink(c.issue)
+        if (issue) next.issue = issue
+        else delete next.issue
+        return next
+      })
+    : []
+
+export const takeQueued = (chat: Chat): [QueuedMessage | undefined, QueuedMessage[] | undefined] => {
+  const [next, ...rest] = chat.queue || []
+  return [next, rest.length ? rest : undefined]
+}
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+useChats.subscribe((state, previous) => {
+  if (!state.loaded || state.chats === previous.chats) return
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => void api.chatsSet(chatsToSave(useChats.getState().chats)).catch(() => undefined), 800)
+})
+
+function update(id: string, fn: (c: Chat) => Chat) {
+  useChats.setState({ chats: useChats.getState().chats.map((c) => (c.id === id ? fn(c) : c)) })
+}
+
+on('chat:event', ({ chatId, event }) => {
+  let next: QueuedMessage | undefined
+  update(chatId, (c) => {
+    const messages = [...c.messages]
+    const last = messages[messages.length - 1]
+    if (event.t === 'text') {
+      if (last?.role === 'agent') messages[messages.length - 1] = { ...last, text: last.text + event.text }
+      else messages.push({ role: 'agent', text: event.text })
+    } else if (event.t === 'tool') {
+      messages.push({ role: 'tool', text: `${event.name}: ${event.detail}` })
+      messages.push({ role: 'agent', text: '' })
+      const todos = todosFromTool(event.name, event.detail)
+      const stats = todos !== undefined ? { subagents: 0, ...c.stats, todos } : c.stats
+      if (SUBAGENT_TOOLS.has(event.name))
+        return { ...c, messages, stats: { ...stats, subagents: (stats?.subagents || 0) + 1 } }
+      if (todos !== undefined) return { ...c, messages, stats }
+    } else if (event.t === 'error') messages.push({ role: 'error', text: event.message })
+    else if (event.t === 'init')
+      return {
+        ...c,
+        sessionId: event.sessionId || c.sessionId,
+        stats: { subagents: 0, ...c.stats, model: event.model }
+      }
+    else if (event.t === 'done') {
+      const stats = {
+        subagents: 0,
+        ...c.stats,
+        cost: event.cost === undefined ? c.stats?.cost : (c.stats?.cost || 0) + event.cost,
+        tokens: event.tokens ?? c.stats?.tokens,
+        contextWindow: event.contextWindow ?? c.stats?.contextWindow
+      }
+      const [queued, queue] = takeQueued(c)
+      next = queued
+      return {
+        ...c,
+        busy: false,
+        queue,
+        sessionId: event.sessionId || c.sessionId,
+        stats,
+        messages: messages.filter((m) => m.role !== 'agent' || m.text.trim())
+      }
+    }
+    return { ...c, messages }
+  })
+  if (next) void useChats.getState().send(chatId, next.text, next.files)
+})

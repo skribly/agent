@@ -1,0 +1,38 @@
+#!/bin/sh
+# pre-commit: refuses a commit on main unless a merge of develop is in progress,
+# refuses staged changes to .claude/settings.json and .claude/settings.local.json
+# (a person who must change them commits with --no-verify; agents never do),
+# runs gitleaks on the staged files when it is installed, and runs check-headers on
+# the staged content. Installed by npm run setup.
+
+root=$(git rev-parse --show-toplevel) || exit 1
+. "$root/.tools/hooks/guard-lib.sh"
+
+if [ "$(guard_branch)" = "main" ]; then
+  if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+    guard_require_clean_develop_merge
+  else
+    guard_require_develop_merge
+  fi
+fi
+
+if git diff --cached --name-only | grep -Eq '(^|/)\.claude/settings(\.local)?\.json$'; then
+  guard_fail "staged changes to .claude/settings.json or .claude/settings.local.json are refused. A person who must change them commits with --no-verify; an agent never does."
+fi
+
+if command -v gitleaks >/dev/null 2>&1; then
+  if [ -f "$root/.tools/gitleaks.toml" ]; then
+    gitleaks git --pre-commit --staged --redact --no-banner --log-level error --config "$root/.tools/gitleaks.toml"
+  else
+    gitleaks git --pre-commit --staged --redact --no-banner --log-level error
+  fi
+  if [ $? -ne 0 ]; then
+    guard_fail "gitleaks found a secret in the staged files; remove it and rotate the key."
+  fi
+fi
+
+if [ -f "$root/.tools/check-headers.mjs" ] && command -v node >/dev/null 2>&1; then
+  if ! node "$root/.tools/check-headers.mjs" --staged; then
+    guard_fail "add the header block comment (what the file is for) to the files listed above."
+  fi
+fi

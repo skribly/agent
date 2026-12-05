@@ -1,0 +1,918 @@
+/*
+ * Manages pseudo terminals used for shells and coding agent sessions.
+ * It creates terminal processes, streams input and output, and tracks terminal lifecycle for renderer clients.
+ * Terminals live in the main process, so switching a view or reloading the window does not stop them; the interface
+ * gets the stream and the last output when it reconnects. detect.ts finds the pane state (working, waiting for a
+ * decision, done, ready) from a hidden copy of the screen. A foreground agent started through node or Python is found by
+ * its command line and then by the banner on screen (for 30 s); another program such as vim, ssh or npm run keeps the
+ * pane's agent and drops it from a shell. Native session files appear only after the first message, so they are
+ * checked again after a turn (at most every 10 s). The agent start command is typed into the shell, by name from PATH
+ * to keep shell aliases, or by full path. Remote panes use ssh, enter the folder and start a login shell. Echo of what
+ * the user just typed is not work. Showing a pane to the person turns done into ready. Panes are saved on change and
+ * restored after a start with the same ids: agents with a native session resume, the rest come back as a shell with a
+ * hint; at quit the list is saved before the processes end, without overwriting it. One failing or already closed pane
+ * never stops the others. The Resources view reads the process id of each pane whose program still runs. A new agent
+ * session without a chosen model starts with the agent's default model from Settings (defaultModels); a resumed one
+ * keeps its own. A usage limit on the bottom of the screen of a Claude Code or Codex pane is published with the pane
+ * (limit, cleared when the agent works again).
+ */
+import { withLegacyEnv } from '../legacy'
+import { randomUUID } from 'node:crypto'
+import { EventEmitter } from 'node:events'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import type { IPty } from '@lydell/node-pty'
+import { parseUsageLimit, sameLimit } from '@shared/usage-limit'
+import {
+  approvalBody,
+  guardAnswer,
+  parseApproval,
+  type Approval,
+  type ApprovalKind,
+  type ApprovalResult
+} from '@shared/approval'
+import { meaningLine } from '@shared/attention'
+import type {
+  AgentId,
+  DetectionExplain,
+  SessionKind,
+  TerminalCreate,
+  TerminalInfo,
+  TerminalPreview,
+  TerminalStatus
+} from '@shared/types'
+import { emit } from '../bus'
+import {
+  DEFAULT_AUTOMATION,
+  automationEnv,
+  isDefaultAutomation,
+  normalizeAutomation,
+  withAutomation,
+  type ProjectAutomation
+} from '@shared/automation'
+import { parseKept, tmuxAttach, tmuxKill, tmuxList, tmuxServerSetup } from '@shared/keep-sessions'
+import { wslSpawn } from '@shared/wsl'
+import { wslAllowed } from '@shared/settings-experimental'
+import { sessionMcpArgs } from '@shared/session-mcp'
+import { run, which } from '../env'
+import { readJson, writeJson } from '../store'
+import { setApprovalSource } from './approvals'
+import { noticeSession } from './notices'
+import { forgetAttention, freezeAttention, recordAttention, seenAttention } from './attention'
+import { forgetPark, freezeParks } from './session-park'
+import { agentSpec, customAgent, isCustomKind, resolveAgent } from './agents'
+import { validEffort } from '@shared/task-stages'
+import { modelFor } from '@shared/preferences'
+import { paneBinDir } from './cli-shim'
+import { noteTaskSession } from './task-ledger'
+import {
+  ACTIVE_MS,
+  ActivityWindow,
+  agentFromArgs,
+  agentFromBinary,
+  agentFromScreen,
+  classify,
+  INTERPRETERS,
+  previewLines,
+  QUIET_MS,
+  ScreenTracker,
+  SHELLS,
+  step,
+  type Verdict
+} from './detect'
+import { DISCOVERABLE, findSession } from './native-sessions'
+import { getProject } from './projects'
+import { getSettings } from './settings'
+import { trackerEnv } from './trackers/env'
+import type * as NodePty from '@lydell/node-pty'
+import { eachSequential } from '../sequential'
+
+interface Session {
+  info: TerminalInfo
+  kept?: boolean
+  pty: IPty
+  buffer: string
+  received: number
+  screen: ScreenTracker
+  activity: ActivityWindow
+  lastOutput: number
+  lastAny: number
+  firstOutput?: number
+  lastInput: number
+  dirty: boolean
+  busySince?: number
+  turn: boolean
+  booted: boolean
+  exited: boolean
+  verdict?: Verdict
+  source: DetectionExplain['source']
+  process?: string
+  processCheckedAt: number
+  identifyUntil: number
+  agentSince: number
+  lastDiscovery: number
+  timers: NodeJS.Timeout[]
+}
+
+const sessions = new Map<string, Session>()
+const BUFFER_LIMIT = 400_000
+const TICK_MS = 250
+const NAME_RE = /^[a-z][a-z0-9_-]{0,31}$/
+
+export const terminalEvents = new EventEmitter()
+terminalEvents.setMaxListeners(200)
+
+let ptyModule: typeof NodePty | undefined
+async function loadPty() {
+  ptyModule ??= await import('@lydell/node-pty')
+  return ptyModule
+}
+
+const isWin = process.platform === 'win32'
+
+function shell(): { file: string; args: string[] } {
+  if (isWin) {
+    const pwsh = which('pwsh')
+    return { file: pwsh || 'powershell.exe', args: ['-NoLogo'] }
+  }
+  return { file: process.env.SHELL || (process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash'), args: ['-l'] }
+}
+
+export function quote(arg: string): string {
+  if (/^[\w@%+=:,./-]+$/.test(arg)) return arg
+  if (isWin) return `'${arg.replace(/'/g, "''")}'`
+  return `'${arg.replace(/'/g, `'\\''`)}'`
+}
+
+const posixQuote = (arg: string): string => (/^[\w@%+=:,./-]+$/.test(arg) ? arg : `'${arg.replace(/'/g, `'\\''`)}'`)
+
+const builtinAgent = (kind: SessionKind): AgentId | undefined =>
+  kind === 'shell' || isCustomKind(kind) ? undefined : kind
+const hasAgent = (s: Session): boolean => Boolean(s.info.agent) || isCustomKind(s.info.kind)
+
+function notify(s: Session, status: 'blocked' | 'done', worked: number): void {
+  if (s.info.hidden || !hasAgent(s)) return
+  if (status === 'done' && worked < 15_000) return
+  noticeSession(
+    { id: s.info.id, title: s.info.title, status },
+    { agent: s.info.agent ?? s.info.kind, projectId: s.info.projectId }
+  )
+}
+
+function publish(s: Session): void {
+  emit('term:status', { ...s.info })
+  terminalEvents.emit('status', { ...s.info })
+}
+
+function trackAttention(s: Session, status: TerminalStatus): void {
+  if (s.info.hidden || !hasAgent(s) || !sessions.has(s.info.id)) return
+  const lines = status === 'working' || status === 'starting' || status === 'idle' ? [] : s.screen.screen().lines
+  const reason = status === 'blocked' ? 'blocked' : undefined
+  recordAttention(s.info.id, {
+    status,
+    exitCode: s.info.exitCode,
+    now: Date.now(),
+    line: status === 'blocked' && s.info.approval ? approvalBody(s.info.approval) : meaningLine(lines, reason),
+    booting: Boolean(s.info.restored) && !s.booted
+  })
+}
+
+function setStatus(s: Session, status: TerminalStatus): void {
+  if (s.info.status === status) return
+  const previous = s.info.status
+  const now = Date.now()
+  const worked = now - (s.busySince || now)
+  s.info.status = status
+  if (status === 'working' && previous !== 'working') {
+    s.busySince = now
+    s.turn = false
+    s.info.seen = false
+  }
+  if (status === 'blocked') s.info.seen = false
+  if (status === 'done' || status === 'idle') s.booted = true
+  trackAttention(s, status)
+  publish(s)
+  if ((status === 'blocked' || status === 'done') && !s.info.hidden) {
+    emit('term:attention', { id: s.info.id, status })
+    notify(s, status, worked)
+  }
+  if (status === 'done' || status === 'idle' || status === 'blocked') maybeDiscover(s)
+}
+
+function evaluate(s: Session, now: number): void {
+  if (s.info.status === 'exited') return
+  if (s.exited) {
+    s.source = 'exit'
+    setStatus(s, 'exited')
+    return
+  }
+  if (!isWin && !s.info.machine && now - s.processCheckedAt >= 1000) {
+    s.processCheckedAt = now
+    checkProcess(s)
+  }
+  const busy = s.info.status === 'working' || s.info.status === 'starting' || s.info.status === 'blocked'
+  if (!s.dirty && !busy && now - s.lastOutput > QUIET_MS + 1000) return
+  s.dirty = false
+  const screen = s.screen.screen()
+  if (s.identifyUntil > now && !s.info.agent) {
+    const found = agentFromScreen(screen)
+    if (found) applyAgent(s, found)
+  }
+  const agent = s.info.agent
+  const verdict = classify(screen, agent)
+  s.verdict = verdict
+  if (verdict?.state === 'working') s.turn = true
+  if (s.info.status === 'working' && s.booted && s.busySince && now - s.busySince >= (hasAgent(s) ? 6000 : 3000))
+    s.turn = true
+  const next = step({
+    prev: s.info.status,
+    exited: false,
+    verdict,
+    sinceOutput: now - s.lastOutput,
+    recentBytes: s.activity.sum(ACTIVE_MS, now),
+    seen: s.info.seen,
+    turn: s.turn
+  })
+  s.source = next.source
+  const approval = next.status === 'blocked' ? parseApproval(screen.lines, agent) : undefined
+  const approvalChanged = approval?.fingerprint !== s.info.approval?.fingerprint
+  if (approvalChanged) s.info.approval = approval
+  const limit = next.status === 'working' ? undefined : parseUsageLimit(screen.lines, agent)
+  const limitChanged = !sameLimit(limit, s.info.limit)
+  if (limitChanged) s.info.limit = limit
+  const before = s.info.status
+  setStatus(s, next.status)
+  if ((approvalChanged || limitChanged) && s.info.status === before) publish(s)
+}
+
+function readApproval(s: Session): Approval | undefined {
+  const screen = s.screen.screen()
+  if (classify(screen, s.info.agent)?.state !== 'blocked') return undefined
+  return parseApproval(screen.lines, s.info.agent)
+}
+
+async function answerApproval(id: string, fingerprint: string, kind: ApprovalKind): Promise<ApprovalResult> {
+  const s = sessions.get(id)
+  if (!s || s.info.status === 'exited') return { ok: false, reason: 'unavailable' }
+  await s.screen.flush()
+  if (!sessions.has(id)) return { ok: false, reason: 'unavailable' }
+  const decision = guardAnswer(readApproval(s), fingerprint, kind)
+  if (!decision.ok) return decision
+  s.lastInput = Date.now()
+  s.dirty = true
+  s.pty.write(decision.keys)
+  return { ok: true }
+}
+
+export const currentApproval = (id: string): Approval | undefined => {
+  const s = sessions.get(id)
+  return s && s.info.status !== 'exited' ? readApproval(s) : undefined
+}
+
+export const approveTerminal = answerApproval
+
+setApprovalSource({ current: currentApproval, answer: answerApproval })
+
+let loop: NodeJS.Timeout | undefined
+function ensureLoop(): void {
+  if (loop) return
+  loop = setInterval(() => {
+    const now = Date.now()
+    for (const s of sessions.values()) {
+      try {
+        evaluate(s, now)
+      } catch {}
+    }
+    if (!sessions.size && loop) {
+      clearInterval(loop)
+      loop = undefined
+    }
+  }, TICK_MS)
+}
+
+async function foregroundArgs(s: Session): Promise<string | undefined> {
+  const tp = await run('ps', ['-o', 'tpgid=', '-p', String(s.pty.pid)], { timeout: 3000 })
+  const pgid = tp.stdout.trim()
+  if (!/^\d+$/.test(pgid) || pgid === '-1') return undefined
+  const args = await run('ps', ['-o', 'args=', '-p', pgid], { timeout: 3000 })
+  return args.stdout.trim() || undefined
+}
+
+function applyAgent(s: Session, detected: AgentId | undefined): void {
+  const next = detected ?? builtinAgent(s.info.kind)
+  if (next === s.info.agent) return
+  if (s.info.kind === 'shell' && s.info.agentSession) s.info.agentSession = undefined
+  s.info.agent = next
+  s.agentSince = Date.now()
+  publish(s)
+  persistSoon()
+  scheduleDiscovery(s)
+}
+
+function checkProcess(s: Session): void {
+  let name: string | undefined
+  try {
+    name = s.pty.process
+  } catch {
+    return
+  }
+  if (name === s.process) return
+  s.process = name
+  const direct = agentFromBinary(name)
+  if (direct) return applyAgent(s, direct)
+  if (!name || SHELLS.test(name)) {
+    s.identifyUntil = 0
+    return applyAgent(s, undefined)
+  }
+  if (INTERPRETERS.test(name)) {
+    s.identifyUntil = Date.now() + 30_000
+    void foregroundArgs(s)
+      .then((args) => {
+        const found = agentFromArgs(args)
+        if (found && s.process === name) applyAgent(s, found)
+        return undefined
+      })
+      .catch(() => undefined)
+    return
+  }
+  applyAgent(s, undefined)
+}
+
+function noteTask(info: TerminalInfo, opts?: Pick<TerminalCreate, 'model' | 'effort'>): void {
+  if (info.taskKey && info.projectId && info.agent && !info.hidden && !info.machine)
+    noteTaskSession({
+      terminalId: info.id,
+      taskKey: info.taskKey,
+      projectId: info.projectId,
+      agent: info.agent,
+      startedAt: Date.parse(info.startedAt) || Date.now(),
+      sessionId: info.agentSession,
+      model: opts?.model,
+      effort: opts?.effort
+    })
+}
+
+function discover(s: Session): void {
+  const agent = s.info.agent
+  if (!agent || !DISCOVERABLE.includes(agent) || s.info.machine || !sessions.has(s.info.id)) return
+  s.lastDiscovery = Date.now()
+  const taken = new Set(
+    [...sessions.values()].flatMap((o) => (o !== s && o.info.agentSession ? [o.info.agentSession] : []))
+  )
+  const found = findSession(agent, s.info.cwd, s.agentSince, taken)
+  if (found && found !== s.info.agentSession) {
+    s.info.agentSession = found
+    noteTask(s.info)
+    publish(s)
+    persistSoon()
+  }
+}
+
+function scheduleDiscovery(s: Session): void {
+  for (const t of s.timers) clearTimeout(t)
+  s.timers = []
+  if (!s.info.agent || !DISCOVERABLE.includes(s.info.agent) || s.info.machine) return
+  for (const sec of [4, 10, 20, 40, 60]) s.timers.push(setTimeout(() => discover(s), sec * 1000))
+}
+
+function maybeDiscover(s: Session): void {
+  if (!s.info.agent || !DISCOVERABLE.includes(s.info.agent)) return
+  if (Date.now() - s.lastDiscovery < 10_000) return
+  if (s.info.agentSession && Date.now() - s.agentSince > 30 * 60_000) return
+  discover(s)
+}
+
+function checkName(name: string, selfId?: string): void {
+  if (!NAME_RE.test(name))
+    throw new Error(
+      `Nazwa „${name}” jest nieprawidłowa: małe litery, cyfry, „-” i „_”, zaczyna się od litery, do 32 znaków.`
+    )
+  for (const s of sessions.values())
+    if (s.info.id !== selfId && s.info.name === name)
+      throw new Error(`Nazwa „${name}” jest już zajęta przez inny panel.`)
+}
+
+export async function sessionTrackerEnv(projectId?: string): Promise<Record<string, string>> {
+  try {
+    const preferred = projectId ? getProject(projectId).config.trackerId : undefined
+    return await trackerEnv(preferred)
+  } catch {
+    return {}
+  }
+}
+
+function launchLine(opts: TerminalCreate, remote: boolean): { line?: string; typePrompt: boolean } {
+  if (opts.kind === 'shell' && opts.command) return { line: opts.command, typePrompt: false }
+  const builtin = builtinAgent(opts.kind)
+  if (builtin) {
+    const spec = agentSpec(builtin)
+    const resume = opts.resume && spec.resumeArgs ? spec.resumeArgs(opts.resume) : undefined
+    const remoteFlags = opts.remoteControl ? spec.remoteArgs || [] : []
+    const model = modelFor(builtin, opts.model, Boolean(resume), getSettings().defaultModels)
+    const modelFlags = model && spec.modelArgs ? spec.modelArgs(model) : []
+    const effortFlags = validEffort(opts.effort) && spec.effortArgs ? spec.effortArgs(opts.effort) : []
+    const base = resume || spec.interactive(opts.prompt)
+    const mcpFlags = getSettings().experimental.sessionMcp ? sessionMcpArgs(builtin) : []
+    const args = [...base, ...modelFlags, ...effortFlags, ...remoteFlags, ...mcpFlags]
+    const bin = remote || which(spec.command) ? spec.command : resolveAgent(spec.id) || spec.command
+    const line = (isWin && bin !== spec.command ? '& ' : '') + [bin, ...args].map(remote ? posixQuote : quote).join(' ')
+    return { line, typePrompt: Boolean(opts.prompt) && (Boolean(resume) || !base.length) }
+  }
+  const custom = customAgent(opts.kind)
+  if (isCustomKind(opts.kind) && !custom)
+    throw new Error('Nie ma takiego własnego agenta — sprawdź Ustawienia → Agenci.')
+  if (custom) {
+    const resumeId = opts.resume
+    const resume =
+      resumeId && custom.resumeArgs?.length ? custom.resumeArgs.map((a) => a.split('{id}').join(resumeId)) : undefined
+    const args = resume || [...(custom.args || []), ...(opts.prompt ? [opts.prompt] : [])]
+    const q = remote ? posixQuote : quote
+    const line = (isWin && /[\s']/.test(custom.command) ? '& ' : '') + [custom.command, ...args].map(q).join(' ')
+    return { line, typePrompt: Boolean(opts.prompt && resume) }
+  }
+  return { typePrompt: false }
+}
+
+function whenReady(s: Session, maxMs: number, fn: () => void): void {
+  const start = Date.now()
+  const tick = () => {
+    if (!sessions.has(s.info.id) || s.exited) return
+    const now = Date.now()
+    if ((s.firstOutput && now - s.lastAny >= 300) || now - start >= maxMs) return fn()
+    setTimeout(tick, 100)
+  }
+  setTimeout(tick, 150)
+}
+
+interface Extra {
+  restored?: boolean
+  attach?: boolean
+  hint?: string
+}
+
+function wslFor(opts: TerminalCreate): { file: string; args: string[] } | undefined {
+  try {
+    const setting = opts.projectId ? getProject(opts.projectId).config.wsl : undefined
+    return setting && wslAllowed(getSettings().experimental, setting) ? wslSpawn(setting, opts.cwd) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const keepTool = (): string | undefined => (process.platform === 'win32' ? undefined : which('tmux'))
+
+const keptCommand = async (args: string[]): Promise<boolean> => {
+  const tmux = keepTool()
+  return tmux ? (await run(tmux, args, { timeout: 10_000 })).code === 0 : false
+}
+
+export async function keptAlive(): Promise<Set<string>> {
+  const tmux = keepTool()
+  if (!tmux) return new Set()
+  const listed = await run(tmux, tmuxList(), { timeout: 10_000 })
+  return new Set(listed.code === 0 ? parseKept(listed.stdout) : [])
+}
+
+function projectAutomation(projectId?: string): ProjectAutomation {
+  try {
+    return normalizeAutomation(projectId ? getProject(projectId).config.automation : undefined)
+  } catch {
+    return DEFAULT_AUTOMATION
+  }
+}
+
+export async function createTerminal(input: TerminalCreate, extra: Extra = {}): Promise<TerminalInfo> {
+  const { spawn } = await loadPty()
+  const automation = projectAutomation(input.projectId)
+  const opts: TerminalCreate = { ...input, prompt: withAutomation(input.prompt, automation) }
+  const trackerVars = await sessionTrackerEnv(opts.projectId)
+  const settings = getSettings()
+  const machine = opts.machine
+    ? settings.machines.find((m) => m.id === opts.machine || m.label === opts.machine)
+    : undefined
+  if (opts.machine && !machine) throw new Error(`Nie ma maszyny „${opts.machine}” w Ustawieniach.`)
+  const id = opts.id && !sessions.has(opts.id) && /^[\w-]{4,64}$/.test(opts.id) ? opts.id : randomUUID()
+  let name = opts.name?.trim() || undefined
+  if (name) {
+    try {
+      checkName(name)
+    } catch (error) {
+      if (!extra.restored) throw error
+      name = undefined
+    }
+  }
+  const builtin = builtinAgent(opts.kind)
+  const custom = customAgent(opts.kind)
+  const wsl = !machine && isWin ? wslFor(opts) : undefined
+  const launch = extra.attach ? { typePrompt: false } : launchLine(opts, Boolean(machine) || Boolean(wsl))
+  const info: TerminalInfo = {
+    id,
+    kind: opts.kind,
+    title: opts.title || (builtin ? agentSpec(builtin).name : custom?.name || path.basename(opts.cwd) || 'Terminal'),
+    cwd: opts.cwd,
+    projectId: opts.projectId,
+    taskKey: opts.taskKey,
+    status: 'starting',
+    startedAt: new Date().toISOString(),
+    seen: false,
+    agent: builtin,
+    agentSession: opts.resume,
+    name,
+    worktree: opts.worktree,
+    machine: machine?.id,
+    restored: extra.restored || undefined,
+    hidden: opts.hidden || undefined
+  }
+  const bin = paneBinDir()
+  const env = {
+    ...process.env,
+    ...trackerVars,
+    TERM: 'xterm-256color',
+    COLORTERM: 'truecolor',
+    ...withLegacyEnv({ SKRIBLY_TERMINAL: id }),
+    ...(settings.systemCertificates !== false ? { NODE_USE_SYSTEM_CA: '1' } : {}),
+    ...(isDefaultAutomation(automation) ? {} : { SKRIBLY_AUTOMATION: automationEnv(automation) }),
+    ...(bin ? { PATH: [bin, process.env.PATH || ''].join(path.delimiter) } : {})
+  } as Record<string, string>
+  const cols = opts.cols || 120
+  const rows = opts.rows || 32
+  let file = shell().file
+  let args = shell().args
+  let cwd = opts.cwd || os.homedir()
+  if (machine) {
+    file = which('ssh') || 'ssh'
+    args = ['-t', machine.host, `cd ${posixQuote(opts.cwd)} 2>/dev/null || cd; exec "$SHELL" -l`]
+    cwd = os.homedir()
+  } else if (wsl) {
+    file = wsl.file
+    args = wsl.args
+    cwd = os.homedir()
+  } else if (!fs.existsSync(cwd)) {
+    cwd = os.homedir()
+  }
+  let kept = false
+  if (!machine && settings.keepSessions) {
+    const tmux = keepTool()
+    if (tmux) {
+      const names = Object.keys(env).filter((n) => n.startsWith('SKRIBLY_') || n in trackerVars)
+      const ready = await run(tmux, tmuxServerSetup(names), { timeout: 10_000 })
+      if (ready.code === 0) {
+        file = tmux
+        args = tmuxAttach(id, cwd)
+        kept = true
+      }
+    }
+  }
+  const pty = spawn(file, args, { name: 'xterm-256color', cols, rows, cwd, env })
+  const now = Date.now()
+  const session: Session = {
+    info,
+    kept,
+    pty,
+    buffer: '',
+    received: 0,
+    screen: new ScreenTracker(cols, rows),
+    activity: new ActivityWindow(),
+    lastOutput: now,
+    lastAny: now,
+    lastInput: 0,
+    dirty: true,
+    turn: false,
+    booted: false,
+    exited: false,
+    source: 'none',
+    processCheckedAt: 0,
+    identifyUntil: 0,
+    agentSince: now,
+    lastDiscovery: 0,
+    timers: []
+  }
+  sessions.set(id, session)
+  noteTask(info, opts)
+  ensureLoop()
+
+  if (extra.hint) {
+    const text = `\x1b[2m${extra.hint}\x1b[0m\r\n`
+    session.buffer += text
+    session.screen.write(text)
+  }
+
+  pty.onData((data) => {
+    const t = Date.now()
+    session.buffer += data
+    if (session.buffer.length > BUFFER_LIMIT) session.buffer = session.buffer.slice(-BUFFER_LIMIT)
+    session.received += data.length
+    session.screen.write(data)
+    session.firstOutput ??= t
+    session.lastAny = t
+    const echo = t - session.lastInput < 150 && data.length < 1024
+    if (!echo) {
+      session.lastOutput = t
+      session.activity.add(data.length, t)
+    }
+    session.dirty = true
+    emit('term:data', { id, data })
+    terminalEvents.emit('data', id)
+  })
+  pty.onExit(({ exitCode }) => {
+    session.exited = true
+    session.info.exitCode = exitCode
+    for (const t of session.timers) clearTimeout(t)
+    evaluate(session, Date.now())
+    emit('term:exit', { id, exitCode })
+    persistSoon()
+  })
+
+  if (launch.line) {
+    const line = launch.line
+    whenReady(session, machine || wsl ? 15_000 : 3000, () => {
+      try {
+        pty.write(line + '\r')
+        const typed = opts.prompt
+        if (launch.typePrompt && typed) setTimeout(() => sessions.has(id) && sendText(id, typed), 2500)
+      } catch {}
+    })
+  }
+  scheduleDiscovery(session)
+  publish(session)
+  persistSoon()
+  return { ...info }
+}
+
+export const listTerminals = (): TerminalInfo[] => [...sessions.values()].map((s) => Object.assign({}, s.info))
+
+export const getTerminal = (id: string): TerminalInfo | undefined => {
+  const s = sessions.get(id)
+  return s ? { ...s.info } : undefined
+}
+
+function get(id: string): Session {
+  const session = sessions.get(id)
+  if (!session) throw new Error('Terminal został zamknięty.')
+  return session
+}
+
+export function writeTerminal(id: string, data: string): void {
+  const s = get(id)
+  s.lastInput = Date.now()
+  s.pty.write(data)
+}
+
+export const lastInputAt = (id: string): number => sessions.get(id)?.lastInput ?? 0
+
+export function sendText(id: string, text: string): void {
+  const s = get(id)
+  s.lastInput = Date.now()
+  s.pty.write(`\x1b[200~${text}\x1b[201~`)
+  setTimeout(() => {
+    if (sessions.has(id)) s.pty.write('\r')
+  }, 60)
+}
+
+export function broadcast(ids: string[], text: string): void {
+  for (const id of ids) if (sessions.has(id)) sendText(id, text)
+}
+
+export function resizeTerminal(id: string, cols: number, rows: number): void {
+  const s = sessions.get(id)
+  if (!s || cols <= 0 || rows <= 0) return
+  try {
+    s.pty.resize(cols, rows)
+  } catch {}
+  s.screen.resize(cols, rows)
+  s.dirty = true
+}
+
+export function killTerminal(id: string, detach = false): void {
+  const s = sessions.get(id)
+  if (!s) return
+  if (s.kept && !detach) void keptCommand(tmuxKill(id))
+  for (const t of s.timers) clearTimeout(t)
+  sessions.delete(id)
+  forgetAttention(id)
+  forgetPark(id)
+  try {
+    s.pty.kill()
+  } catch {}
+  try {
+    s.screen.dispose()
+  } catch {}
+  persistSoon()
+}
+
+export const terminalPreviews = (): TerminalPreview[] =>
+  [...sessions.values()]
+    .filter((s) => !s.info.hidden)
+    .map((s) => ({ id: s.info.id, lines: previewLines(s.screen.screen().lines) }))
+
+export const terminalBuffer = (id: string): string => sessions.get(id)?.buffer || ''
+
+export function markSeen(id: string): void {
+  const s = sessions.get(id)
+  if (!s) return
+  s.info.seen = true
+  seenAttention(id)
+  if (s.info.status === 'done') setStatus(s, 'idle')
+}
+
+export function renameTerminal(id: string, title: string): TerminalInfo {
+  const s = get(id)
+  s.info.title = title.trim().slice(0, 80) || s.info.title
+  publish(s)
+  persistSoon()
+  return { ...s.info }
+}
+
+export function setTerminalName(id: string, name: string | undefined): TerminalInfo {
+  const s = get(id)
+  const clean = name?.trim() || undefined
+  if (clean) checkName(clean, id)
+  s.info.name = clean
+  publish(s)
+  persistSoon()
+  return { ...s.info }
+}
+
+export function readTerminal(id: string, lines = 60): string {
+  return get(id).screen.text(Math.max(1, Math.min(lines, 5000)))
+}
+
+export function outputMark(id: string): number {
+  return get(id).received
+}
+
+const ESC = String.fromCharCode(27)
+const BEL = String.fromCharCode(7)
+const ANSI = new RegExp(
+  `${ESC}\\[[0-?]*[ -/]*[@-~]|${ESC}\\][^${BEL}${ESC}]*(${BEL}|${ESC}\\\\)|${ESC}[@-Z\\\\-_]|\\r`,
+  'g'
+)
+
+export function outputSince(id: string, mark: number): string {
+  const s = get(id)
+  const count = Math.min(s.received - mark, s.buffer.length)
+  return count > 0 ? s.buffer.slice(-count).replace(ANSI, '') : ''
+}
+
+export function explainTerminal(id: string): DetectionExplain {
+  const s = get(id)
+  evaluate(s, Date.now())
+  const lines = s.screen.screen().lines
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop()
+  const since = Date.now() - s.lastOutput
+  return {
+    id,
+    status: s.info.status,
+    agent: s.info.agent,
+    source: s.source,
+    rule:
+      s.verdict?.rule ??
+      (s.source === 'activity'
+        ? `activity: ostatnie wyjście ${since} ms temu (pracuje < ${ACTIVE_MS} ms, cisza ≥ ${QUIET_MS} ms)`
+        : undefined),
+    process: s.process,
+    screen: lines.slice(-24)
+  }
+}
+
+interface SavedSession {
+  id: string
+  kind: SessionKind
+  cwd: string
+  projectId?: string
+  taskKey?: string
+  title: string
+  name?: string
+  agent?: AgentId
+  agentSession?: string
+  worktree?: string
+  machine?: string
+}
+
+let persistTimer: NodeJS.Timeout | undefined
+let frozen = false
+let lastSaved = ''
+
+function persistNow(): void {
+  if (frozen) return
+  clearTimeout(persistTimer)
+  const list: SavedSession[] = [...sessions.values()]
+    .filter((s) => !s.info.hidden)
+    .map(({ info: i }) => ({
+      id: i.id,
+      kind: i.kind,
+      cwd: i.cwd,
+      projectId: i.projectId,
+      taskKey: i.taskKey,
+      title: i.title,
+      name: i.name,
+      agent: i.agent,
+      agentSession: i.agentSession,
+      worktree: i.worktree,
+      machine: i.machine
+    }))
+  const json = JSON.stringify(list)
+  if (json === lastSaved) return
+  try {
+    writeJson('sessions', list)
+    lastSaved = json
+  } catch {}
+}
+
+function persistSoon(): void {
+  if (frozen) return
+  clearTimeout(persistTimer)
+  persistTimer = setTimeout(persistNow, 1000)
+}
+
+export async function restoreSessions(): Promise<number> {
+  const saved = readJson<SavedSession[]>('sessions', [])
+  if (!Array.isArray(saved) || !saved.length) return 0
+  if (!getSettings().restoreSessions) {
+    writeJson('sessions', [])
+    return 0
+  }
+  const machines = getSettings().machines
+  const alive = getSettings().keepSessions ? await keptAlive() : new Set<string>()
+  let count = 0
+  await eachSequential(saved, async (s) => {
+    if (!s?.id || sessions.has(s.id)) return
+    try {
+      if (alive.has(s.id) && !s.machine && fs.existsSync(s.cwd)) {
+        await createTerminal(
+          {
+            kind: s.kind,
+            cwd: s.cwd,
+            projectId: s.projectId,
+            taskKey: s.taskKey,
+            title: s.title,
+            name: s.name,
+            worktree: s.worktree,
+            id: s.id
+          },
+          { restored: true, attach: true }
+        )
+        count++
+        return
+      }
+      const machine = s.machine && machines.some((m) => m.id === s.machine) ? s.machine : undefined
+      const cwd = machine || fs.existsSync(s.cwd) ? s.cwd : os.homedir()
+      const agentKind: SessionKind | undefined = s.kind !== 'shell' ? s.kind : s.agent
+      const builtin = agentKind ? builtinAgent(agentKind) : undefined
+      const canResume = Boolean(
+        s.agentSession &&
+        agentKind &&
+        !machine &&
+        (builtin ? agentSpec(builtin).resumeArgs : customAgent(agentKind)?.resumeArgs?.length)
+      )
+      const base = {
+        cwd,
+        projectId: s.projectId,
+        taskKey: s.taskKey,
+        title: s.title,
+        name: s.name,
+        worktree: s.worktree,
+        id: s.id
+      }
+      if (canResume && agentKind) {
+        const label = builtin ? agentSpec(builtin).name : customAgent(agentKind)?.name || agentKind
+        await createTerminal(
+          { ...base, kind: agentKind, resume: s.agentSession },
+          {
+            restored: true,
+            hint: `Skribly: wznawiam sesję ${label} po restarcie aplikacji (${(s.agentSession ?? '').slice(0, 8)}…).`
+          }
+        )
+      } else {
+        const label = agentKind
+          ? builtin
+            ? agentSpec(builtin).name
+            : customAgent(agentKind)?.name || agentKind
+          : undefined
+        const command = builtin ? agentSpec(builtin).command : agentKind ? customAgent(agentKind)?.command : undefined
+        const hint = label
+          ? `Skribly: panel odtworzony po restarcie. Działał tu ${label} — uruchom go ponownie poleceniem: ${command || label}`
+          : 'Skribly: terminal odtworzony po restarcie — poprzedni proces nie przetrwał zamknięcia aplikacji.'
+        await createTerminal({ ...base, kind: 'shell', machine }, { restored: true, hint })
+      }
+      count++
+    } catch {}
+  })
+  persistNow()
+  return count
+}
+
+export function killAll(): void {
+  persistNow()
+  freezeAttention()
+  freezeParks()
+  frozen = true
+  for (const id of Array.from(sessions.keys())) killTerminal(id, true)
+}
+
+export const terminalProcesses = (): Array<{ info: TerminalInfo; pid: number | null }> =>
+  [...sessions.values()].map((s) => ({
+    info: Object.assign({}, s.info),
+    pid: s.exited || !s.pty.pid ? null : s.pty.pid
+  }))

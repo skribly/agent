@@ -1,0 +1,19 @@
+{
+  "name": "sprint-panel",
+  "displayName": "Sprint panel",
+  "version": "0.1.0",
+  "description": "Shows the days left in the sprint as a status item.",
+  "apiVersion": "^1.0",
+  "main": "lib/index.mjs",
+  "permissions": [
+    { "kind": "files", "paths": ["data"], "write": true },
+    { "kind": "network", "hosts": ["api.example.com"] },
+    { "kind": "commands", "programs": ["git"] }
+  ],
+  "contributes": {
+    "commands": [{ "id": "sprint.refresh", "title": "Refresh the sprint" }],
+    "taskHooks": [{ "event": "done" }],
+    "statusItems": [{ "id": "sprint.days", "title": "Days left" }],
+    "languages": [{ "code": "pl", "file": "i18n/pl.json" }]
+  }
+}

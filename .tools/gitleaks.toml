@@ -1,0 +1,7 @@
+# gitleaks.toml: secret-scanning rules of every Skribly repository. It keeps all
+# the default rules of gitleaks and adds nothing that weakens them. Used by the
+# pre-commit hook and by the CI secret scan: gitleaks git --config .tools/gitleaks.toml
+title = "Skribly gitleaks configuration"
+
+[extend]
+useDefault = true

@@ -1,0 +1,20 @@
+{
+  "files": [
+    ".tools/check-headers.mjs",
+    ".tools/check-comments.mjs",
+    ".tools/check-licenses.mjs",
+    ".tools/check-standard.mjs",
+    ".tools/check-build.mjs",
+    ".tools/check-wording.mjs",
+    ".tools/check-schema-isolation.mjs",
+    ".tools/check-branch-flow.mjs",
+    ".tools/gitleaks.toml",
+    ".tools/dependency-cruiser.base.cjs",
+    ".tools/depcruise-typescript6.mjs",
+    ".tools/hooks/commit-msg",
+    ".tools/hooks/guard-lib.sh",
+    ".tools/hooks/pre-commit",
+    ".tools/hooks/pre-merge-commit",
+    ".tools/hooks/pre-push"
+  ]
+}

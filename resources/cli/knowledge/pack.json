@@ -1,0 +1,52 @@
+{
+  "name": "skribly-agent-knowledge",
+  "version": "1.1.0-beta.1",
+  "skill": "extend-skribly-agent",
+  "files": [
+    {
+      "path": "extend-skribly-agent/SKILL.md",
+      "title": "Extend Skribly Agent",
+      "description": "The skill: how to work and where to read."
+    },
+    {
+      "path": "extend-skribly-agent/references/extension-points.md",
+      "title": "Extension points",
+      "description": "Every place the Agent is meant to be extended, with its code and guide."
+    },
+    {
+      "path": "extend-skribly-agent/references/code-map.md",
+      "title": "Code map",
+      "description": "Every source file with the first sentence of its header."
+    },
+    {
+      "path": "extend-skribly-agent/references/examples.md",
+      "title": "Worked examples",
+      "description": "Adding an API method, an agent, a tracker, an audit rule, a language and an addition."
+    },
+    {
+      "path": "extend-skribly-agent/references/rules.md",
+      "title": "Rules of the code",
+      "description": "Build, test, folder map, code rules, accessibility, safety and commits."
+    },
+    {
+      "path": "extend-skribly-agent/references/architecture.md",
+      "title": "Architecture",
+      "description": "Processes, the IPC contract, the service map and the data files."
+    },
+    {
+      "path": "extend-skribly-agent/references/cli-and-mcp.md",
+      "title": "CLI and MCP",
+      "description": "The skribly command and every tool of skribly mcp."
+    },
+    {
+      "path": "extend-skribly-agent/references/settings.md",
+      "title": "Settings",
+      "description": "Every setting with its default."
+    },
+    {
+      "path": "llms.txt",
+      "title": "llms.txt",
+      "description": "The pack as an llms.txt index."
+    }
+  ]
+}

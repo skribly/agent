@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "skills": [
+    {
+      "name": "commit",
+      "title": "Project-style commit",
+      "description": "Writes a commit message in the project's convention and commits only after your OK. Use for \"/commit\", \"commit this\".",
+      "category": "git",
+      "path": "skills/commit",
+      "targets": ["claude", "codex"],
+      "tags": ["git"],
+      "stacks": [],
+      "tokens": 640,
+      "budget": 800
+    },
+    {
+      "name": "review",
+      "title": "Review before commit",
+      "description": "Reviews your own diff before committing and reports findings first, each with file:line and a fix. Use for \"/review\".",
+      "category": "quality",
+      "path": "skills/review",
+      "targets": ["claude", "codex"],
+      "tags": ["review"],
+      "stacks": [],
+      "tokens": 910,
+      "budget": 1100
+    },
+    {
+      "name": "train-skills",
+      "title": "Train the skills for a project",
+      "description": "Runs agent-skills init, confirms the profile, runs the checks once and proposes lessons after your OK. Use for \"/train-skills\".",
+      "category": "meta",
+      "path": "skills/train-skills",
+      "targets": ["claude", "codex"],
+      "tags": ["setup"],
+      "stacks": [],
+      "tokens": 1020,
+      "budget": 1200
+    },
+    {
+      "name": "wcag-audit",
+      "title": "WCAG 2.2 AA audit",
+      "description": "Audits the changed interface against WCAG 2.2 AA. Use for \"/wcag-audit\".",
+      "category": "audit",
+      "path": "skills/wcag-audit",
+      "targets": ["claude", "codex"],
+      "tags": ["a11y"],
+      "stacks": ["web"],
+      "tokens": 1500,
+      "budget": 1700
+    }
+  ]
+}

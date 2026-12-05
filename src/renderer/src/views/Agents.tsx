@@ -1,0 +1,1615 @@
+/*
+ * This component displays agent sessions, workspaces, and their controls.
+ * The renderer uses it as the main interface for starting, monitoring, and interacting with agents.
+ * States are folded into a tab and a workspace by importance, what needs the person first. A terminal belongs to the
+ * workspace of the longest matching project or worktree path. A task started before a rename stays in the former
+ * project folder. A pane on screen in the focused window counts as seen, so done becomes idle. Helper terminals
+ * (hidden, such as the bottom panel of the Code view) are not in the layout or the session list. Every session has a
+ * place in the layout: new ones, also from the CLI and pipelines, join the tab of their workspace and closed ones
+ * disappear. Splits are made like in tmux (a new shell in the pane's folder) and the Ctrl+B prefix shortcuts are
+ * caught before they reach the terminal. The workspace bar goes repository, main copy and worktrees, sessions with
+ * their state, and a shortcut cycles through the sessions that wait for the person, starting after the focused one.
+ * Another view may ask for the new session dialog on a given folder (the Worktrees view does); the request waits until
+ * the worktrees of every project are read, so the dialog opens on that tree. A chat pane can switch its agent and keep
+ * the same thread; the next message includes a transcript of what was said.
+ */
+
+import {
+  ArrowRightLeft,
+  BellRing,
+  Bot,
+  ChevronDown,
+  ChevronRight,
+  Columns2,
+  FileDiff,
+  FolderGit2,
+  GitBranch,
+  History,
+  Inbox,
+  Keyboard,
+  LayoutGrid,
+  Maximize2,
+  MessageSquare,
+  Minimize2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Rows2,
+  Send,
+  Server,
+  SquareTerminal,
+  Trash2,
+  X
+} from 'lucide-react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { nextWaiting } from '@shared/approval'
+import {
+  allowsEdits,
+  DEFAULT_PERMISSION_MODE,
+  normalizePermissionMode,
+  type PermissionMode
+} from '@shared/permission-mode'
+import type {
+  AgentId,
+  DetectionExplain,
+  Project,
+  SessionKind,
+  TerminalInfo,
+  TerminalStatus,
+  Worktree
+} from '@shared/types'
+import { AgentMenu } from '../components/AgentDock'
+import { ChatApproval, ChatComposer, ChatThread } from '../components/AgentChat'
+import { PermissionModeSelect } from '../components/PermissionModePicker'
+import { HerdrPanel } from '../components/HerdrPanel'
+import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
+import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
+import { isSnoozed, sortByParkThen } from '@shared/session-park'
+import { ApprovalBar } from '../components/ApprovalBar'
+import { AttentionInbox } from '../components/AttentionInbox'
+import { SessionHistory } from '../components/SessionHistory'
+import { TerminalBar } from '../components/TerminalBar'
+import { TerminalView } from '../components/TerminalView'
+import { PaneChanges } from '../components/PaneChanges'
+import { AGENT_NAMES, AgentAvatar, Empty, Modal, RefInput, Spinner } from '../components/ui'
+import { Segmented } from '@skribly/ui/navigation'
+import { api, isMac } from '../lib/api'
+import { formatShortcut, PREFIX } from '../lib/shortcuts'
+import { markOnboarding } from '../components/Onboarding'
+import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '../components/Install'
+import { tr } from '../i18n/current'
+import { attempt, useApp } from '../store/app'
+import { useChats, type Chat } from '../store/chats'
+import { leaves, useLayout, type Dir, type Node, type PaneRef, type TabLayout } from '../store/layout'
+import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
+import { Tooltip } from '@skribly/ui/overlays'
+import { Checkbox, Input, Select } from '@skribly/ui/forms'
+
+export const STATUS_LABEL: Record<TerminalStatus, string> = {
+  starting: 'startuje',
+  working: 'pracuje',
+  blocked: 'czeka na decyzję',
+  done: 'skończył',
+  idle: 'gotowy',
+  exited: 'zakończony'
+}
+const focusOnMount = (el: HTMLElement | null) => {
+  el?.focus()
+}
+
+const PRIORITY: TerminalStatus[] = ['blocked', 'done', 'working', 'starting', 'idle', 'exited']
+
+const roll = (states: TerminalStatus[]): TerminalStatus | undefined => PRIORITY.find((s) => states.includes(s))
+const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
+const kindOf = (t: TerminalInfo): SessionKind => t.agent || t.kind
+
+function useWorkspaces(projects: Project[], worktrees: Record<string, Worktree[]>) {
+  return useMemo(() => {
+    const roots: Array<{ key: string; project: Project; worktree?: Worktree }> = []
+    for (const p of projects) {
+      roots.push({ key: norm(p.path), project: p })
+      for (const w of worktrees[p.id] || []) if (!w.main) roots.push({ key: norm(w.path), project: p, worktree: w })
+    }
+    roots.sort((a, b) => b.key.length - a.key.length)
+    const of = (cwd: string) => {
+      const c = norm(cwd)
+      return roots.find((r) => c === r.key || c.startsWith(r.key + '/'))?.key || c
+    }
+    return { roots, of }
+  }, [projects, worktrees])
+}
+
+function StateChip({ status }: { status: TerminalStatus }) {
+  return (
+    <span className={`state s-${status}`}>
+      <span className={`status-dot ${status}`} /> {STATUS_LABEL[status]}
+    </span>
+  )
+}
+
+interface Placement {
+  ws?: string
+  tabId?: string
+  target?: string
+  dir?: Dir
+}
+
+function NewSession({
+  initial,
+  placement,
+  worktrees,
+  onClose
+}: {
+  initial?: SessionKind
+  placement?: Placement
+  worktrees: Record<string, Worktree[]>
+  onClose: () => void
+}) {
+  const { agents, projects, projectId, refreshTerminals, settings } = useApp()
+  const updates = useCliUpdates()
+  const openChat = useChats((s) => s.open)
+  const layout = useLayout()
+  const [kind, setKind] = useState<SessionKind>(initial || agents.find((a) => a.installed)?.id || 'shell')
+  const [mode, setMode] = useState<'terminal' | 'chat'>('terminal')
+  const placementProject = placement?.ws
+    ? projects.find(
+        (p) => placement.ws === norm(p.path) || (worktrees[p.id] || []).some((w) => norm(w.path) === placement.ws)
+      )
+    : undefined
+  const [project, setProject] = useState(placementProject?.id || projectId || projects[0]?.id)
+  const wts = (worktrees[project || ''] || []).filter((w) => !w.main)
+  const [where, setWhere] = useState<string>(
+    placement?.ws && placementProject && placement.ws !== norm(placementProject.path) ? placement.ws : 'main'
+  )
+  const [branch, setBranch] = useState('')
+  const [machine, setMachine] = useState('')
+  const [name, setName] = useState('')
+  const [prompt, setPrompt] = useState('')
+  const [permissionMode, setPermissionMode] = useState<PermissionMode>(DEFAULT_PERMISSION_MODE)
+  const [busy, setBusy] = useState(false)
+  const info = agents.find((a) => a.id === kind)
+  const offer = info && info.installed ? updates[info.id] : undefined
+  const proj = projects.find((p) => p.id === project)
+  useEffect(() => {
+    setPermissionMode(normalizePermissionMode(proj?.config.defaultPermissionMode, DEFAULT_PERMISSION_MODE))
+  }, [proj?.id, proj?.config.defaultPermissionMode])
+
+  const start = () =>
+    attempt(async () => {
+      if (!proj) throw new Error('Wybierz projekt.')
+      setBusy(true)
+      try {
+        let cwd = proj.path
+        let worktree: string | undefined
+        if (where === 'new') {
+          const wt = await api.worktreeCreate({
+            projectId: proj.id,
+            branch: branch.trim(),
+            base: proj.config.baseBranch
+          })
+          cwd = wt.path
+          worktree = wt.branch
+        } else if (where !== 'main') {
+          const wt = wts.find((w) => norm(w.path) === where)
+          if (wt) {
+            cwd = wt.path
+            worktree = wt.branch
+          }
+        }
+        const ws = norm(cwd)
+        const sameWs = placement?.ws === ws
+        if (mode === 'chat' && kind !== 'shell' && !kind.startsWith('custom:')) {
+          const id = openChat({
+            agent: kind as AgentId,
+            cwd,
+            projectId: proj.id,
+            title: name.trim() || AGENT_NAMES[kind],
+            allowEdits: allowsEdits(permissionMode),
+            permissionMode
+          })
+          layout.place({ type: 'chat', id }, ws, sameWs ? placement : undefined)
+          if (prompt.trim()) void useChats.getState().send(id, prompt)
+        } else {
+          const t = await api.termCreate({
+            kind,
+            cwd,
+            projectId: proj.id,
+            prompt: prompt.trim() || undefined,
+            name: name.trim() || undefined,
+            machine: machine || undefined,
+            worktree
+          })
+          layout.place({ type: 'term', id: t.id }, ws, sameWs ? placement : undefined)
+          await refreshTerminals()
+        }
+        layout.setWorkspace(ws)
+        onClose()
+      } finally {
+        setBusy(false)
+      }
+    })
+
+  const nameOk = !name || /^[a-z][a-z0-9_-]{0,31}$/.test(name)
+  return (
+    <Modal
+      wide
+      title="Nowa sesja"
+      onClose={onClose}
+      footer={
+        <>
+          <span className="small muted grow">
+            Enter w polu polecenia uruchamia. Agenci w osobnych worktree nie wchodzą sobie w drogę.
+          </span>
+          <Button variant="outline" onPress={onClose}>
+            Anuluj
+          </Button>
+          <Button
+            isDisabled={
+              busy ||
+              !proj ||
+              !nameOk ||
+              (where === 'new' && !branch.trim()) ||
+              (kind !== 'shell' && !kind.startsWith('custom:') && !info?.installed)
+            }
+            onPress={() => void start()}
+          >
+            {busy ? <Spinner /> : null} Uruchom
+          </Button>
+        </>
+      }
+    >
+      <div className="grid cols-4" style={{ gap: 8 }}>
+        {[...agents.map((a) => a.id), 'shell' as const].map((id) => {
+          const a = agents.find((x) => x.id === id)
+          return (
+            <button
+              key={id}
+              className={`card hover ${kind === id ? 'list-item active' : ''}`}
+              style={{ padding: 9, opacity: id === 'shell' || a?.installed ? 1 : 0.5, textAlign: 'start' }}
+              onClick={() => setKind(id)}
+            >
+              <div className="row">
+                <AgentAvatar id={id} />
+                <div className="grow">
+                  <div style={{ fontWeight: 600 }} className="ellipsis">
+                    {AGENT_NAMES[id]}
+                  </div>
+                  <div className="tiny muted ellipsis">
+                    {id === 'shell'
+                      ? 'zwykła powłoka'
+                      : a?.installed
+                        ? updates[a.id]
+                          ? `${a.version || tr('zainstalowany')} · ${tr(`dostępna ${updates[a.id]?.latest}`)}`
+                          : a.version || tr('zainstalowany')
+                        : 'brak'}
+                  </div>
+                </div>
+              </div>
+            </button>
+          )
+        })}
+        {(settings?.customAgents || []).map((c) => {
+          const id = `custom:${c.id}` as const
+          return (
+            <button
+              key={id}
+              className={`card hover ${kind === id ? 'list-item active' : ''}`}
+              style={{ padding: 9, textAlign: 'start' }}
+              onClick={() => (setKind(id), setMode('terminal'))}
+            >
+              <div className="row">
+                <AgentAvatar id={id} color={c.color} />
+                <div className="grow">
+                  <div style={{ fontWeight: 600 }} className="ellipsis">
+                    {c.name}
+                  </div>
+                  <div className="tiny muted ellipsis">{c.command}</div>
+                </div>
+              </div>
+            </button>
+          )
+        })}
+      </div>
+      {info && !info.installed && (
+        <div className="card flat small">
+          <div className="row wrap" style={{ gap: 8 }}>
+            <span className="grow">{info.name} nie jest jeszcze zainstalowany.</span>
+            <InstallButton tool={info.id} small label={`Zainstaluj ${info.name}`} />
+            <Button variant="ghost" size="sm" onPress={() => void api.openExternal(info.docs)}>
+              Dokumentacja
+            </Button>
+          </div>
+          <InstallDetails tool={info.id} command={info.install} />
+        </div>
+      )}
+      {info && offer ? (
+        <div className="card flat small">
+          <div className="row wrap" style={{ gap: 8 }}>
+            <span className="grow">
+              {tr(`${info.name}: jest nowsza wersja ${offer.latest} (teraz ${offer.current || info.version}).`)}
+            </span>
+            <CliUpdateButton id={info.id} name={info.name} update={offer} />
+          </div>
+        </div>
+      ) : null}
+      <div className="grid cols-3" style={{ gap: 10 }}>
+        <Select
+          label="Projekt"
+          items={projects.map((p) => ({ id: p.id, label: p.name }))}
+          selectedKey={project}
+          onSelectionChange={(k) => (setProject(String(k)), setWhere('main'))}
+        />
+        <Select
+          label="Kopia robocza"
+          items={[
+            { id: 'main', label: `Główna (${proj?.path.split(/[\\/]/).pop()})` },
+            ...wts.map((w) => ({ id: norm(w.path), label: `⑂ ${w.branch}` })),
+            { id: 'new', label: '+ Nowy worktree…' }
+          ]}
+          selectedKey={where}
+          onSelectionChange={(k) => setWhere(String(k))}
+        />
+        <Select
+          label="Maszyna"
+          items={[
+            { id: '', label: 'Ten komputer' },
+            ...(settings?.machines || []).map((m) => ({ id: m.id, label: `${m.label} (${m.host})` }))
+          ]}
+          selectedKey={machine}
+          onSelectionChange={(k) => setMachine(String(k))}
+        />
+      </div>
+      {where === 'new' && (
+        <label className="field">
+          <span>Gałąź nowego worktree (powstanie z {proj?.config.baseBranch || 'HEAD'})</span>
+          <RefInput
+            value={branch}
+            onChange={(e) => setBranch(e.target.value)}
+            placeholder="np. feature/SKLEP-142-koszyk"
+            ref={focusOnMount}
+          />
+        </label>
+      )}
+      <div className="row wrap" style={{ alignItems: 'flex-end' }}>
+        <label className="field">
+          <span>Nazwa dla CLI i innych agentów</span>
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value.toLowerCase())}
+            placeholder="np. reviewer"
+            style={{ width: 200, borderColor: nameOk ? undefined : 'var(--danger)' }}
+          />
+        </label>
+        {kind !== 'shell' && (
+          <div className="field">
+            <span>Tryb</span>
+            <Segmented
+              label="Tryb"
+              size="sm"
+              value={mode}
+              onChange={setMode}
+              options={[
+                {
+                  value: 'terminal',
+                  label: (
+                    <>
+                      <SquareTerminal /> Terminal
+                    </>
+                  )
+                },
+                {
+                  value: 'chat',
+                  label: (
+                    <>
+                      <MessageSquare /> Czat
+                    </>
+                  )
+                }
+              ]}
+            />
+          </div>
+        )}
+        {mode === 'chat' && kind !== 'shell' && (
+          <label className="field" style={{ marginBottom: 6 }} htmlFor="start-permission-mode">
+            <span>Tryb uprawnień</span>
+            <PermissionModeSelect
+              id="start-permission-mode"
+              value={permissionMode}
+              agent={kind}
+              onChange={setPermissionMode}
+            />
+          </label>
+        )}
+      </div>
+      {kind !== 'shell' && (
+        <label className="field">
+          <span>Pierwsza wiadomość (opcjonalnie)</span>
+          <textarea
+            className="sk-textarea"
+            rows={3}
+            value={prompt}
+            onChange={(e) => setPrompt(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), void start())}
+            placeholder="np. /task PROJ-142 albo „Przejrzyj moduł płatności i zaproponuj testy”"
+          />
+        </label>
+      )}
+    </Modal>
+  )
+}
+
+function NewWorktree({
+  project,
+  onClose,
+  onDone
+}: {
+  project: Project
+  onClose: () => void
+  onDone: (wt: Worktree) => void
+}) {
+  const [branch, setBranch] = useState('')
+  const [base, setBase] = useState(project.config.baseBranch || '')
+  const create = () =>
+    attempt(async () => {
+      const wt = await api.worktreeCreate({
+        projectId: project.id,
+        branch: branch.trim(),
+        base: base.trim() || undefined
+      })
+      onDone(wt)
+      onClose()
+    }, 'Worktree gotowy — osobna kopia robocza, w której agent nie przeszkadza innym.')
+  return (
+    <Modal
+      title={`Nowy worktree · ${project.name}`}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" onPress={onClose}>
+            Anuluj
+          </Button>
+          <Button isDisabled={!branch.trim()} onPress={() => void create()}>
+            <FolderGit2 /> Utwórz
+          </Button>
+        </>
+      }
+    >
+      <p className="muted">
+        Osobny katalog z tą samą historią gita. Istniejąca gałąź zostanie w nim pobrana, nowa — utworzona z gałęzi
+        bazowej. Usunięcie worktree nigdy nie kasuje gałęzi.
+      </p>
+      <label className="field">
+        <span>Gałąź</span>
+        <RefInput
+          value={branch}
+          onChange={(e) => setBranch(e.target.value)}
+          placeholder="feature/SKLEP-142-koszyk"
+          ref={focusOnMount}
+          onKeyDown={(e) => e.key === 'Enter' && branch.trim() && void create()}
+        />
+      </label>
+      <label className="field">
+        <span>Baza (dla nowej gałęzi)</span>
+        <Input value={base} onChange={(e) => setBase(e.target.value)} placeholder="main" />
+      </label>
+    </Modal>
+  )
+}
+
+function Handoff({ source, onClose }: { source: TerminalInfo; onClose: () => void }) {
+  const { agents, refreshTerminals } = useApp()
+  const place = useLayout((s) => s.place)
+  const locate = useLayout((s) => s.locate)
+  const [target, setTarget] = useState<AgentId>(
+    agents.find((a) => a.installed && a.id !== kindOf(source))?.id || 'claude'
+  )
+  const [asked, setAsked] = useState(false)
+  const [taskBase, setTaskBase] = useState('.skribly')
+  useEffect(() => {
+    if (!source.taskKey) return
+    void api
+      .localTasks(source.projectId)
+      .then((list) => {
+        const dir = list.find((t) => t.key === source.taskKey)?.dir || ''
+        if (/[\\/]\.skryba[\\/]tasks[\\/]/.test(dir)) setTaskBase('.skryba')
+        return dir
+      })
+      .catch(() => undefined)
+  }, [source.taskKey, source.projectId])
+  const file = source.taskKey
+    ? `${taskBase}/tasks/${source.taskKey.replace(/[^\w.-]+/g, '-')}/STATE.md`
+    : '.skribly/handoff.md'
+  return (
+    <Modal title="Przekaż pracę innemu agentowi" onClose={onClose}>
+      <p className="muted">
+        Agent zapisuje stan pracy w pliku, a nowy agent zaczyna od tego pliku i <code>git diff</code> — bez
+        przepisywania rozmowy, więc bez tokenów na transkrypt.
+      </p>
+      <div className="card flat col">
+        <strong>1. Poproś obecnego agenta o zapis stanu</strong>
+        <span className="small muted">
+          Wyśle do „{source.title}”: zapisz w {file}, co zrobione, co dalej i otwarte pytania.
+        </span>
+        <div>
+          <Button
+            variant="outline"
+            size="sm"
+            isDisabled={source.kind === 'shell' || source.status === 'exited'}
+            onPress={() =>
+              void attempt(
+                async () => (
+                  await api.termBroadcast(
+                    [source.id],
+                    `Zapisz w ${file} stan pracy, żeby inny agent mógł ją przejąć: co jest zrobione, następny krok, decyzje i otwarte pytania. Tylko zapis pliku, nic więcej.`
+                  ),
+                  setAsked(true)
+                ),
+                'Wysłano prośbę o zapis stanu.'
+              )
+            }
+          >
+            Wyślij prośbę
+          </Button>
+        </div>
+      </div>
+      <div className="card flat col">
+        <strong>2. Uruchom następnego agenta obok</strong>
+        <div className="row wrap">
+          {agents
+            .filter((a) => a.installed)
+            .map((a) => (
+              <Button
+                key={a.id}
+                variant={target === a.id ? 'primary' : 'outline'}
+                size="sm"
+                onPress={() => setTarget(a.id)}
+              >
+                <AgentAvatar id={a.id} size={16} /> {a.name}
+              </Button>
+            ))}
+        </div>
+        <div>
+          <Button
+            size="sm"
+            onPress={() =>
+              void attempt(async () => {
+                const t = await api.termCreate({
+                  kind: target,
+                  cwd: source.cwd,
+                  projectId: source.projectId,
+                  taskKey: source.taskKey,
+                  worktree: source.worktree,
+                  title: `${source.taskKey ? source.taskKey + ' · ' : ''}${AGENT_NAMES[target]} (przejęcie)`,
+                  prompt: `Przejmujesz pracę po innym agencie. Przeczytaj ${file}${source.taskKey ? ' i TASK.md obok' : ''}, potem git status i git diff. Podsumuj w 3 punktach stan i kontynuuj od następnego kroku.`
+                })
+                const tab = locate(source.id)
+                if (tab)
+                  place({ type: 'term', id: t.id }, tab.workspace, { tabId: tab.id, target: source.id, dir: 'row' })
+                await refreshTerminals()
+                onClose()
+              })
+            }
+          >
+            <ArrowRightLeft /> Uruchom {AGENT_NAMES[target]}
+          </Button>
+          {!asked && source.kind !== 'shell' && (
+            <span className="small muted" style={{ marginInlineStart: 8 }}>
+              najlepiej po kroku 1
+            </span>
+          )}
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+function Explain({ id, onClose }: { id: string; onClose: () => void }) {
+  const [data, setData] = useState<DetectionExplain>()
+  useEffect(() => {
+    void api
+      .termExplain(id)
+      .then(setData)
+      .catch((e) => useApp.getState().toast('error', (e as Error).message))
+  }, [id])
+  return (
+    <Modal wide title="Dlaczego taki stan?" onClose={onClose}>
+      {!data ? (
+        <Spinner />
+      ) : (
+        <>
+          <div className="row wrap">
+            <StateChip status={data.status} />
+            {data.agent && (
+              <span className="badge">
+                <AgentAvatar id={data.agent} size={14} /> {AGENT_NAMES[data.agent]}
+              </span>
+            )}
+            <span className="badge">
+              źródło:{' '}
+              {data.source === 'manifest'
+                ? 'wzorzec ekranu agenta'
+                : data.source === 'activity'
+                  ? 'ruch na wyjściu'
+                  : data.source === 'exit'
+                    ? 'proces zakończony'
+                    : 'brak'}
+            </span>
+            {data.process && <span className="badge">proces: {data.process}</span>}
+          </div>
+          {data.rule && (
+            <div className="small">
+              Reguła: <code>{data.rule}</code>
+            </div>
+          )}
+          <div className="output-box" style={{ maxHeight: 360 }}>
+            {data.screen.join('\n') || '(pusty ekran)'}
+          </div>
+          <p className="muted small">
+            Skribly czyta dolną część ekranu terminala i porównuje ją z wzorcami znanych agentów (pytania o zgodę, „esc
+            to interrupt” itp.). Bez wtyczek i hooków w agencie.
+          </p>
+        </>
+      )}
+    </Modal>
+  )
+}
+
+const KEYS: Array<[string, string]> = [
+  [`${PREFIX}, v`, 'podziel w prawo (nowa powłoka)'],
+  [`${PREFIX}, -`, 'podziel w dół (nowa powłoka)'],
+  [`${PREFIX}, a`, 'nowa sesja agenta obok'],
+  [`${PREFIX}, c`, 'nowa karta'],
+  [`${PREFIX}, n / p`, 'następna / poprzednia karta'],
+  [`${PREFIX}, 1…9`, 'karta o numerze'],
+  [`${PREFIX}, ← → ↑ ↓`, 'fokus na sąsiedni panel'],
+  [`${PREFIX}, z`, 'powiększ / przywróć panel'],
+  [`${PREFIX}, x`, 'zamknij panel'],
+  [`${PREFIX}, w`, 'następny obszar roboczy'],
+  [`${PREFIX}, b`, 'pokaż / ukryj pasek obszarów'],
+  [`${PREFIX}, o`, 'podgląd wszystkich agentów'],
+  [`${PREFIX}, i`, 'skrzynka: sesje, które czekają na Ciebie'],
+  [`${PREFIX}, j`, 'następny agent, który na Ciebie czeka'],
+  [`${PREFIX}, d`, 'następny panel, który czeka na decyzję'],
+  [`${PREFIX}, h`, 'historia sesji i wznowienie'],
+  [`${PREFIX}, ?`, 'ta ściąga'],
+  ...(isMac
+    ? ([
+        [`${formatShortcut('mod+d')} / ${formatShortcut('mod+shift+d')}`, 'podziel w prawo / w dół'],
+        [formatShortcut('mod+t'), 'nowa karta']
+      ] as Array<[string, string]>)
+    : [])
+]
+
+interface PaneProps {
+  pane: PaneRef
+  tab: TabLayout
+  visible: boolean
+  selected: boolean
+  onSelect: () => void
+  onSplit: (dir: Dir) => void
+  onClose: () => void
+  onHandoff: (t: TerminalInfo) => void
+  onExplain: (id: string) => void
+}
+
+function TermPane({
+  t,
+  tab,
+  visible,
+  selected,
+  onSelect,
+  onSplit,
+  onClose,
+  onHandoff,
+  onExplain
+}: PaneProps & { t: TerminalInfo }) {
+  const focus = useLayout((s) => s.focus)
+  const zoom = useLayout((s) => s.zoom)
+  const projects = useApp((s) => s.projects)
+  const machines = useApp((s) => s.settings?.machines)
+  const [renaming, setRenaming] = useState(false)
+  const [showChanges, setShowChanges] = useState(false)
+  const [title, setTitle] = useState(t.title)
+  const focused = tab.focused === t.id
+  const kind = kindOf(t)
+
+  const unseen = useApp((s) => s.attention.some((a) => a.id === t.id && !a.seen))
+  useEffect(() => {
+    if (!visible || (t.status !== 'done' && !unseen)) return
+    const mark = () => document.hasFocus() && void api.termSeen(t.id)
+    mark()
+    window.addEventListener('focus', mark)
+    return () => window.removeEventListener('focus', mark)
+  }, [visible, t.status, t.id, unseen])
+
+  const project = projects.find((p) => p.id === t.projectId)
+  return (
+    <div
+      className={`agent-pane s-${t.status} ${focused ? 'focused' : ''} ${selected ? 'selected' : ''}`}
+      role="presentation"
+      onMouseDown={() => focus(tab.id, t.id)}
+    >
+      <div className="agent-head">
+        <Checkbox
+          className="check-bare"
+          isSelected={selected}
+          onChange={onSelect}
+          aria-label="Zaznacz do wysłania polecenia"
+        >
+          {null}
+        </Checkbox>
+        <AgentAvatar id={kind} />
+        {renaming ? (
+          <RefInput
+            style={{ height: 24, width: 200 }}
+            value={title}
+            ref={focusOnMount}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => setRenaming(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter')
+                void attempt(async () => (await api.termRename(t.id, title.trim() || t.title), setRenaming(false)))
+              if (e.key === 'Escape') setRenaming(false)
+            }}
+          />
+        ) : (
+          <span
+            className="title ellipsis"
+            onDoubleClick={() => (setTitle(t.title), setRenaming(true))}
+            title="Kliknij dwukrotnie, żeby zmienić nazwę"
+          >
+            {t.title}
+          </span>
+        )}
+        {t.name && (
+          <span className="badge accent" title="Nazwa dla CLI: skribly agent prompt …">
+            @{t.name}
+          </span>
+        )}
+        {t.worktree && (
+          <span className="badge" title="Osobny worktree">
+            <GitBranch /> {t.worktree}
+          </span>
+        )}
+        {t.machine && (
+          <span className="badge info">
+            <Server /> {machines?.find((m) => m.id === t.machine)?.label || t.machine}
+          </span>
+        )}
+        {t.restored && (
+          <span className="badge" title="Odtworzone po restarcie">
+            wznowiony
+          </span>
+        )}
+        {!t.worktree && project && (
+          <span className="badge ellipsis" style={{ maxWidth: 140 }}>
+            {project.name}
+          </span>
+        )}
+        <button className="state-btn" onClick={() => onExplain(t.id)} title="Dlaczego taki stan?">
+          <StateChip status={t.status} />
+        </button>
+        <span className="grow" />
+        {t.kind !== 'shell' && (
+          <IconButton label="Przekaż pracę innemu agentowi" size="sm" onPress={() => onHandoff(t)}>
+            <ArrowRightLeft />
+          </IconButton>
+        )}
+        <IconButton
+          label={showChanges ? 'Ukryj zmiany obok panelu' : 'Pokaż zmiany obok panelu'}
+          size="sm"
+          onPress={() => setShowChanges((v) => !v)}
+        >
+          <FileDiff />
+        </IconButton>
+        <IconButton label="Nowa sesja w prawo" size="sm" onPress={() => onSplit('row')}>
+          <Columns2 />
+        </IconButton>
+        <IconButton label="Nowa sesja w dół" size="sm" onPress={() => onSplit('col')}>
+          <Rows2 />
+        </IconButton>
+        <IconButton
+          label={tab.zoomed === t.id ? `Przywróć (${PREFIX} z)` : `Powiększ (${PREFIX} z)`}
+          size="sm"
+          onPress={() => zoom(tab.id, t.id)}
+        >
+          {tab.zoomed === t.id ? <Minimize2 /> : <Maximize2 />}
+        </IconButton>
+        <IconButton label={`Zamknij (${PREFIX} x)`} size="sm" onPress={onClose}>
+          <X />
+        </IconButton>
+      </div>
+      <div className="pane-body">
+        <TerminalView id={t.id} onFocus={() => focus(tab.id, t.id)} />
+        {showChanges && <PaneChanges t={t} visible={visible} />}
+      </div>
+      <ApprovalBar t={t} />
+      {t.agent && t.status !== 'exited' && <TerminalBar t={t} />}
+    </div>
+  )
+}
+
+function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose: () => void }) {
+  const focus = useLayout((s) => s.focus)
+  const zoom = useLayout((s) => s.zoom)
+  return (
+    <div
+      className={`agent-pane ${tab.focused === chat.id ? 'focused' : ''} ${chat.busy ? 's-working' : ''}`}
+      role="presentation"
+      onMouseDown={() => focus(tab.id, chat.id)}
+    >
+      <div className="agent-head">
+        <AgentMenu
+          agent={chat.agent}
+          disabled={chat.busy}
+          onPick={(agent) => {
+            if (chat.busy) return useApp.getState().toast('info', 'Poczekaj, aż agent skończy odpowiedź.')
+            useChats.getState().switchAgent(chat.id, agent)
+          }}
+        />
+        <span className="title ellipsis">{chat.title}</span>
+        <span className="badge">
+          <MessageSquare /> czat
+        </span>
+        <StateChip status={chat.busy ? 'working' : 'idle'} />
+        <span className="grow" />
+        <IconButton label="Powiększ" size="sm" onPress={() => zoom(tab.id, chat.id)}>
+          {tab.zoomed === chat.id ? <Minimize2 /> : <Maximize2 />}
+        </IconButton>
+        <IconButton label="Zamknij" size="sm" onPress={onClose}>
+          <X />
+        </IconButton>
+      </div>
+      <ChatThread chat={chat} />
+      <ChatApproval chat={chat} />
+      <ChatComposer key={chat.id} chat={chat} />
+    </div>
+  )
+}
+
+function SplitView({
+  node,
+  path,
+  tab,
+  render
+}: {
+  node: Node
+  path: number[]
+  tab: TabLayout
+  render: (p: PaneRef) => React.ReactNode
+}) {
+  const resize = useLayout((s) => s.resize)
+  const box = useRef<HTMLDivElement>(null)
+  if (node.type === 'leaf') return <>{render(node.pane)}</>
+  const drag = (i: number) => (e: React.MouseEvent) => {
+    e.preventDefault()
+    const el = box.current
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const total = node.dir === 'row' ? rect.width : rect.height
+    const start = node.dir === 'row' ? e.clientX : e.clientY
+    const initial = [...node.sizes]
+    const move = (ev: MouseEvent) => {
+      const delta = ((node.dir === 'row' ? ev.clientX : ev.clientY) - start) / total
+      const pair = initial[i] + initial[i + 1]
+      const a = Math.min(pair - 0.08, Math.max(0.08, initial[i] + delta))
+      const sizes = [...initial]
+      sizes[i] = a
+      sizes[i + 1] = pair - a
+      resize(tab.id, path, sizes)
+    }
+    const up = () => {
+      window.removeEventListener('mousemove', move)
+      window.removeEventListener('mouseup', up)
+      document.body.classList.remove('resizing')
+    }
+    document.body.classList.add('resizing')
+    window.addEventListener('mousemove', move)
+    window.addEventListener('mouseup', up)
+  }
+  return (
+    <div ref={box} className={`split-node ${node.dir}`}>
+      {node.children.map((child, i) => (
+        <Fragment key={i}>
+          <div className="split-cell" style={{ flex: `${node.sizes[i]} 1 0` }}>
+            <SplitView node={child} path={[...path, i]} tab={tab} render={render} />
+          </div>
+          {i < node.children.length - 1 && (
+            <div className={`splitter ${node.dir}`} onMouseDown={drag(i)} role="presentation" />
+          )}
+        </Fragment>
+      ))}
+    </div>
+  )
+}
+
+export default function Agents() {
+  const {
+    terminals: allTerminals,
+    projects,
+    refreshTerminals,
+    focusTerminal,
+    pendingAgent,
+    pendingWorkspace,
+    set,
+    ready,
+    agents,
+    inboxOpen,
+    historyOpen,
+    attentionCount,
+    parks
+  } = useApp()
+  const terminals = useMemo(() => allTerminals.filter((t) => !t.hidden), [allTerminals])
+  const now = useNow()
+  const chats = useChats((s) => s.chats)
+  const chatsLoaded = useChats((s) => s.loaded)
+  useEffect(() => void useChats.getState().load(), [])
+  const closeChat = useChats((s) => s.close)
+  const layout = useLayout()
+  const [worktrees, setWorktrees] = useState<Record<string, Worktree[]>>({})
+  const [creating, setCreating] = useState<{ kind?: SessionKind; placement?: Placement } | null>(null)
+  const [newWt, setNewWt] = useState<Project | null>(null)
+  const [handoff, setHandoff] = useState<TerminalInfo | null>(null)
+  const [explain, setExplain] = useState<string | null>(null)
+  const [keys, setKeys] = useState(false)
+  const [overview, setOverview] = useState(false)
+  const [herdr, setHerdr] = useState(false)
+  const inboxButton = useRef<HTMLButtonElement>(null)
+  const backToInbox = useRef(false)
+  useEffect(() => {
+    if (inboxOpen || !backToInbox.current) return
+    backToInbox.current = false
+    inboxButton.current?.focus()
+  }, [inboxOpen])
+  const [peek, setPeek] = useState<{ id: string; top: number }>()
+  const [selected, setSelected] = useState<string[]>([])
+  const [broadcastText, setBroadcastText] = useState('')
+  const [side, setSide] = useState(true)
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
+  const [prefix, setPrefix] = useState(false)
+  const { roots, of } = useWorkspaces(projects, worktrees)
+
+  const loadWorktrees = useCallback(async () => {
+    const entries = await Promise.all(
+      projects.map(async (p) => [p.id, await api.worktreeList(p.id).catch(() => [] as Worktree[])] as const)
+    )
+    setWorktrees(Object.fromEntries(entries))
+  }, [projects])
+  useEffect(() => {
+    void layout.load()
+    void loadWorktrees()
+    const t = setInterval(() => void loadWorktrees(), 30_000)
+    return () => clearInterval(t)
+  }, [loadWorktrees])
+
+  useEffect(() => {
+    if (!layout.loaded || !ready || !chatsLoaded) return
+    const live = new Set([...terminals.map((t) => t.id), ...chats.map((c) => c.id)])
+    for (const tab of layout.tabs) for (const p of leaves(tab.root)) if (!live.has(p.id)) layout.remove(p.id)
+    for (const t of terminals) if (!layout.locate(t.id)) layout.place({ type: 'term', id: t.id }, of(t.cwd))
+    for (const c of chats) if (!c.dock && !layout.locate(c.id)) layout.place({ type: 'chat', id: c.id }, of(c.cwd))
+  }, [terminals, chats, layout.loaded, ready, chatsLoaded, of])
+
+  const wsKeys = useMemo(() => {
+    const used = new Set(layout.tabs.map((t) => t.workspace))
+    return [
+      ...roots.map((r) => r.key).filter((k) => used.has(k)),
+      ...[...used].filter((k) => !roots.some((r) => r.key === k))
+    ]
+  }, [roots, layout.tabs])
+  const workspace = layout.workspace && wsKeys.includes(layout.workspace) ? layout.workspace : wsKeys[0]
+  const tabs = layout.tabs.filter((t) => t.workspace === workspace)
+  const tab = tabs.find((t) => t.id === layout.active[workspace || '']) || tabs[0]
+  const zoomedPane = tab?.zoomed && tab.root ? leaves(tab.root).find((p) => p.id === tab.zoomed) : undefined
+
+  const jump = useCallback(
+    (id: string) => {
+      const where = useLayout.getState().locate(id)
+      if (!where) return
+      useApp.getState().set({ inboxOpen: false })
+      layout.activate(where.workspace, where.id)
+      layout.focus(where.id, id)
+    },
+    [layout]
+  )
+  const openTab = (t: { workspace: string; id: string }) => {
+    setHerdr(false)
+    set({ inboxOpen: false })
+    layout.activate(t.workspace, t.id)
+  }
+  const openFromInbox = (id: string) => {
+    setHerdr(false)
+    jump(id)
+    setTimeout(() => document.querySelector<HTMLElement>(`[data-pane="${id}"] textarea`)?.focus(), 80)
+  }
+  useEffect(() => {
+    if (!pendingAgent) return
+    if (pendingWorkspace && projects.some((p) => !(p.id in worktrees))) return
+    setCreating({ kind: pendingAgent, placement: pendingWorkspace ? { ws: pendingWorkspace } : undefined })
+    set({ pendingAgent: undefined, pendingWorkspace: undefined })
+  }, [pendingAgent, pendingWorkspace, worktrees, set])
+  useEffect(() => {
+    if (!focusTerminal || !layout.loaded) return
+    if (layout.locate(focusTerminal)) {
+      jump(focusTerminal)
+      set({ focusTerminal: undefined })
+    }
+  }, [focusTerminal, layout.loaded, layout.tabs, jump, set])
+
+  const termById = useMemo(() => new Map(terminals.map((t) => [t.id, t])), [terminals])
+  const chatById = useMemo(() => new Map(chats.map((c) => [c.id, c])), [chats])
+  const stateOf = (id: string): TerminalStatus | undefined => {
+    const chat = chatById.get(id)
+    return termById.get(id)?.status || (chat ? (chat.busy ? 'working' : 'idle') : undefined)
+  }
+
+  const closePane = (id: string) =>
+    attempt(async () => {
+      const t = termById.get(id)
+      if (
+        t &&
+        t.kind !== 'shell' &&
+        (t.status === 'working' || t.status === 'blocked') &&
+        !window.confirm(`${t.title} jeszcze pracuje. Zakończyć sesję?`)
+      )
+        return
+      if (t) await api.termKill(id)
+      if (chatById.get(id)) closeChat(id)
+      layout.remove(id)
+      await refreshTerminals()
+    })
+  const closeTab = (t: TabLayout) =>
+    attempt(async () => {
+      const panes = leaves(t.root)
+      const busy = panes.filter((p) => ['working', 'blocked'].includes(stateOf(p.id) || ''))
+      if (
+        panes.length &&
+        !window.confirm(
+          `Zamknąć kartę „${t.title}” i ${panes.length} sesji${busy.length ? ` (${busy.length} wciąż pracuje)` : ''}?`
+        )
+      )
+        return
+      await Promise.all(
+        panes.map(async (p) => {
+          if (termById.get(p.id)) await api.termKill(p.id).catch(() => undefined)
+          if (chatById.get(p.id)) closeChat(p.id)
+        })
+      )
+      layout.closeTab(t.id)
+      await refreshTerminals()
+    })
+
+  const quickSplit = (dir: Dir) =>
+    attempt(async () => {
+      if (!tab) return
+      const target = tab.focused || leaves(tab.root)[0]?.id
+      const src = target ? termById.get(target) || chatById.get(target) : undefined
+      const cwd = src?.cwd || projects[0]?.path
+      if (!cwd) return
+      const t = await api.termCreate({ kind: 'shell', cwd, projectId: src?.projectId })
+      layout.place({ type: 'term', id: t.id }, tab.workspace, { tabId: tab.id, target, dir })
+      await refreshTerminals()
+    })
+  const moveFocus = (delta: number) => {
+    if (!tab) return
+    const list = leaves(tab.root)
+    const at = list.findIndex((p) => p.id === tab.focused)
+    const next = list[(at + delta + list.length) % list.length]
+    if (next) {
+      layout.focus(tab.id, next.id)
+      document.querySelector<HTMLElement>(`[data-pane="${next.id}"] textarea`)?.focus()
+    }
+  }
+
+  const jumpToWaiting = () => {
+    const waiting = byParkedUrgency(terminals, parks, now).filter((t) => isWaiting(t, parks, now))
+    if (!waiting.length) return
+    const at = waiting.findIndex((t) => t.id === tab?.focused)
+    jump(waiting[(at + 1) % waiting.length].id)
+  }
+
+  const jumpToDecision = () => {
+    const next = nextWaiting(
+      byUrgency(terminals).filter((t) => !isSnoozed(parks[t.id], now)),
+      tab?.focused
+    )
+    if (!next) return useApp.getState().toast('info', 'Żaden agent nie czeka na decyzję.')
+    jump(next.id)
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-pane="${next.id}"] textarea`)?.focus())
+  }
+
+  const prefixRef = useRef(false)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const arm = (on: boolean) => {
+      prefixRef.current = on
+      setPrefix(on)
+      clearTimeout(timer)
+      if (on) timer = setTimeout(() => arm(false), 2000)
+    }
+    const key = (e: KeyboardEvent) => {
+      if (document.querySelector('.overlay')) return
+      const stop = () => (e.preventDefault(), e.stopPropagation())
+      if (e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'b')
+        return (stop(), markOnboarding('prefix'), arm(!prefixRef.current))
+      if (isMac && e.metaKey && !e.altKey) {
+        if (e.key.toLowerCase() === 'd') return (stop(), void quickSplit(e.shiftKey ? 'col' : 'row'))
+        if (e.key.toLowerCase() === 't' && workspace) return (stop(), layout.addTab(workspace))
+      }
+      if (!prefixRef.current || ['Control', 'Shift', 'Meta', 'Alt'].includes(e.key)) return
+      stop()
+      arm(false)
+      const k = e.key
+      if (k === 'v' || k === '%') void quickSplit('row')
+      else if (k === '-' || k === '"') void quickSplit('col')
+      else if (k === 'a')
+        setCreating({
+          placement: tab ? { ws: tab.workspace, tabId: tab.id, target: tab.focused, dir: 'row' } : undefined
+        })
+      else if (k === 'c' && workspace) layout.addTab(workspace)
+      else if ((k === 'n' || k === 'p') && tab) {
+        const i = tabs.findIndex((t) => t.id === tab.id)
+        const next = tabs[(i + (k === 'n' ? 1 : -1) + tabs.length) % tabs.length]
+        if (next) layout.activate(next.workspace, next.id)
+      } else if (/^[1-9]$/.test(k) && tabs[Number(k) - 1])
+        layout.activate(tabs[Number(k) - 1].workspace, tabs[Number(k) - 1].id)
+      else if (k === 'z' && tab?.focused) layout.zoom(tab.id, tab.focused)
+      else if (k === 'x' && tab?.focused) void closePane(tab.focused)
+      else if (k === 'ArrowRight' || k === 'ArrowDown') moveFocus(1)
+      else if (k === 'ArrowLeft' || k === 'ArrowUp') moveFocus(-1)
+      else if (k === 'w' && wsKeys.length)
+        layout.setWorkspace(wsKeys[(wsKeys.indexOf(workspace || '') + 1) % wsKeys.length])
+      else if (k === 'b') setSide((s) => !s)
+      else if (k === 'o') setOverview(true)
+      else if (k === 'j') jumpToWaiting()
+      else if (k === 'd') jumpToDecision()
+      else if (k === 'i') set({ inboxOpen: !useApp.getState().inboxOpen })
+      else if (k === 'h') set({ historyOpen: true })
+      else if (k === '?') setKeys(true)
+    }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  })
+
+  const toggleSelect = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+  const sendBroadcast = () => {
+    const live = selected.filter((id) => termById.get(id)?.status !== 'exited')
+    if (!live.length || !broadcastText.trim()) return
+    void api.termBroadcast(live, broadcastText)
+    setBroadcastText('')
+  }
+
+  const render = (p: PaneRef) => {
+    if (!tab) return null
+    const visible = !tab.zoomed || tab.zoomed === p.id
+    if (p.type === 'chat') {
+      const c = chatById.get(p.id)
+      return c ? (
+        <div className="pane-slot" data-pane={p.id}>
+          <ChatPane chat={c} tab={tab} onClose={() => void closePane(p.id)} />
+        </div>
+      ) : null
+    }
+    const t = termById.get(p.id)
+    if (!t)
+      return (
+        <div className="pane-slot empty">
+          <Spinner />
+        </div>
+      )
+    return (
+      <div className="pane-slot" data-pane={p.id}>
+        <TermPane
+          t={t}
+          pane={p}
+          tab={tab}
+          visible={visible}
+          selected={selected.includes(t.id)}
+          onSelect={() => toggleSelect(t.id)}
+          onSplit={(dir) => setCreating({ placement: { ws: tab.workspace, tabId: tab.id, target: t.id, dir } })}
+          onClose={() => void closePane(t.id)}
+          onHandoff={setHandoff}
+          onExplain={setExplain}
+        />
+      </div>
+    )
+  }
+
+  const sessionsIn = (key: string) =>
+    sortByParkThen(
+      [
+        ...terminals
+          .filter((t) => of(t.cwd) === key)
+          .map((t) => ({ id: t.id, label: t.name ? `@${t.name}` : t.title, kind: kindOf(t), status: t.status })),
+        ...chats
+          .filter((c) => !c.dock && of(c.cwd) === key)
+          .map((c) => ({
+            id: c.id,
+            label: c.title,
+            kind: c.agent as SessionKind,
+            status: (c.busy ? 'working' : 'idle') as TerminalStatus
+          }))
+      ],
+      parks,
+      now,
+      () => 0
+    )
+  const groups = projects.map((p) => ({
+    project: p,
+    items: [
+      { key: norm(p.path), label: 'główna', wt: undefined as Worktree | undefined },
+      ...(worktrees[p.id] || []).filter((w) => !w.main).map((w) => ({ key: norm(w.path), label: w.branch, wt: w }))
+    ]
+  }))
+  const orphans = wsKeys.filter((k) => !roots.some((r) => r.key === k))
+  const openWs = (key: string) => {
+    layout.setWorkspace(key)
+    if (!layout.tabs.some((t) => t.workspace === key)) layout.addTab(key)
+  }
+  const attention = terminals.filter((t) => isWaiting(t, parks, now)).length
+
+  const wsRow = (key: string, label: React.ReactNode, wt?: Worktree, project?: Project) => {
+    const items = sessionsIn(key)
+    const state = roll(items.map((i) => i.status))
+    return (
+      <div key={key}>
+        <div
+          className={`ws-row ${workspace === key ? 'active' : ''}`}
+          role="presentation"
+          onClick={() => openWs(key)}
+          title={key}
+        >
+          {wt ? <GitBranch size={13} /> : <FolderGit2 size={13} />}
+          <span className="grow ellipsis">{label}</span>
+          {state && <span className={`status-dot ${state}`} title={STATUS_LABEL[state]} />}
+          {items.length > 0 && <span className="tiny muted">{items.length}</span>}
+          {wt && project && (
+            <IconButton
+              label="Usuń worktree (gałąź zostaje)"
+              size="sm"
+              className="hover-only"
+
+              onPress={() => {
+                if (!window.confirm(`Usunąć worktree ${wt.branch}? Gałąź zostanie, katalog zniknie.`)) return
+                void attempt(async () => {
+                  try {
+                    await api.worktreeRemove({ projectId: project.id, path: wt.path })
+                  } catch (err) {
+                    if (!window.confirm(`${(err as Error).message}\n\nUsunąć mimo niezapisanych zmian?`)) return
+                    await api.worktreeRemove({ projectId: project.id, path: wt.path, force: true })
+                  }
+                  await loadWorktrees()
+                }, 'Worktree usunięty.')
+              }}
+            >
+              <Trash2 />
+            </IconButton>
+          )}
+        </div>
+        {items.map((i) => (
+          <div
+            key={i.id}
+            className={`ag-row ${tab?.focused === i.id && workspace === key ? 'active' : ''}`}
+            role="presentation"
+            onClick={() => jump(i.id)}
+            onMouseEnter={(e) =>
+              termById.has(i.id) && setPeek({ id: i.id, top: e.currentTarget.getBoundingClientRect().top })
+            }
+            onMouseLeave={() => setPeek(undefined)}
+          >
+            <AgentAvatar id={i.kind} size={16} />
+            <span className="grow ellipsis">{i.label}</span>
+            <SnoozeBadge id={i.id} />
+            <SessionParkControls id={i.id} />
+            <span className={`state s-${i.status}`}>
+              <span className={`status-dot ${i.status}`} /> {STATUS_LABEL[i.status]}
+            </span>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <div className="view flush">
+      <div className="split" style={{ gridTemplateColumns: side ? '264px 1fr' : '1fr' }}>
+        {side && (
+          <div className="pane side ws-side">
+            <div className="pane-head">
+              <span className="grow">Obszary robocze</span>
+              {attention > 0 && (
+                <Tooltip content={`Następny czekający agent (${PREFIX} j)`}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+
+                    onPress={jumpToWaiting}
+                  >
+                    <BellRing /> {attention}
+                  </Button>
+                </Tooltip>
+              )}
+              <IconButton label={`Ukryj (${PREFIX} b)`} size="sm" onPress={() => setSide(false)}>
+                <PanelLeftClose />
+              </IconButton>
+            </div>
+            <div style={{ padding: '6px 6px 12px' }}>
+              {groups.map(({ project, items }) => {
+                const open = !collapsed.has(project.id)
+                const state = roll(items.flatMap((i) => sessionsIn(i.key).map((s) => s.status)))
+                return (
+                  <div key={project.id} className="ws-group">
+                    <div
+                      className="ws-head"
+                      role="presentation"
+                      onClick={() =>
+                        setCollapsed((c) => {
+                          const n = new Set(c)
+                          if (n.has(project.id)) n.delete(project.id)
+                          else n.add(project.id)
+                          return n
+                        })
+                      }
+                    >
+                      {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                      <span className="status-dot" style={{ background: project.color }} />
+                      <strong className="grow ellipsis">{project.name}</strong>
+                      {state && !open && <span className={`status-dot ${state}`} />}
+                      <IconButton
+                        label="Nowy worktree"
+                        size="sm"
+                        className="hover-only"
+
+                        onPress={() => setNewWt(project)}
+                      >
+                        <Plus />
+                      </IconButton>
+                    </div>
+                    {open && items.map((i) => wsRow(i.key, i.label, i.wt, project))}
+                  </div>
+                )
+              })}
+              {orphans.length > 0 && (
+                <div className="ws-group">
+                  <div className="ws-head">
+                    <strong className="grow">Inne katalogi</strong>
+                  </div>
+                  {orphans.map((k) => wsRow(k, k.split('/').slice(-2).join('/')))}
+                </div>
+              )}
+              {!projects.length && (
+                <p className="muted small" style={{ padding: 8 }}>
+                  Dodaj projekt na górnym pasku — każde repozytorium i jego worktree to osobny obszar.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+        <div className="pane" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div className="tabs agents-bar">
+            {!side && (
+              <IconButton label={`Pokaż obszary (${PREFIX} b)`} size="sm" onPress={() => setSide(true)}>
+                <PanelLeftOpen />
+              </IconButton>
+            )}
+            <div className="agents-tabs">
+              {tabs.map((t, i) => {
+                const state = roll(
+                  leaves(t.root)
+                    .map((p) => stateOf(p.id))
+                    .filter((s): s is TerminalStatus => Boolean(s))
+                )
+                return (
+                  <div
+                    key={t.id}
+                    className={`tab ${t.id === tab?.id ? 'active' : ''}`}
+                    role="presentation"
+                    onClick={() => openTab(t)}
+                    onDoubleClick={() => {
+                      const v = window.prompt('Nazwa karty', t.title)
+                      if (v?.trim()) layout.renameTab(t.id, v.trim())
+                    }}
+                  >
+                    {state && <span className={`status-dot ${state}`} />}
+                    <span className="tiny muted">{i + 1}</span> {t.title}
+                    <span className="tiny muted">{leaves(t.root).length || ''}</span>
+                    <button
+                      className="x"
+                      aria-label="Zamknij kartę"
+                      onClick={(e) => (e.stopPropagation(), void closeTab(t))}
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                )
+              })}
+              {workspace && (
+                <IconButton
+                  label={`Nowa karta (${PREFIX} c)`}
+                  size="sm"
+
+                  onPress={() => layout.addTab(workspace)}
+                >
+                  <Plus />
+                </IconButton>
+              )}
+            </div>
+            {prefix && <span className="badge accent pulse">{PREFIX}…</span>}
+            <Button
+              size="sm"
+              onPress={() =>
+                setCreating({
+                  placement: tab ? { ws: tab.workspace, tabId: tab.id, target: tab.focused, dir: 'row' } : undefined
+                })
+              }
+              data-tour="new-agent"
+            >
+              <Plus />{' '}
+              <span className="bar-label" data-keep="">
+                Nowa sesja
+              </span>
+            </Button>
+            <div className="row agents-broadcast" data-tour="broadcast">
+              <Input
+                className="grow"
+                value={broadcastText}
+                onChange={(e) => setBroadcastText(e.target.value)}
+                placeholder={
+                  selected.length ? `Do ${selected.length} zaznaczonych…` : 'Zaznacz panele (☑), żeby wysłać im to samo'
+                }
+                onKeyDown={(e) => e.key === 'Enter' && sendBroadcast()}
+              />
+              <Tooltip content="Wyślij do zaznaczonych paneli">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  isDisabled={!selected.length || !broadcastText.trim()}
+                  onPress={sendBroadcast}
+                  aria-label="Wyślij do zaznaczonych paneli"
+                >
+                  <Send /> {selected.length || ''}
+                </Button>
+              </Tooltip>
+            </div>
+            <Tooltip content={`Skrzynka: sesje, które czekają na Ciebie (${PREFIX} i)`}>
+              <ToggleButton
+                ref={inboxButton}
+                variant="ghost"
+                size="sm"
+                isSelected={inboxOpen}
+                onChange={(on) => set({ inboxOpen: on })}
+                data-tour="inbox"
+              >
+                <Inbox /> <span className="bar-label">Skrzynka</span>
+                {attentionCount > 0 && <span className="badge warn">{attentionCount}</span>}
+              </ToggleButton>
+            </Tooltip>
+            <Tooltip content={`Historia sesji agentów i wznowienie (${PREFIX} h)`}>
+              <Button
+                variant="ghost"
+                size="sm"
+
+                onPress={() => set({ historyOpen: true })}
+              >
+                <History /> <span className="bar-label">Historia</span>
+              </Button>
+            </Tooltip>
+            <Tooltip content="Obszary i agenci z Herdr">
+              <ToggleButton variant="ghost" size="sm" isSelected={herdr} onChange={setHerdr} data-tour="herdr">
+                <Server /> <span className="bar-label">Herdr</span>
+              </ToggleButton>
+            </Tooltip>
+            <Tooltip content={`Podgląd agentów (${PREFIX} o)`}>
+              <IconButton
+                label="Podgląd agentów"
+                tooltip={false}
+                size="sm"
+
+                onPress={() => setOverview(true)}
+              >
+                <LayoutGrid />
+              </IconButton>
+            </Tooltip>
+            <IconButton label={`Skróty (${PREFIX} ?)`} size="sm" onPress={() => setKeys(true)}>
+              <Keyboard />
+            </IconButton>
+          </div>
+          {inboxOpen ? (
+            <AttentionInbox
+              onOpen={openFromInbox}
+              onClose={() => {
+                backToInbox.current = true
+                set({ inboxOpen: false })
+              }}
+            />
+          ) : herdr ? (
+            <HerdrPanel />
+          ) : tab?.root ? (
+            <div className="board-split">
+              {zoomedPane ? render(zoomedPane) : <SplitView node={tab.root} path={[]} tab={tab} render={render} />}
+            </div>
+          ) : (
+            <Empty
+              icon={<Bot />}
+              title={workspace ? 'Pusta karta' : 'Żaden agent jeszcze nie pracuje'}
+              text={`Uruchom Claude Code, Codexa, Cursora, Gemini i innych obok siebie — każdy w swoim panelu, z wykrywaniem stanu (pracuje, czeka na decyzję, skończył), powiadomieniami i wznawianiem po restarcie. ${PREFIX} ? pokazuje skróty.`}
+            >
+              <div className="row wrap" style={{ justifyContent: 'center' }}>
+                {agents
+                  .filter((a) => a.installed)
+                  .slice(0, 4)
+                  .map((a) => (
+                    <Button
+                      key={a.id}
+                      variant="outline"
+                      onPress={() =>
+                        setCreating({ kind: a.id, placement: tab ? { ws: tab.workspace, tabId: tab.id } : undefined })
+                      }
+                    >
+                      <AgentAvatar id={a.id} size={16} /> {a.name}
+                    </Button>
+                  ))}
+                <Button
+                  onPress={() => setCreating({ placement: tab ? { ws: tab.workspace, tabId: tab.id } : undefined })}
+                >
+                  <Plus /> Nowa sesja
+                </Button>
+              </div>
+            </Empty>
+          )}
+        </div>
+      </div>
+      {creating && (
+        <NewSession
+          initial={creating.kind}
+          placement={creating.placement}
+          worktrees={worktrees}
+          onClose={() => (setCreating(null), void loadWorktrees())}
+        />
+      )}
+      {newWt && (
+        <NewWorktree
+          project={newWt}
+          onClose={() => setNewWt(null)}
+          onDone={(wt) => (void loadWorktrees(), openWs(norm(wt.path)))}
+        />
+      )}
+      {handoff && <Handoff source={handoff} onClose={() => setHandoff(null)} />}
+      {explain && <Explain id={explain} onClose={() => setExplain(null)} />}
+      {peek && <SessionPeek id={peek.id} top={peek.top} />}
+      {overview && (
+        <AgentOverview
+          terminals={terminals}
+          labels={STATUS_LABEL}
+          onOpen={(id) => (setOverview(false), jump(id))}
+          onClose={() => setOverview(false)}
+        />
+      )}
+      {historyOpen && <SessionHistory onClose={() => set({ historyOpen: false })} />}
+      {keys && (
+        <Modal title="Skróty paneli" onClose={() => setKeys(false)}>
+          <p className="muted small">
+            Najpierw {PREFIX} (puść), potem klawisz — jak w tmux i herdr. Skróty działają także wtedy, gdy fokus jest w
+            terminalu.
+          </p>
+          <table className="table">
+            <tbody>
+              {KEYS.map(([k, v]) => (
+                <tr key={k}>
+                  <td style={{ width: 170 }}>
+                    <kbd>{k}</kbd>
+                  </td>
+                  <td>{v}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted small">
+            Paleta poleceń: <kbd>{formatShortcut('mod+k')}</kbd>. Agenci mogą też sterować panelami sami: polecenie{' '}
+            <code>skribly</code> albo serwer MCP <code>skribly mcp</code> (Ustawienia → Sterowanie).
+          </p>
+        </Modal>
+      )}
+    </div>
+  )
+}

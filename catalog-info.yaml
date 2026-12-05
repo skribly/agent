@@ -1,0 +1,11 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: agent
+  title: Skribly Agent
+  description: 'The desktop workbench for AI coding agents: runs the agents a developer already has side by side, with tasks, git, pipelines, skills and audits in one window.'
+spec:
+  type: app
+  lifecycle: experimental
+  owner: dawid-olko
+  system: skribly

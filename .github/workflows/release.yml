@@ -1,0 +1,220 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to release, v plus the version in package.json (a -beta.N tag makes a prerelease), on main
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Tag check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      kind: ${{ steps.tag.outputs.kind }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - id: tag
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+        run: |
+          version=$(node scripts/release.mjs guard "$TAG")
+          kind=$(node scripts/release.mjs kind "$TAG")
+          {
+            echo "tag=$TAG"
+            echo "version=$version"
+            echo "kind=$kind"
+          } >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Gate
+    needs: guard
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  build:
+    name: Build ${{ matrix.name }}
+    needs: [guard, verify]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (arm64 + x64)
+            key: mac
+            os: macos-latest
+            args: --mac
+            pty: darwin-x64
+          - name: Windows (x64 + arm64)
+            key: win
+            os: windows-latest
+            args: --win
+            pty: win32-arm64
+          - name: Linux (x64)
+            key: linux
+            os: ubuntu-latest
+            args: --linux
+            pty: ''
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/tags/${{ needs.guard.outputs.tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - run: npm ci
+
+      - name: node-pty for the second architecture
+        if: matrix.pty != ''
+        env:
+          PTY: ${{ matrix.pty }}
+        run: |
+          version=$(node -p "require('./node_modules/@lydell/node-pty/package.json').version")
+          dir="node_modules/@lydell/node-pty-$PTY"
+          if [ ! -d "$dir" ]; then
+            mkdir -p .pty "$dir"
+            tarball=$(npm pack "@lydell/node-pty-$PTY@$version" --pack-destination .pty --silent | tail -n1)
+            tar -xzf ".pty/$tarball" -C "$dir" --strip-components=1
+            rm -rf .pty
+          fi
+          ls "$dir/prebuilds"
+
+      - run: npm run build
+
+      - name: rpmbuild, xvfb and gnome-keyring
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q rpm xvfb gnome-keyring dbus-x11
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Package
+        env:
+          ARGS: ${{ matrix.args }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder "$ARGS" --publish never
+
+      - name: Smoke test of the packaged app
+        if: runner.os != 'Linux'
+        run: node scripts/release-smoke.mjs
+
+      - name: Smoke test of the packaged app (xvfb, gnome-keyring)
+        if: runner.os == 'Linux'
+        run: |
+          dbus-run-session -- sh -c 'printf "release-smoke" | gnome-keyring-daemon --unlock --components=secrets >/dev/null && xvfb-run -a node scripts/release-smoke.mjs'
+
+      - name: Files
+        if: always()
+        run: ls -la release || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: installers-${{ matrix.key }}
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.exe
+            release/*.AppImage
+            release/*.deb
+            release/*.rpm
+            release/*.blockmap
+            release/latest*.yml
+
+  publish:
+    name: Publish to the repository's Releases
+    needs: [guard, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.guard.outputs.tag }}
+      VERSION: ${{ needs.guard.outputs.version }}
+      KIND: ${{ needs.guard.outputs.kind }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: refs/tags/${{ needs.guard.outputs.tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 26
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: installers-*
+          path: dist
+          merge-multiple: true
+
+      - name: Fixed names and SHA256SUMS.txt
+        run: |
+          node scripts/release.mjs files "$VERSION" dist
+          cat dist/SHA256SUMS.txt
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          node scripts/release-notes.mjs "$VERSION" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state=$(gh release view "$TAG" -R "$REPO" --json isDraft -q .isDraft 2>/dev/null || echo none)
+          if [ "$state" = "false" ]; then echo "::error::$REPO already has a published $TAG"; exit 1; fi
+          if [ "$state" = "none" ]; then
+            gh release create "$TAG" -R "$REPO" --draft --verify-tag --title "Skribly Agent $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          gh release upload "$TAG" -R "$REPO" --clobber dist/*
+          gh release view "$TAG" -R "$REPO" --json assets -q '.assets[].name' | sort > "$RUNNER_TEMP/published.txt"
+          find dist -maxdepth 1 -type f -printf '%f\n' | sort > "$RUNNER_TEMP/expected.txt"
+          if ! diff "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/published.txt"; then
+            echo "::error::The draft $TAG does not hold exactly the built files; it stays a draft"
+            exit 1
+          fi
+          if [ "$KIND" = "prerelease" ]; then
+            gh release edit "$TAG" -R "$REPO" --notes-file "$RUNNER_TEMP/notes.md" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$TAG" -R "$REPO" --notes-file "$RUNNER_TEMP/notes.md" --draft=false --prerelease=false --latest
+          fi

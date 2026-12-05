@@ -1,0 +1,46 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      # Electron i jego narzędzia razem — mają ze sobą zgrane wersje.
+      electron:
+        patterns: ['electron', 'electron-builder', 'electron-updater', 'electron-vite', '@lydell/node-pty*']
+      build-tooling:
+        patterns: ['vite', 'vitest', '@vitejs/*', 'typescript', '@types/*']
+      ui:
+        patterns:
+          [
+            'react',
+            'react-dom',
+            '@xterm/*',
+            '@xyflow/*',
+            'monaco-editor',
+            '@monaco-editor/*',
+            'lucide-react',
+            'motion',
+            'recharts',
+            'zustand',
+            'marked',
+            'dompurify'
+          ]
+      minor-and-patch:
+        update-types: ['minor', 'patch']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']

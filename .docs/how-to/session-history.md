@@ -1,0 +1,68 @@
+# Session history
+
+The session history is one list of the past sessions of the agents whose own session files Skribly can read: Claude
+Code, Codex and Copilot CLI. It shows, for the open project or for all projects, the agent, the folder, the branch, when
+the session started and ended, the first line of what it was about and the tokens it used. Choosing a session reopens it
+in the right folder with that agent's own resume command.
+
+← [Documentation index](../README.md)
+
+![The session history for the open project](../screenshots/session-history.jpg)
+
+## How to open it
+
+- Press **History** in the toolbar of the Agents view, or
+- press `Ctrl+B`, then `h` (`⌃B h` on macOS), or
+- open the command palette and choose **Agent session history and resume**.
+
+The list is read when the window opens and when you press **Refresh**. There is no timer, so a closed window or a hidden
+app never reads a file.
+
+## Using the list
+
+- **Search** looks in the first line, the folder, the branch, the project name, the agent name and the session id. Every
+  word has to match.
+- **Agent** filters the list to one agent. It offers the agents that have sessions.
+- **This project / All projects** limits the list to the project that is open, or shows everything.
+- **Keyboard:** the search box has the focus when the window opens. `↑` and `↓` move through the list, `Ctrl+Home` and
+  `Ctrl+End` jump to the ends, `Enter` resumes the marked session, `Esc` closes the window. The filters are ordinary
+  controls in the tab order.
+- Newest first. The list holds the sessions of the last 90 days, at most 500, and says when it was cut.
+
+## Resuming
+
+Choosing a session opens a new pane in the session's own folder and runs the agent's resume command there:
+
+| Agent       | Command run in the session's folder |
+| ----------- | ----------------------------------- |
+| Claude Code | `claude --resume <id>`              |
+| Codex       | `codex resume <id>`                 |
+| Copilot CLI | `copilot --resume=<id>`             |
+
+- A session whose **folder no longer exists** is greyed out and says so. Nothing is started.
+- An agent **without a resume command** says so, and `Enter` opens a new session of that agent in the folder instead.
+  Today all three listed agents have one; the other agents the app knows have no list yet (the window names them), because
+  their session files have not been checked on a machine where they are installed.
+- The command is built from fixed parts and the session id. An id has to be a canonical UUID, the agent has to be one of
+  the listed three and the session has to be in the list the app just read. The folder is the one found in the session
+  file and must still be a folder. Nothing else from a session file ever reaches a command line.
+
+## What is read
+
+Skribly only reads these files and never writes into them (see also the [privacy sheet](../reference/privacy.md)).
+
+| Agent       | Files                                                           |
+| ----------- | --------------------------------------------------------------- |
+| Claude Code | `<CLAUDE_CONFIG_DIR or ~/.claude>/projects/<folder>/<id>.jsonl` |
+| Codex       | `<CODEX_HOME or ~/.codex>/sessions/YYYY/MM/DD/rollout-*.jsonl`  |
+| Copilot CLI | `<COPILOT_HOME or ~/.copilot>/session-state/<id>/events.jsonl`  |
+
+- Only the **first 256 KB** of each file is read, so a huge session costs the same as a small one. From it the app takes
+  the id, the start time, the folder, the branch and the first line of the first message you wrote. The rest of the
+  conversation is not read for the history.
+- The end time is the time the file was last changed.
+- The **first line** is cut to one plain line of 140 characters and is shown only in this window. It is not logged, not
+  sent anywhere and not part of any command.
+- **Tokens** come from the same reader as the [usage board](usage-board.md) and cover the last 14 days. An older session,
+  or one whose files carry no token numbers, shows none, not a zero.
+- Files that are broken, empty or not in the layout above are skipped.

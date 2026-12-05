@@ -1,0 +1,14 @@
+# Skribly Agent 1.1.0-beta.1
+
+> The desktop workbench for AI coding agents: how it works and how it is extended, generated from its repository.
+
+## Docs
+
+- [Extend Skribly Agent](extend-skribly-agent/SKILL.md): The skill: how to work and where to read.
+- [Extension points](extend-skribly-agent/references/extension-points.md): Every place the Agent is meant to be extended, with its code and guide.
+- [Code map](extend-skribly-agent/references/code-map.md): Every source file with the first sentence of its header.
+- [Worked examples](extend-skribly-agent/references/examples.md): Adding an API method, an agent, a tracker, an audit rule, a language and an addition.
+- [Rules of the code](extend-skribly-agent/references/rules.md): Build, test, folder map, code rules, accessibility, safety and commits.
+- [Architecture](extend-skribly-agent/references/architecture.md): Processes, the IPC contract, the service map and the data files.
+- [CLI and MCP](extend-skribly-agent/references/cli-and-mcp.md): The skribly command and every tool of skribly mcp.
+- [Settings](extend-skribly-agent/references/settings.md): Every setting with its default.

@@ -1,0 +1,124 @@
+/*
+ * Tests of the plugin discovery (src/main/services/plugin-discovery.ts) on temporary folders: a valid plugin is
+ * ready with its typed manifest, the store of the Extensions tab and folders without a manifest are not plugins, and
+ * a plugin is refused with every problem when its manifest is broken or invalid, its folder name differs from its
+ * name, its entry or language file is missing or not texts, or its folder, manifest or entry is a symbolic link. The
+ * files outside the extensions folder are never read.
+ */
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { discoverPlugins } from '../src/main/services/plugin-discovery'
+
+let tmp: string
+let base: string
+
+const manifest = (name: string, extra: Record<string, unknown> = {}) => ({
+  name,
+  displayName: 'Sprint panel',
+  version: '0.1.0',
+  description: 'Shows the current sprint next to the tasks.',
+  apiVersion: '^1.0',
+  main: 'dist/index.mjs',
+  contributes: {
+    views: [{ id: 'sprint', title: 'Sprint' }],
+    languages: [{ code: 'pt-BR', file: 'i18n/pt-BR.json' }]
+  },
+  ...extra
+})
+
+function plant(name: string, files: Record<string, string>): string {
+  const folder = path.join(base, name)
+  for (const [file, body] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true })
+    fs.writeFileSync(path.join(folder, file), body)
+  }
+  return folder
+}
+
+const valid = (name: string, extra: Record<string, unknown> = {}) => ({
+  'skribly-plugin.json': JSON.stringify(manifest(name, extra)),
+  'dist/index.mjs': 'export default {}\n',
+  'i18n/pt-BR.json': JSON.stringify({ 'sprint.title': 'Sprint' })
+})
+
+const problemsOf = (name: string): string[] => {
+  const found = discoverPlugins(base).find((plugin) => plugin.name === name)
+  return found && !found.ok ? found.problems : []
+}
+
+beforeEach(() => {
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'plugins-'))
+  base = path.join(tmp, 'data', 'extensions')
+  fs.mkdirSync(base, { recursive: true })
+})
+
+afterEach(() => fs.rmSync(tmp, { recursive: true, force: true }))
+
+describe('plugin discovery', () => {
+  it('finds nothing when the folder is missing or holds only the Extensions store', () => {
+    expect(discoverPlugins(path.join(tmp, 'nowhere'))).toEqual([])
+    fs.writeFileSync(path.join(base, 'index.json'), '{"additions":[]}')
+    plant('skills', { 'one/SKILL.md': '# one', 'skribly-plugin.json': '{}' })
+    plant('notes', { 'README.md': '# not a plugin' })
+    plant('.hidden', valid('hidden'))
+    expect(discoverPlugins(base)).toEqual([])
+  })
+
+  it('reports a valid plugin ready with its typed manifest, sorted by name', () => {
+    plant('sprint-panel', valid('sprint-panel'))
+    plant('audit-extra', valid('audit-extra'))
+    const found = discoverPlugins(base)
+    expect(found.map((plugin) => [plugin.name, plugin.ok])).toEqual([
+      ['audit-extra', true],
+      ['sprint-panel', true]
+    ])
+    const sprint = found[1]
+    expect(sprint.folder).toBe(path.join(base, 'sprint-panel'))
+    expect(sprint.ok && sprint.manifest.contributes.views).toEqual([{ id: 'sprint', title: 'Sprint' }])
+  })
+
+  it('refuses a broken or invalid manifest with every problem', () => {
+    plant('broken', { 'skribly-plugin.json': '{ not json' })
+    plant('invalid', { 'skribly-plugin.json': JSON.stringify({ name: 'invalid', apiVersion: '^2.0' }) })
+    expect(problemsOf('broken')).toEqual(['skribly-plugin.json is not valid JSON'])
+    const invalid = problemsOf('invalid')
+    expect(invalid).toContain('apiVersion ^2.0 does not include the API of this app (1.0.0)')
+    expect(invalid).toContain('contributes is empty')
+    expect(invalid.length).toBeGreaterThan(3)
+  })
+
+  it('refuses a plugin whose folder, entry or language files do not match the manifest', () => {
+    plant('renamed', valid('other-name'))
+    const { 'dist/index.mjs': _main, ...noMain } = valid('no-main')
+    plant('no-main', noMain)
+    plant('bad-language', { ...valid('bad-language'), 'i18n/pt-BR.json': JSON.stringify({ nested: { a: 'b' } }) })
+    expect(problemsOf('renamed')).toEqual(['the folder is "renamed" but the manifest names "other-name"'])
+    expect(problemsOf('no-main')).toEqual(['main dist/index.mjs is missing'])
+    expect(problemsOf('bad-language')).toEqual(['language file i18n/pt-BR.json must map keys to texts'])
+  })
+
+  it('refuses symbolic links for the folder, the manifest and the entry, and reads nothing outside', () => {
+    const outside = path.join(tmp, 'outside')
+    fs.mkdirSync(path.join(outside, 'dist'), { recursive: true })
+    fs.writeFileSync(path.join(outside, 'skribly-plugin.json'), JSON.stringify(manifest('linked-folder')))
+    fs.writeFileSync(path.join(outside, 'dist', 'index.mjs'), 'export default {}\n')
+    fs.symlinkSync(outside, path.join(base, 'linked-folder'), 'dir')
+    const folder = plant('linked-manifest', { 'dist/index.mjs': 'export default {}\n' })
+    fs.symlinkSync(path.join(outside, 'skribly-plugin.json'), path.join(folder, 'skribly-plugin.json'))
+    const { 'dist/index.mjs': _main, ...rest } = valid('linked-main')
+    const main = plant('linked-main', rest)
+    fs.mkdirSync(path.join(main, 'dist'))
+    fs.symlinkSync(path.join(outside, 'dist', 'index.mjs'), path.join(main, 'dist', 'index.mjs'))
+    expect(problemsOf('linked-folder')).toEqual([
+      'a path of the plugin goes through a symbolic link or leaves its folder'
+    ])
+    expect(problemsOf('linked-manifest')).toEqual([
+      'skribly-plugin.json is not readable: a symbolic link, outside the plugin or larger than 64 KB'
+    ])
+    expect(problemsOf('linked-main')).toEqual([
+      'main dist/index.mjs: a path of the plugin goes through a symbolic link or leaves its folder'
+    ])
+  })
+})

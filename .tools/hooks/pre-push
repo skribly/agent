@@ -1,0 +1,59 @@
+#!/bin/sh
+# pre-push: refuses a push to main whose new commits are not merges from develop
+# (check-branch-flow.mjs), refuses a force push (a branch update that is not a
+# fast-forward) and the deletion of main or develop. A fast-forward of main to a
+# develop that is already pushed passes. A new branch and a fast-forward push of
+# develop or of any short branch are never blocked. Installed by npm run setup.
+
+root=$(git rev-parse --show-toplevel) || exit 1
+. "$root/.tools/hooks/guard-lib.sh"
+
+remote=$1
+input=$(cat)
+develops=""
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "$local_ref" ] || continue
+  if [ "$remote_ref" = "refs/heads/develop" ] && ! printf '%s' "$local_sha" | grep -Eq '^0+$'; then
+    develops="$develops --develop $local_sha"
+  fi
+done <<EOF2
+$input
+EOF2
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -n "$local_ref" ] || continue
+  case "$remote_ref" in
+    refs/heads/*) ;;
+    *) continue ;;
+  esac
+  branch=${remote_ref#refs/heads/}
+
+  if printf '%s' "$local_sha" | grep -Eq '^0+$'; then
+    if [ "$branch" = "main" ] || [ "$branch" = "develop" ]; then
+      guard_fail "deleting $branch on the remote is refused."
+    fi
+    continue
+  fi
+
+  if ! printf '%s' "$remote_sha" | grep -Eq '^0+$'; then
+    if git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+      if ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+        guard_fail "force push to $branch is refused: the remote has commits this push would drop. Fetch and merge instead."
+      fi
+    else
+      guard_fail "force push to $branch is refused: the remote has commits this clone does not have; run git fetch $remote"
+    fi
+  fi
+
+  if [ "$branch" = "main" ]; then
+    command -v node >/dev/null 2>&1 || guard_fail "node is needed to check a push to main and was not found."
+    [ -f "$root/.tools/check-branch-flow.mjs" ] || guard_fail ".tools/check-branch-flow.mjs is missing; run the tools sync."
+    if git rev-parse -q --verify "refs/remotes/$remote/develop" >/dev/null 2>&1; then
+      develops="$develops --develop refs/remotes/$remote/develop"
+    fi
+    node "$root/.tools/check-branch-flow.mjs" "$remote_sha" "$local_sha" $develops || guard_fail "main takes only merges of develop that is already pushed. Push develop first, then main."
+  fi
+done <<EOF2
+$input
+EOF2

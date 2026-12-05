@@ -1,0 +1,41 @@
+/*
+ * The look of the @skribly/ui kit, compiled at build time by @tailwindcss/vite into the renderer's own CSS file, so the
+ * Content-Security-Policy needs nothing new: no inline style injection, no runtime CSS-in-JS. The kit's React parts are
+ * styled with Tailwind utilities, so this file brings Tailwind's theme and utilities, then the kit's tokens, their
+ * Tailwind mapping, the page defaults and the plain .sk-* classes. The kit's own styles.css is not imported because its
+ * @source covers every built group (charts, site, tracker and the rest); the @source here names only the groups the
+ * Agent imports (actions, forms, navigation, overlays, feedback, brand, shell, surfaces, theme and their shared lib), which keeps the CSS small. A new
+ * group the Agent imports is added here. Preflight is left out and source(none) keeps Tailwind from scanning the
+ * Agent's own files: app.css already sets the page reset, and the Agent's class names (grow, row, hidden) must not
+ * turn into utilities by accident. The one preflight rule the kit's parts need is kept, scoped to React Aria's elements
+ * (data-rac): a button without a background utility (a segmented option, a small icon button) is transparent instead
+ * of the browser's grey. The sidebar's parts (the rail with its levels and the drawer) get the rest of what they take from
+ * Preflight, only inside them: borders start as 0 solid (the `border` utilities only set a width), lists have no
+ * bullets, and margins and paddings start at 0. It is in the base layer, so the kit's utilities still win.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import '@skribly/ui/tokens.css';
+@import '@skribly/ui/tailwind.css';
+@import '@skribly/ui/base.css';
+@import '@skribly/ui/components.css';
+
+@source '../../../../node_modules/@skribly/ui/dist/{actions,forms,navigation,overlays,feedback,brand,shell,surfaces,theme,lib}/*.js';
+
+@layer base {
+  button[data-rac] {
+    background-color: transparent;
+  }
+  :is([data-rail='root'], [data-rail='drawer']),
+  :is([data-rail='root'], [data-rail='drawer']) *,
+  :is([data-rail='root'], [data-rail='drawer']) ::before,
+  :is([data-rail='root'], [data-rail='drawer']) ::after {
+    border: 0 solid;
+    margin: 0;
+    padding: 0;
+  }
+  :is([data-rail='root'], [data-rail='drawer']) :where(ul, ol) {
+    list-style: none;
+  }
+}

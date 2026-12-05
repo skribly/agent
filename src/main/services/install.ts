@@ -1,0 +1,246 @@
+/*
+ * Plans and executes installation of tools required by coding agents.
+ * It detects available commands, emits progress events, and reports installation results to the UI.
+ * An id of the form update:<agent> runs that agent's own update command in the same kind of hidden terminal.
+ */
+import os from 'node:os'
+import type { AgentId, InstallPlan, InstallStart } from '@shared/types'
+import { updateCommandOf } from '@shared/cli-update'
+import { emit } from '../bus'
+import { which } from '../env'
+import { AGENTS } from './agents'
+import { clearCliUpdateCache } from './cli-update'
+import { guard } from './network'
+import { createTerminal, outputMark, outputSince, writeTerminal } from './pty'
+
+type Prereq = NonNullable<InstallPlan['requires']>
+
+const mac = process.platform === 'darwin'
+const win = process.platform === 'win32'
+
+const LOGIN: Partial<Record<string, { name: string; command: string; requires?: string }>> = {
+  'login:claude': { name: 'Logowanie do Claude Code', command: 'claude', requires: 'claude' },
+  'login:codex': { name: 'Logowanie do Codexa', command: 'codex login', requires: 'codex' },
+  'login:cursor': { name: 'Logowanie do Cursor Agent', command: 'cursor-agent login', requires: 'cursor-agent' },
+  'login:gemini': { name: 'Logowanie do Gemini CLI', command: 'gemini', requires: 'gemini' },
+  'login:gh': {
+    name: 'Logowanie do GitHuba (gh)',
+    command: 'gh auth login --web --git-protocol https --hostname github.com',
+    requires: 'gh'
+  },
+  'login:glab': { name: 'Logowanie do GitLaba (glab)', command: 'glab auth login', requires: 'glab' }
+}
+
+const BREW_INSTALL = '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
+
+function needs(command: string): Prereq | undefined {
+  if (/^npm\b|^npx\b/.test(command)) return 'node'
+  if (/^python3?\b|^pip3?\b/.test(command)) return 'python'
+  if (/^brew\b/.test(command)) return 'brew'
+  return undefined
+}
+
+const present = (p: Prereq): boolean => {
+  if (p === 'node') return Boolean(which('npm'))
+  if (p === 'python') return Boolean(which('python3') || which('python'))
+  return Boolean(which('brew'))
+}
+
+export function installPlan(id: string): InstallPlan {
+  const login = LOGIN[id]
+  if (login) return { id, name: login.name, command: login.command, interactive: true }
+  if (id.startsWith('update:')) {
+    const agent = AGENTS.find((a) => a.id === (id.slice(7) as AgentId))
+    if (!agent) throw new Error(`Nie wiem, jak zaktualizować „${id.slice(7)}”.`)
+    const command = updateCommandOf(agent.install, agent.command)
+    return {
+      id,
+      name: `Aktualizacja ${agent.name}`,
+      command,
+      requires: needs(command),
+      interactive: false,
+      url: agent.docs
+    }
+  }
+  const agent = AGENTS.find((a) => a.id === (id as AgentId))
+  if (agent) {
+    let command = agent.install
+    if (win && agent.id === 'cursor') command = 'irm "https://cursor.com/install?win32=true" | iex'
+    else if (win && /\|\s*(ba)?sh\b/.test(command)) return { id, name: agent.name, url: agent.docs, interactive: false }
+    if (/^python\b/.test(command) && !which('python') && which('python3'))
+      command = command.replace(/^python\b/, 'python3')
+    return { id, name: agent.name, command, requires: needs(command), interactive: false, url: agent.docs }
+  }
+  switch (id) {
+    case 'node':
+      if (mac)
+        return {
+          id,
+          name: 'Node.js',
+          command: 'brew install node',
+          requires: 'brew',
+          interactive: false,
+          url: 'https://nodejs.org/en/download'
+        }
+      if (win)
+        return {
+          id,
+          name: 'Node.js',
+          command: 'winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements',
+          interactive: false,
+          url: 'https://nodejs.org/en/download'
+        }
+      return { id, name: 'Node.js', url: 'https://nodejs.org/en/download/package-manager', interactive: false }
+    case 'python':
+      if (mac)
+        return {
+          id,
+          name: 'Python',
+          command: 'brew install python',
+          requires: 'brew',
+          interactive: false,
+          url: 'https://www.python.org/downloads/'
+        }
+      if (win)
+        return {
+          id,
+          name: 'Python',
+          command: 'winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-package-agreements',
+          interactive: false
+        }
+      return { id, name: 'Python', url: 'https://www.python.org/downloads/', interactive: false }
+    case 'brew':
+      return mac
+        ? { id, name: 'Homebrew', command: BREW_INSTALL, interactive: true, url: 'https://brew.sh' }
+        : { id, name: 'Homebrew', url: 'https://brew.sh', interactive: false }
+    case 'gh':
+      if (mac)
+        return {
+          id,
+          name: 'GitHub CLI',
+          command: 'brew install gh',
+          requires: 'brew',
+          interactive: false,
+          url: 'https://cli.github.com'
+        }
+      if (win)
+        return {
+          id,
+          name: 'GitHub CLI',
+          command: 'winget install -e --id GitHub.cli --accept-source-agreements --accept-package-agreements',
+          interactive: false,
+          url: 'https://cli.github.com'
+        }
+      return {
+        id,
+        name: 'GitHub CLI',
+        url: 'https://github.com/cli/cli/blob/trunk/docs/install_linux.md',
+        interactive: false
+      }
+    case 'glab':
+      if (mac)
+        return {
+          id,
+          name: 'GitLab CLI',
+          command: 'brew install glab',
+          requires: 'brew',
+          interactive: false,
+          url: 'https://gitlab.com/gitlab-org/cli'
+        }
+      if (win)
+        return {
+          id,
+          name: 'GitLab CLI',
+          command: 'winget install -e --id GLab.GLab --accept-source-agreements --accept-package-agreements',
+          interactive: false,
+          url: 'https://gitlab.com/gitlab-org/cli'
+        }
+      return { id, name: 'GitLab CLI', url: 'https://gitlab.com/gitlab-org/cli#installation', interactive: false }
+    case 'docker':
+      if (mac)
+        return {
+          id,
+          name: 'Docker Desktop',
+          command: 'brew install --cask docker',
+          requires: 'brew',
+          interactive: true,
+          url: 'https://www.docker.com/products/docker-desktop/'
+        }
+      if (win)
+        return {
+          id,
+          name: 'Docker Desktop',
+          command: 'winget install -e --id Docker.DockerDesktop --accept-source-agreements --accept-package-agreements',
+          interactive: true,
+          url: 'https://www.docker.com/products/docker-desktop/'
+        }
+      return { id, name: 'Docker', url: 'https://docs.docker.com/engine/install/', interactive: false }
+    case 'git':
+      if (mac)
+        return {
+          id,
+          name: 'Git',
+          command: 'xcode-select --install',
+          interactive: true,
+          url: 'https://git-scm.com/downloads'
+        }
+      if (win)
+        return {
+          id,
+          name: 'Git',
+          command: 'winget install -e --id Git.Git --accept-source-agreements --accept-package-agreements',
+          interactive: false
+        }
+      return { id, name: 'Git', url: 'https://git-scm.com/download/linux', interactive: false }
+  }
+  throw new Error(`Nie wiem, jak zainstalować „${id}”.`)
+}
+
+const MARK = '__SKRIBLY_INSTALL_'
+const MARK_RE = /__SKRIBLY_INSTALL_(\d+)__/
+
+export async function installTool(id: string): Promise<InstallStart> {
+  const plan = installPlan(id)
+  if (!plan.command) return { kind: 'url', plan }
+  guard('tool-install')
+  if (plan.requires && !present(plan.requires)) return { kind: 'needs', plan, prerequisite: plan.requires }
+  const login = LOGIN[id]
+  if (login?.requires && !which(login.requires))
+    return { kind: 'needs', plan, prerequisite: login.requires.replace('cursor-agent', 'cursor') }
+  const term = await createTerminal({ kind: 'shell', cwd: os.homedir(), title: plan.name, hidden: true })
+  const tail = win ? `; echo "${MARK}$([int](-not $?))__"` : `; echo "${MARK}$?__"`
+  setTimeout(() => {
+    try {
+      writeTerminal(term.id, `${plan.command}${tail}\r`)
+    } catch {}
+  }, 600)
+  watch(id, term.id)
+  return { kind: 'terminal', plan, terminalId: term.id }
+}
+
+function watch(id: string, terminalId: string): void {
+  let mark = 0
+  let carry = ''
+  const started = Date.now()
+  const timer = setInterval(() => {
+    let text = ''
+    try {
+      text = carry + outputSince(terminalId, mark)
+      mark = outputMark(terminalId)
+    } catch {
+      clearInterval(timer)
+      emit('install:done', { id, terminalId, ok: false, code: -1 })
+      return
+    }
+    const m = MARK_RE.exec(text)
+    if (m) {
+      clearInterval(timer)
+      const code = Number(m[1])
+      if (id.startsWith('update:') && code === 0) clearCliUpdateCache()
+      emit('install:done', { id, terminalId, ok: code === 0, code })
+      return
+    }
+    carry = text.slice(-64)
+    if (Date.now() - started > 60 * 60_000) clearInterval(timer)
+  }, 800)
+}

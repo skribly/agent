@@ -1,0 +1,78 @@
+appId: pl.dawidolko.skribly.agent
+productName: Skribly Agent
+copyright: Copyright © 2026 Dawid Olko
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+extraResources:
+  - from: resources/cli
+    to: cli
+  - from: resources/hooks
+    to: hooks
+  - from: resources/tray.png
+    to: tray.png
+  - from: resources/trayTemplate.png
+    to: trayTemplate.png
+  - from: THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
+asarUnpack:
+  - '**/node_modules/@lydell/node-pty*/**'
+npmRebuild: false
+detectUpdateChannel: false
+afterPack: build/fuses.mjs
+protocols:
+  - name: Skribly
+    schemes: [skribly, skryba]
+publish:
+  provider: github
+  owner: skribly
+  repo: agent
+  releaseType: release
+mac:
+  category: public.app-category.developer-tools
+  icon: build/icon.icns
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  artifactName: Skribly-${version}-${arch}-mac.${ext}
+dmg:
+  artifactName: Skribly-${version}-${arch}.${ext}
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64, arm64]
+    - target: portable
+      arch: [x64]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  guid: de8dae7b-e5f6-5ff2-9ebf-760826cad94d
+  include: build/installer.nsh
+  artifactName: Skribly-Setup-${version}-${arch}.${ext}
+  shortcutName: Skribly
+portable:
+  artifactName: Skribly-Portable-${version}-${arch}.${ext}
+linux:
+  icon: build/icons
+  category: Development
+  maintainer: Dawid Olko
+  target: [AppImage, deb, rpm]
+appImage:
+  artifactName: Skribly-${version}-${arch}.${ext}
+deb:
+  artifactName: Skribly-${version}-${arch}.${ext}
+  afterRemove: build/linux/after-remove.sh
+  fpm: ['--replaces=skryba-agent-workflow', '--conflicts=skryba-agent-workflow']
+rpm:
+  artifactName: Skribly-${version}-${arch}.${ext}
+  afterRemove: build/linux/after-remove.sh
+  fpm: ['--replaces=skryba-agent-workflow']

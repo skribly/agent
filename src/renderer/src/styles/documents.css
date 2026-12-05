@@ -1,0 +1,297 @@
+/*
+ * Styles of the Documents view (views/Documents.tsx), loaded with the app. Colours come only from the theme's
+ * variables, so the light, dark, contrast and imported themes apply. The document column is limited to a readable
+ * width, long paths and table cells wrap instead of being cut off, and at narrow widths the tree pane gets narrower.
+ */
+
+.docs-split {
+  grid-template-columns: 280px minmax(0, 1fr);
+  height: 100%;
+}
+.docs-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.docs-side-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 12px 6px;
+}
+.docs-h1 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.docs-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 8px;
+  color: var(--muted);
+}
+.docs-search .input {
+  flex: 1;
+  min-width: 0;
+}
+.docs-tree {
+  list-style: none;
+  margin: 0;
+  padding: 2px 6px 12px;
+  overflow: auto;
+  flex: 1;
+  font-size: 12.5px;
+}
+.docs-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding-inline-end: 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.docs-row:hover {
+  background: var(--hover);
+}
+.docs-row.active {
+  background: var(--selection);
+  color: var(--selection-fg);
+  font-weight: 600;
+}
+.docs-row:focus-visible {
+  outline: var(--sk-focus-width) solid var(--sk-focus);
+  outline-offset: -2px;
+}
+.docs-row svg {
+  flex: none;
+  color: var(--muted);
+}
+.docs-row-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 3px 0;
+}
+.docs-chevron {
+  width: 13px;
+  flex: none;
+  transition: transform 0.12s;
+}
+.docs-chevron.open {
+  transform: rotate(90deg);
+}
+.docs-warn {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: color-mix(in srgb, var(--warn) 82%, var(--fg));
+  margin: 0;
+  padding: 8px 12px;
+}
+.docs-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.docs-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.docs-bar-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.docs-bar-name {
+  overflow-wrap: anywhere;
+}
+.docs-bar-path {
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.docs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.docs-page {
+  padding: 18px 26px 40px;
+  max-width: 920px;
+  width: 100%;
+  min-width: 0;
+}
+.docs-title {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.docs-note {
+  margin-top: 0;
+}
+.docs-body {
+  overflow-wrap: anywhere;
+}
+.docs-body h2 {
+  font-size: 1.55em;
+}
+.docs-body h3 {
+  font-size: 1.25em;
+}
+.docs-body h4,
+.docs-body h5,
+.docs-body h6 {
+  font-size: 1.05em;
+  margin: 12px 0 6px;
+}
+.docs-body h2,
+.docs-body h3 {
+  scroll-margin-top: 12px;
+}
+.docs-body a {
+  color: var(--accent);
+}
+.docs-body .doc-external {
+  margin-inline-start: 2px;
+  vertical-align: -1px;
+}
+.docs-body table {
+  margin: 0 0 12px;
+  max-width: 100%;
+}
+.docs-body td,
+.docs-body th {
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.docs-body blockquote {
+  margin: 0 0 10px;
+  padding: 2px 12px;
+  border-inline-start: 3px solid var(--border);
+  color: var(--muted);
+}
+.docs-body hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 16px 0;
+}
+.docs-body pre {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.docs-body ul.doc-tasks {
+  list-style: none;
+  padding-inline-start: 4px;
+}
+.docs-body li.doc-task > input {
+  margin: 0 6px 0 0;
+  vertical-align: -2px;
+  accent-color: var(--accent);
+}
+.doc-raw {
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+.doc-link-off {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.doc-image-off {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.docs-adrs th,
+.docs-adrs td {
+  text-align: start;
+  vertical-align: top;
+}
+.docs-link-button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  text-align: start;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.docs-hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.docs-hits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  border-radius: 7px;
+}
+.docs-hits li:hover,
+.docs-hits li:focus-within {
+  background: var(--hover);
+}
+.docs-hit {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  border-radius: 7px;
+}
+.docs-hit:focus-visible {
+  outline-offset: -2px;
+}
+.docs-hit-title {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.docs-hit-path {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.docs-hit-text {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .docs-split {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+  .docs-page {
+    padding: 14px 18px 32px;
+  }
+  .docs-bar {
+    padding: 10px 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-chevron {
+    transition: none;
+  }
+}

@@ -1,0 +1,263 @@
+/*
+ * Styles of the Plan view (views/Plan.tsx), loaded with the view. Colours come only from the theme's variables, so
+ * the light, dark, contrast and imported themes apply; the bar always has its numbers written beside it. At narrow
+ * widths the files and the open items stack in one column.
+ */
+
+.plan-view .view-head .toolbar {
+  margin: 0;
+  gap: 6px;
+  background: none;
+}
+.plan-total {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.plan-total-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 200px;
+  flex: 1;
+}
+.plan-total-text span {
+  color: var(--muted);
+}
+.plan-total .plan-progress {
+  flex: 1 1 280px;
+}
+.plan-total .plan-bar {
+  height: 10px;
+}
+.plan-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: none;
+}
+.plan-bar {
+  display: block;
+  position: relative;
+  flex: 1;
+  min-width: 60px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--hover);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.plan-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+.plan-numbers {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  min-width: 82px;
+  text-align: end;
+}
+.plan-warn {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: color-mix(in srgb, var(--warn) 82%, var(--fg));
+  margin: 0 0 12px;
+}
+.plan-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 380px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.plan-h2 {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+.plan-files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.plan-file {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--elev);
+}
+.plan-file > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  list-style: none;
+  min-width: 0;
+}
+.plan-file > summary::-webkit-details-marker {
+  display: none;
+}
+.plan-file > summary:focus-visible {
+  outline: var(--sk-focus-width) solid var(--sk-focus);
+  outline-offset: -2px;
+}
+.plan-file > summary .plan-progress,
+.plan-section .plan-progress {
+  flex: none;
+}
+.plan-file > summary .plan-bar,
+.plan-section .plan-bar {
+  flex: none;
+  width: 56px;
+  min-width: 0;
+}
+.plan-file > summary .plan-numbers,
+.plan-section .plan-numbers {
+  min-width: 70px;
+}
+.plan-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.12s;
+}
+.plan-file[open] .plan-chevron {
+  transform: rotate(90deg);
+}
+.plan-path {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.plan-sections {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px 6px;
+}
+.plan-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  min-width: 0;
+}
+.plan-section > .ellipsis {
+  flex: 1;
+  min-width: 0;
+}
+.plan-section:hover {
+  background: var(--hover);
+}
+.plan-section:focus-visible {
+  outline-offset: -2px;
+}
+.plan-open {
+  min-width: 0;
+}
+.plan-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.plan-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 240px;
+  color: var(--muted);
+}
+.plan-search .input {
+  flex: 1;
+}
+.plan-filters .select {
+  flex: 0 1 260px;
+  max-width: 100%;
+}
+.plan-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.plan-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 7px;
+  padding-inline-end: 4px;
+}
+.plan-item:hover,
+.plan-item:focus-within {
+  background: var(--hover);
+}
+.plan-item-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 1px;
+  align-items: start;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  border-radius: 7px;
+}
+.plan-item-main:focus-visible {
+  outline-offset: -2px;
+}
+.plan-box {
+  grid-row: span 2;
+  width: 13px;
+  height: 13px;
+  margin-top: 3px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+.plan-item-text {
+  overflow-wrap: anywhere;
+}
+.plan-item-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-family: var(--mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.plan-none {
+  color: var(--muted);
+  padding: 14px 4px;
+}
+@media (max-width: 1100px) {
+  .plan-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plan-chevron {
+    transition: none;
+  }
+}

@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Help → About in the Agent, or the file name of the installer.
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: System and coding agents
+      description: For example "macOS 26 on Apple silicon, Claude Code 2.1" or "Windows 11, Codex CLI 0.16".
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or logs
+      description: Paste the relevant output. Remove tokens, paths and anything private first.
+      render: text

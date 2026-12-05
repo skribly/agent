@@ -1,0 +1,140 @@
+/*
+ * Stores and restores native agent session metadata for local projects.
+ * It manages session files and identifiers used to reconnect the application to running agents.
+ * Native agent sessions, for resuming after a restart (claude --resume <id>, codex resume <id>). Only light reads of folders
+ * and of the first line of a file; conversation content is never read. Claude keeps sessions in
+ * ~/.claude/projects/<cwd with every char outside [a-zA-Z0-9] replaced by "-">/<uuid>.jsonl and shortens very long paths
+ * with a hash, so the folder is found by prefix. Codex keeps ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<uuid>.jsonl,
+ * matched by cwd and time; its first line is `{type:"session_meta", payload:{id, cwd, ...}}` (older versions have the
+ * fields at the top level). A failed folder read must never stop a terminal.
+ */
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import type { AgentId } from '@shared/types'
+
+const UUID = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i
+
+export const claudeProjectKey = (cwd: string): string => cwd.replace(/[^a-zA-Z0-9]/g, '-')
+
+const claudeHome = (): string => process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')
+const codexHome = (): string => process.env.CODEX_HOME || path.join(os.homedir(), '.codex')
+
+const birth = (st: fs.Stats): number => (st.birthtimeMs > 0 ? st.birthtimeMs : st.mtimeMs)
+
+function claudeDirs(cwd: string): string[] {
+  const root = path.join(claudeHome(), 'projects')
+  const key = claudeProjectKey(cwd)
+  const dirs = [path.join(root, key)]
+  if (key.length > 200) {
+    try {
+      for (const name of fs.readdirSync(root)) if (name.startsWith(key.slice(0, 200))) dirs.push(path.join(root, name))
+    } catch {}
+  }
+  return dirs
+}
+
+export function findClaudeSession(cwd: string, since: number, taken: Set<string>): string | undefined {
+  let best: { id: string; at: number } | undefined
+  for (const dir of claudeDirs(cwd)) {
+    let names: string[] = []
+    try {
+      names = fs.readdirSync(dir).filter((n) => n.endsWith('.jsonl'))
+    } catch {
+      continue
+    }
+    for (const name of names) {
+      const id = name.slice(0, -6)
+      if (!UUID.test(id) || taken.has(id)) continue
+      try {
+        const st = fs.statSync(path.join(dir, name))
+        if (birth(st) < since - 2000) continue
+        if (!best || birth(st) > best.at) best = { id, at: birth(st) }
+      } catch {}
+    }
+  }
+  return best?.id
+}
+
+function firstLine(file: string): string {
+  let fd: number | undefined
+  try {
+    fd = fs.openSync(file, 'r')
+    const buf = Buffer.alloc(16_384)
+    const n = fs.readSync(fd, buf, 0, buf.length, 0)
+    return buf.subarray(0, n).toString('utf8').split('\n')[0]
+  } catch {
+    return ''
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd)
+  }
+}
+
+export function parseCodexMeta(line: string, file: string): { id?: string; cwd?: string } {
+  try {
+    const obj = JSON.parse(line)
+    const meta = obj?.payload && typeof obj.payload === 'object' ? obj.payload : obj
+    return { id: meta.id || UUID.exec(path.basename(file))?.[1], cwd: meta.cwd }
+  } catch {
+    return { id: UUID.exec(path.basename(file))?.[1] }
+  }
+}
+
+const norm = (p: string) => {
+  try {
+    return fs.realpathSync(p)
+  } catch {
+    return path.resolve(p)
+  }
+}
+
+const sameDir = (a: string, b: string): boolean => norm(a) === norm(b)
+
+export function findCodexSession(cwd: string, since: number, taken: Set<string>): string | undefined {
+  const root = path.join(codexHome(), 'sessions')
+  const days = new Set<string>()
+  for (const t of [since, Date.now()]) {
+    const d = new Date(t)
+    days.add(
+      path.join(
+        String(d.getFullYear()),
+        String(d.getMonth() + 1).padStart(2, '0'),
+        String(d.getDate()).padStart(2, '0')
+      )
+    )
+    days.add(
+      path.join(
+        String(d.getUTCFullYear()),
+        String(d.getUTCMonth() + 1).padStart(2, '0'),
+        String(d.getUTCDate()).padStart(2, '0')
+      )
+    )
+  }
+  const candidates: Array<{ file: string; at: number }> = []
+  for (const day of days) {
+    const dir = path.join(root, day)
+    try {
+      for (const name of fs.readdirSync(dir)) {
+        if (!/^rollout-.*\.jsonl$/.test(name)) continue
+        const file = path.join(dir, name)
+        const st = fs.statSync(file)
+        if (birth(st) >= since - 2000) candidates.push({ file, at: birth(st) })
+      }
+    } catch {}
+  }
+  for (const c of candidates.toSorted((a, b) => b.at - a.at)) {
+    const meta = parseCodexMeta(firstLine(c.file), c.file)
+    if (meta.id && !taken.has(meta.id) && meta.cwd && sameDir(meta.cwd, cwd)) return meta.id
+  }
+  return undefined
+}
+
+export const DISCOVERABLE: AgentId[] = ['claude', 'codex']
+
+export function findSession(agent: AgentId, cwd: string, since: number, taken: Set<string>): string | undefined {
+  try {
+    if (agent === 'claude') return findClaudeSession(cwd, since, taken)
+    if (agent === 'codex') return findCodexSession(cwd, since, taken)
+  } catch {}
+  return undefined
+}

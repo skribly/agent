@@ -1,0 +1,16 @@
+#!/bin/sh
+# commit-msg: refuses a commit message that carries a Co-Authored-By trailer or a
+# "Generated with" line. Commits carry their human authors only.
+# Installed by npm run setup.
+
+message=$(grep -v '^#' "$1")
+
+if printf '%s\n' "$message" | grep -Eiq '^[[:space:]]*co-authored-by[[:space:]]*:'; then
+  printf 'guard: the commit message has a Co-Authored-By trailer; remove it.\n' >&2
+  exit 1
+fi
+
+if printf '%s\n' "$message" | grep -Eiq '^[^[:alnum:]]*generated[[:space:]]+(with|by)[[:space:]]'; then
+  printf 'guard: the commit message has a "Generated with" line; remove it.\n' >&2
+  exit 1
+fi

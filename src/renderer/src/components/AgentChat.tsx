@@ -1,0 +1,873 @@
+/*
+ * This component renders agent chat messages and the message composer. When a pane of the same agent session is waiting for a decision, the approval bar also shows here, with the subagent name when the screen names one.
+ * It sends prompts, files, commands, and remote session actions through the application API.
+ *
+ * The composer is shared by the right-hand panel and the chat panes. A chat runs the agent once per message,
+ * so /clear and /model act on the chat here, and every other command goes to the agent as typed. While the agent
+ * answers, a new message is injected into the current turn when the agent accepts it, or joins the chat's queue and shows under the conversation until the turn ends, with a button to
+ * take it back; /clear and /model are not taken during an answer and stay in the field. While prompt
+ * suggestions are on (Settings → Agenci), their list (PromptSuggest.tsx) takes the place of the plain slash menu, and
+ * the toolbar saves the current prompt to the library or opens it. A Compact button shows on a large idle chat,
+ * and with autoCompact on the composer sends /compact once when a turn ends above the threshold or at 80% of a
+ * known context window (src/shared/compact.ts). Under an answer with Markdown tables, each table can be copied as
+ * text, HTML or an image (lib/table-copy.ts). The stats row also shows the agent's own task list (Claude Code's
+ * TodoWrite) when the last tool payload has one. A whole folder can be attached; its files are added as
+ * attachments, with dependency and build folders skipped. HTML an agent writes in an answer can be opened as a
+ * sandboxed preview under the message, with scripts off until they are allowed. A half-written prompt and its
+ * attachments can be stashed in the app data folder and restored later; Ctrl or Cmd+S stashes when the composer
+ * has content, or restores the latest stash when it is empty. A large paste becomes a text file unless you hold
+ * Shift, so the prompt stays short. A selected span of an agent answer can be quoted into the next prompt. A
+ * message can rewind later turns and put that prompt back in the composer; the worktree can be restored to the
+ * checkpoint from before that message when no other chat uses the same folder. A message can also open a new
+ * session that keeps the turns up to that point and leaves the original chat unchanged. A linked GitHub issue is
+ * shown above the composer. A session can watch a pull request and stops on merge, close, or a quiet streak, only
+ * while the app is open.
+ */
+import {
+  Archive,
+  ArchiveRestore,
+  BookMarked,
+  BookmarkPlus,
+  Clock,
+  GitPullRequest,
+  Send,
+  Slash,
+  Square,
+  SquareTerminal,
+  Trash2,
+  X
+} from 'lucide-react'
+import { modeWithinPolicy } from '@shared/agent-policy'
+import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
+import { latestChatStash, type ChatStash } from '@shared/chat-stash'
+import { pasteFileName, shouldPasteAsFile, textToBase64 } from '@shared/chat-paste'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { AgentCommand, TerminalInfo } from '@shared/types'
+import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/compact'
+import { todosFromMessages } from '@shared/agent-todos'
+import type { PrWatch } from '@shared/pr-watch'
+import { api, on } from '../lib/api'
+import { fitAbove } from '../lib/fit'
+import { matchCommands } from '../lib/session'
+import { attempt, useApp } from '../store/app'
+import { otherChatUsesTree, userTurnIndex } from '@shared/chat-rewind'
+import { useLayout } from '../store/layout'
+import { useChats, type Chat } from '../store/chats'
+import {
+  AttachButton,
+  CommandList,
+  ContextStat,
+  droppedPaths,
+  expandPicked,
+  FileChips,
+  ModelMenu,
+  PluginsMenu,
+  RemoteButton,
+  SessionClock,
+  SubagentStat,
+  TaskListStat,
+  useToolbox
+} from './AgentToolbar'
+import { AGENT_NAMES } from './ui'
+import { PromptLibrary, usePromptSuggest } from './PromptSuggest'
+import { HtmlMessagePreview } from './HtmlPreview'
+import { PermissionModePicker } from './PermissionModePicker'
+import { useCost } from '../lib/cost'
+import { copyTable, type TableFormat } from '../lib/table-copy'
+import { markdownTables, type MarkdownTable } from '@shared/markdown-table'
+import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
+import { Tooltip } from '@skribly/ui/overlays'
+import { ApprovalBar } from './ApprovalBar'
+
+const parseSlash = (text: string): string | undefined => /^\/([^\s]*)$/.exec(text)?.[1]
+
+function useChatAutoCompact(chat: Chat) {
+  const compactAt = useApp((s) => s.settings?.compactAt ?? 0)
+  const enabled = useApp((s) => s.settings?.autoCompact ?? false)
+  const sent = useRef(false)
+  const previous = useRef(chat.busy)
+  const tokens = chat.stats?.tokens
+  const window = chat.stats?.contextWindow
+  useEffect(() => {
+    if (!overCompactThreshold(tokens, compactAt, window)) sent.current = false
+    const wasBusy = previous.current
+    previous.current = chat.busy
+    if (
+      !autoCompactDue({
+        enabled,
+        threshold: compactAt,
+        tokens,
+        window,
+        previous: wasBusy ? 'working' : 'idle',
+        status: chat.busy ? 'working' : 'idle',
+        agent: chat.agent,
+        sent: sent.current
+      })
+    )
+      return
+    sent.current = true
+    void useChats.getState().send(chat.id, '/compact')
+  }, [chat.busy, chat.id, chat.agent, compactAt, enabled, tokens, window])
+}
+
+const FORMATS: Array<{ format: TableFormat; label: string; done: string }> = [
+  { format: 'text', label: 'Tekst', done: 'Skopiowano tabelę jako tekst.' },
+  { format: 'html', label: 'HTML', done: 'Skopiowano tabelę jako HTML.' },
+  { format: 'image', label: 'Obraz', done: 'Skopiowano tabelę jako obraz.' }
+]
+
+const copy = (table: MarkdownTable, format: TableFormat, done: string) =>
+  void attempt(() => copyTable(table, format), done)
+
+function AnswerTables({ text }: { text: string }) {
+  const tables = useMemo(() => markdownTables(text), [text])
+  if (!tables.length) return null
+  return (
+    <div className="answer-tables">
+      {tables.map((table, n) => (
+        <div key={n} className="row" style={{ gap: 4 }}>
+          <span className="tiny muted">Kopiuj tabelę</span>
+          {FORMATS.map((f) => (
+            <Button key={f.format} variant="ghost" size="sm" onPress={() => copy(table, f.format, f.done)}>
+              {f.label}
+            </Button>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function ChatThread({ chat }: { chat: Chat }) {
+  const unqueue = useChats((s) => s.unqueue)
+  const end = useRef<HTMLDivElement>(null)
+  const quoteInto = useChats((s) => s.quoteInto)
+  const rewind = useChats((s) => s.rewind)
+  const fork = useChats((s) => s.fork)
+  const chats = useChats((s) => s.chats)
+  const [span, setSpan] = useState<string>()
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [chat.messages, chat.queue])
+  useEffect(() => {
+    const onUp = () => {
+      const root = end.current?.parentElement
+      const sel = window.getSelection()
+      const raw = sel?.toString() ?? ''
+      if (!root || !sel || sel.isCollapsed || !raw.trim()) return setSpan(undefined)
+      const anchor = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement
+      const focus = sel.focusNode instanceof Element ? sel.focusNode : sel.focusNode?.parentElement
+      const bubble = anchor?.closest('.bubble.agent')
+      if (!bubble || !root.contains(bubble) || !focus || !bubble.contains(focus)) return setSpan(undefined)
+      setSpan(raw)
+    }
+    document.addEventListener('mouseup', onUp)
+    return () => document.removeEventListener('mouseup', onUp)
+  }, [])
+
+  return (
+    <div className="chat">
+      {chat.messages.map((m, i) =>
+        m.role === 'tool' ? (
+          <div key={i} className="tool-line">
+            ▸ {m.text}
+          </div>
+        ) : m.role === 'error' ? (
+          <div key={i} className="tool-line" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
+            {m.text}
+          </div>
+        ) : (
+          <div key={i} className={`bubble ${m.role}`}>
+            {m.text || (chat.busy && i === chat.messages.length - 1 ? '…' : '')}
+            {m.role === 'agent' && !(chat.busy && i === chat.messages.length - 1) && <AnswerTables text={m.text} />}
+            {m.role === 'agent' && m.text ? <HtmlMessagePreview text={m.text} /> : null}
+            {userTurnIndex(chat.messages, i) !== undefined && (m.role === 'user' || m.text.trim()) ? (
+              <div className="toolbar-row" style={{ marginTop: 8 }}>
+                <Button size="sm" variant="outline" onPress={() => void rewind(chat.id, i)}>
+                  Cofnij do tego miejsca
+                </Button>
+                {(() => {
+                  const at = userTurnIndex(chat.messages, i)
+                  const head = at !== undefined ? chat.messages[at]?.head : undefined
+                  if (!head || otherChatUsesTree(chats, chat.id, chat.cwd)) return null
+                  return (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onPress={() => {
+                        if (
+                          !window.confirm(
+                            'Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.'
+                          )
+                        )
+                          return
+                        void rewind(chat.id, i, true)
+                      }}
+                    >
+                      Cofnij i przywróć pliki
+                    </Button>
+                  )
+                })()}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onPress={() => {
+                    const id = fork(chat.id, i)
+                    if (!id) return
+                    if (chat.dock) return
+                    const tab = useLayout.getState().locate(chat.id)
+                    if (!tab) return
+                    useLayout.getState().place({ type: 'chat', id }, tab.workspace, {
+                      tabId: tab.id,
+                      target: chat.id,
+                      dir: 'row'
+                    })
+                    useLayout.getState().focus(tab.id, id)
+                    useChats.getState().clearFocus()
+                  }}
+                >
+                  Rozwidl sesję
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        )
+      )}
+      {span ? (
+        <div className="toolbar-row">
+          <Button
+            size="sm"
+            variant="outline"
+            onPress={() => {
+              quoteInto(chat.id, span)
+              setSpan(undefined)
+              window.getSelection()?.removeAllRanges()
+            }}
+          >
+            Cytuj zaznaczenie
+          </Button>
+        </div>
+      ) : null}
+      {chat.queue?.map((q, i) => (
+        <div key={`queued-${i}`} className="bubble queued">
+          <div className="row tiny muted" style={{ gap: 4 }}>
+            <Clock size={12} aria-hidden /> <span className="grow">{q.hint || 'Czeka na koniec odpowiedzi'}</span>
+            <IconButton label="Usuń z kolejki" size="sm" onPress={() => unqueue(chat.id, i)}>
+              <X />
+            </IconButton>
+          </div>
+          {q.text}
+          {q.files.length > 0 && `\n${q.files.map((f) => `📎 ${f.split(/[\\/]/).pop()}`).join('\n')}`}
+        </div>
+      ))}
+      {!chat.messages.length && (
+        <p className="muted small">
+          Napisz pierwszą wiadomość. Rozmowa jest wznawiana z sesji agenta, więc pamięta poprzednie odpowiedzi. Znak /
+          pokazuje polecenia.
+        </p>
+      )}
+      <div ref={end} />
+    </div>
+  )
+}
+
+export function ChatApproval({ chat }: { chat: Chat }) {
+  const terminals = useApp((s) => s.terminals)
+  const pane = terminals.find(
+    (t: TerminalInfo) =>
+      Boolean(chat.sessionId) &&
+      t.status === 'blocked' &&
+      Boolean(t.approval) &&
+      !t.hidden &&
+      t.agentSession === chat.sessionId
+  )
+  return pane ? <ApprovalBar t={pane} /> : null
+}
+
+function ChatPrWatch({ chat }: { chat: Chat }) {
+  const [watches, setWatches] = useState<PrWatch[]>([])
+  const appProjectId = useApp((s) => s.projectId)
+  const projectId = chat.projectId || appProjectId
+  useEffect(() => {
+    void api
+      .prWatchList(chat.id)
+      .then(setWatches)
+      .catch(() => undefined)
+  }, [chat.id])
+  useEffect(
+    () =>
+      on('pr-watch:update', ({ watch }) => {
+        if (watch.chatId !== chat.id) return
+        void api
+          .prWatchList(chat.id)
+          .then(setWatches)
+          .catch(() => undefined)
+      }),
+    [chat.id]
+  )
+  const start = () =>
+    attempt(async () => {
+      if (!projectId) throw new Error('Wybierz projekt.')
+      const ref = window.prompt('Numer albo odnośnik pull requesta')
+      if (!ref || !ref.trim()) return
+      const watch = await api.prWatchStart({ projectId, ref, chatId: chat.id })
+      setWatches(await api.prWatchList(chat.id))
+      useApp.getState().toast('ok', `Śledzę PR #${watch.number}.`)
+    })
+  return (
+    <>
+      <Tooltip content="Śledź pull request">
+        <IconButton label="Śledź PR" tooltip={false} size="sm" onPress={() => void start()}>
+          <GitPullRequest size={13} />
+        </IconButton>
+      </Tooltip>
+      {watches.map((watch) => (
+        <Button
+          key={watch.id}
+          size="sm"
+          variant="outline"
+          onPress={() =>
+            void attempt(async () => {
+              await api.prWatchStop(watch.id)
+              setWatches(await api.prWatchList(chat.id))
+            })
+          }
+        >
+          {`Śledzenie ${watch.number} (${watch.state}) · Zatrzymaj`}
+        </Button>
+      ))}
+    </>
+  )
+}
+
+export function ChatComposer({ chat }: { chat: Chat }) {
+  const { send, stop, patch, composerInsert, clearComposerInsert } = useChats()
+  const { toolbox, loading, refresh } = useToolbox(chat.agent, chat.cwd)
+  useChatAutoCompact(chat)
+  const compactAt = useApp((s) => s.settings?.compactAt ?? 0)
+  const [text, setText] = useState('')
+  const [files, setFiles] = useState<string[]>([])
+  const [active, setActive] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const [remote, setRemote] = useState(false)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const shiftHeld = useRef(false)
+  const query = parseSlash(text)
+  const commands = useMemo(() => toolbox?.commands || [], [toolbox])
+  const matches = useMemo(
+    () => (query === undefined ? [] : matchCommands(commands, query).slice(0, 60)),
+    [commands, query]
+  )
+  const stats = chat.stats
+  const compact = offerCompact({
+    tokens: stats?.tokens,
+    window: stats?.contextWindow,
+    status: chat.busy ? 'working' : 'idle',
+    threshold: compactAt,
+    agent: chat.agent,
+    commands: toolbox?.commands
+  })
+  const cost = useCost('toolbar')
+  const [library, setLibrary] = useState<'save' | 'pick'>()
+  const [stashes, setStashes] = useState<ChatStash[]>([])
+  const [stashOpen, setStashOpen] = useState(false)
+  const [goalEdit, setGoalEdit] = useState(false)
+  const [goalDraft, setGoalDraft] = useState(chat.goal?.text || '')
+  const hasDraft = Boolean(text.trim() || files.length)
+  const suggest = usePromptSuggest({
+    text,
+    setText,
+    agent: chat.agent,
+    projectId: chat.projectId,
+    cwd: chat.cwd,
+    commands,
+    input,
+    onTake: (s) => {
+      if (s.kind !== 'command' || (s.insert !== '/clear ' && s.insert !== '/new ')) return false
+      newConversation()
+      setText('')
+      return true
+    }
+  })
+  const oldMenu = !suggest.enabled && query !== undefined
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.key.toLowerCase() !== 'm') return
+      const target = e.target as Node | null
+      if (input.current && target && !input.current.closest('.composer-box')?.contains(target)) return
+      e.preventDefault()
+      let next = resolvePermissionMode(chat)
+      const maxMode = useApp.getState().policy?.effective.maxPermissionMode
+      for (let i = 0; i < 4; i++) {
+        next = nextPermissionMode(next, chat.agent)
+        if (modeWithinPolicy(next, maxMode)) break
+      }
+      if (!modeWithinPolicy(next, maxMode)) return
+      patch(chat.id, { permissionMode: next, allowEdits: allowsEdits(next) })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [chat, patch])
+
+  const [seenQuery, setSeenQuery] = useState(query)
+  if (seenQuery !== query) {
+    setSeenQuery(query)
+    setActive(0)
+  }
+
+  useEffect(() => {
+    void api
+      .chatStashList()
+      .then(setStashes)
+      .catch(() => setStashes([]))
+  }, [])
+
+  const [seenInsert, setSeenInsert] = useState(0)
+  if (composerInsert && composerInsert.chatId === chat.id && seenInsert !== composerInsert.at) {
+    setSeenInsert(composerInsert.at)
+    const chunk = composerInsert.chunk
+    const replace = composerInsert.replace === true
+    clearComposerInsert()
+    setText((current) => (replace || !current.trim() ? chunk : `${current.replace(/\s+$/, '')}\n\n${chunk}`))
+  }
+
+  const addFiles = (paths: string[]) =>
+    void attempt(async () => {
+      const next = await expandPicked(paths)
+      if (next.length) setFiles((list) => [...new Set([...list, ...next])])
+    })
+  const refreshStashes = () =>
+    void api
+      .chatStashList()
+      .then(setStashes)
+      .catch(() => setStashes([]))
+  const applyStash = (stash: ChatStash) => {
+    setText(stash.text)
+    setFiles(stash.files)
+    setStashOpen(false)
+    requestAnimationFrame(() => input.current?.focus())
+  }
+  const stashDraft = () => {
+    if (!hasDraft) return
+    void attempt(async () => {
+      await api.chatStashSave({ text, files, chatId: chat.id })
+      setText('')
+      setFiles([])
+      refreshStashes()
+      input.current?.focus()
+    }, 'Szkic schowany. Przywrócisz go z kompozytora albo skrótem Ctrl/⌘S.')
+  }
+  const restoreStash = () => {
+    const latest = latestChatStash(stashes, chat.id)
+    if (!latest) return setStashOpen(false)
+    if (stashes.length === 1) return applyStash(latest)
+    setStashOpen(true)
+  }
+  const newConversation = () =>
+    patch(chat.id, { sessionId: undefined, messages: [], stats: undefined, startedAt: undefined, goal: undefined })
+
+  const submit = () => {
+    const value = text.trim()
+    if (!value && !files.length) return
+    if (chat.busy && (value === '/clear' || value === '/new' || /^\/model\s/.test(value))) return
+    if (value === '/clear' || value === '/new') return (newConversation(), setText(''))
+    const model = /^\/model\s+(\S+)$/.exec(value)?.[1]
+    if (model) return (patch(chat.id, { model }), setText(''))
+    void send(chat.id, value, files)
+    setText('')
+    setFiles([])
+  }
+
+  const pick = (c: AgentCommand) => {
+    if (c.name === 'clear' || c.name === 'new') return (newConversation(), setText(''))
+    setText(`/${c.name} `)
+    input.current?.focus()
+  }
+
+  const paste = (e: React.ClipboardEvent) => {
+    const image = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'))
+    if (image) {
+      e.preventDefault()
+      void attempt(async () => {
+        const buffer = new Uint8Array(await image.arrayBuffer())
+        const binary = Array.from(buffer, (b) => String.fromCharCode(b)).join('')
+        addFiles([await api.attachmentSave(image.name || 'image.png', btoa(binary))])
+      })
+      return
+    }
+    const pasted = e.clipboardData.getData('text/plain')
+    if (!shouldPasteAsFile(pasted, shiftHeld.current)) return
+    e.preventDefault()
+    void attempt(async () => {
+      addFiles([await api.attachmentSave(pasteFileName(), textToBase64(pasted))])
+    }, 'Duży wklejony tekst trafił do pliku. Żeby wkleić go w pole, użyj Shift+wklej.')
+  }
+
+  const openRemote = () =>
+    attempt(async () => {
+      setRemote(true)
+      try {
+        await api.termCreate({
+          kind: chat.agent,
+          cwd: chat.cwd,
+          projectId: chat.projectId,
+          resume: chat.sessionId,
+          model: chat.model,
+          remoteControl: true,
+          title: `${chat.title} · Remote`
+        })
+        await useApp.getState().refreshTerminals()
+        useApp.getState().setView('agents')
+      } finally {
+        setRemote(false)
+      }
+    }, 'Sesja Remote Control działa w widoku Agenci.')
+
+  const openTerminal = () =>
+    attempt(async () => {
+      await api.termCreate({
+        kind: chat.agent,
+        cwd: chat.cwd,
+        projectId: chat.projectId,
+        resume: chat.sessionId,
+        model: chat.model,
+        title: chat.title
+      })
+      await useApp.getState().refreshTerminals()
+      useApp.getState().setView('agents')
+    })
+
+  return (
+    <div
+      className={`composer-box ${dragging ? 'dragging' : ''}`}
+      onDragOver={(e) => (e.preventDefault(), setDragging(true))}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => (e.preventDefault(), setDragging(false), addFiles(droppedPaths(e)))}
+    >
+      {suggest.list}
+      {suggest.live}
+      {oldMenu && (
+        <div className="card slash-menu" ref={fitAbove}>
+          <CommandList commands={commands} query={query} active={active} onPick={pick} onHover={setActive} />
+        </div>
+      )}
+      <FileChips
+        files={files}
+        onRemove={(f) => setFiles((list) => list.filter((x) => x !== f))}
+        onReplace={(from, to) => setFiles((list) => list.map((x) => (x === from ? to : x)))}
+      />
+      {stashOpen && stashes.length > 0 && (
+        <div className="card slash-menu" ref={fitAbove} aria-label="Schowane szkice">
+          {stashes.map((stash) => {
+            const preview = stash.text.trim() || stash.files.map((f) => f.split(/[\\/]/).pop()).join(', ')
+            return (
+              <div key={stash.id} className="toolbar-row">
+                <button type="button" className="grow" onClick={() => applyStash(stash)}>
+                  <span className="truncate">{preview}</span>
+                </button>
+                <IconButton
+                  label="Usuń szkic"
+                  size="sm"
+                  onPress={() =>
+                    void api
+                      .chatStashRemove(stash.id)
+                      .then(setStashes)
+                      .catch(() => refreshStashes())
+                  }
+                >
+                  <Trash2 size={13} />
+                </IconButton>
+              </div>
+            )
+          })}
+        </div>
+      )}
+      {(() => {
+        const issue = chat.issue
+        if (!issue) return null
+        return (
+          <div className="toolbar-row" style={{ padding: '0 2px' }}>
+            <span className="small muted">
+              Zgłoszenie{' '}
+              <a href={issue.url} onClick={(e) => (e.preventDefault(), void api.openExternal(issue.url))}>
+                #{issue.number} {issue.title}
+              </a>
+            </span>
+          </div>
+        )
+      })()}
+      <textarea
+        ref={input}
+        className="sk-textarea"
+        value={text}
+        rows={2}
+        placeholder={`Wiadomość do ${AGENT_NAMES[chat.agent]}… (/ polecenia, Shift+Enter nowa linia)`}
+        {...suggest.inputProps}
+        onChange={(e) => setText(e.target.value)}
+        onPaste={paste}
+        onKeyDown={(e) => {
+          if (suggest.onKeyDown(e)) return
+          if (oldMenu && matches.length) {
+            if (e.key === 'ArrowDown') return (e.preventDefault(), setActive((i) => (i + 1) % matches.length))
+            if (e.key === 'ArrowUp')
+              return (e.preventDefault(), setActive((i) => (i - 1 + matches.length) % matches.length))
+            if (e.key === 'Tab' || e.key === 'Enter') return (e.preventDefault(), pick(matches[active]))
+            if (e.key === 'Escape') return (e.preventDefault(), setText(''))
+          }
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault()
+            if (hasDraft) stashDraft()
+            else restoreStash()
+            return
+          }
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault()
+            submit()
+          }
+        }}
+      />
+      <div className="toolbar-row">
+        <AttachButton onFiles={addFiles} />
+        <Tooltip content="Schowaj szkic (Ctrl/⌘S)">
+          <IconButton label="Schowaj szkic" tooltip={false} size="sm" isDisabled={!hasDraft} onPress={stashDraft}>
+            <Archive size={13} />
+          </IconButton>
+        </Tooltip>
+        <Tooltip content="Przywróć schowany szkic (Ctrl/⌘S)">
+          <IconButton
+            label="Przywróć szkic"
+            tooltip={false}
+            size="sm"
+            isDisabled={!stashes.length}
+            onPress={restoreStash}
+          >
+            <ArchiveRestore size={13} />
+          </IconButton>
+        </Tooltip>
+        <ChatPrWatch chat={chat} />
+        <Tooltip content="Wstrzykuj wiadomość w trwającą turę, gdy agent to obsługuje; w przeciwnym razie czeka w kolejce">
+          <ToggleButton
+            size="sm"
+            isSelected={chat.steer !== false}
+            onChange={(enabled) => patch(chat.id, { steer: enabled })}
+            aria-label="Steruj w trakcie tury"
+          >
+            Steruj w trakcie tury
+          </ToggleButton>
+        </Tooltip>
+        <Tooltip content="Polecenia /">
+          <IconButton
+            label="Polecenia"
+            tooltip={false}
+            size="sm"
+            onPress={() => (setText('/'), input.current?.focus())}
+          >
+            <Slash size={13} />
+          </IconButton>
+        </Tooltip>
+        <Tooltip content="Zapisz ten prompt">
+          <IconButton
+            label="Zapisz ten prompt"
+            tooltip={false}
+            size="sm"
+            isDisabled={!text.trim()}
+            onPress={() => setLibrary('save')}
+          >
+            <BookmarkPlus size={13} />
+          </IconButton>
+        </Tooltip>
+        <Tooltip content="Zapisane prompty">
+          <IconButton label="Zapisane prompty" tooltip={false} size="sm" onPress={() => setLibrary('pick')}>
+            <BookMarked size={13} />
+          </IconButton>
+        </Tooltip>
+        <Tooltip content="Otwórz tę rozmowę w terminalu">
+          <IconButton label="Otwórz w terminalu" tooltip={false} size="sm" onPress={() => void openTerminal()}>
+            <SquareTerminal size={13} />
+          </IconButton>
+        </Tooltip>
+      </div>
+      <div className="composer-send-row">
+        <div className="toolbar-row composer-session">
+          <ModelMenu
+            toolbox={toolbox}
+            model={chat.model}
+            reported={stats?.model}
+            effort={chat.effort}
+            loading={loading}
+            onRefresh={() => void refresh()}
+            onModel={(model) => patch(chat.id, { model })}
+            onEffort={(effort) => patch(chat.id, { effort })}
+          />
+          {toolbox?.plugins && <PluginsMenu projectId={chat.projectId} afterChange={() => void refresh()} />}
+          <PermissionModePicker
+            value={resolvePermissionMode(chat)}
+            agent={chat.agent}
+            onChange={(permissionMode) => patch(chat.id, { permissionMode, allowEdits: allowsEdits(permissionMode) })}
+          />
+          {toolbox?.remoteControl && <RemoteButton busy={remote} onClick={() => void openRemote()} />}
+        </div>
+        <div className="composer-send">
+          {compact && (
+            <Tooltip content="Kontekst tej sesji jest duży. Kompaktowanie streszcza rozmowę i zwalnia miejsce (/compact).">
+              <Button variant="outline" size="sm" onPress={() => void send(chat.id, '/compact')} isDisabled={chat.busy}>
+                Kompaktuj
+              </Button>
+            </Tooltip>
+          )}
+          {chat.busy ? (
+            <>
+              <Button variant="outline" size="sm" onPress={() => stop(chat.id)}>
+                <Square /> Stop
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                aria-label="Dodaj do kolejki"
+                isDisabled={!text.trim() && !files.length}
+                onPress={submit}
+              >
+                <Clock />
+              </Button>
+            </>
+          ) : (
+            <Button size="sm" aria-label="Wyślij" isDisabled={!text.trim() && !files.length} onPress={submit}>
+              <Send />
+            </Button>
+          )}
+        </div>
+      </div>
+      {goalEdit ? (
+        <div className="toolbar-row">
+          <input
+            className="sk-textarea grow"
+            value={goalDraft}
+            placeholder="Cel tej sesji"
+            aria-label="Cel tej sesji"
+            onChange={(e) => setGoalDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                const value = goalDraft.trim()
+                if (value) patch(chat.id, { goal: { text: value, status: 'active' } })
+                setGoalEdit(false)
+              }
+              if (e.key === 'Escape') setGoalEdit(false)
+            }}
+          />
+          <Button
+            size="sm"
+            isDisabled={!goalDraft.trim()}
+            onPress={() => {
+              const value = goalDraft.trim()
+              if (!value) return
+              patch(chat.id, { goal: { text: value, status: 'active' } })
+              setGoalEdit(false)
+            }}
+          >
+            Zapisz cel
+          </Button>
+          <Button variant="outline" size="sm" onPress={() => setGoalEdit(false)}>
+            Anuluj
+          </Button>
+        </div>
+      ) : chat.goal ? (
+        <div className="toolbar-row">
+          <span className="ellipsis grow" title={chat.goal.text}>
+            {(chat.goal.status === 'met'
+              ? 'Cel osiągnięty'
+              : chat.goal.status === 'paused'
+                ? 'Cel wstrzymany'
+                : 'Cel') +
+              ': ' +
+              chat.goal.text}
+          </span>
+          {chat.goal.status === 'active' ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => {
+                const goal = chat.goal
+                if (!goal) return
+                patch(chat.id, { goal: { text: goal.text, status: 'paused' } })
+              }}
+            >
+              Wstrzymaj cel
+            </Button>
+          ) : chat.goal.status === 'paused' ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => {
+                const goal = chat.goal
+                if (!goal) return
+                patch(chat.id, { goal: { text: goal.text, status: 'active' } })
+              }}
+            >
+              Wznów cel
+            </Button>
+          ) : null}
+          {chat.goal.status !== 'met' ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => {
+                const goal = chat.goal
+                if (!goal) return
+                patch(chat.id, { goal: { text: goal.text, status: 'met' } })
+              }}
+            >
+              Oznacz cel jako osiągnięty
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            onPress={() => {
+              setGoalDraft(chat.goal?.text || '')
+              setGoalEdit(true)
+            }}
+          >
+            Zmień cel
+          </Button>
+          <Button variant="ghost" size="sm" onPress={() => patch(chat.id, { goal: undefined })}>
+            Wyczyść cel
+          </Button>
+        </div>
+      ) : (
+        <div className="toolbar-row">
+          <Button
+            variant="ghost"
+            size="sm"
+            onPress={() => {
+              setGoalDraft('')
+              setGoalEdit(true)
+            }}
+          >
+            Ustaw cel
+          </Button>
+        </div>
+      )}
+      <div className="stats-row">
+        <SessionClock since={chat.startedAt} />
+        <SubagentStat count={stats?.subagents || 0} />
+        <TaskListStat todos={stats?.todos ?? todosFromMessages(chat.messages)} />
+        <ContextStat tokens={stats?.tokens} window={stats?.contextWindow} />
+        {stats?.cost !== undefined && cost.shown && (
+          <span className="tb-stat num" title="Koszt sesji podany przez Claude Code (jego własny szacunek, w USD)">
+            {cost.money(stats.cost)}
+          </span>
+        )}
+      </div>
+      {library && (
+        <PromptLibrary
+          projectId={chat.projectId}
+          initial={library === 'save' ? text : undefined}
+          onInsert={(value) => (setText(value), requestAnimationFrame(() => input.current?.focus()))}
+          onClose={() => setLibrary(undefined)}
+        />
+      )}
+    </div>
+  )
+}
