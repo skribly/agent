@@ -4083,6 +4083,7 @@
   "Wtyczka przeniesiona do kosza.": "Plugin přesunut do koše.",
   "Otwórz „Rozbuduj agenta”": "Otevřít „Rozšířit agenta“",
   "W folderze wtyczki jest repozytorium git (wpis .git). Skribly sam prowadzi historię wtyczki, więc usuń ten wpis i spróbuj ponownie.": "Složka pluginu obsahuje repozitář git (položku .git). Skribly vede historii pluginu sám, takže tuto položku odstraňte a zkuste to znovu.",
+  "Nie udało się przygotować pustych ścieżek dla gita.": "Nepodařilo se připravit prázdné cesty pro git.",
   "To nie jest identyfikator żadnej zmiany.": "Toto není identifikátor žádné změny.",
   "Tej zmiany nie ma w historii wtyczki, więc nie można do niej wrócić.": "Tato změna v historii pluginu není, proto ji nelze obnovit.",
   "Zaznacz, na co pozwalasz. Wtyczka dostanie tylko to, a każdą inną próbę aplikacja odrzuci i zapisze w dzienniku.": "Zaškrtněte, co povolujete. Plugin dostane jen to; každý jiný pokus aplikace odmítne a zapíše do protokolu.",

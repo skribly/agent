@@ -3,21 +3,24 @@
  * commit, so a change can be shown against the last enabled state and rolled back. The repository belongs to the app,
  * not to the plugin: it lives in `plugin-repos/<name>.git` of the app's data folder and every command names it with
  * `--git-dir` and the plugin folder with `--work-tree`. A plugin folder that holds a `.git` entry anywhere, in any
- * spelling, is refused before git runs, because a planted git config or attributes file could make git start a
- * program of the plugin outside the sandbox (fsmonitor, an external diff, a textconv or filter driver, a pager, an ssh
+ * spelling, is refused before git runs, because a planted git config or attributes file could make git start a program
+ * of the plugin outside the sandbox (fsmonitor, an external diff, a textconv or filter driver, a pager, an ssh
  * command). Every call also turns those off with `-c` settings, reads no system or global config and no system
- * attributes, inherits no GIT_* variable (global config, attributes, excludes and hooks point at `/dev/null`, which
- * Git for Windows accepts as its null device or a missing file, while it refuses the `\\.\nul` of os.devNull), and
- * the repository's own `info/attributes`, which wins over any `.gitattributes`, unsets filters, merge drivers and text
- * conversion for every path and sets the plain text diff, so no diff driver is named and the review still shows lines. Staging takes every file of the folder, ignored ones
+ * attributes and inherits no GIT_* variable. The global config, the attributes and excludes files and the hooks folder
+ * are paths the app owns in the repositories folder (emptyGitPaths): an empty file `.empty` and an empty folder
+ * `.empty-hooks`, checked before every call (a link, a folder or content is removed and made empty again), never a null
+ * device: Git for Windows refuses the `\\.\nul` of os.devNull and reads `/dev/null` as a real path on the current
+ * drive, where anyone could plant `C:\dev\null\pre-commit`. The repository's own `info/attributes`, which wins over any
+ * `.gitattributes`, unsets filters, merge drivers and text conversion for every path and sets the plain text diff, so
+ * no diff driver is named and the review still shows lines. Staging takes every file of the folder, ignored ones
  * included, so a `.gitignore` cannot hide code from the review. The review writes the folder as one tree object and
  * diffs that tree against the local tag `skribly-enabled` (or the empty tree), so the review names exactly the state it
  * shows by its tree id. Enabling commits a tree that was checked (commitTree) and moves the tag to it; extract writes a
  * tree into a fresh temporary folder, so the manifest and the digest are read from that object and not from the live
- * folder. A roll back first commits what is there, so nothing is lost, then restores the chosen commit as a new
- * commit. Only local git commands run, through the runner handed in (run() of env.ts in the app: an argument list, no
- * shell), with a fixed author. The tests of a plugin run only on the person's request, with a time limit, because
- * they are the plugin's code outside the sandbox.
+ * folder. A roll back first commits what is there, so nothing is lost, then restores the chosen commit as a new commit.
+ * Only local git commands run, through the runner handed in (run() of env.ts in the app: an argument list, no shell),
+ * with a fixed author. The tests of a plugin run only on the person's request, with a time limit, because they are the
+ * plugin's code outside the sandbox.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -29,10 +32,47 @@ export const ENABLED_TAG = 'skribly-enabled'
 export const DIFF_LIMIT = 512 * 1024
 export const TEST_TIMEOUT_MS = 120_000
 export const HISTORY_LIMIT = 50
-export const NO_FILE = '/dev/null'
+export const EMPTY_FILE = '.empty'
+export const EMPTY_HOOKS = '.empty-hooks'
 export const REPO_ATTRIBUTES = '* -filter diff -merge -text -ident -working-tree-encoding\n'
 export const REPO_EXCLUDE = '.git\n'
 export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
+export interface EmptyGitPaths {
+  file: string
+  hooks: string
+}
+
+const lstat = (file: string): fs.Stats | undefined => {
+  try {
+    return fs.lstatSync(file)
+  } catch {
+    return undefined
+  }
+}
+
+const emptyFolder = (dir: string): boolean => Boolean(lstat(dir)?.isDirectory()) && fs.readdirSync(dir).length === 0
+
+const emptyFile = (file: string): boolean => {
+  const stat = lstat(file)
+  return Boolean(stat?.isFile()) && stat?.size === 0
+}
+
+export function emptyGitPaths(repos: string): EmptyGitPaths {
+  fs.mkdirSync(repos, { recursive: true, mode: 0o700 })
+  const hooks = path.join(repos, EMPTY_HOOKS)
+  const file = path.join(repos, EMPTY_FILE)
+  if (!emptyFolder(hooks)) {
+    fs.rmSync(hooks, { recursive: true, force: true })
+    fs.mkdirSync(hooks, { mode: 0o700 })
+  }
+  if (!emptyFile(file)) {
+    fs.rmSync(file, { recursive: true, force: true })
+    fs.writeFileSync(file, '', { mode: 0o600, flag: 'wx' })
+  }
+  if (!emptyFolder(hooks) || !emptyFile(file)) throw new Error('Nie udało się przygotować pustych ścieżek dla gita.')
+  return { file, hooks }
+}
 
 const SETTINGS = [
   'user.name=Skribly Agent',
@@ -54,11 +94,16 @@ const SETTINGS = [
   'status.submoduleSummary=false',
   'gc.auto=0',
   'maintenance.auto=false',
-  'init.defaultBranch=main',
-  `core.attributesFile=${NO_FILE}`,
-  `core.excludesFile=${NO_FILE}`,
-  `core.hooksPath=${NO_FILE}`
-].flatMap((setting) => ['-c', setting])
+  'init.defaultBranch=main'
+]
+
+export const gitSettings = (empty: EmptyGitPaths): string[] =>
+  [
+    ...SETTINGS,
+    `core.attributesFile=${empty.file}`,
+    `core.excludesFile=${empty.file}`,
+    `core.hooksPath=${empty.hooks}`
+  ].flatMap((setting) => ['-c', setting])
 const ADD_PATHS = ['.', ':(exclude,icase).git', ':(exclude,glob,icase)**/.git/**']
 const SHA = /^[0-9a-f]{7,40}$/
 export const TREE_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
@@ -96,13 +141,13 @@ export function gitEntryIn(folder: string): string | undefined {
   return undefined
 }
 
-export function gitEnv(): Record<string, string | undefined> {
+export function gitEnv(empty: EmptyGitPaths): Record<string, string | undefined> {
   const env: Record<string, string | undefined> = {}
   for (const key of Object.keys(process.env)) if (/^GIT_/i.test(key)) env[key] = undefined
   return {
     ...env,
     GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: NO_FILE,
+    GIT_CONFIG_GLOBAL: empty.file,
     GIT_ATTR_NOSYSTEM: '1',
     GIT_TERMINAL_PROMPT: '0',
     GIT_OPTIONAL_LOCKS: '0'
@@ -131,11 +176,12 @@ export function createPluginGit(run: BrokerRun, repos: string, timeoutMs = 30_00
     extra: Record<string, string> = {}
   ) => {
     refuseOwnGit(folder)
-    const result = await run('git', [...SETTINGS, `--git-dir=${repoOf(folder)}`, `--work-tree=${workTree}`, ...args], {
-      cwd: workTree,
-      timeoutMs,
-      env: { ...gitEnv(), ...extra }
-    })
+    const empty = emptyGitPaths(repos)
+    const result = await run(
+      'git',
+      [...gitSettings(empty), `--git-dir=${repoOf(folder)}`, `--work-tree=${workTree}`, ...args],
+      { cwd: workTree, timeoutMs, env: { ...gitEnv(empty), ...extra } }
+    )
     if (result.code !== 0 && !allowFail) throw new Error(`git ${args[0]}: ${(result.stderr || result.stdout).trim()}`)
     return result
   }

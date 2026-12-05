@@ -58,6 +58,11 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      - name: Plugin history against hooks planted at \dev\null (Windows)
+        if: runner.os == 'Windows'
+        env:
+          SKRIBLY_WINDOWS_HOOK_PROBE: '1'
+        run: npx vitest run --reporter=verbose test/plugin-git-windows.test.ts
       - run: npm run build
       - name: xvfb and gnome-keyring
         if: runner.os == 'Linux'

@@ -4083,6 +4083,7 @@
   "Wtyczka przeniesiona do kosza.": "Plugin spostato nel cestino.",
   "Otwórz „Rozbuduj agenta”": "Apri «Estendi l'agente»",
   "W folderze wtyczki jest repozytorium git (wpis .git). Skribly sam prowadzi historię wtyczki, więc usuń ten wpis i spróbuj ponownie.": "La cartella del plugin contiene un repository git (una voce .git). Skribly tiene da sé la cronologia del plugin, quindi rimuovi quella voce e riprova.",
+  "Nie udało się przygotować pustych ścieżek dla gita.": "Impossibile preparare i percorsi vuoti per git.",
   "To nie jest identyfikator żadnej zmiany.": "Questo non è l'identificativo di alcuna modifica.",
   "Tej zmiany nie ma w historii wtyczki, więc nie można do niej wrócić.": "Questa modifica non è nella cronologia del plugin, quindi non si può ripristinare.",
   "Zaznacz, na co pozwalasz. Wtyczka dostanie tylko to, a każdą inną próbę aplikacja odrzuci i zapisze w dzienniku.": "Spunta ciò che consenti. Il plugin riceve solo quello; l'app rifiuta ogni altro tentativo e lo annota nel registro.",

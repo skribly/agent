@@ -4083,6 +4083,7 @@
   "Wtyczka przeniesiona do kosza.": "プラグインをゴミ箱に移動しました。",
   "Otwórz „Rozbuduj agenta”": "「エージェントを拡張」を開く",
   "W folderze wtyczki jest repozytorium git (wpis .git). Skribly sam prowadzi historię wtyczki, więc usuń ten wpis i spróbuj ponownie.": "プラグインのフォルダーに git リポジトリ（.git エントリ）があります。Skribly がプラグインの履歴を管理するため、このエントリを削除してからやり直してください。",
+  "Nie udało się przygotować pustych ścieżek dla gita.": "git 用の空のパスを準備できませんでした。",
   "To nie jest identyfikator żadnej zmiany.": "これはどの変更の ID でもありません。",
   "Tej zmiany nie ma w historii wtyczki, więc nie można do niej wrócić.": "この変更はプラグインの履歴にないため、戻せません。",
   "Zaznacz, na co pozwalasz. Wtyczka dostanie tylko to, a każdą inną próbę aplikacja odrzuci i zapisze w dzienniku.": "許可するものにチェックを入れてください。プラグインはそれだけを受け取り、それ以外の試みはアプリが拒否してログに記録します。",

@@ -4083,6 +4083,7 @@
   "Wtyczka przeniesiona do kosza.": "插件已移到废纸篓。",
   "Otwórz „Rozbuduj agenta”": "打开“扩展智能体”",
   "W folderze wtyczki jest repozytorium git (wpis .git). Skribly sam prowadzi historię wtyczki, więc usuń ten wpis i spróbuj ponownie.": "插件文件夹中有一个 git 仓库（.git 条目）。Skribly 会自行记录插件的历史，请删除该条目后重试。",
+  "Nie udało się przygotować pustych ścieżek dla gita.": "无法为 git 准备空路径。",
   "To nie jest identyfikator żadnej zmiany.": "这不是任何更改的标识。",
   "Tej zmiany nie ma w historii wtyczki, więc nie można do niej wrócić.": "此更改不在插件的历史记录中，因此无法恢复。",
   "Zaznacz, na co pozwalasz. Wtyczka dostanie tylko to, a każdą inną próbę aplikacja odrzuci i zapisze w dzienniku.": "勾选你允许的内容。插件只会得到这些；其他任何尝试都会被应用拒绝并记入日志。",

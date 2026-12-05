@@ -6,7 +6,11 @@
  * the plugin's history refuses a folder with a `.git` entry before git runs, keeps its repository in the app's folder,
  * ignores the inherited environment and the planted attributes (also when it writes a reviewed tree into a temporary
  * copy), and the marker never appears. Discovery lists the `.git` entry as a problem, so such a plugin cannot be
- * enabled. The scripts are shell scripts, so the file is skipped on Windows.
+ * enabled. Hooks, the global config and the attributes and excludes files are an empty folder and an empty file the
+ * app owns next to the repositories, never a null device: hooks planted there or in the repository's own hooks folder
+ * never run (a control run shows plain git runs them from a hooks path), and planted content or a link is removed
+ * before each call. The scripts are shell scripts, so the file is skipped on Windows (test/plugin-git-windows.test.ts
+ * probes `C:\dev\null` there).
  */
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -15,7 +19,15 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { BrokerRun } from '../src/main/plugin-host/broker'
 import { discoverPlugins } from '../src/main/services/plugin-discovery'
-import { createPluginGit, EMPTY_TREE, gitEntryIn, REPO_ATTRIBUTES } from '../src/main/services/plugin-git'
+import {
+  createPluginGit,
+  EMPTY_FILE,
+  EMPTY_HOOKS,
+  EMPTY_TREE,
+  emptyGitPaths,
+  gitEntryIn,
+  REPO_ATTRIBUTES
+} from '../src/main/services/plugin-git'
 
 const FIXTURE = path.join(__dirname, 'fixtures', 'plugins', 'sprint-panel')
 const HOSTILE = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_CONFIG_GLOBAL', 'GIT_EXTERNAL_DIFF', 'GIT_PAGER'] as const
@@ -82,6 +94,14 @@ afterEach(() => {
 function plantRepository(): void {
   expect(plainGit(folder, ['init', '-q']).status).toBe(0)
   fs.appendFileSync(path.join(folder, '.git', 'config'), evilConfig())
+}
+
+const HOOK_NAMES = ['pre-commit', 'post-commit', 'reference-transaction', 'post-checkout', 'post-index-change']
+
+function plantHooks(dir: string): void {
+  fs.mkdirSync(dir, { recursive: true })
+  for (const name of HOOK_NAMES)
+    fs.writeFileSync(path.join(dir, name), `#!/bin/sh\necho "hook ${name}" >> '${marker}'\n`, { mode: 0o755 })
 }
 
 describe.skipIf(process.platform === 'win32')('git and a plugin folder', () => {
@@ -163,5 +183,80 @@ describe.skipIf(process.platform === 'win32')('git and a plugin folder', () => {
     expect(repo).toBe(path.join(repos, 'sprint-panel.git'))
     expect(fs.readFileSync(path.join(repo, 'info', 'attributes'), 'utf8')).toBe(REPO_ATTRIBUTES)
     expect(fs.existsSync(path.join(repo, 'hooks'))).toBe(false)
+  })
+
+  it('keeps an app-owned empty hooks folder and empty file, and empties what was planted there', () => {
+    const empty = emptyGitPaths(repos)
+    expect(empty).toEqual({ file: path.join(repos, EMPTY_FILE), hooks: path.join(repos, EMPTY_HOOKS) })
+    expect(fs.readdirSync(empty.hooks)).toEqual([])
+    expect(fs.lstatSync(empty.file).size).toBe(0)
+    expect(fs.statSync(empty.hooks).mode & 0o077).toBe(0)
+    expect(fs.statSync(empty.file).mode & 0o077).toBe(0)
+    plantHooks(empty.hooks)
+    fs.writeFileSync(empty.file, evilConfig())
+    emptyGitPaths(repos)
+    expect(fs.readdirSync(empty.hooks)).toEqual([])
+    expect(fs.lstatSync(empty.file).size).toBe(0)
+    const elsewhere = path.join(tmp, 'elsewhere')
+    plantHooks(elsewhere)
+    fs.rmSync(empty.hooks, { recursive: true })
+    fs.symlinkSync(elsewhere, empty.hooks)
+    fs.rmSync(empty.file)
+    fs.symlinkSync(path.join(elsewhere, 'pre-commit'), empty.file)
+    emptyGitPaths(repos)
+    expect(fs.lstatSync(empty.hooks).isDirectory()).toBe(true)
+    expect(fs.readdirSync(empty.hooks)).toEqual([])
+    expect(fs.lstatSync(empty.file).isFile()).toBe(true)
+    expect(fs.lstatSync(empty.file).size).toBe(0)
+    expect(fs.readdirSync(elsewhere).toSorted()).toEqual(HOOK_NAMES.toSorted())
+  })
+
+  it('names only the app-owned paths to git, never a null device', async () => {
+    const calls: { args: string[]; env: Record<string, string | undefined> }[] = []
+    const recording: BrokerRun = async (_program, args, options) => {
+      calls.push({ args, env: options.env ?? {} })
+      return { code: 0, stdout: '', stderr: '' }
+    }
+    await createPluginGit(recording, repos).stage(folder)
+    expect(calls.length).toBeGreaterThan(0)
+    for (const call of calls) {
+      expect(call.args).toContain(`core.hooksPath=${path.join(repos, EMPTY_HOOKS)}`)
+      expect(call.args).toContain(`core.attributesFile=${path.join(repos, EMPTY_FILE)}`)
+      expect(call.args).toContain(`core.excludesFile=${path.join(repos, EMPTY_FILE)}`)
+      expect(call.env.GIT_CONFIG_GLOBAL).toBe(path.join(repos, EMPTY_FILE))
+      expect(JSON.stringify(call)).not.toMatch(/dev\/null|\\\\\.\\\\nul/i)
+    }
+  })
+
+  it('control: plain git runs a hook planted in its hooks path', () => {
+    const planted = path.join(tmp, 'planted-hooks')
+    plantHooks(planted)
+    const repo = path.join(tmp, 'control-hooks')
+    fs.mkdirSync(repo)
+    const git = (args: string[]) =>
+      spawnSync(
+        'git',
+        ['-c', `core.hooksPath=${planted}`, '-c', 'user.name=t', '-c', 'user.email=t@t.invalid', ...args],
+        {
+          cwd: repo,
+          encoding: 'utf8'
+        }
+      )
+    git(['init', '-q'])
+    git(['commit', '-q', '--allow-empty', '-m', 'x'])
+    expect(fired()).toBe(true)
+  })
+
+  it('never runs a hook planted in its hooks folder or in the repository', async () => {
+    plantHooks(path.join(repos, EMPTY_HOOKS))
+    const git = createPluginGit(realRun, repos)
+    const first = await git.markEnabled(folder, await git.stage(folder), '0.1.0')
+    plantHooks(path.join(repos, EMPTY_HOOKS))
+    plantHooks(path.join(git.repoOf(folder), 'hooks'))
+    fs.appendFileSync(path.join(folder, 'lib', 'index.mjs'), '\nexport const more = 1\n')
+    await git.diff(folder)
+    await git.rollback(folder, first)
+    expect(fired()).toBe(false)
+    expect(fs.readdirSync(path.join(repos, EMPTY_HOOKS))).toEqual([])
   })
 })
