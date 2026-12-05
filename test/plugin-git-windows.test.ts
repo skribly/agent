@@ -3,7 +3,7 @@
  * Windows reads a hooks path of `/dev/null` as the folder `dev\null` at the root of the current drive, so anyone who
  * can create `C:\dev\null\pre-commit` would run code when a plugin's history is committed. The test plants hook
  * scripts that append to a marker file at `\dev\null` of the drives of the temporary folder and of the working folder,
- * reports whether plain git with `core.hooksPath=/dev/null` runs them (the control, printed, not asserted), then
+ * reports whether a plain git commit with `core.hooksPath=/dev/null` runs them (the control, printed, not asserted), then
  * stages, enables, diffs and rolls back a plugin and checks that the marker never appears and the app's hooks folder
  * stays empty. It writes outside its temporary folder, so it runs only on Windows with SKRIBLY_WINDOWS_HOOK_PROBE=1
  * (the e2e windows-latest job of ci.yml) and removes what it planted.
@@ -63,20 +63,25 @@ describe.runIf(probing)('plugin history on Windows against hooks at \\dev\\null'
   it('control: reports whether plain git with core.hooksPath=/dev/null runs the planted hooks', () => {
     const repo = path.join(tmp, 'control')
     fs.mkdirSync(repo)
-    const git = (args: string[]) =>
-      spawnSync(
-        'git',
-        ['-c', 'core.hooksPath=/dev/null', '-c', 'user.name=t', '-c', 'user.email=t@t.invalid', ...args],
-        {
-          cwd: repo,
-          encoding: 'utf8'
-        }
-      )
+    const git = (args: string[]) => spawnSync('git', args, { cwd: repo, encoding: 'utf8' })
     expect(git(['init', '-q']).status).toBe(0)
-    expect(git(['commit', '-q', '--allow-empty', '-m', 'x']).status).toBe(0)
+    const commit = git([
+      '-c',
+      'core.hooksPath=/dev/null',
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@t.invalid',
+      'commit',
+      '-q',
+      '--allow-empty',
+      '-m',
+      'x'
+    ])
     process.stdout.write(
-      `control: plain git with core.hooksPath=/dev/null ${fired() ? `RAN the planted hooks:\n${fs.readFileSync(marker, 'utf8')}` : 'ran no planted hook'}\n`
+      `control: plain git commit with core.hooksPath=/dev/null exited ${commit.status} (${commit.stderr.trim()}) and ${fired() ? `RAN the planted hooks:\n${fs.readFileSync(marker, 'utf8')}` : 'ran no planted hook'}\n`
     )
+    expect(fs.existsSync(path.join(path.parse(tmp).root, 'dev', 'null', 'pre-commit'))).toBe(true)
   })
 
   it('never runs a hook planted at \\dev\\null while it stages, enables, diffs and rolls back a plugin', async () => {
