@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Checked-in worktree setup and settle.** A repository can commit `.skribly/actions.json` with a `setup` command for new worktrees and a `settle` command that runs when a task's worktree is released. Neither runs until you trust those exact commands in the project settings, and a change in the file asks again.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added

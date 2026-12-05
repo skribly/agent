@@ -243,6 +243,7 @@ export interface ProjectConfig {
   worktreeSetup?: string
   worktreeCopy?: string[]
   worktreeAsked?: boolean
+  actionsTrusted?: string
   automation?: ProjectAutomation
   wsl?: WslSetting
   labels?: ProjectLabels
@@ -487,6 +488,7 @@ export interface TaskBusy {
 export interface PoolInfo {
   free: number
   used: number
+  actions?: { setup?: string; settle?: string; key: string; trusted: boolean }
 }
 
 export type SetupResult = 'none' | 'ran' | 'unchanged' | 'running' | `failed: ${string}`

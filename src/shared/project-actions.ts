@@ -1,0 +1,52 @@
+/*
+ * Reads the checked-in project actions: a `.skribly/actions.json` file in the repository that names the command
+ * which prepares a new worktree (`setup`) and the one that tidies it when a task's worktree is released (`settle`).
+ * It is used by the worktree pool in the main process and by the project worktree settings.
+ *
+ * A repository can carry any text, so its commands never run until the person trusts them in the project settings.
+ * Trust is kept as the exact commands; any later change in the file needs a new confirmation. The person's own
+ * setup command in the project settings always wins over the checked-in one.
+ */
+import { cleanSetup } from './worktree-pool'
+import type { ProjectConfig } from './types'
+
+export const ACTIONS_FILE = '.skribly/actions.json'
+
+export interface ProjectActions {
+  setup?: string
+  settle?: string
+}
+
+export function parseActions(text: string | undefined): ProjectActions | undefined {
+  if (!text) return undefined
+  let raw: unknown
+  try {
+    raw = JSON.parse(text)
+  } catch {
+    return undefined
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const o = raw as Record<string, unknown>
+  const out: ProjectActions = {}
+  const setup = cleanSetup(o.setup)
+  const settle = cleanSetup(o.settle)
+  if (setup) out.setup = setup
+  if (settle) out.settle = settle
+  return out.setup || out.settle ? out : undefined
+}
+
+export function actionsKey(a: ProjectActions): string {
+  return JSON.stringify([a.setup || '', a.settle || ''])
+}
+
+export function actionsTrusted(config: ProjectConfig, a: ProjectActions | undefined): boolean {
+  return Boolean(a && config.actionsTrusted === actionsKey(a))
+}
+
+export function effectiveSetup(config: ProjectConfig, a: ProjectActions | undefined): string | undefined {
+  return cleanSetup(config.worktreeSetup) || (actionsTrusted(config, a) ? a?.setup : undefined)
+}
+
+export function effectiveSettle(config: ProjectConfig, a: ProjectActions | undefined): string | undefined {
+  return actionsTrusted(config, a) ? a?.settle : undefined
+}
