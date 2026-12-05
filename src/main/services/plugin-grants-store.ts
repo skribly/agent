@@ -3,9 +3,11 @@
  * granted, kept in `plugin-grants.json` of the extensions folder in the app's data folder, never in a plugin's folder
  * or a repository. Nothing is enabled or granted until the person does it, and a grant beyond the manifest is
  * refused (src/shared/plugin-grants.ts). Each switch is bound to a SHA-256 of the plugin's whole folder (every file
- * except `.git`, with its path), so a plugin that changes in any way after it was enabled (a rebuild, a pull, a hand
- * edit) counts as off and is marked as changed until the person reviews and enables it again; a folder with a
- * symbolic link, more than 2000 files or more than 50 MB has no digest and cannot be enabled. Disabling keeps the
+ * except `.git` and the declared writable data paths, with its path). The digest of an enable is handed in: the plugin
+ * service computes it from the reviewed commit, never from the live folder, so a plugin that changes in any way after
+ * it was reviewed (a rebuild, a pull, a hand edit) counts as off and is marked as changed until the person reviews
+ * and enables it again; a folder with a symbolic link, more than 2000 files or more than 50 MB has no digest and
+ * cannot be enabled. Disabling keeps the
  * grants for the next review and forgetting drops them; a kept grant that the current manifest no longer declares is
  * left out of the state, so a review after an update starts only from what the plugin still asks for. A bad entry
  * in the file is ignored. Reads and writes go through the containment helper; no Electron import, so it is tested on
@@ -14,8 +16,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
-import { validateManifest, type PluginPermission } from '@shared/plugin-api'
+import { underPath, validateManifest, type PluginPermission } from '@shared/plugin-api'
 import { checkGrants, coveredBy } from '@shared/plugin-grants'
+import { writablePaths } from '@shared/plugin-permissions'
 import { readInside, readNoFollow, replaceFile } from './contained'
 import type { FoundPlugin } from './plugin-discovery'
 
@@ -43,11 +46,13 @@ export interface PluginGrantState {
 
 const isObject = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
 
-function filesOf(folder: string): string[] | null {
+function filesOf(folder: string, skip: string[]): string[] | null {
   const out: string[] = []
+  const skipped = (at: string): boolean => skip.some((data) => underPath(at, data))
   const walk = (rel: string): boolean => {
     for (const entry of fs.readdirSync(path.join(folder, rel), { withFileTypes: true })) {
       const at = rel ? `${rel}/${entry.name}` : entry.name
+      if (skipped(at)) continue
       if (entry.isSymbolicLink()) return false
       if (entry.isDirectory()) {
         if (entry.name === '.git' && !rel) continue
@@ -66,8 +71,8 @@ function filesOf(folder: string): string[] | null {
   return out.toSorted()
 }
 
-export function digestPlugin(folder: string): string | null {
-  const files = filesOf(folder)
+export function digestPlugin(folder: string, skip: string[] = []): string | null {
+  const files = filesOf(folder, skip)
   if (!files) return null
   const hash = createHash('sha256')
   let total = 0
@@ -103,7 +108,7 @@ function storedSwitch(raw: unknown): PluginSwitch | undefined {
 }
 
 function stateOf(plugin: FoundPlugin, stored: PluginSwitch | undefined): PluginGrantState {
-  const digest = plugin.ok ? digestPlugin(plugin.folder) : null
+  const digest = plugin.ok ? digestPlugin(plugin.folder, writablePaths(plugin.manifest.permissions)) : null
   const changed = Boolean(stored && stored.digest !== digest)
   return {
     name: plugin.name,
@@ -153,12 +158,11 @@ export function createGrantsStore(options: GrantsStoreOptions) {
       return plugins.map((plugin) => stateOf(plugin, stored[plugin.name]))
     },
 
-    enable(plugin: FoundPlugin, granted: PluginPermission[]): PluginGrantState {
+    enable(plugin: FoundPlugin, granted: PluginPermission[], digest: string | null): PluginGrantState {
       if (!plugin.ok) throw new Error('Tej wtyczki nie można włączyć, bo ma błędy w manifeście albo w plikach.')
       const problems = checkGrants(granted, plugin.manifest.permissions)
       if (problems.length) throw new Error(`Wtyczka nie deklaruje tych uprawnień: ${problems.join('; ')}`)
-      const digest = digestPlugin(plugin.folder)
-      if (!digest)
+      if (!digest || !HASH.test(digest))
         throw new Error('Folderu tej wtyczki nie da się sprawdzić (dowiązanie, za dużo plików albo za duży).')
       const stored = read()
       stored[plugin.name] = { enabled: true, granted, digest, changedAt: now().toISOString() }

@@ -2,7 +2,9 @@
  * Tests of the plugin discovery (src/main/services/plugin-discovery.ts) on temporary folders: a valid plugin is
  * ready with its typed manifest, the store of the Extensions tab and folders without a manifest are not plugins, and
  * a plugin is refused with every problem when its manifest is broken or invalid, its folder name differs from its
- * name, its entry or language file is missing or not texts, or its folder, manifest or entry is a symbolic link. The
+ * name, its entry or language file is missing or not texts, an entry, page or language file is named in another case
+ * or Unicode form than on disk (checked where the file system treats them as the same), or its folder, manifest or
+ * entry is a symbolic link. The
  * files outside the extensions folder are never read.
  */
 import fs from 'node:fs'
@@ -40,6 +42,7 @@ function plant(name: string, files: Record<string, string>): string {
 const valid = (name: string, extra: Record<string, unknown> = {}) => ({
   'skribly-plugin.json': JSON.stringify(manifest(name, extra)),
   'dist/index.mjs': 'export default {}\n',
+  'views/sprint.html': '<!doctype html><p>Sprint</p>\n',
   'i18n/pt-BR.json': JSON.stringify({ 'sprint.title': 'Sprint' })
 })
 
@@ -97,6 +100,32 @@ describe('plugin discovery', () => {
     expect(problemsOf('renamed')).toEqual(['the folder is "renamed" but the manifest names "other-name"'])
     expect(problemsOf('no-main')).toEqual(['main dist/index.mjs is missing'])
     expect(problemsOf('bad-language')).toEqual(['language file i18n/pt-BR.json must map keys to texts'])
+  })
+
+  it('refuses an entry, page or language file named in another case or Unicode form than on disk', () => {
+    const probe = path.join(tmp, 'CaseProbe')
+    fs.mkdirSync(probe)
+    const caseBlind = fs.existsSync(path.join(tmp, 'caseprobe'))
+    plant('case-main', { ...valid('case-main', { main: 'Dist/index.mjs' }) })
+    const { 'views/sprint.html': _page, ...noPage } = valid('case-page')
+    plant('case-page', { ...noPage, 'views/Sprint.html': '' })
+    const nfc = 'caf\u00e9.mjs'
+    plant('form-main', { ...valid('form-main', { main: `dist/${nfc}` }), [`dist/${nfc}`]: 'export default {}\n' })
+    fs.writeFileSync(
+      path.join(base, 'form-main', 'skribly-plugin.json'),
+      JSON.stringify(manifest('form-main', { main: 'dist/cafe\u0301.mjs' }))
+    )
+    const nfdOpens = fs.existsSync(path.join(base, 'form-main', 'dist', 'cafe\u0301.mjs'))
+    const exact = 'differs from the name on disk only by case or Unicode form; use the exact name'
+    expect(problemsOf('case-main')).toEqual(
+      caseBlind ? [`Dist/index.mjs ${exact}`] : ['main Dist/index.mjs is missing']
+    )
+    expect(problemsOf('case-page')).toEqual(
+      caseBlind ? [`views/sprint.html ${exact}`] : ['page views/sprint.html is missing']
+    )
+    expect(problemsOf('form-main')).toEqual(
+      nfdOpens ? ['dist/cafe\u0301.mjs ' + exact] : ['main dist/cafe\u0301.mjs is missing']
+    )
   })
 
   it('refuses symbolic links for the folder, the manifest and the entry, and reads nothing outside', () => {

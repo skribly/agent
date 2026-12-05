@@ -69,7 +69,13 @@ export interface RunResult {
 export function run(
   file: string,
   args: string[],
-  opts: { cwd?: string; timeout?: number; input?: string; maxBuffer?: number; env?: Record<string, string> } = {}
+  opts: {
+    cwd?: string
+    timeout?: number
+    input?: string
+    maxBuffer?: number
+    env?: Record<string, string | undefined>
+  } = {}
 ): Promise<RunResult> {
   return new Promise((resolve) => {
     const child = execFile(

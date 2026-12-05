@@ -85,6 +85,7 @@ const Worktrees = lazy(() => import('./views/Worktrees'))
 const Resources = lazy(() => import('./views/Resources'))
 const Plan = lazy(() => import('./views/Plan'))
 const Documents = lazy(() => import('./views/Documents'))
+const Extend = lazy(() => import('./views/Extend'))
 
 const VIEWS: Record<ViewId, React.ComponentType> = {
   home: Home,
@@ -103,7 +104,8 @@ const VIEWS: Record<ViewId, React.ComponentType> = {
   worktrees: Worktrees,
   resources: Resources,
   plan: Plan,
-  documents: Documents
+  documents: Documents,
+  extend: Extend
 }
 
 function ProjectPicker() {

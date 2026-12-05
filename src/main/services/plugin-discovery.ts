@@ -4,8 +4,13 @@
  * entries of `extensions/` (the store of the Extensions tab: `index.json` and `skills/`) are not plugins and are left
  * alone, and so is a folder without a manifest. For each plugin it reads the manifest without following a link,
  * validates it with the shared contract, and then checks what the contract cannot check on its own: the folder name
- * is the plugin's name, the entry file exists inside the plugin, and each language file exists and is a flat JSON
- * object of texts. A plugin is either ready, with its typed manifest, or refused, with every problem at once, so the
+ * is the plugin's name, the entry file exists inside the plugin, each view and settings section has its page
+ * (`views/<id>.html`, `settings/<id>.html`, the convention of .docs/adr/0005-extension-runtime-and-review.md), and each
+ * language file exists and is a flat JSON object of texts. The entry, the pages and the language files must be named
+ * exactly as on disk: on macOS and Windows a name that differs only by case or Unicode form would open the same file
+ * under a spelling the data checks do not expect. The contract itself refuses code inside a writable data path in
+ * any spelling. A folder holding a `.git` entry anywhere is refused, because git would read its config outside the
+ * sandbox (plugin-git.ts keeps the history in the app's own repository). A plugin is either ready, with its typed manifest, or refused, with every problem at once, so the
  * review page can show them. Nothing here runs plugin code, grants a permission or writes a file; the module takes its
  * folder as an argument and has no Electron import, so it is tested on temporary folders.
  */
@@ -13,6 +18,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { PLUGIN_MANIFEST_FILE, validateManifest, type PluginManifest } from '@shared/plugin-api'
 import { inside, readInside } from './contained'
+import { gitEntryIn } from './plugin-git'
 
 export type FoundPlugin =
   | { name: string; folder: string; ok: true; manifest: PluginManifest }
@@ -25,6 +31,21 @@ export const LANGUAGE_LIMIT = 256 * 1024
 const LINKED = 'a path of the plugin goes through a symbolic link or leaves its folder'
 
 const partsOf = (file: string): string[] => file.split('/')
+
+export function spelledAsOnDisk(folder: string, file: string): boolean {
+  let at = folder
+  for (const part of partsOf(file)) {
+    try {
+      if (!fs.readdirSync(at).includes(part)) return false
+    } catch {
+      return false
+    }
+    at = path.join(at, part)
+  }
+  return true
+}
+
+export const pageOf = (kind: 'views' | 'settings', id: string): string => `${kind}/${id}.html`
 
 function fileThere(base: string, name: string, file: string): boolean | 'linked' {
   try {
@@ -57,10 +78,26 @@ const flatTexts = (value: unknown): boolean =>
 
 function checkFiles(base: string, name: string, manifest: PluginManifest): string[] {
   const problems: string[] = []
+  const gitEntry = gitEntryIn(path.join(base, name))
+  if (gitEntry !== undefined)
+    problems.push(`${gitEntry} is a git repository; Skribly keeps the plugin's history itself, so remove it`)
   if (manifest.name !== name) problems.push(`the folder is "${name}" but the manifest names "${manifest.name}"`)
   const main = fileThere(base, name, manifest.main)
   if (main === 'linked') problems.push(`main ${manifest.main}: ${LINKED}`)
   else if (!main) problems.push(`main ${manifest.main} is missing`)
+  const pages = [
+    ...manifest.contributes.views.map((view) => pageOf('views', view.id)),
+    ...manifest.contributes.settingsSections.map((section) => pageOf('settings', section.id))
+  ]
+  const code = [manifest.main, ...pages, ...manifest.contributes.languages.map((l) => l.file)]
+  for (const file of code)
+    if (fileThere(base, name, file) === true && !spelledAsOnDisk(path.join(base, name), file))
+      problems.push(`${file} differs from the name on disk only by case or Unicode form; use the exact name`)
+  for (const page of pages) {
+    const there = fileThere(base, name, page)
+    if (there === 'linked') problems.push(`page ${page}: ${LINKED}`)
+    else if (!there) problems.push(`page ${page} is missing`)
+  }
   for (const language of manifest.contributes.languages) {
     const read = readJson(base, [name, ...partsOf(language.file)], LANGUAGE_LIMIT)
     if (read.problem) problems.push(`language file ${language.file} is ${read.problem}`)

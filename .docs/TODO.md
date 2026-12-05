@@ -2,7 +2,7 @@
 
 The desktop workbench for AI coding agents. Repository `skribly/agent`, an app repository.
 
-Generated on 2026-12-01 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-04 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
@@ -30,7 +30,6 @@ Generated on 2026-12-01 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **Audit before going public.**
 - [ ] **Go public with a fresh history.**
 - [ ] **Release 1.1.0 and publish.**
-- [ ] **Add the quality gate of an app: API tests under `test/api/`; the `agent-skills rules --check` script.**
 
 ## Standards
 

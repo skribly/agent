@@ -1,7 +1,7 @@
 ---
-status: proposed
-date: 2026-11-26
-decision-makers: the maintainers; proposed with the plugin host (agent#64), waiting for the owner
+status: accepted
+date: 2026-12-04
+decision-makers: the maintainers; proposed on 2026-11-26 with the plugin host (agent#64), accepted on 2026-12-04 under the owner's delegation of 2026-12-03 with ADR 0005, which carries it out
 ---
 
 # Run plugin code in a sandboxed hidden renderer, not in a Node utility process
@@ -19,7 +19,7 @@ ADR 0002 says plugin code "runs in its own process (an Electron utility process)
 
 ## Decision Outcome
 
-Proposed option: "a hidden sandboxed renderer per plugin", because Chromium's renderer sandbox is the confinement the app already relies on for its own windows, it needs no new dependency, and with requests cancelled in its session and no Node, the `MessagePort` to the broker is the plugin's only way to touch files, the network or programs.
+Chosen option: "a hidden sandboxed renderer per plugin", because Chromium's renderer sandbox is the confinement the app already relies on for its own windows, it needs no new dependency, and with requests cancelled in its session and no Node, the `MessagePort` to the broker is the plugin's only way to touch files, the network or programs.
 
 - The host of agent#64 (`src/plugin-host/host.ts`) keeps its protocol. It runs as the page script of a hidden window loaded from a `skribly-plugin://<name>/` scheme that serves only the plugin's own folder. It loads the entry with a dynamic `import()` from that scheme, so the entry must be an ES module without Node imports.
 - The window's session: `webRequest.onBeforeRequest` cancels everything except the plugin scheme, permission requests (camera, notifications, and the rest) are denied, downloads are cancelled, `window.open` and navigation are refused, and devtools are off in packaged builds.
@@ -40,4 +40,4 @@ An e2e test loads a sample plugin whose entry tries `fetch` to an outside host, 
 
 ## More Information
 
-This record amends ADR 0002 in one point, where plugin code runs. Everything else in ADR 0002 stays. Until the owner accepts or changes this record, the plugin host is not started in any process of the app: agent#64 runs it only in unit tests.
+This record amends ADR 0002 in one point, where plugin code runs. Everything else in ADR 0002 stays. It was accepted on 2026-12-04 together with ADR 0005, which starts the host in the app (`src/main/plugin-host/runtime.ts`) and whose end-to-end check is the confirmation above.

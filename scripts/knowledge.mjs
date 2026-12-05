@@ -83,6 +83,14 @@ export const EXTENSION_POINTS = [
     how: 'Add it in Extensions with the kind Command.'
   },
   {
+    id: 'plugin',
+    title: 'A plugin of the extension API',
+    what: 'A folder with skribly-plugin.json and an ES module: commands, status items, task and tracker hooks, pipeline steps, audit rules, views, settings sections and languages, run in a hidden sandboxed window with declared and granted permissions only.',
+    files: ['src/shared/plugin-api.ts', 'src/shared/plugin-sdk.ts', 'src/main/services/plugins.ts'],
+    docs: '.docs/how-to/plugins.md',
+    how: 'Write it in extensions/<name>/ of the data folder against @skribly/agent-plugin, then review and enable it; nothing runs before that.'
+  },
+  {
     id: 'agent',
     title: 'A coding agent',
     what: 'A built-in agent definition, or a person’s own agent command (custom:<id>) with its start and resume arguments.',

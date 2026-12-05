@@ -2,12 +2,16 @@
  * Tests of the plugin contract (src/shared/plugin-api.ts): a sample manifest of each contribution kind is accepted
  * with its declared permissions, every problem of a bad manifest is listed at once, paths stay inside the plugin,
  * network permissions name hosts and command permissions name programs, and the API range check refuses a plugin
- * built for another major version. The type checks keep the manifest shape stable for plugin authors.
+ * built for another major version. A writable data path may not overlap the manifest, the entry, a page or a language
+ * file in any spelling a case-insensitive file system treats as the same. The type checks keep the manifest shape
+ * stable for plugin authors.
  */
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import {
   CONTRIBUTION_KINDS,
+  foldPath,
   insidePlugin,
+  isDataPath,
   PLUGIN_API_VERSION,
   supportsApi,
   validateManifest,
@@ -116,6 +120,53 @@ describe('plugin manifest', () => {
   it('keeps every path inside the plugin', () => {
     for (const ok of ['index.mjs', 'dist/a.js', 'docs/**']) expect(insidePlugin(ok)).toBe(true)
     for (const bad of ['', '/abs', '../up', 'a/../../b', 'a\\b', 'C:/x', 'a//b']) expect(insidePlugin(bad)).toBe(false)
+  })
+})
+
+const withData = (paths: string[], extra: Record<string, unknown> = {}) =>
+  validateManifest({
+    ...base,
+    permissions: [{ kind: 'files', paths, write: true }],
+    contributes: { commands: [{ id: 'run', title: 'Run' }] },
+    ...extra
+  })
+
+describe('writable data paths against code paths', () => {
+  it('refuses an entry, a page or a language file inside a data path in any spelling', () => {
+    for (const [paths, extra] of [
+      [['dist'], {}],
+      [['DIST'], {}],
+      [['Dist.'], {}],
+      [['data'], { main: 'Data/index.mjs' }],
+      [['data '], { main: 'data/index.mjs' }],
+      [['i18n'], { contributes: { languages: [{ code: 'pl', file: 'I18N/pl.json' }] } }],
+      [['Views'], { contributes: { views: [{ id: 'board', title: 'Board' }] } }],
+      [['dan\u00e9'], { main: 'dane\u0301/index.mjs' }]
+    ] as const) {
+      const checked = withData([...paths], extra)
+      const problems = checked.ok ? [] : checked.problems
+      expect({ paths, overlap: problems.some((p) => p.includes('lies in a writable data path')) }).toEqual({
+        paths,
+        overlap: true
+      })
+    }
+  })
+
+  it('keeps data that only shares a prefix with code', () => {
+    expect(withData(['dist-data']).ok).toBe(true)
+    expect(withData(['data'], { main: 'database/index.mjs' }).ok).toBe(true)
+  })
+
+  it('folds case, Unicode form and trailing dots or spaces the way the file systems do', () => {
+    expect(foldPath('Dane\u0301. /X.mjs ')).toBe(foldPath('dan\u00e9/x.mjs'))
+    const data: PluginPermission[] = [{ kind: 'files', paths: ['data'], write: true }]
+    for (const file of ['DATA/x', 'Data./x', 'data /x', 'data']) expect(isDataPath(data, file)).toBe(true)
+    for (const file of ['database/x', 'lib/data', 'x']) expect(isDataPath(data, file)).toBe(false)
+    expect(isDataPath([{ kind: 'files', paths: ['data'], write: false }], 'data/x')).toBe(false)
+  })
+
+  it('refuses a dot segment in a path', () => {
+    for (const bad of ['.', './index.mjs', 'a/./b']) expect(insidePlugin(bad)).toBe(false)
   })
 })
 

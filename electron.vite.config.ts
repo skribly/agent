@@ -16,11 +16,16 @@ export default defineConfig({
   },
   preload: {
     plugins: [externalizeDepsPlugin()],
+    resolve: { alias: { '@shared': resolve('src/shared') } },
     build: {
       minify: true,
       sourcemap: false,
       rollupOptions: {
-        input: { index: resolve('src/preload/index.ts') },
+        input: {
+          index: resolve('src/preload/index.ts'),
+          plugin: resolve('src/preload/plugin.ts'),
+          'plugin-host': resolve('src/plugin-host/page.ts')
+        },
         output: { format: 'cjs', entryFileNames: '[name].cjs' }
       }
     }

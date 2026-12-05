@@ -1,6 +1,6 @@
 {
   "extends": ["./node_modules/@skribly/core/oxlint/react.json"],
-  "ignorePatterns": ["out", "release", "node_modules", ".claude"],
+  "ignorePatterns": ["out", "release", "node_modules", ".claude", "packages/agent-plugin/dist"],
   "rules": {
     "react-perf/jsx-no-new-function-as-prop": "off",
     "react-perf/jsx-no-new-object-as-prop": "off",
@@ -58,6 +58,7 @@
       "files": [
         "src/renderer/src/components/UsageBoard.tsx",
         "src/renderer/src/components/code/EditorArea.tsx",
+        "src/renderer/src/views/Extend.tsx",
         "src/renderer/src/views/Tasks.tsx"
       ],
       "rules": {

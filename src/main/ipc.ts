@@ -11,6 +11,8 @@ import path from 'node:path'
 import type { Api, ApiMethod } from '@shared/types'
 import { PROJECT_DIR } from './legacy'
 import { isAppUrl } from './window-security'
+import { plugins, showPage } from './plugin-host/app'
+import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/page-view'
 import { afterReady } from './startup'
 import { dataDir, readJson, writeJson } from './store'
 import { detectAgents } from './services/agents'
@@ -624,6 +626,18 @@ const handlers: Api = {
   pluginToggle: async (opts) => pluginToggle(opts),
   pluginInstall: async (opts) => pluginInstall(opts),
   pluginUninstall: async (opts) => pluginUninstall(opts),
+  extPlugins: async () => plugins.list(),
+  extPluginEnable: async (name, granted, reviewed) => plugins.enable(name, granted, reviewed),
+  extPluginDisable: async (name) => plugins.disable(name),
+  extPluginRemove: async (name) => plugins.remove(name),
+  extPluginInvoke: async (name, kind, key, input) => plugins.invoke(name, kind, key, input),
+  extPluginPageShow: async (name, kind, id, rect) => showPage(name, kind, id, rect),
+  extPluginPageMove: async (rect) => movePluginPage(rect),
+  extPluginPageFocus: async () => focusPluginPage(),
+  extPluginPageClose: async () => closePluginPage(),
+  extPluginReview: async (name) => plugins.review(name),
+  extPluginRollback: async (name, sha) => plugins.rollback(name, sha),
+  extPluginTest: async (name) => plugins.test(name),
   mcpList: async (projectId) => mcpList(projectId),
   mcpToggle: async (opts) => mcpToggle(opts),
   mcpAdd: async (opts) => mcpAdd(opts),

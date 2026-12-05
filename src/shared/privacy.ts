@@ -202,6 +202,16 @@ export const NETWORK_CALLS = [
     token: false
   },
   {
+    id: 'plugins',
+    title: 'Wtyczki z rozszerzeń',
+    files: ['src/main/plugin-host/app.ts'],
+    hosts: 'tylko hosty, które wtyczka deklaruje w manifeście i którym na nie pozwolisz',
+    what: 'Włączona wtyczka może wysłać zapytanie https wyłącznie do zadeklarowanego i przyznanego hosta. Aplikacja nie idzie za przekierowaniem, a każde inne zapytanie wtyczki odrzuca i zapisuje w jej dzienniku.',
+    when: 'Tylko gdy włączona wtyczka sama o to poprosi, na przykład po kliknięciu jej polecenia.',
+    why: 'Żeby wtyczka, którą zbudowałeś, mogła czytać dane z usługi, którą wskazałeś.',
+    token: false
+  },
+  {
     id: 'ecb-rates',
     title: 'Kursy walut EBC',
     files: ['src/main/services/cost.ts'],
@@ -445,6 +455,16 @@ export const FOLDER_USES = [
     what: 'Zapisuje archiwum ZIP z Twoimi danymi tam, gdzie wskażesz, i czyta archiwum, które wskażesz. Przy imporcie kopiuje zastępowane dane do folderu backups.',
     when: 'Tylko po kliknięciu Eksportuj albo Importuj zaznaczone.',
     why: 'Żebyś mógł przenieść swoje dane na inny komputer i cofnąć import.'
+  },
+  {
+    id: 'plugin-review-copy',
+    title: 'Kopia przejrzanej wtyczki',
+    paths: 'nowy folder tymczasowy systemu (skribly-plugin-…)',
+    access: 'read-write',
+    files: ['src/main/services/plugin-git.ts'],
+    what: 'Przy włączaniu wtyczki zapisuje przejrzaną wersję jej plików z historii wtyczki do nowego folderu tymczasowego, czyta z niej manifest i skrót plików, a potem od razu usuwa ten folder.',
+    when: 'Tylko gdy włączasz wtyczkę na stronie Rozbuduj agenta.',
+    why: 'Żeby włączyć dokładnie tę wersję, którą przejrzałeś, a nie pliki, które mogły się zmienić w międzyczasie.'
   },
   {
     id: 'pane-start',
