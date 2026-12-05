@@ -4,6 +4,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-05
+
 ### Added
 
 - **Extend the agent** (the last item of the activity bar, also reached from **Settings → Extensions**): the review page of plugins (ADR 0005). It lists the plugins of the extensions folder with their state, and for one plugin shows what needs fixing, what it adds, each declared permission in plain words with a box to tick, the change since the last enable as a diff, the history with **Restore** on every commit and the log. Enabling grants only the ticked permissions and commits the folder; restoring first commits what is there, then brings the chosen commit back as a new one and leaves the plugin off; disabling is one click; removing asks first and moves the folder and its history to the system trash. The plugin's tests run only on a confirmed click, with a time limit of two minutes.
