@@ -31,7 +31,7 @@ The shims on all three systems call it in one form: `exec '<app>' --skribly-cli 
 - Good, because the shim no longer names the script path, so moving resources inside the bundle cannot break an installed shim.
 - Bad, because each `skribly` call starts the Electron binary with Chromium's start-up instead of a bare Node start: on an Apple-silicon Mac a warm `skribly --version` took 0.25 to 0.33 s and the first call after a build 3.6 s (2026-11-11, unpacked arm64 build).
 - Bad, because Chromium also reads the arguments after `--skribly-cli`: a `skribly` argument that happens to be a Chromium switch is applied to that short-lived process. The CLI's own flags (`--project`, `--allow-writes`, `--json` and the rest) are not Chromium switches.
-- Bad, because on Windows the binary is a GUI program: a console does not wait for it, so the `.cmd` shim must be the caller (a batch file waits for the program it starts), and the stdio pipes it inherits must reach Node. That has not been run on Windows in this task; the release smoke test proves it on the Windows runner.
+- Bad, because on Windows the binary is a GUI program: a console does not wait for it, so the `.cmd` shim must be the caller (a batch file waits for the program it starts), and the stdio pipes it inherits must reach Node. Stdout and stderr do, but the Electron main process gets Node's contentless stand-in for `process.stdin`, which ends at once although descriptor 0 holds the inherited pipe or file: the first release run of 1.1.0-beta.1 failed the smoke test on Windows with `skribly mcp` exiting 0 and no reply. `cliInput()` in `src/main/cli-mode.ts` therefore reads descriptor 0 itself on Windows when stdin is that stand-in.
 
 ### Confirmation
 
@@ -39,7 +39,7 @@ The shims on all three systems call it in one form: `exec '<app>' --skribly-cli 
 
 ## Confidence
 
-Medium: on macOS (arm64) the unpacked build read its fuses as set, answered `tools/list` with 16 tools through the generated shim, and answered through `--skribly-cli` even with `ELECTRON_RUN_AS_NODE=1` set (so the variable is ignored); `test/cli-shim.test.ts` runs the real script through the worker. Linux and Windows run first in the release smoke test, and Windows stdio of a GUI binary is the open risk.
+Medium: on macOS (arm64) the unpacked build read its fuses as set, answered `tools/list` with 16 tools through the generated shim, and answered through `--skribly-cli` even with `ELECTRON_RUN_AS_NODE=1` set (so the variable is ignored); `test/cli-shim.test.ts` runs the real script through the worker. On Linux the release smoke test answered `tools/list` through the shim on the first run. On Windows it answered once stdin was read from descriptor 0 (2026-12-05, windows-latest, x64 unpacked build: the smoke test listed 17 tools through the `.cmd` shim, and the server also answered with stdin from a file, from a pipe closed after writing and through `cmd.exe /d /s /c`).
 
 ## Reopen when
 

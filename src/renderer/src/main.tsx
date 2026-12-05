@@ -15,6 +15,7 @@ import './styles/app.css'
 import './styles/handoff.css'
 import './styles/plan.css'
 import './styles/documents.css'
+import './styles/extend.css'
 import './styles/language.css'
 import { App } from './App'
 

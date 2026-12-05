@@ -4,8 +4,12 @@
  * versions it was built for. validateManifest reads an unknown JSON value and returns either a typed manifest or the
  * full list of problems, so a review page can show all of them at once; it never throws. A plugin whose apiVersion
  * range does not include PLUGIN_API_VERSION is refused (supportsApi), and nothing a plugin contributes reaches the
- * app without a declared permission. Pure and shared by both processes; the loader, the sandbox and the review page
- * are later steps and build on these types.
+ * app without a declared permission. Paths are compared as the file systems of macOS and Windows see them
+ * (samePath: Unicode NFC, any case, trailing dots and spaces dropped, a declared folder with or without its trailing
+ * slash), so a writable data path may not overlap the
+ * manifest, the entry or a language file in any spelling. Pure and shared by both processes, and published unchanged as part of the
+ * package @skribly/agent-plugin (scripts/agent-plugin.mjs); the runtime of .docs/adr/0005-extension-runtime-and-review.md
+ * builds on these types.
  */
 
 export const PLUGIN_API_VERSION = '1.0.0'
@@ -83,8 +87,28 @@ export const isPluginName = (value: unknown): value is string => typeof value ==
 
 export function insidePlugin(file: string): boolean {
   if (!file || file.startsWith('/') || file.includes('\\') || /^[A-Za-z]:/.test(file)) return false
-  return file.split('/').every((part) => part !== '..' && part !== '')
+  return file.split('/').every((part) => part !== '..' && part !== '.' && part !== '')
 }
+
+export const foldPart = (part: string): string =>
+  part
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[. ]+$/, '')
+
+export const foldPath = (file: string): string => file.split('/').map(foldPart).join('/')
+
+export function underPath(file: string, folder: string): boolean {
+  const wanted = foldPath(file)
+  const base = foldPath(folder.replace(/\/+$/, ''))
+  return wanted === base || wanted.startsWith(`${base}/`)
+}
+
+export const writablePaths = (permissions: PluginPermission[]): string[] =>
+  permissions.flatMap((p) => (p.kind === 'files' && p.write ? p.paths : []))
+
+export const isDataPath = (permissions: PluginPermission[], file: string): boolean =>
+  writablePaths(permissions).some((declared) => underPath(file, declared))
 
 function versionParts(version: string): [number, number, number] | undefined {
   const match = SEMVER.exec(version)
@@ -228,6 +252,13 @@ export function validateManifest(raw: unknown): ManifestResult {
     })
   const contributes = contributions(raw.contributes, problems)
   if (CONTRIBUTION_KINDS.every((kind) => contributes[kind].length === 0)) problems.push('contributes is empty')
+  const code = [PLUGIN_MANIFEST_FILE, ...(typeof raw.main === 'string' ? [raw.main] : [])]
+  code.push(...contributes.languages.map((language) => language.file))
+  code.push(...contributes.views.map((view) => `views/${view.id}.html`))
+  code.push(...contributes.settingsSections.map((section) => `settings/${section.id}.html`))
+  for (const file of code)
+    if (isDataPath(permissions, file))
+      problems.push(`${file} lies in a writable data path in some spelling, where the plugin could change its own code`)
   if (problems.length) return { ok: false, problems }
   return {
     ok: true,

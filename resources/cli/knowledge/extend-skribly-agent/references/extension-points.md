@@ -53,6 +53,16 @@ How: Add it in Extensions with the kind Command.
 
 Code: `src/shared/additions.ts`, `src/main/services/additions.ts`. Guide: `.docs/how-to/extensions.md`.
 
+## A plugin of the extension API
+
+Id: `plugin`
+
+A folder with skribly-plugin.json and an ES module: commands, status items, task and tracker hooks, pipeline steps, audit rules, views, settings sections and languages, run in a hidden sandboxed window with declared and granted permissions only.
+
+How: Write it in extensions/<name>/ of the data folder against @skribly/agent-plugin, then review and enable it; nothing runs before that.
+
+Code: `src/shared/plugin-api.ts`, `src/shared/plugin-sdk.ts`, `src/main/services/plugins.ts`. Guide: `.docs/how-to/plugins.md`.
+
 ## A coding agent
 
 Id: `agent`

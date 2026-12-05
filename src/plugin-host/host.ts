@@ -1,12 +1,13 @@
 /*
- * The plugin host: the side of the protocol that runs inside the plugin's own process (an Electron utility process
- * in the app, an in-memory port in tests). On activate it imports the plugin's entry file, takes its default export
+ * The plugin host: the side of the protocol that runs inside the plugin's own process (the hidden sandboxed window of
+ * .docs/adr/0003-plugin-code-in-a-sandboxed-renderer.md in the app, an in-memory port in tests). On activate it loads
+ * the plugin's entry through the loader it was given (a dynamic import from the plugin's scheme in the window, from a
+ * file in tests), so this file imports nothing from Node and runs in a page. It takes the entry's default export
  * (the object of `definePlugin`), builds the PluginContext of src/shared/plugin-sdk.ts whose every call is a message
  * to the app, answered by the broker there, and reports the handlers activate returned. It then runs each handler the
  * app invokes and sends back its result or its error message; a failing activate or a missing handler is reported,
  * never thrown into the app. `t` reads the language texts the app sent and fills `{name}` placeholders.
  */
-import { pathToFileURL } from 'node:url'
 import type { PluginContext, PluginHandlers, PluginModule } from '@shared/plugin-sdk'
 import {
   emptyHandlers,
@@ -29,7 +30,9 @@ function isModule(value: unknown): value is PluginModule {
   return typeof value === 'object' && value !== null && typeof (value as PluginModule).activate === 'function'
 }
 
-export function runPluginHost(port: Port<FromHost, ToHost>): void {
+export type EntryLoader = (main: string) => Promise<{ default?: unknown }>
+
+export function runPluginHost(port: Port<FromHost, ToHost>, load: EntryLoader): void {
   let next = 0
   const pending = new Map<number, Pending>()
   let handlers: PluginHandlers = {}
@@ -60,7 +63,7 @@ export function runPluginHost(port: Port<FromHost, ToHost>): void {
 
   const activate = async (start: Extract<ToHost, { type: 'activate' }>): Promise<void> => {
     try {
-      const loaded = (await import(pathToFileURL(start.main).href)) as { default?: unknown }
+      const loaded = await load(start.main)
       if (!isModule(loaded.default)) throw new Error('the entry file does not export a plugin made with definePlugin')
       plugin = loaded.default
       handlers = (await plugin.activate(contextOf(start))) ?? {}

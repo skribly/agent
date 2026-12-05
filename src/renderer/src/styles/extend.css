@@ -1,0 +1,106 @@
+/*
+ * Styles of the "Extend the Agent" view (views/Extend.tsx), loaded with the app. Colours come only from the theme's
+ * variables, so the light, dark, contrast and imported themes apply. The plugin list sits beside the review page and
+ * goes above it at narrow widths; the diff and the log scroll inside their boxes and long names wrap.
+ */
+
+.ext-layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.ext-plugins ul,
+.ext-list,
+.ext-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ext-plugins li + li {
+  margin-top: 8px;
+}
+.ext-plugin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.ext-plugin[aria-current='true'] {
+  border-color: var(--sk-focus);
+}
+.ext-review {
+  padding: 16px;
+  min-width: 0;
+}
+.ext-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ext-review h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+.ext-section {
+  margin-top: 16px;
+}
+.ext-section h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+.ext-list li,
+.ext-history li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.ext-permissions {
+  display: grid;
+  gap: 8px;
+}
+.ext-permissions > * {
+  padding: 8px 10px;
+}
+.ext-note {
+  border-left: 3px solid var(--warn);
+  padding: 6px 10px;
+  background: var(--hover);
+}
+.ext-diff {
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre;
+  font-family: var(--mono);
+}
+.ext-frame {
+  width: 100%;
+  min-height: 320px;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--elev);
+}
+.toolbar.wrap {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 48rem) {
+  .ext-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+output.output-box {
+  display: block;
+}

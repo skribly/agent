@@ -14,6 +14,7 @@ import type { PluginPermission } from '../src/shared/plugin-api'
 import { checkGrants, coveredBy, describeGrant } from '../src/shared/plugin-grants'
 import { discoverPlugins, type FoundPlugin } from '../src/main/services/plugin-discovery'
 import { createGrantsStore, digestPlugin, GRANTS_FILE } from '../src/main/services/plugin-grants-store'
+import { writablePaths } from '../src/shared/plugin-permissions'
 
 const declared: PluginPermission[] = [
   { kind: 'files', paths: ['data'], write: true },
@@ -75,12 +76,18 @@ const plant = (name: string, permissions: PluginPermission[] = declared): void =
     })
   )
   fs.writeFileSync(path.join(folder, 'dist', 'index.mjs'), 'export default {}\n')
+  fs.mkdirSync(path.join(folder, 'views'), { recursive: true })
+  fs.writeFileSync(path.join(folder, 'views', 'sprint.html'), '<!doctype html><p>Sprint</p>\n')
 }
 
 const found = (name: string): FoundPlugin => {
   const hit = discoverPlugins(base).find((p) => p.name === name)
   if (!hit) throw new Error(`no plugin ${name}`)
   return hit
+}
+const digestOf = (name: string): string | null => {
+  const hit = found(name)
+  return digestPlugin(hit.folder, hit.ok ? writablePaths(hit.manifest.permissions) : [])
 }
 const make = () => createGrantsStore({ userRoot: base, now: () => new Date('2026-11-26T22:00:00Z') })
 const grant: PluginPermission[] = [{ kind: 'network', hosts: ['acme.atlassian.net'] }]
@@ -100,29 +107,29 @@ describe('grants store', () => {
     expect(store.state([found('sprint-panel')])).toEqual([
       expect.objectContaining({ name: 'sprint-panel', enabled: false, changed: false, granted: [] })
     ])
-    expect(() => store.enable(found('sprint-panel'), [{ kind: 'commands', programs: ['curl'] }])).toThrow(
-      /nie deklaruje tych uprawnień: grant 1 \(run curl\)/
-    )
-    const state = store.enable(found('sprint-panel'), grant)
+    expect(() =>
+      store.enable(found('sprint-panel'), [{ kind: 'commands', programs: ['curl'] }], digestOf('sprint-panel'))
+    ).toThrow(/nie deklaruje tych uprawnień: grant 1 \(run curl\)/)
+    const state = store.enable(found('sprint-panel'), grant, digestOf('sprint-panel'))
     expect(state).toMatchObject({ enabled: true, changed: false, granted: grant })
     expect(fs.existsSync(path.join(base, GRANTS_FILE))).toBe(true)
-    expect(fs.readdirSync(path.join(base, 'sprint-panel')).toSorted()).toEqual(['dist', 'skribly-plugin.json'])
+    expect(fs.readdirSync(path.join(base, 'sprint-panel')).toSorted()).toEqual(['dist', 'skribly-plugin.json', 'views'])
   })
 
   it('turns a plugin off and marks it changed when any file changes', () => {
     plant('sprint-panel')
     const store = make()
-    store.enable(found('sprint-panel'), grant)
+    store.enable(found('sprint-panel'), grant, digestOf('sprint-panel'))
     fs.writeFileSync(path.join(base, 'sprint-panel', 'dist', 'extra.mjs'), 'export const x = 1\n')
     expect(store.state([found('sprint-panel')])[0]).toMatchObject({ enabled: false, changed: true, granted: grant })
-    store.enable(found('sprint-panel'), grant)
+    store.enable(found('sprint-panel'), grant, digestOf('sprint-panel'))
     expect(store.state([found('sprint-panel')])[0]).toMatchObject({ enabled: true, changed: false })
   })
 
   it('leaves out kept grants that the updated manifest no longer declares', () => {
     plant('sprint-panel')
     const store = make()
-    store.enable(found('sprint-panel'), [...grant, { kind: 'commands', programs: ['git'] }])
+    store.enable(found('sprint-panel'), [...grant, { kind: 'commands', programs: ['git'] }], digestOf('sprint-panel'))
     plant('sprint-panel', [{ kind: 'network', hosts: ['*.atlassian.net'] }])
     expect(store.state([found('sprint-panel')])[0]).toMatchObject({ enabled: false, changed: true, granted: grant })
   })
@@ -130,7 +137,7 @@ describe('grants store', () => {
   it('keeps the grants when disabled and drops them when forgotten', () => {
     plant('sprint-panel')
     const store = make()
-    store.enable(found('sprint-panel'), grant)
+    store.enable(found('sprint-panel'), grant, digestOf('sprint-panel'))
     store.disable('sprint-panel')
     expect(store.state([found('sprint-panel')])[0]).toMatchObject({ enabled: false, granted: grant })
     store.forget('sprint-panel')
@@ -140,7 +147,9 @@ describe('grants store', () => {
   it('refuses a refused plugin and ignores bad entries', () => {
     plant('sprint-panel')
     fs.rmSync(path.join(base, 'sprint-panel', 'dist', 'index.mjs'))
-    expect(() => make().enable(found('sprint-panel'), [])).toThrow('Tej wtyczki nie można włączyć')
+    expect(() => make().enable(found('sprint-panel'), [], digestOf('sprint-panel'))).toThrow(
+      'Tej wtyczki nie można włączyć'
+    )
     fs.writeFileSync(
       path.join(base, GRANTS_FILE),
       JSON.stringify({
@@ -159,6 +168,8 @@ describe('grants store', () => {
     fs.writeFileSync(outside, 'secret\n')
     fs.symlinkSync(outside, path.join(base, 'sprint-panel', 'dist', 'link.txt'))
     expect(digestPlugin(path.join(base, 'sprint-panel'))).toBeNull()
-    expect(() => make().enable(found('sprint-panel'), [])).toThrow('Folderu tej wtyczki nie da się sprawdzić')
+    expect(() => make().enable(found('sprint-panel'), [], digestOf('sprint-panel'))).toThrow(
+      'Folderu tej wtyczki nie da się sprawdzić'
+    )
   })
 })

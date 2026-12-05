@@ -4,7 +4,8 @@
  * command palette and the help page. SECTIONS is the shape of the kit's SidebarRail: a section with one view is a plain
  * link on the rail, a section with several views opens its panel to the side of the rail. The sections follow the six
  * standard groups of the Skribly sidebar as far as this app has them (Home, Content, Insights, Settings; it has no
- * Commerce or Marketing) and use the kit's icon registry. Every view of NAV and
+ * Commerce or Marketing) and use the kit's icon registry. "Extend the Agent" is the last item of the
+ * last section. Every view of NAV and
  * NAV_BOTTOM sits in exactly one section (test/nav.test.ts), so no view is lost when the sidebar changes.
  */
 
@@ -22,6 +23,7 @@ import {
   ListChecks,
   ListTodo,
   Palette,
+  Puzzle,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -63,7 +65,8 @@ export const NAV: NavItem[] = [
 export const NAV_BOTTOM: NavItem[] = [
   { id: 'themes', label: 'Wygląd', icon: Palette, hint: 'Motywy z VS Code, Cursora i Open VSX' },
   { id: 'help', label: 'Pomoc', icon: GraduationCap, hint: 'Przewodnik i skróty' },
-  { id: 'settings', label: 'Ustawienia', icon: Settings, hint: 'Trackery, agenci, aktualizacje' }
+  { id: 'settings', label: 'Ustawienia', icon: Settings, hint: 'Trackery, agenci, aktualizacje' },
+  { id: 'extend', label: 'Rozbuduj agenta', icon: Puzzle, hint: 'Wtyczki: przegląd, uprawnienia, włączanie i cofanie' }
 ]
 
 export interface NavGroup {
@@ -93,6 +96,7 @@ export const VIEW_ICONS: Record<ViewId, IconName> = {
   resources: 'ops.gauge',
   plan: 'status.checked',
   documents: 'file.document',
+  extend: 'nav.components',
   themes: 'content.palette',
   help: 'nav.help',
   settings: 'nav.settings'
@@ -117,7 +121,7 @@ export const SECTIONS: NavSection[] = [
     id: 'settings',
     label: 'Ustawienia',
     icon: 'nav.settings',
-    groups: [{ views: ['claude', 'themes', 'help', 'settings'] }]
+    groups: [{ views: ['claude', 'themes', 'help', 'settings', 'extend'] }]
   }
 ]
 

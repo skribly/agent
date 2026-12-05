@@ -82,7 +82,9 @@ One module per feature of the main process.
 - `pipelines.ts`: Manages reusable project pipelines and their execution history.
 - `plan.ts`: The Plan view's reader: finds the plan files of a project by its path patterns (the project's settings, or the defaults `TODO.md`, `.docs/TODO.md`, `.docs/plan/**`, `docs/plan/**`), reads them and counts done and open checkboxes per file and per heading.
 - `plugin-discovery.ts`: Finds the plugins installed in the app's data folder, the first part of the loader of the extension API (.docs/adr/0002-plugin-api.md).
+- `plugin-git.ts`: The git history of a plugin's folder (.docs/adr/0005-extension-runtime-and-review.md): every enabled state is a commit, so a change can be shown against the last enabled state and rolled back.
 - `plugin-grants-store.ts`: The person's switches for plugins: whether each plugin is enabled and which of its declared permissions are granted, kept in `plugin-grants.json` of the extensions folder in the app's data folder, never in a plugin's folder or a repository.
+- `plugins.ts`: The plugins of the extension API as the app runs them (.docs/adr/0005-extension-runtime-and-review.md): discovery of `extensions/<name>/`, the person's switches and grants, and the running plugins.
 - `pr-text.ts`: Builds the prompt for an optional model-written pull request title and body, and reads a title and a body out of the model's answer.
 - `pr-views.ts`: The saved views of the pull requests panel, kept in the app data folder.
 - `pr-watch.ts`: Watches pull requests from a session: polls GitHub through `gh` only while a window is open, with no webhooks, and stops on merge, close, or a quiet streak.
@@ -191,6 +193,7 @@ Export and import of the data archive.
 The bridge between the renderer and the main process.
 
 - `index.ts`: This preload bridge exposes the limited Electron APIs used by the renderer.
+- `plugin.ts`: The preload of a plugin's hidden window (.docs/adr/0003-plugin-code-in-a-sandboxed-renderer.md).
 
 ## `src/shared/`
 
@@ -223,6 +226,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `docker.ts`: This module parses Docker command output and classifies container activity and alerts.
 - `documents.ts`: The documentation a project keeps beside its code, for the Documents view: the types of the index, the front matter and title of a Markdown file, the fields of a decision record (number, title, status, date), the changelog with its unreleased part moved first, the search over the listed files, and the rule for links inside a document.
 - `e2e-report.ts`: Reads the end-to-end test report that the e2e task stage writes to `drafts/e2e.md` (src/shared/task-stages.ts).
+- `extension-plugins.ts`: What the interface sees of a plugin of the extension API (.docs/adr/0005-extension-runtime-and-review.md): its name, the typed manifest or the problems that keep it from loading, whether the person enabled it, whether it changed since then, what was granted, whether it runs now, its last error and its last log lines (its own lines and every refusal of the broker); the review adds the git tree id of the state it shows (enabling sends it back), the change since the last enabled commit, the folder's history and the run of the plugin's own tests; a page of a plugin is a view or a settings section, placed by the rectangle of its area in CSS pixels.
 - `github-issues.ts`: Pure helpers for GitHub issues returned by the GitHub CLI: a list or a single issue with comments, used by the issues panel in the code view.
 - `hash.ts`: A short hash of a piece of text, to tell two versions of it apart: the diff of a file in the review page and the approval question that is on a pane's screen.
 - `history-consent.ts`: Per-agent consent before the app reads an agent's history files, shared by the main process, the renderer and the tests.
@@ -307,6 +311,7 @@ One file per screen of the activity bar.
 - `Code.tsx`: This component provides project file browsing, search, editing, and code actions.
 - `Docker.tsx`: This component displays Docker containers, images, volumes, contexts, and alerts.
 - `Documents.tsx`: The Documents view: the documentation the open project keeps beside its code.
+- `Extend.tsx`: The "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md): the plugins found in the extensions folder of the data folder and the review page of each.
 - `Help.tsx`: This component presents application guidance, shortcuts, workflows, and support links.
 - `Home.tsx`: This component displays the project dashboard with recent activity and common actions.
 - `Pipelines.tsx`: This component renders visual pipelines, their steps, and pipeline execution controls.
@@ -479,6 +484,7 @@ The `skribly` command and the `skribly mcp` server.
 
 Build, release, screenshot and documentation scripts.
 
+- `agent-plugin.mjs`: Writes the package @skribly/agent-plugin into packages/agent-plugin/dist/: the types and helpers a plugin of the extension API is written against (.docs/adr/0002-plugin-api.md), compiled by tsc from the very files the app uses (src/shared/plugin-api.ts, plugin-permissions.ts and plugin-sdk.ts), so the package and the app cannot disagree.
 - `check-languages.mjs`: Browser check of the interface languages in the demo mode (the renderer on the data of src/renderer/src/lib/mock.ts).
 - `demo.mjs`: The shared server and helpers of the demo mode for screenshots (screenshots.mjs) and recordings (recordings.mjs): the interface runs in a plain browser on sample data (src/renderer/src/lib/mock.ts), so neither Electron nor real projects are needed.
 - `i18n-extract.mjs`: Lists the Polish interface strings found in the sources that have no entry in en.json.

@@ -1,8 +1,9 @@
 /*
- * Axe and screenshot check of seven main views in each of the four themes (light, dark, contrast, system).
+ * Axe and screenshot check of eight main views in each of the four themes (light, dark, contrast, system).
  * Each view is opened in the built app, the WCAG 2.0, 2.1 and 2.2 A and AA rules of axe-core must report no violation,
  * and a screenshot is saved to .docs/screenshots/u1/<view>-<theme>.png. The view names map to the nearest real views
- * (see helpers.ts): workspaces is the worktrees view, usage the resources view, extensions the plugins and MCP view.
+ * (see helpers.ts): workspaces is the worktrees view, usage the resources view, extensions the plugins and MCP view,
+ * extend the plugin review view (Rozbuduj agenta).
  * Left out of the axe scope are only third-party canvases whose inner markup the app does not own:
  *   .xterm            the terminal of xterm.js
  *   .monaco-editor    the code editor

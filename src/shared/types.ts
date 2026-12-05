@@ -150,6 +150,26 @@ import type {
 } from './transfer'
 import type { AdditionCheck, AdditionInput, AdditionItem, AdditionsImportPreview, AdditionsState } from './additions'
 import type { WorktreeBoard } from './worktree-board'
+import type {
+  ExtPluginCommit,
+  ExtPluginInfo,
+  ExtPluginLog,
+  ExtPluginReview,
+  ExtPluginTestRun,
+  PluginPageKind,
+  PluginPageRect
+} from './extension-plugins'
+import type { PluginPermission } from './plugin-api'
+import type { HandlerKind } from './plugin-host-protocol'
+export type {
+  ExtPluginCommit,
+  ExtPluginInfo,
+  ExtPluginLog,
+  ExtPluginReview,
+  ExtPluginTestRun,
+  PluginPageKind,
+  PluginPageRect
+}
 import type { AgentGuardDraft, AgentGuardPreview, AgentGuardSettings, AgentGuardState, GuardAgent } from './agent-guard'
 import type { RecentWork, ResumeWhere } from './recent-work'
 import type { OpencodeProviderAction, OpencodeProviderInput, OpencodeProviderState } from './opencode-provider'
@@ -1445,6 +1465,18 @@ export interface Api {
   pluginToggle(opts: { id: string; enabled: boolean; scope: PluginScope; projectId?: string }): Promise<void>
   pluginInstall(opts: { id: string; scope: PluginScope; projectId?: string }): Promise<string>
   pluginUninstall(opts: { id: string; scope: PluginScope; projectId?: string }): Promise<string>
+  extPlugins(): Promise<ExtPluginInfo[]>
+  extPluginEnable(name: string, granted: PluginPermission[], reviewed: string): Promise<ExtPluginInfo[]>
+  extPluginDisable(name: string): Promise<ExtPluginInfo[]>
+  extPluginRemove(name: string): Promise<ExtPluginInfo[]>
+  extPluginInvoke(name: string, kind: HandlerKind, key: string, input?: unknown): Promise<unknown>
+  extPluginPageShow(name: string, kind: PluginPageKind, id: string, rect: PluginPageRect | null): Promise<string>
+  extPluginPageMove(rect: PluginPageRect | null): Promise<void>
+  extPluginPageFocus(): Promise<void>
+  extPluginPageClose(): Promise<void>
+  extPluginReview(name: string): Promise<ExtPluginReview>
+  extPluginRollback(name: string, sha: string): Promise<ExtPluginInfo[]>
+  extPluginTest(name: string): Promise<ExtPluginTestRun>
   mcpList(projectId?: string): Promise<McpServer[]>
   mcpToggle(opts: { server: McpServer; enabled: boolean; projectId?: string }): Promise<void>
   mcpAdd(opts: { agents: McpAgent[]; scope: PluginScope; projectId?: string; spec: McpSpec }): Promise<string[]>

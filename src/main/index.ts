@@ -55,6 +55,9 @@ import { cliArgs, runCli } from './cli-mode'
 import { runSecretsSelfTest, selfTestingSecrets } from './services/selftest'
 import { showSecretsWarning } from './services/secrets-warning'
 import { onSecretsWarning } from './store'
+import { registerPluginScheme } from './plugin-host/runtime'
+import { plugins } from './plugin-host/app'
+import { setPluginPageHost } from './plugin-host/page-view'
 
 void usesLegacyProfile
 void measuring
@@ -211,6 +214,7 @@ function startApp(): void {
   }
 
   if (!app.requestSingleInstanceLock()) app.quit()
+  registerPluginScheme()
 
   app.on('session-created', (created) => secureSession(created, appUrl))
 
@@ -234,6 +238,7 @@ function startApp(): void {
         onSecretsWarning(showSecretsWarning)
         createWindow()
         setConfirmWindow(() => (!win || win.isDestroyed() ? createWindow() : win))
+        setPluginPageHost(() => (!win || win.isDestroyed() ? undefined : win))
         refreshAppMenu()
         onUiLanguageChange(() => {
           refreshAppMenu()
@@ -273,6 +278,7 @@ function startApp(): void {
   })
 
   app.on('before-quit', () => {
+    void plugins.stopAll()
     killAll()
     stopControl()
     stopDockerWatcher()

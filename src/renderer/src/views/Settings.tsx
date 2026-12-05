@@ -29,6 +29,7 @@ import {
   FolderOpen,
   FolderPlus,
   FlaskConical,
+  Puzzle,
   Globe,
   Info,
   KeyRound,
@@ -121,6 +122,7 @@ type Section =
   | 'updates'
   | 'experimental'
   | 'transfer'
+  | 'extensions'
   | 'about'
 
 const SECTIONS: Array<{ id: Section; label: string; hint: string; icon: LucideIcon }> = [
@@ -148,6 +150,7 @@ const SECTIONS: Array<{ id: Section; label: string; hint: string; icon: LucideIc
     icon: FlaskConical
   },
   { id: 'transfer', label: 'Import i eksport', hint: 'Archiwum danych, Herdr, pliki agentów', icon: ArrowLeftRight },
+  { id: 'extensions', label: 'Rozszerzenia', hint: 'Wtyczki: przegląd, uprawnienia, cofanie', icon: Puzzle },
   { id: 'about', label: 'O aplikacji i autorzy', hint: 'Wersja, autorzy, licencja, linki', icon: Info }
 ]
 
@@ -2135,6 +2138,23 @@ function Updates({ settings }: { settings: Settings }) {
   )
 }
 
+function ExtensionsSettings() {
+  const setView = useApp((s) => s.setView)
+  return (
+    <>
+      <Head
+        title="Rozszerzenia"
+        text="Wtyczki z folderu extensions katalogu danych. Każda działa w osobnym, ukrytym oknie bez Node i bez sieci, tylko z uprawnieniami, które przyznasz, i dopiero po włączeniu."
+      />
+      <div className="card" style={{ padding: '12px 16px' }}>
+        <Button onPress={() => setView('extend')}>
+          <Puzzle /> Otwórz „Rozbuduj agenta”
+        </Button>
+      </div>
+    </>
+  )
+}
+
 function Experimental({ settings }: { settings: Settings }) {
   const saveSettings = useApp((s) => s.saveSettings)
   const on = normalizeExperimental(settings.experimental)
@@ -2337,6 +2357,8 @@ export default function SettingsView() {
               <TransferSettings />
             ) : section === 'experimental' ? (
               <Experimental settings={settings} />
+            ) : section === 'extensions' ? (
+              <ExtensionsSettings />
             ) : section === 'about' ? (
               <AboutSettings />
             ) : (

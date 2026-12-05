@@ -9,6 +9,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { PluginPermission } from '../src/shared/plugin-api'
 import { discoverPlugins } from '../src/main/services/plugin-discovery'
@@ -67,7 +68,7 @@ async function start(granted?: PluginPermission[], main?: string) {
     log: (level, message, fields) => void logs.push({ level, message, fields })
   })
   const { app, host } = pair()
-  runPluginHost(host)
+  runPluginHost(host, (entry) => import(pathToFileURL(entry).href))
   let next = 0
   const results = new Map<number, (message: Extract<FromHost, { type: 'result' }>) => void>()
   const ready = new Promise<Extract<FromHost, { type: 'ready' | 'failed' }>>((resolve) =>

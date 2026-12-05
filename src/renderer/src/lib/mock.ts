@@ -59,6 +59,7 @@ import type {
   AuditReport,
   ChatEvent,
   ClaudePlugin,
+  ExtPluginInfo,
   CommitProposal,
   ControlInfo,
   DashboardData,
@@ -5820,6 +5821,42 @@ const plugins: ClaudePlugin[] = [
   )
 ]
 
+const demoPlugins: ExtPluginInfo[] = [
+  {
+    name: 'sprint-panel',
+    ok: true,
+    problems: [],
+    manifest: {
+      name: 'sprint-panel',
+      displayName: 'Sprint panel',
+      version: '0.1.0',
+      description: 'Pokazuje dni do końca sprintu jako element paska stanu.',
+      apiVersion: '^1.0',
+      main: 'lib/index.mjs',
+      permissions: [
+        { kind: 'files', paths: ['data'], write: true },
+        { kind: 'network', hosts: ['api.example.com'] }
+      ],
+      contributes: {
+        views: [],
+        commands: [{ id: 'sprint.refresh', title: 'Odśwież sprint' }],
+        settingsSections: [],
+        taskHooks: [{ event: 'done' }],
+        trackerHooks: [],
+        pipelineSteps: [],
+        auditRules: [],
+        statusItems: [{ id: 'sprint.days', title: 'Dni do końca' }],
+        languages: []
+      }
+    },
+    enabled: false,
+    changed: false,
+    granted: [],
+    running: false,
+    log: []
+  }
+]
+
 const pluginById = (id: string): ClaudePlugin => {
   const found = plugins.find((p) => p.id === id)
   if (!found) throw new Error(`Nie ma wtyczki ${id} w katalogu.`)
@@ -8264,6 +8301,66 @@ export const mockApi: Api = {
     Object.assign(p, { installed: false, enabled: false, scope: undefined })
     return `Odinstalowano ${p.title} (${id}) z zakresu ${scope}.`
   },
+  async extPlugins() {
+    await tick()
+    return demoPlugins.map((p) => structuredClone(p))
+  },
+  async extPluginEnable(name, granted) {
+    await tick()
+    const p = demoPlugins.find((x) => x.name === name)
+    if (p) Object.assign(p, { enabled: true, changed: false, granted })
+    return demoPlugins.map((x) => structuredClone(x))
+  },
+  async extPluginDisable(name) {
+    await tick()
+    const p = demoPlugins.find((x) => x.name === name)
+    if (p) Object.assign(p, { enabled: false, running: false })
+    return demoPlugins.map((x) => structuredClone(x))
+  },
+  async extPluginRemove(name) {
+    await tick()
+    demoPlugins.splice(
+      demoPlugins.findIndex((x) => x.name === name),
+      1
+    )
+    return demoPlugins.map((x) => structuredClone(x))
+  },
+  async extPluginInvoke(name, kind, key) {
+    await tick()
+    const p = demoPlugins.find((x) => x.name === name)
+    if (!p?.enabled) throw new Error('Ta wtyczka nie jest włączona. Przejrzyj ją i włącz, zanim jej użyjesz.')
+    p.running = true
+    return kind === 'statusItems' ? 'Zostało dni: 3' : { ok: true, key }
+  },
+  async extPluginReview(name) {
+    await tick()
+    return {
+      name,
+      tree: '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
+      diff: 'diff --git a/lib/index.mjs b/lib/index.mjs\n+export default { activate: () => ({}) }\n',
+      cut: false,
+      history: [
+        { sha: 'a1b2c3d4e5f6a7b8c9d0', date: '2026-12-04T12:00:00+01:00', subject: 'enable 0.1.0', enabled: true }
+      ]
+    }
+  },
+  async extPluginRollback(name) {
+    await tick()
+    const p = demoPlugins.find((x) => x.name === name)
+    if (p) Object.assign(p, { enabled: false, running: false })
+    return demoPlugins.map((x) => structuredClone(x))
+  },
+  async extPluginTest() {
+    await tick(400, 700)
+    return { command: 'node --test', code: 0, output: '# tests 3\n# pass 3\n' }
+  },
+  async extPluginPageShow() {
+    await tick()
+    return 'about:blank'
+  },
+  async extPluginPageMove() {},
+  async extPluginPageFocus() {},
+  async extPluginPageClose() {},
   async mcpList(projectId) {
     await tick()
     return mcpServers(projectId)

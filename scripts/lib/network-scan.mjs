@@ -6,7 +6,8 @@
  * a bare fetch outside services/network.ts; a `fetch:` option handed to a library client (such as core's
  * createTrackerClient) in a file that no entry names or that does not pass the entry's id to the gate; a folder
  * outside the data folder (home folder, agent folders, temp, downloads) that no entry names; a local port that no
- * entry names. It works on text, so a new call is caught whatever the helper around it is called.
+ * entry names. It works on text, so a new call is caught whatever the helper around it is called. A window loaded
+ * from pluginUrl() is the local `skribly-plugin:` scheme of the plugin host, which never leaves the machine.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -19,7 +20,7 @@ export const NETWORK_PATTERNS = [
   { name: 'fetch option of a library client', re: /[{,]\s*fetch\s*:/ },
   { name: 'Electron net', re: /\bnet\.(?:fetch|request|connect|isOnline)\b/, ids: ['updates', 'translation'] },
   { name: 'autoUpdater', re: /\bautoUpdater\.(?:checkForUpdates|downloadUpdate)\b/, ids: ['updates'] },
-  { name: 'loadURL', re: /\bloadURL\((?!process\.env\.ELECTRON_RENDERER_URL)/, ids: ['web-audit'] },
+  { name: 'loadURL', re: /\bloadURL\((?!process\.env\.ELECTRON_RENDERER_URL|pluginUrl\()/, ids: ['web-audit'] },
   {
     name: 'node network modules',
     re: /node:(?:https|net|tls|dgram|http2)['"]|from 'https?'|\bhttps?\.(?:request|get)\(|\bWebSocket\b|\bXMLHttpRequest\b|\bEventSource\b/,

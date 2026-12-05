@@ -44,6 +44,7 @@ export type ViewId =
   | 'resources'
   | 'plan'
   | 'documents'
+  | 'extend'
 
 export interface Toast {
   id: number

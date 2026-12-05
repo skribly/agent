@@ -183,6 +183,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/services/cli-update.ts`
 
+### Plugins from extensions (`plugins`)
+
+- **To:** only the hosts a plugin declares in its manifest and you allow
+- **What:** An enabled plugin may send an https request only to a declared and granted host. The app does not follow a redirect, and it refuses every other request of the plugin and writes it to the plugin's log.
+- **When:** Only when an enabled plugin asks for it, for example after you click one of its commands.
+- **Why:** So that a plugin you built can read data from a service you chose.
+- **Carries a token:** no
+- **Code:** `src/main/plugin-host/app.ts`
+
 ### ECB exchange rates (`ecb-rates`)
 
 - **To:** www.ecb.europa.eu
@@ -337,6 +346,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **When:** Only after you click Export or Import selected.
 - **Why:** So you can move your data to another computer and undo an import.
 - **Code:** `src/main/services/transfer/service.ts`, `src/main/services/transfer/archive.ts`
+
+### Copy of the reviewed plugin (`plugin-review-copy`)
+
+- **Where:** a new temporary folder of the system (skribly-plugin-…)
+- **Access:** read and write
+- **What:** When you enable a plugin, writes the reviewed version of its files from the plugin's history into a new temporary folder, reads the manifest and the digest of the files from it and then deletes that folder at once.
+- **When:** Only when you enable a plugin on the Extend the agent page.
+- **Why:** So that exactly the version you reviewed is enabled, not files that may have changed in the meantime.
+- **Code:** `src/main/services/plugin-git.ts`
 
 ### Pane start folder (`pane-start`)
 

@@ -6,12 +6,14 @@
  * development, and nothing in the source sets ELECTRON_RUN_AS_NODE any more. The headless mode reads its arguments
  * after the flag, runs only the bundled skribly.mjs whatever the arguments say (also with no agent-skills installed: `agent-skills` is
  * an ordinary argument of skribly.mjs, never a second script), and runs the real skribly.mjs in a worker: `skribly mcp` answers initialize and tools/list over the piped input and the
- * app exits 0 when the input ends. The Skills view installs through a worker (script-worker.ts), not this entry.
+ * app exits 0 when the input ends. On Windows, where the Electron main process gets a contentless stand-in for stdin,
+ * the mode reads descriptor 0 itself; any other stream (a pipe, terminal or file stream) is used as it is. The Skills view installs
+ * through a worker (script-worker.ts), not this entry.
  */
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { Readable } from 'node:stream'
+import { PassThrough, Readable } from 'node:stream'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ROOT = path.resolve(__dirname, '..')
@@ -156,6 +158,23 @@ describe('the headless mode', () => {
     fs.mkdirSync(path.dirname(cli), { recursive: true })
     fs.writeFileSync(cli, '')
     expect(mode.cliTarget(['agent-skills', 'install'])).toEqual({ script: bundled, argv: ['agent-skills', 'install'] })
+  })
+
+  it('reads descriptor 0 on Windows when stdin is a contentless stand-in, and keeps a real stream', async () => {
+    const { mode } = await load('darwin')
+    const standIn = new Readable({
+      read() {
+        this.push(null)
+      }
+    })
+    expect(mode.cliInput(standIn, 'darwin')).toBe(standIn)
+    expect(mode.cliInput(standIn, 'linux')).toBe(standIn)
+    const pipe = new PassThrough()
+    expect(mode.cliInput(pipe, 'win32')).toBe(pipe)
+    const fd0 = mode.cliInput(standIn, 'win32') as fs.ReadStream & { fd: number | null }
+    expect(fd0).toBeInstanceOf(fs.ReadStream)
+    expect(fd0.fd).toBe(0)
+    expect(mode.cliInput(fd0, 'win32')).toBe(fd0)
   })
 
   it('answers `skribly mcp` over the piped input with the real script and exits 0 when the input ends', async () => {

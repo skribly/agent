@@ -29,7 +29,7 @@ export type BrokerRequest = (
 export type BrokerRun = (
   program: string,
   args: string[],
-  options: { cwd: string; timeoutMs: number }
+  options: { cwd: string; timeoutMs: number; env?: Record<string, string | undefined> }
 ) => Promise<{ code: number; stdout: string; stderr: string }>
 
 export type BrokerLog = (level: 'info' | 'warn' | 'error', message: string, fields: Record<string, unknown>) => void

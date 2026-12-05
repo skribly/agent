@@ -5,10 +5,14 @@
  * declaration has `write`. A host is covered by the same host name or by a `*.` wildcard, which covers subdomains and
  * never the bare domain, and only over https; an IP address, a port or a user in the address is refused. A program
  * is covered only by its exact declared name, never a path and never a shell line. Each check returns a reason the
- * broker logs. Pure and shared by both processes; the plugin host and
+ * broker logs. writablePaths and isDataPath (from plugin-api.ts, compared in any spelling the file systems treat as
+ * the same) name the plugin's data: the declared paths it may write, which the folder digest skips and the plugin's
+ * scheme never serves, so a plugin writing its data stays enabled but cannot load code it wrote. Pure and shared by both processes; the plugin host and
  * the review page use it.
  */
-import { insidePlugin, type PluginPermission } from './plugin-api'
+import { insidePlugin, isDataPath, writablePaths, type PluginPermission } from './plugin-api'
+
+export { isDataPath, writablePaths }
 
 export type PermissionCheck = { ok: true } | { ok: false; reason: string }
 

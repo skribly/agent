@@ -58,7 +58,8 @@ export const VIEWS = {
   pipelines: 'pipelines',
   usage: 'resources',
   extensions: 'claude',
-  settings: 'settings'
+  settings: 'settings',
+  extend: 'extend'
 } as const
 export type ViewName = keyof typeof VIEWS
 
@@ -77,6 +78,7 @@ export const SECTION_OF: Record<string, string> = {
   audits: 'insights',
   docker: 'insights',
   claude: 'settings',
+  extend: 'settings',
   themes: 'settings',
   help: 'settings',
   settings: 'settings'

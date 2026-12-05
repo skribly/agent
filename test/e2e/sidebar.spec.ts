@@ -17,7 +17,7 @@ const SECTIONS = ['home', 'content', 'insights', 'settings']
 const VIEW_LINKS: Record<string, string[]> = {
   content: ['agents', 'tasks', 'pipelines', 'skills', 'code', 'worktrees', 'browser', 'plan', 'documents'],
   insights: ['audits', 'resources', 'docker'],
-  settings: ['claude', 'themes', 'help', 'settings']
+  settings: ['claude', 'themes', 'help', 'settings', 'extend']
 }
 
 function inOrder<T>(items: readonly T[], step: (item: T) => Promise<void>): Promise<void> {
