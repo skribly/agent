@@ -174,7 +174,7 @@ const KINDS: Record<
     color: '#0369A1',
     url: 'http://localhost:8100',
     urlHint:
-      'Domyślny tracker ekosystemu Skribly. Lokalnie: http://localhost:8100 (docker compose up w repozytorium skribly/tracker).',
+      'Skribly Tracker jest w drodze, a wersja hostowana będzie pod adresem tracker.skribly.pl. Do tego czasu połącz Jira, GitHub, GitLab, Linear albo Redmine.',
     token: 'Skribly Tracker → Profil → Tokeny API → Utwórz token (odczyt i zapis). Token pokazuje się raz.',
     tokenUrl: (url) => `${(url || 'http://localhost:8100').replace(/\/+$/, '')}/profile#tokens`
   },

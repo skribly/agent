@@ -1802,7 +1802,7 @@
   "Instaluję…": "Installing…",
   "Przeczytaj załączone pliki.": "Read the attached files.",
   "Skribly Tracker": "Skribly Tracker",
-  "Domyślny tracker ekosystemu Skribly. Lokalnie: http://localhost:8100 (docker compose up w repozytorium skribly/tracker).": "The default tracker of the Skribly ecosystem. Locally: http://localhost:8100 (docker compose up in the skribly/tracker repository).",
+  "Skribly Tracker jest w drodze, a wersja hostowana będzie pod adresem tracker.skribly.pl. Do tego czasu połącz Jira, GitHub, GitLab, Linear albo Redmine.": "Skribly Tracker is coming soon, and the hosted version will be at tracker.skribly.pl. Until then, connect Jira, GitHub, GitLab, Linear or Redmine.",
   "Skribly Tracker → Profil → Tokeny API → Utwórz token (odczyt i zapis). Token pokazuje się raz.": "Skribly Tracker → Profile → API tokens → Create token (read and write). The token is shown once.",
   "Podaj tytuł zadania.": "Enter a task title.",
   "Wybierz projekt, repozytorium albo zespół.": "Choose a project, a repository or a team.",

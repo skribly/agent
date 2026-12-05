@@ -2,13 +2,13 @@
 
 The desktop workbench for AI coding agents. Repository `skribly/agent`, an app repository.
 
-Generated on 2026-12-04 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-05 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
-- Skribly Agent 1.0.37 is released for macOS, Windows and Linux; 1.1.0 is ready on `develop`: About and authors, MIT notices, the public update feed and self-update, the release workflow, prompt suggestions and the plugin manifest (about 1,900 tests).
-- 1.1.0 is released together with the public repository; extending the Agent with your own features comes right after.
-- Progress, estimated: 61% (79 of 129 tasks done: plan 28 of 47, local 51 of 82; every task counts as one).
+- Skribly Agent 1.1.0 was released on 2026-12-05 for macOS, Windows and Linux, and the repository is public under the MIT licence: About and authors, MIT notices, the public update feed and self-update, the release workflow, prompt suggestions and the plugin manifest (about 2,100 tests).
+- Extending the Agent with your own features comes next.
+- Progress, estimated: 64% (83 of 129 tasks done: plan 32 of 47, local 51 of 82; every task counts as one).
 
 ## Next
 
@@ -19,7 +19,6 @@ Generated on 2026-12-04 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **A tag on the public repository builds and publishes every installer.**
 - [ ] **Auto-update proven on every system.**
 - [ ] **Old installs find the new home.**
-- [ ] **A stable extension API.**
 - [ ] **The "Extend the Agent" tab.**
 - [ ] **Review and enable.**
 - [ ] **Extension profiles.**
@@ -27,9 +26,6 @@ Generated on 2026-12-04 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **Extension safety and cost.**
 - [ ] **The whole Agent tested.**
 - [ ] **Community files of both repositories.**
-- [ ] **Audit before going public.**
-- [ ] **Go public with a fresh history.**
-- [ ] **Release 1.1.0 and publish.**
 
 ## Standards
 
