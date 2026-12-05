@@ -34,8 +34,9 @@ These come from the app, not from an installer, and are the same everywhere:
 ## macOS
 
 Install: open the `.dmg` and drag Skribly Agent to Applications. The app is ad-hoc signed only (verified here:
-`codesign -dv` prints `Signature=adhoc`), so Gatekeeper asks once; see
-[Getting started](../how-to/getting-started.md#macos-the-app-is-not-signed).
+`codesign -dv` prints `Signature=adhoc`), so Gatekeeper asks once after a browser download; see
+[Getting started](../how-to/getting-started.md#the-first-start-of-a-direct-download). `install.sh` and the Homebrew
+cask copy the same bundle to `/Applications` (or `~/Applications`) without the quarantine flag, so nothing is asked.
 
 | Path                                                                                                                                                                             | Created by                               | Update                                                                        | Uninstall (drag the app to the Trash)      |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------ |

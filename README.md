@@ -36,6 +36,22 @@
 
 ## Quick start
 
+Install the app with one command. It downloads the newest release, checks its SHA-256 against the release's `SHA256SUMS.txt` and installs it with no first-run warning:
+
+```bash
+curl -fsSL https://agent.skribly.pl/install.sh | bash        # macOS and Linux
+brew install --cask skribly/tap/skribly-agent               # macOS with Homebrew
+```
+
+```powershell
+irm https://agent.skribly.pl/install.ps1 | iex              # Windows PowerShell
+scoop bucket add skribly https://github.com/skribly/scoop-bucket; scoop install skribly/skribly-agent
+```
+
+Or download an installer from [agent.skribly.pl](https://agent.skribly.pl/download/) or the [Releases](https://github.com/skribly/agent/releases/latest). Skribly is a free open-source project and its installers are not signed with paid Apple or Microsoft certificates, so a browser download meets a one-time question on the first start: on macOS **Open Anyway** in System Settings → Privacy & Security, on Windows **More info → Run anyway**, and on Linux `chmod +x` for the AppImage. [Getting started](.docs/how-to/getting-started.md#installation) lists every file, those steps and how to check a download; [Code signing](.docs/how-to/code-signing.md) explains why the commands avoid the question. `skribly mcp`, the MCP server for your own coding agent, is in [CLI and MCP](.docs/reference/cli-and-mcp.md#mcp-server); the shortcuts are in [Agents and workspaces](.docs/how-to/workspaces.md#keyboard-shortcuts).
+
+To run it from source:
+
 ```bash
 nvm use
 npm ci
@@ -43,8 +59,6 @@ npm run dev
 ```
 
 `npm run dev` opens the Electron window; in a plain browser the interface runs on demo data. Node 26 is needed (`.nvmrc`), plus `git` and at least one coding agent such as Claude Code.
-
-To use the app without building it, download an installer from [Releases](https://github.com/skribly/agent/releases/latest). The installers are not signed; [Getting started](.docs/how-to/getting-started.md#installation) lists every file, what macOS and Windows say about an unsigned app, how to check a download and the first steps. `skribly mcp`, the MCP server for your own coding agent, is in [CLI and MCP](.docs/reference/cli-and-mcp.md#mcp-server); the shortcuts are in [Agents and workspaces](.docs/how-to/workspaces.md#keyboard-shortcuts).
 
 ## Features
 

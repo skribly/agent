@@ -1,0 +1,165 @@
+name: Install test
+
+on:
+  pull_request:
+    paths:
+      - scripts/install/**
+      - .github/workflows/install-test.yml
+  workflow_dispatch:
+    inputs:
+      source:
+        description: repo runs the scripts of this commit; live runs https://agent.skribly.pl/install.sh and install.ps1
+        required: true
+        default: repo
+        type: choice
+        options: [repo, live]
+
+permissions: {}
+
+concurrency:
+  group: install-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: shellcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: shellcheck -s bash scripts/install/install.sh
+
+  macos:
+    name: macOS (curl | bash)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      SOURCE: ${{ inputs.source || 'repo' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install into a temporary Applications folder
+        run: |
+          export SKRIBLY_APP_DIR="$RUNNER_TEMP/Applications"
+          if [ "$SOURCE" = live ]; then curl -fsSL https://agent.skribly.pl/install.sh | bash; else bash scripts/install/install.sh; fi
+      - name: No quarantine flag, a valid ad-hoc signature, the app runs
+        run: |
+          app="$RUNNER_TEMP/Applications/Skribly Agent.app"
+          if xattr -r "$app" | grep -q com.apple.quarantine; then echo "::error::quarantine flag found"; exit 1; fi
+          codesign --verify --deep --strict "$app"
+          codesign -dv "$app" 2>&1 | grep -E 'Signature=adhoc'
+          HOME="$RUNNER_TEMP/home" "$app/Contents/MacOS/Skribly Agent" --skribly-cli --help | head -3
+
+  linux-deb:
+    name: Ubuntu (deb with sudo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      SOURCE: ${{ inputs.source || 'repo' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install
+        run: |
+          if [ "$SOURCE" = live ]; then curl -fsSL https://agent.skribly.pl/install.sh | bash; else bash scripts/install/install.sh; fi
+      - name: The package is installed and the app runs
+        run: |
+          dpkg -s skribly-agent | grep -E '^(Status|Version)'
+          sudo apt-get install -y -q xvfb >/dev/null
+          xvfb-run -a skribly-agent --skribly-cli --help | head -3
+
+  linux-appimage:
+    name: Ubuntu (AppImage, no sudo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      SOURCE: ${{ inputs.source || 'repo' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install for a user without sudo
+        run: |
+          export HOME="$RUNNER_TEMP/home" SKRIBLY_LINUX_FORMAT=appimage
+          mkdir -p "$HOME"
+          if [ "$SOURCE" = live ]; then curl -fsSL https://agent.skribly.pl/install.sh | bash; else bash scripts/install/install.sh; fi
+      - name: The AppImage, the menu entry and the app run
+        run: |
+          home="$RUNNER_TEMP/home"
+          test -x "$home/.local/bin/Skribly-Agent.AppImage"
+          cat "$home/.local/share/applications/skribly-agent.desktop"
+          sudo apt-get install -y -q xvfb >/dev/null
+          HOME="$home" xvfb-run -a "$home/.local/bin/Skribly-Agent.AppImage" --appimage-extract-and-run --no-sandbox --skribly-cli --help | head -3
+
+  linux-rpm:
+    name: Fedora (rpm as root)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    container: fedora:latest
+    env:
+      SOURCE: ${{ inputs.source || 'repo' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install
+        run: |
+          if [ "$SOURCE" = live ]; then curl -fsSL https://agent.skribly.pl/install.sh | bash; else bash scripts/install/install.sh; fi
+      - name: The package is installed
+        run: |
+          rpm -q skribly-agent
+          test -x /usr/bin/skribly-agent || ls /opt
+
+  windows:
+    name: Windows (${{ matrix.shell }})
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    env:
+      SOURCE: ${{ inputs.source || 'repo' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Invoke-WebRequest adds no Mark of the Web
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'SHA256SUMS.txt'
+          Invoke-WebRequest -UseBasicParsing -Uri https://github.com/skribly/agent/releases/latest/download/SHA256SUMS.txt -OutFile $file
+          $streams = Get-Item -Path $file -Stream * | Select-Object -ExpandProperty Stream
+          "streams: $($streams -join ', ')"
+          if ($streams -contains 'Zone.Identifier') { throw 'Invoke-WebRequest wrote a Zone.Identifier stream' }
+      - name: Install
+        run: |
+          if ($env:SOURCE -eq 'live') { irm https://agent.skribly.pl/install.ps1 | iex }
+          else { Get-Content -Raw scripts/install/install.ps1 | iex }
+      - name: Installed for the current user
+        run: |
+          $entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty | Where-Object { $_.DisplayName -like 'Skribly*' }
+          if (-not $entry) { throw 'no uninstall entry in HKCU' }
+          $entry | Select-Object DisplayName, DisplayVersion, InstallLocation | Format-List
+          $exe = Get-ChildItem -Path $entry.InstallLocation -Filter '*.exe' | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          if (-not $exe) { throw 'no app executable' }
+          $exe.FullName
+          if (Get-Item -Path $exe.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue) { throw 'the app carries a Mark of the Web' }

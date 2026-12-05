@@ -102,11 +102,12 @@ first job. A re-run of a failed run picks up a draft it left; a published releas
 
 The workflows live in `.github/workflows/`:
 
-| Workflow          | When                                                         | What it does                                                                                                                                                               |
-| ----------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`          | pull request, push to `develop`; the release gate            | `npm ci`, `npm run check` (types, lint, format, tests, build, headers, licences), gitleaks; on a pull request also the end-to-end specs on macOS, Windows and Linux (xvfb) |
-| `branch-flow.yml` | push to `main`                                               | fails when a commit new on `main` is neither a merge nor in `develop`                                                                                                      |
-| `release.yml`     | push of a tag `v*`; by hand with a tag (`workflow_dispatch`) | the release below                                                                                                                                                          |
+| Workflow           | When                                                         | What it does                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`           | pull request, push to `develop`; the release gate            | `npm ci`, `npm run check` (types, lint, format, tests, build, headers, licences), gitleaks; on a pull request also the end-to-end specs on macOS, Windows and Linux (xvfb) |
+| `branch-flow.yml`  | push to `main`                                               | fails when a commit new on `main` is neither a merge nor in `develop`                                                                                                      |
+| `release.yml`      | push of a tag `v*`; by hand with a tag (`workflow_dispatch`) | the release below                                                                                                                                                          |
+| `install-test.yml` | pull request that changes `scripts/install/`; by hand        | runs the one-line installers on macOS, Linux and Windows (above)                                                                                                           |
 
 ```mermaid
 flowchart LR
@@ -163,16 +164,37 @@ feeds) and `SHA256SUMS.txt`.
 
 ## Unsigned installers
 
-Skribly is not signed (signing certificates cost money and the project takes none), and the release notes say so on
-every release. On macOS the app's own updater still checks the SHA-512 of every update:
+Skribly is not signed with a paid certificate (signing certificates cost money and the project takes none), and the
+release notes say so on every release. The macOS app carries an ad-hoc signature, and its own updater checks the
+SHA-512 of every update. The one-line installers, Homebrew and Scoop install without any first-run warning, because
+a download made by a command line tool carries no quarantine flag or Mark of the Web; the reasons, the proof and the
+free signing route for Windows (SignPath Foundation, prepared in the `sign` job) are in [Code signing](code-signing.md).
+For a browser download:
 
 - **macOS (Gatekeeper):** when macOS blocks the first start, open System Settings → Privacy & Security, scroll to
-  Security and click **Open Anyway** next to Skribly Agent, then confirm with your password. If macOS says the app is
-  damaged, run `xattr -dr com.apple.quarantine "/Applications/Skribly Agent.app"`.
+  Security and click **Open Anyway** next to Skribly Agent, then confirm with your password. Or run
+  `xattr -dr com.apple.quarantine "/Applications/Skribly Agent.app"`.
 - **Windows (SmartScreen):** in "Windows protected your PC" click **More info**, then **Run anyway**.
+- **Linux:** `chmod +x` the AppImage before the first start.
 - **Checksums:** in the folder with the download, macOS `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`, Linux
   `sha256sum -c SHA256SUMS.txt --ignore-missing`, Windows PowerShell `Get-FileHash .\Skribly-Setup.exe -Algorithm SHA256`
   compared with that file's line in `SHA256SUMS.txt`.
+
+## One-line installers and package managers
+
+All of them read the fixed names above, so a release needs no change to them:
+
+| Route                                                    | Where it lives                                                                                                   | How it follows a release                                                                                                                  |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `curl -fsSL https://agent.skribly.pl/install.sh \| bash` | `scripts/install/install.sh`, published by the site (`npm run installers -w agent` in `skribly/sites` copies it) | downloads `releases/latest/download/<fixed name>` and checks it against `SHA256SUMS.txt`                                                  |
+| `irm https://agent.skribly.pl/install.ps1 \| iex`        | `scripts/install/install.ps1`, published the same way                                                            | the same; runs the NSIS installer with `/S /currentuser`                                                                                  |
+| `brew install --cask skribly/tap/skribly-agent`          | [skribly/homebrew-tap](https://github.com/skribly/homebrew-tap)                                                  | its `bump.yml` checks every 6 hours (or `gh workflow run bump.yml -R skribly/homebrew-tap`), commits the new version and test-installs it |
+| `scoop install skribly/skribly-agent`                    | [skribly/scoop-bucket](https://github.com/skribly/scoop-bucket)                                                  | the same, with `gh workflow run bump.yml -R skribly/scoop-bucket`                                                                         |
+| `winget install Skribly.Agent`                           | `packaging/winget/`, not submitted yet ([Code signing](code-signing.md#what-the-owner-can-get-for-free))         | a new manifest per version in `microsoft/winget-pkgs`                                                                                     |
+
+`.github/workflows/install-test.yml` runs both scripts for real on macOS, Ubuntu (deb with sudo, AppImage without),
+Fedora (rpm) and Windows (PowerShell 5.1 and 7) on every pull request that changes them, and by hand with
+`source=live` against the published copies on agent.skribly.pl.
 
 ## Why the configuration looks the way it does
 
@@ -181,10 +203,13 @@ The workflow and `electron-builder.yml` carry no comments; the reasons live here
 - **One public repository.** The source and the installers live in `skribly/agent`, so anyone can read the code that
   built a release, download it and the app reads its updates with no token. What a release holds and the owner's
   one-time setup are in [Release home](release-home.md).
-- **No secret.** The publish job writes with the run's own `GITHUB_TOKEN`; it is the only job with
+- **No secret to publish.** The publish job writes with the run's own `GITHUB_TOKEN`; it is the only job with
   `contents: write`, every other job reads only, and the workflow starts with `permissions: {}`. The build jobs
   publish nothing (`--publish never`); their files reach the publish job as a workflow artifact. The workflow uses no
-  cache, so a cache written elsewhere cannot reach a release build.
+  cache, so a cache written elsewhere cannot reach a release build. The one secret it may name,
+  `SIGNPATH_API_TOKEN`, belongs to the `sign` job (`contents: read`, `actions: read` so SignPath can fetch the
+  artifact), which runs only when the variable `SIGNPATH_ORGANIZATION_ID` is set ([Code signing](code-signing.md)).
+  Without it the job is skipped and the publish job takes the unsigned files as before.
 - **Pinned actions.** Every action is pinned by its commit SHA, the same SHA in every workflow.
 - **`detectUpdateChannel: false`.** electron-builder would name the feeds of a `-beta` version `beta*.yml`; with this
   switch every release carries `latest*.yml`, which both updaters read.

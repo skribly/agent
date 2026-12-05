@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+PackageIdentifier: Skribly.Agent
+PackageVersion: 1.1.0
+InstallerType: nullsoft
+InstallModes:
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+Protocols:
+  - skribly
+  - skryba
+ReleaseDate: 2026-12-05
+Installers:
+  - Architecture: x64
+    Scope: user
+    InstallerUrl: https://github.com/skribly/agent/releases/download/v1.1.0/Skribly-Setup-1.1.0-x64.exe
+    InstallerSha256: 6B547783D3F938FFB923E5565B08E970DEEA24A7D238EEBDBA18DBD45770561D
+    InstallerSwitches:
+      Custom: /currentuser
+  - Architecture: x64
+    Scope: machine
+    InstallerUrl: https://github.com/skribly/agent/releases/download/v1.1.0/Skribly-Setup-1.1.0-x64.exe
+    InstallerSha256: 6B547783D3F938FFB923E5565B08E970DEEA24A7D238EEBDBA18DBD45770561D
+    InstallerSwitches:
+      Custom: /allusers
+  - Architecture: arm64
+    Scope: user
+    InstallerUrl: https://github.com/skribly/agent/releases/download/v1.1.0/Skribly-Setup-1.1.0-arm64.exe
+    InstallerSha256: B6B97D873E1675AF1C97DC047B643B15AD3A37DA80F1F85385C50626D393EA5A
+    InstallerSwitches:
+      Custom: /currentuser
+  - Architecture: arm64
+    Scope: machine
+    InstallerUrl: https://github.com/skribly/agent/releases/download/v1.1.0/Skribly-Setup-1.1.0-arm64.exe
+    InstallerSha256: B6B97D873E1675AF1C97DC047B643B15AD3A37DA80F1F85385C50626D393EA5A
+    InstallerSwitches:
+      Custom: /allusers
+ManifestType: installer
+ManifestVersion: 1.9.0

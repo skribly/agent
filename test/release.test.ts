@@ -92,9 +92,11 @@ interface Step {
   uses?: string
   run?: string
   env?: Record<string, string>
+  with?: Record<string, string>
 }
 interface Job {
   needs?: string | string[]
+  if?: string
   uses?: string
   permissions?: Record<string, string>
   strategy?: { matrix: { include: Array<{ key: string; os: string; args: string }> } }
@@ -118,12 +120,21 @@ describe('the release workflow', () => {
   it('runs from a v tag or by hand, never from a push to a branch', () => {
     expect(Object.keys(workflow.on).toSorted()).toEqual(['push', 'workflow_dispatch'])
     expect(workflow.on.push).toEqual({ tags: ['v*'] })
-    expect(Object.keys(jobs)).toEqual(['guard', 'verify', 'build', 'publish'])
+    expect(Object.keys(jobs)).toEqual(['guard', 'verify', 'build', 'sign', 'publish'])
     expect(runs(jobs.guard)).toContain('node scripts/release.mjs guard "$TAG"')
     expect(runs(jobs.guard)).toContain('node scripts/release.mjs kind "$TAG"')
     expect(jobs.verify.uses).toBe('./.github/workflows/ci.yml')
     expect(jobs.build.needs).toEqual(['guard', 'verify'])
-    expect(jobs.publish.needs).toEqual(['guard', 'build'])
+    expect(jobs.sign.needs).toEqual(['guard', 'build'])
+    expect(jobs.publish.needs).toEqual(['guard', 'build', 'sign'])
+  })
+
+  it('signs the Windows installers with SignPath only when the repository has the SignPath variables', () => {
+    expect(jobs.sign.if).toBe("vars.SIGNPATH_ORGANIZATION_ID != ''")
+    expect(runs(jobs.sign)).toContain('node scripts/win-signed.mjs signed release')
+    const submit = (jobs.sign.steps ?? []).find((s) => s.uses?.startsWith('signpath/'))
+    expect(submit?.with?.['api-token']).toBe('${{ secrets.SIGNPATH_API_TOKEN }}')
+    expect(jobs.publish.if).toContain("needs.sign.result == 'skipped'")
   })
 
   it('builds macOS, Windows and Linux on GitHub-hosted runners, smoke-tests each and publishes nothing there', () => {
@@ -147,7 +158,10 @@ describe('the release workflow', () => {
     expect(step?.env).toEqual({ GH_TOKEN: '${{ github.token }}' })
     expect(publish).toMatch(/if \[ "\$KIND" = "prerelease" \]; then\n\s+gh release edit .*--prerelease --latest=false/)
     expect(publish).toMatch(/--prerelease=false --latest/)
-    expect(workflowFile('release.yml')).not.toMatch(/secrets\.|RELEASES_TOKEN|agent-releases/)
+    expect(workflowFile('release.yml')).not.toMatch(/RELEASES_TOKEN|agent-releases/)
+    expect([...workflowFile('release.yml').matchAll(/secrets\.\w+/g)].map((m) => m[0])).toEqual([
+      'secrets.SIGNPATH_API_TOKEN'
+    ])
   })
 
   it('gives write access to the publish job only and pins every action by SHA', () => {
@@ -155,7 +169,8 @@ describe('the release workflow', () => {
     for (const [name, job] of Object.entries(jobs))
       expect({ name, permissions: job.permissions }).toEqual({
         name,
-        permissions: { contents: name === 'publish' ? 'write' : 'read' }
+        permissions:
+          name === 'sign' ? { contents: 'read', actions: 'read' } : { contents: name === 'publish' ? 'write' : 'read' }
       })
     for (const file of ['release.yml', 'ci.yml', 'branch-flow.yml']) {
       const text = workflowFile(file)
@@ -276,6 +291,9 @@ describe('the release notes', () => {
       'xattr -dr com.apple.quarantine',
       'shasum -a 256 -c SHA256SUMS.txt --ignore-missing',
       'Get-FileHash',
+      'curl -fsSL https://agent.skribly.pl/install.sh | bash',
+      'irm https://agent.skribly.pl/install.ps1 | iex',
+      'brew install --cask skribly/tap/skribly-agent',
       ...FIXED.map((f) => f.fixed)
     ])
       expect(notes).toContain(text)

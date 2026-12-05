@@ -35,6 +35,7 @@ This is the full documentation for Skribly Agent, a desktop IDE built around AI 
 | [Appearance](how-to/themes.md)                         | Themes from VS Code, Cursor, Windsurf, VSCodium and Open VSX, day/night mode and contrast.                                                            |
 | [Languages and translation](how-to/languages.md)       | Twelve installed languages, fifty more by machine, right to left, translating the Agent yourself and sending a language back to the project.          |
 | [Updates and releases](how-to/updates-and-releases.md) | How auto-update works, releases from a tag, the fixed download names and the notes for unsigned installers.                                           |
+| [Code signing](how-to/code-signing.md)                 | Why the one-line installers, Homebrew and Scoop open with no warning, and the free SignPath route for Windows.                                        |
 | [Install footprint](reference/install-footprint.md)    | Every path an install, an update and an uninstall create or remove on each system, and how to remove what stays.                                      |
 | [Troubleshooting](how-to/troubleshooting.md)           | Agent not detected, node-pty, Gatekeeper, SmartScreen, AppImage, CDP port in use, tracker 401/403 and more.                                           |
 
