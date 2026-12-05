@@ -5,7 +5,8 @@
  * full list of problems, so a review page can show all of them at once; it never throws. A plugin whose apiVersion
  * range does not include PLUGIN_API_VERSION is refused (supportsApi), and nothing a plugin contributes reaches the
  * app without a declared permission. Paths are compared as the file systems of macOS and Windows see them
- * (samePath: Unicode NFC, any case, trailing dots and spaces dropped), so a writable data path may not overlap the
+ * (samePath: Unicode NFC, any case, trailing dots and spaces dropped, a declared folder with or without its trailing
+ * slash), so a writable data path may not overlap the
  * manifest, the entry or a language file in any spelling. Pure and shared by both processes, and published unchanged as part of the
  * package @skribly/agent-plugin (scripts/agent-plugin.mjs); the runtime of .docs/adr/0005-extension-runtime-and-review.md
  * builds on these types.
@@ -99,7 +100,7 @@ export const foldPath = (file: string): string => file.split('/').map(foldPart).
 
 export function underPath(file: string, folder: string): boolean {
   const wanted = foldPath(file)
-  const base = foldPath(folder)
+  const base = foldPath(folder.replace(/\/+$/, ''))
   return wanted === base || wanted.startsWith(`${base}/`)
 }
 
