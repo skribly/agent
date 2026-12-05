@@ -13,7 +13,10 @@
  * again. Every path that turns a plugin off (disable, remove, roll back, a refused enable, and a list that finds it
  * off or changed) also closes its open page (closePage). dataOf answers for one plugin whether it is enabled and
  * unchanged, which the plugin scheme asks on every request. The Electron parts (the hidden window, the request, the
- * program runner, the trash, the page view) are handed in, so the service is tested with an in-memory host.
+ * program runner, the trash, the page view) are handed in, so the service is tested with an in-memory host. A plugin
+ * built for another plugin API is listed as incompatible with its reason and never starts; an entry whose qualified id
+ * `<plugin>.<id>` is a built-in id of this app is hidden from the list, refused when invoked and logged once
+ * (src/shared/plugin-compat.ts).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -29,6 +32,7 @@ import { discoverPlugins, LANGUAGE_LIMIT, pageOf, type FoundPlugin } from './plu
 import { pluginUrl } from '../plugin-host/serve'
 import { createGrantsStore, digestPlugin, type PluginGrantState } from './plugin-grants-store'
 import { TREE_ID, type PluginGit } from './plugin-git'
+import { visibleContributions } from '@shared/plugin-compat'
 
 export const MAX_RUNNING = 8
 export const LOG_LINES = 100
@@ -96,11 +100,33 @@ export function createPluginService(options: PluginServiceOptions) {
     return { plugins, state: new Map(grants.state(plugins).map((s) => [s.name, s])) }
   }
 
+  const noted = new Set<string>()
+
+  const visible = (plugin: FoundPlugin & { ok: true }) => {
+    const shown = visibleContributions(plugin.name, plugin.manifest.contributes)
+    for (const entry of shown.hidden) {
+      const key = `${plugin.name}\u0000${entry.qualified}`
+      if (noted.has(key)) continue
+      noted.add(key)
+      log(
+        plugin.name,
+        'warn',
+        `${entry.qualified} is a built-in id of this app, so the plugin's ${entry.kind} entry is hidden`
+      )
+    }
+    return shown
+  }
+
+  const isHidden = (plugin: FoundPlugin & { ok: true }, kind: string, id: string): boolean =>
+    visible(plugin).hidden.some((entry) => entry.kind === kind && entry.id === id)
+
   const info = (plugin: FoundPlugin, state: PluginGrantState | undefined): ExtPluginInfo => ({
     name: plugin.name,
     ok: plugin.ok,
     problems: plugin.ok ? [] : plugin.problems,
-    manifest: plugin.ok ? plugin.manifest : undefined,
+    manifest: plugin.ok ? { ...plugin.manifest, contributes: visible(plugin).contributes } : undefined,
+    incompatible: plugin.ok ? undefined : plugin.incompatible,
+    hidden: plugin.ok ? visible(plugin).hidden.map((entry) => entry.qualified) : undefined,
     enabled: Boolean(state?.enabled),
     changed: Boolean(state?.changed),
     granted: state?.granted ?? [],
@@ -186,7 +212,11 @@ export function createPluginService(options: PluginServiceOptions) {
         throw new Error('Ta wtyczka nie jest włączona. Przejrzyj ją i włącz, zanim jej użyjesz.')
       const declared =
         kind === 'views' ? plugin.manifest.contributes.views : plugin.manifest.contributes.settingsSections
-      if (!declared.some((item) => item.id === id)) throw new Error('Wtyczka nie deklaruje tej strony.')
+      if (
+        !declared.some((item) => item.id === id) ||
+        isHidden(plugin, kind === 'views' ? 'views' : 'settingsSections', id)
+      )
+        throw new Error('Wtyczka nie deklaruje tej strony.')
       return pluginUrl(name, pageOf(kind, id))
     },
 
@@ -285,6 +315,11 @@ export function createPluginService(options: PluginServiceOptions) {
     },
 
     async invoke(name: string, kind: HandlerKind, key: string, input: unknown = null): Promise<unknown> {
+      const plugin = found().find((p) => p.name === name)
+      if (plugin?.ok && isHidden(plugin, kind, key))
+        throw new Error(
+          'To polecenie wtyczki jest ukryte, bo aplikacja ma wbudowane polecenie o tym samym identyfikatorze.'
+        )
       const started = live(name)
       try {
         return await started.connection.invoke(kind, key, input)

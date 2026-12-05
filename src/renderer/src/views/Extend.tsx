@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { BuildState } from '@shared/extension-build'
+import { repairWish } from '@shared/plugin-compat'
 import type { ExtPluginInfo, ExtPluginReview, ExtPluginTestRun, PluginPageKind, PluginPageRect } from '@shared/types'
 import type { PluginContributions, PluginPermission } from '@shared/plugin-api'
 import { Empty, Modal, Spinner } from '../components/ui'
@@ -80,6 +81,7 @@ function PermissionWords({ permission }: { permission: PluginPermission }) {
 }
 
 function stateOf(plugin: ExtPluginInfo): { text: string; tone: string } {
+  if (plugin.incompatible) return { text: 'Wymaga aktualizacji', tone: 'sev-medium' }
   if (!plugin.ok) return { text: 'Ma błędy', tone: 'sev-high' }
   if (plugin.changed) return { text: 'Zmieniona od włączenia', tone: 'sev-medium' }
   if (plugin.enabled) return { text: plugin.running ? 'Włączona, działa' : 'Włączona', tone: 'sev-low' }
@@ -262,7 +264,7 @@ function Review({
 }: {
   plugin: ExtPluginInfo
   onChange: (list: ExtPluginInfo[]) => void
-  onChangeWish: () => void
+  onChangeWish: (wish?: string) => void
 }) {
   const declared = plugin.manifest?.permissions ?? []
   const [ticked, setTicked] = useState<PluginPermission[]>(() =>
@@ -318,6 +320,27 @@ function Review({
       {plugin.error && (
         <p className="ext-note" role="note">
           <span>Ostatni błąd:</span> <code>{plugin.error}</code>
+        </p>
+      )}
+
+      {plugin.incompatible && (
+        <div className="ext-note ext-repair" role="note">
+          <p>
+            <b>Wtyczka jest wyłączona, bo powstała dla innej wersji agenta.</b> <code>{plugin.incompatible}</code>
+          </p>
+          <p>
+            Twój agent może ją zaktualizować pod tym samym strażnikiem. Zmiana trafi do przeglądu, zanim cokolwiek się
+            włączy.
+          </p>
+          <Button onPress={() => onChangeWish(repairWish(plugin.incompatible ?? ''))}>
+            <RefreshCw /> Zaktualizuj dla tej wersji
+          </Button>
+        </div>
+      )}
+      {plugin.hidden && plugin.hidden.length > 0 && (
+        <p className="ext-note" role="note">
+          <span>Ukryte, bo aplikacja ma wbudowany element o tym identyfikatorze:</span>{' '}
+          <code>{plugin.hidden.join(', ')}</code>
         </p>
       )}
 
@@ -386,7 +409,7 @@ function Review({
         <Button variant="outline" isDisabled={busy} onPress={() => setConfirm('test')}>
           <FlaskConical /> Uruchom testy wtyczki
         </Button>
-        <Button variant="outline" isDisabled={busy} onPress={onChangeWish}>
+        <Button variant="outline" isDisabled={busy} onPress={() => onChangeWish()}>
           <Pencil /> Zmień to rozszerzenie
         </Button>
         <Button variant="outline" isDisabled={busy} onPress={() => setConfirm('remove')}>
@@ -533,7 +556,7 @@ export default function Extend() {
   const [plugins, setPlugins] = useState<ExtPluginInfo[]>()
   const [selected, setSelected] = useState<string>()
   const [build, setBuild] = useState<BuildState>()
-  const [wish, setWish] = useState<{ change?: string }>()
+  const [wish, setWish] = useState<{ change?: string; text?: string }>()
 
   const [round, setRound] = useState(0)
 
@@ -589,9 +612,10 @@ export default function Extend() {
         <>
           {wish && (
             <WishForm
-              key={wish.change ?? 'new'}
+              key={`${wish.change ?? 'new'}-${wish.text ?? ''}`}
               taken={plugins?.map((p) => p.name) ?? []}
               change={wish.change}
+              initialWish={wish.text}
               onStarted={(next) => {
                 setWish(undefined)
                 setBuild(next)
@@ -647,7 +671,7 @@ export default function Extend() {
                   key={`${current.name}-${round}`}
                   plugin={current}
                   onChange={setPlugins}
-                  onChangeWish={() => setWish({ change: current.name })}
+                  onChangeWish={(text) => setWish({ change: current.name, text })}
                 />
               )}
             </div>

@@ -30,6 +30,8 @@ import {
   type StopReason
 } from '@shared/extension-build'
 import type { AgentId, TerminalStatus } from '@shared/types'
+import { PLUGIN_API_VERSION } from '@shared/plugin-api'
+import { apiChangesText, DEFAULT_API_RANGE } from '@shared/plugin-compat'
 
 export type TerminalEvent = { type: 'status'; id: string; status: TerminalStatus } | { type: 'exit'; id: string }
 
@@ -216,7 +218,10 @@ export function createBuildService(deps: BuildDeps) {
         sdk: deps.docs.sdk,
         guide: deps.docs.guide,
         knowledge: deps.docs.knowledge,
-        permissions: PERMISSION_RULES.map((line) => `  - ${line}`).join('\n')
+        permissions: PERMISSION_RULES.map((line) => `  - ${line}`).join('\n'),
+        api: PLUGIN_API_VERSION,
+        apiRange: DEFAULT_API_RANGE,
+        apiChanges: apiChangesText()
       })
       fs.writeFileSync(path.join(folder, BRIEF_FILE), brief)
       await deps.commit(folder, `${input.change ? 'change wish' : 'wish'}: ${firstLine(input.wish)}`)
