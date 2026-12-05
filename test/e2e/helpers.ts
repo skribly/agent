@@ -90,7 +90,7 @@ export interface Launched {
   close: () => Promise<void>
 }
 
-export async function launchApp(seed?: (dir: string) => void): Promise<Launched> {
+export async function launchApp(seed?: (dir: string) => void, env: Record<string, string> = {}): Promise<Launched> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-e2e-'))
   fs.writeFileSync(
     path.join(dir, 'settings.json'),
@@ -100,7 +100,7 @@ export async function launchApp(seed?: (dir: string) => void): Promise<Launched>
   const app = await electron.launch({
     args: [path.join(root, 'out/main/index.js'), `--user-data-dir=${dir}`],
     cwd: root,
-    env: { ...process.env, ...QUIET_ENV, SKRIBLY_DATA_DIR: dir, ELECTRON_ENABLE_LOGGING: '' }
+    env: { ...process.env, ...QUIET_ENV, SKRIBLY_DATA_DIR: dir, ELECTRON_ENABLE_LOGGING: '', ...env }
   })
   const page = await app.firstWindow()
   await page.setViewportSize({ width: 1480, height: 920 }).catch(() => undefined)

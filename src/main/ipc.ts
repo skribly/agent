@@ -12,6 +12,7 @@ import type { Api, ApiMethod } from '@shared/types'
 import { PROJECT_DIR } from './legacy'
 import { isAppUrl } from './window-security'
 import { plugins, showPage } from './plugin-host/app'
+import { build } from './plugin-host/build'
 import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/page-view'
 import { afterReady } from './startup'
 import { dataDir, readJson, writeJson } from './store'
@@ -638,6 +639,10 @@ const handlers: Api = {
   extPluginReview: async (name) => plugins.review(name),
   extPluginRollback: async (name, sha) => plugins.rollback(name, sha),
   extPluginTest: async (name) => plugins.test(name),
+  extBuildStart: async (request) => build.start(request),
+  extBuildStop: async () => build.stop(),
+  extBuildState: async () => build.current(),
+  extBuildDismiss: async () => build.dismiss(),
   mcpList: async (projectId) => mcpList(projectId),
   mcpToggle: async (opts) => mcpToggle(opts),
   mcpAdd: async (opts) => mcpAdd(opts),

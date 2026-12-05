@@ -104,3 +104,75 @@
 output.output-box {
   display: block;
 }
+
+.ext-wish {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.ext-wish h2,
+.ext-build-side h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+.ext-wish-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.ext-ended {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.ext-build {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  gap: 16px;
+  align-items: stretch;
+  min-height: 420px;
+}
+.ext-build-term {
+  min-height: 420px;
+  min-width: 0;
+  display: flex;
+}
+.ext-build-term > * {
+  flex: 1;
+}
+.ext-build-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+.ext-wish-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 8em;
+  overflow: auto;
+}
+.ext-build-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+.ext-build-facts dt {
+  color: var(--muted);
+}
+.ext-build-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 820px) {
+  .ext-build {
+    grid-template-columns: 1fr;
+  }
+}

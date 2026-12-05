@@ -57,4 +57,6 @@ export interface ExtPluginInfo {
   running: boolean
   error?: string
   log: ExtPluginLog[]
+  incompatible?: string
+  hidden?: string[]
 }

@@ -3,10 +3,10 @@ name: extend-skribly-agent
 description: How Skribly Agent works and how to extend it or change its source. Use when asked to add something to Skribly Agent (a prompt, rule, skill, MCP server, command, agent, tracker, audit rule, theme, language, setting, view or API method), or to work in its repository.
 license: MIT
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
-# Extend Skribly Agent 1.1.0
+# Extend Skribly Agent 1.2.0
 
 Skribly Agent is an Electron desktop app with a React renderer that runs coding agents side by side and joins them to
 trackers, git, skills, audits and MCP. This pack describes the version above and is generated from its repository.

@@ -18,7 +18,8 @@
  * shows by its tree id. Enabling commits a tree that was checked (commitTree) and moves the tag to it; extract writes a
  * tree into a fresh temporary folder, so the manifest and the digest are read from that object and not from the live
  * folder. A roll back first commits what is there, so nothing is lost, then restores the chosen commit as a new commit.
- * Only local git commands run, through the runner handed in (run() of env.ts in the app: an argument list, no shell),
+ * The git commands of one repository run one after another, so a build's step commit and a review never meet on
+ * the index lock. Only local git commands run, through the runner handed in (run() of env.ts in the app: an argument list, no shell),
  * with a fixed author. The tests of a plugin run only on the person's request, with a time limit, because they are the
  * plugin's code outside the sandbox.
  */
@@ -168,22 +169,38 @@ export function createPluginGit(run: BrokerRun, repos: string, timeoutMs = 30_00
     return path.join(repos, `${name}.git`)
   }
 
-  const gitIn = async (
+  const queues = new Map<string, Promise<unknown>>()
+
+  const gitIn = (
     folder: string,
     workTree: string,
     args: string[],
     allowFail = false,
     extra: Record<string, string> = {}
   ) => {
-    refuseOwnGit(folder)
-    const empty = emptyGitPaths(repos)
-    const result = await run(
-      'git',
-      [...gitSettings(empty), `--git-dir=${repoOf(folder)}`, `--work-tree=${workTree}`, ...args],
-      { cwd: workTree, timeoutMs, env: { ...gitEnv(empty), ...extra } }
-    )
-    if (result.code !== 0 && !allowFail) throw new Error(`git ${args[0]}: ${(result.stderr || result.stdout).trim()}`)
-    return result
+    const repo = repoOf(folder)
+    const step = async () => {
+      refuseOwnGit(folder)
+      const empty = emptyGitPaths(repos)
+      const result = await run(
+        'git',
+        [...gitSettings(empty), `--git-dir=${repo}`, `--work-tree=${workTree}`, ...args],
+        {
+          cwd: workTree,
+          timeoutMs,
+          env: { ...gitEnv(empty), ...extra }
+        }
+      )
+      if (result.code !== 0 && !allowFail) throw new Error(`git ${args[0]}: ${(result.stderr || result.stdout).trim()}`)
+      return result
+    }
+    const next = (queues.get(repo) ?? Promise.resolve()).then(step, step)
+    const tail = next.catch(() => undefined)
+    queues.set(repo, tail)
+    void tail.finally(() => {
+      if (queues.get(repo) === tail) queues.delete(repo)
+    })
+    return next
   }
 
   const git = (folder: string, args: string[], allowFail = false) => gitIn(folder, folder, args, allowFail)
@@ -235,6 +252,13 @@ export function createPluginGit(run: BrokerRun, repos: string, timeoutMs = 30_00
     stage,
     commitTree,
     enabledSha,
+
+    async commitChanges(folder: string, message: string): Promise<string | undefined> {
+      const tree = await stage(folder)
+      const head = await git(folder, ['rev-parse', '-q', '--verify', 'HEAD^{tree}'], true)
+      if (head.code === 0 && head.stdout.trim() === tree) return undefined
+      return commitTree(folder, tree, message)
+    },
 
     async markEnabled(folder: string, tree: string, version: string): Promise<string> {
       const sha = await commitTree(folder, tree, `enable ${version}`)
