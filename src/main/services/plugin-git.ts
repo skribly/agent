@@ -6,9 +6,10 @@
  * spelling, is refused before git runs, because a planted git config or attributes file could make git start a
  * program of the plugin outside the sandbox (fsmonitor, an external diff, a textconv or filter driver, a pager, an ssh
  * command). Every call also turns those off with `-c` settings, reads no system or global config and no system
- * attributes, inherits no GIT_* variable, and the repository's own `info/attributes`, which wins over any
- * `.gitattributes`, unsets filters, merge drivers and text conversion for every path and sets the plain text diff, so
- * no diff driver is named and the review still shows lines. Staging takes every file of the folder, ignored ones
+ * attributes, inherits no GIT_* variable (global config, attributes, excludes and hooks point at `/dev/null`, which
+ * Git for Windows accepts as its null device or a missing file, while it refuses the `\\.\nul` of os.devNull), and
+ * the repository's own `info/attributes`, which wins over any `.gitattributes`, unsets filters, merge drivers and text
+ * conversion for every path and sets the plain text diff, so no diff driver is named and the review still shows lines. Staging takes every file of the folder, ignored ones
  * included, so a `.gitignore` cannot hide code from the review. The review writes the folder as one tree object and
  * diffs that tree against the local tag `skribly-enabled` (or the empty tree), so the review names exactly the state it
  * shows by its tree id. Enabling commits a tree that was checked (commitTree) and moves the tag to it; extract writes a
@@ -28,6 +29,7 @@ export const ENABLED_TAG = 'skribly-enabled'
 export const DIFF_LIMIT = 512 * 1024
 export const TEST_TIMEOUT_MS = 120_000
 export const HISTORY_LIMIT = 50
+export const NO_FILE = '/dev/null'
 export const REPO_ATTRIBUTES = '* -filter diff -merge -text -ident -working-tree-encoding\n'
 export const REPO_EXCLUDE = '.git\n'
 export const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
@@ -53,9 +55,9 @@ const SETTINGS = [
   'gc.auto=0',
   'maintenance.auto=false',
   'init.defaultBranch=main',
-  `core.attributesFile=${os.devNull}`,
-  `core.excludesFile=${os.devNull}`,
-  `core.hooksPath=${os.devNull}`
+  `core.attributesFile=${NO_FILE}`,
+  `core.excludesFile=${NO_FILE}`,
+  `core.hooksPath=${NO_FILE}`
 ].flatMap((setting) => ['-c', setting])
 const ADD_PATHS = ['.', ':(exclude,icase).git', ':(exclude,glob,icase)**/.git/**']
 const SHA = /^[0-9a-f]{7,40}$/
@@ -100,7 +102,7 @@ export function gitEnv(): Record<string, string | undefined> {
   return {
     ...env,
     GIT_CONFIG_NOSYSTEM: '1',
-    GIT_CONFIG_GLOBAL: os.devNull,
+    GIT_CONFIG_GLOBAL: NO_FILE,
     GIT_ATTR_NOSYSTEM: '1',
     GIT_TERMINAL_PROMPT: '0',
     GIT_OPTIONAL_LOCKS: '0'
