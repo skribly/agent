@@ -110,4 +110,4 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 - [ ] **A cheap or local model for short text.** An optional OpenAI-compatible endpoint for thread titles and similar short text, so a frontier agent is not spent on naming.
 - [ ] **Remote control while the app is open.** A phone or browser on the local network (or a tunnel the person already hosts) can view a session, send and approve, only while the desktop app stays awake; no Skribly cloud relay and no T3 Connect.
 - [ ] **Share a thread with a guest, locally.** A link on the local network lets a teammate follow one session in their browser and propose a message; you send or dismiss each one. The share lasts only while the app is open.
-- [ ] **A quiet activity view.** A single log of tool calls, and a switch that hides the work log so only the conversation stays on screen.
+- [x] **A quiet activity view.** A single log of tool calls, and a switch that hides the work log so only the conversation stays on screen.

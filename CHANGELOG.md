@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **A quiet chat.** Above a chat thread, **Hide the agent's work** folds each run of tool lines into one counted row, so only the conversation and errors stay on screen; the choice is remembered on this computer. **Tool log** lists every tool call of the chat once, with the number of the prompt it answered.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added

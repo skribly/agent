@@ -21,7 +21,9 @@
  * checkpoint from before that message when no other chat uses the same folder. A message can also open a new
  * session that keeps the turns up to that point and leaves the original chat unchanged. A linked GitHub issue is
  * shown above the composer. A session can watch a pull request and stops on merge, close, or a quiet streak, only
- * while the app is open.
+ * while the app is open. The quiet switch above the thread folds each run of tool lines into one counted row, so only
+ * the conversation and the errors stay on screen, and the tool log lists every tool call of the chat with the prompt
+ * it answered (src/shared/chat-activity.ts); the switch is remembered on this computer.
  */
 import {
   Archive,
@@ -38,10 +40,11 @@ import {
   X
 } from 'lucide-react'
 import { modeWithinPolicy } from '@shared/agent-policy'
+import { quietRows, toolLog, type ActivityRow } from '@shared/chat-activity'
 import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
 import { latestChatStash, type ChatStash } from '@shared/chat-stash'
 import { pasteFileName, shouldPasteAsFile, textToBase64 } from '@shared/chat-paste'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import type { AgentCommand, TerminalInfo } from '@shared/types'
 import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/compact'
 import { todosFromMessages } from '@shared/agent-todos'
@@ -52,7 +55,8 @@ import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
 import { otherChatUsesTree, userTurnIndex } from '@shared/chat-rewind'
 import { useLayout } from '../store/layout'
-import { useChats, type Chat } from '../store/chats'
+import { useChats, type Chat, type ChatMessage } from '../store/chats'
+import { plural } from '../lib/format'
 import {
   AttachButton,
   CommandList,
@@ -138,6 +142,15 @@ function AnswerTables({ text }: { text: string }) {
   )
 }
 
+const QUIET_KEY = 'skribly.chat.quiet'
+const loadQuiet = (): boolean => {
+  try {
+    return localStorage.getItem(QUIET_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 export function ChatThread({ chat }: { chat: Chat }) {
   const unqueue = useChats((s) => s.unqueue)
   const end = useRef<HTMLDivElement>(null)
@@ -146,6 +159,22 @@ export function ChatThread({ chat }: { chat: Chat }) {
   const fork = useChats((s) => s.fork)
   const chats = useChats((s) => s.chats)
   const [span, setSpan] = useState<string>()
+  const [quiet, setQuiet] = useState(loadQuiet)
+  const [showLog, setShowLog] = useState(false)
+  const log = useMemo(() => toolLog(chat.messages), [chat.messages])
+  const rows = useMemo<ActivityRow[]>(
+    () => (quiet ? quietRows(chat.messages) : chat.messages.map((_, index) => ({ kind: 'message', index }))),
+    [quiet, chat.messages]
+  )
+  const toggleQuiet = () =>
+    setQuiet((was) => {
+      try {
+        localStorage.setItem(QUIET_KEY, was ? '0' : '1')
+      } catch {
+        return !was
+      }
+      return !was
+    })
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
   }, [chat.messages, chat.queue])
@@ -165,72 +194,100 @@ export function ChatThread({ chat }: { chat: Chat }) {
     return () => document.removeEventListener('mouseup', onUp)
   }, [])
 
-  return (
-    <div className="chat">
-      {chat.messages.map((m, i) =>
-        m.role === 'tool' ? (
-          <div key={i} className="tool-line">
-            ▸ {m.text}
-          </div>
-        ) : m.role === 'error' ? (
-          <div key={i} className="tool-line" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
-            {m.text}
-          </div>
-        ) : (
-          <div key={i} className={`bubble ${m.role}`}>
-            {m.text || (chat.busy && i === chat.messages.length - 1 ? '…' : '')}
-            {m.role === 'agent' && !(chat.busy && i === chat.messages.length - 1) && <AnswerTables text={m.text} />}
-            {m.role === 'agent' && m.text ? <HtmlMessagePreview text={m.text} /> : null}
-            {userTurnIndex(chat.messages, i) !== undefined && (m.role === 'user' || m.text.trim()) ? (
-              <div className="toolbar-row" style={{ marginTop: 8 }}>
-                <Button size="sm" variant="outline" onPress={() => void rewind(chat.id, i)}>
-                  Cofnij do tego miejsca
-                </Button>
-                {(() => {
-                  const at = userTurnIndex(chat.messages, i)
-                  const head = at !== undefined ? chat.messages[at]?.head : undefined
-                  if (!head || otherChatUsesTree(chats, chat.id, chat.cwd)) return null
-                  return (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onPress={() => {
-                        if (
-                          !window.confirm(
-                            'Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.'
-                          )
-                        )
-                          return
-                        void rewind(chat.id, i, true)
-                      }}
-                    >
-                      Cofnij i przywróć pliki
-                    </Button>
-                  )
-                })()}
+  const renderMessage = (m: ChatMessage, i: number) =>
+    m.role === 'tool' ? (
+      <div key={i} className="tool-line">
+        ▸ {m.text}
+      </div>
+    ) : m.role === 'error' ? (
+      <div key={i} className="tool-line" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
+        {m.text}
+      </div>
+    ) : (
+      <div key={i} className={`bubble ${m.role}`}>
+        {m.text || (chat.busy && i === chat.messages.length - 1 ? '…' : '')}
+        {m.role === 'agent' && !(chat.busy && i === chat.messages.length - 1) && <AnswerTables text={m.text} />}
+        {m.role === 'agent' && m.text ? <HtmlMessagePreview text={m.text} /> : null}
+        {userTurnIndex(chat.messages, i) !== undefined && (m.role === 'user' || m.text.trim()) ? (
+          <div className="toolbar-row" style={{ marginTop: 8 }}>
+            <Button size="sm" variant="outline" onPress={() => void rewind(chat.id, i)}>
+              Cofnij do tego miejsca
+            </Button>
+            {(() => {
+              const at = userTurnIndex(chat.messages, i)
+              const head = at !== undefined ? chat.messages[at]?.head : undefined
+              if (!head || otherChatUsesTree(chats, chat.id, chat.cwd)) return null
+              return (
                 <Button
                   size="sm"
                   variant="outline"
                   onPress={() => {
-                    const id = fork(chat.id, i)
-                    if (!id) return
-                    if (chat.dock) return
-                    const tab = useLayout.getState().locate(chat.id)
-                    if (!tab) return
-                    useLayout.getState().place({ type: 'chat', id }, tab.workspace, {
-                      tabId: tab.id,
-                      target: chat.id,
-                      dir: 'row'
-                    })
-                    useLayout.getState().focus(tab.id, id)
-                    useChats.getState().clearFocus()
+                    if (
+                      !window.confirm(
+                        'Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.'
+                      )
+                    )
+                      return
+                    void rewind(chat.id, i, true)
                   }}
                 >
-                  Rozwidl sesję
+                  Cofnij i przywróć pliki
                 </Button>
-              </div>
-            ) : null}
+              )
+            })()}
+            <Button
+              size="sm"
+              variant="outline"
+              onPress={() => {
+                const id = fork(chat.id, i)
+                if (!id) return
+                if (chat.dock) return
+                const tab = useLayout.getState().locate(chat.id)
+                if (!tab) return
+                useLayout.getState().place({ type: 'chat', id }, tab.workspace, {
+                  tabId: tab.id,
+                  target: chat.id,
+                  dir: 'row'
+                })
+                useLayout.getState().focus(tab.id, id)
+                useChats.getState().clearFocus()
+              }}
+            >
+              Rozwidl sesję
+            </Button>
           </div>
+        ) : null}
+      </div>
+    )
+
+  return (
+    <div className="chat">
+      {log.length ? (
+        <div className="toolbar-row chat-activity">
+          <Button size="sm" variant="ghost" onPress={() => toggleQuiet()}>
+            {quiet ? 'Pokaż pracę agenta' : 'Ukryj pracę agenta'}
+          </Button>
+          <Button size="sm" variant="ghost" onPress={() => setShowLog((v) => !v)}>
+            {showLog ? 'Zamknij dziennik narzędzi' : 'Dziennik narzędzi'}
+          </Button>
+        </div>
+      ) : null}
+      {showLog && log.length ? (
+        <ol className="tool-log" aria-label="Dziennik narzędzi">
+          {log.map((entry) => (
+            <li key={entry.index} className="tool-line">
+              <span className="tiny muted">#{entry.turn}</span> {entry.text}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {rows.map((row) =>
+        row.kind === 'tools' ? (
+          <div key={`t${row.from}`} className="tool-line muted">
+            ▸ {plural(row.count, 'ukryty krok narzędzia', 'ukryte kroki narzędzi', 'ukrytych kroków narzędzi')}
+          </div>
+        ) : (
+          <Fragment key={row.index}>{renderMessage(chat.messages[row.index], row.index)}</Fragment>
         )
       )}
       {span ? (
