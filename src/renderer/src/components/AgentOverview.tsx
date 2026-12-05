@@ -14,7 +14,7 @@ import { fitBox } from '../lib/fit'
 import { AgentAvatar, Empty, Modal } from './ui'
 import { Bot } from 'lucide-react'
 import { ToggleButton } from '@skribly/ui/actions'
-import { isSnoozed, sortByParkThen, type SessionParks } from '@shared/session-park'
+import { isAway, sortByParkThen, type SessionParks } from '@shared/session-park'
 import { SessionParkControls, SnoozeBadge, useNow } from './SessionParkControls'
 
 const ORDER: TerminalStatus[] = ['blocked', 'done', 'working', 'starting', 'idle', 'exited']
@@ -29,7 +29,7 @@ export const byParkedUrgency = (list: TerminalInfo[], parks: SessionParks, now: 
   sortByParkThen(list, parks, now, urgencyOrder)
 
 export const isWaiting = (t: TerminalInfo, parks: SessionParks, now: number): boolean =>
-  WAITING.has(t.status) && !isSnoozed(parks[t.id], now)
+  WAITING.has(t.status) && !isAway(parks[t.id], now)
 
 export function usePreviews(active: boolean, every = 1500): Record<string, string[]> {
   const [previews, setPreviews] = useState<Record<string, string[]>>({})

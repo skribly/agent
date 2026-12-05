@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Settle a session.** The check-mark button beside pin and snooze marks finished work as settled: the session leaves the attention inbox and "waiting for you" for good, sorts last and carries a **Settled** badge, until you reopen it with the same button. A snooze still comes back by itself.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
