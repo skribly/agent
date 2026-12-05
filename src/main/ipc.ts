@@ -220,7 +220,14 @@ import { prViewDelete, prViewSave, prViewSelect, prViews } from './services/pr-v
 import { reviewGuide } from './services/review-guide'
 import { prWatchList, prWatchStart, prWatchStop } from './services/pr-watch'
 import { productionErrorDraft, productionErrorRange, productionErrorStart } from './services/production-error'
-import { forgePrCreate, forgePrInfo, forgePrView } from './services/forge-pr'
+import {
+  forgePrAmend,
+  forgePrCreate,
+  forgePrCurrent,
+  forgePrInfo,
+  forgePrReady,
+  forgePrView
+} from './services/forge-pr'
 import * as docker from './services/docker'
 import {
   guardApply,
@@ -737,7 +744,7 @@ const handlers: Api = {
   prViewSelect: async (projectId, id) => prViewSelect(projectId, id),
   prViewSave: async (projectId, draft) => prViewSave(projectId, draft),
   prViewDelete: async (projectId, id) => prViewDelete(projectId, id),
-  ghPrCreate: async (projectId, title, body) => ghPrCreate(projectId, title, body),
+  ghPrCreate: async (projectId, title, body, draft) => ghPrCreate(projectId, title, body, draft),
   ghPrDraft: async (projectId) => ghPrDraft(projectId),
   prRefine: async (projectId, agent, draft) => {
     const project = getProject(projectId)
@@ -761,7 +768,10 @@ const handlers: Api = {
   prWatchList: async (chatId) => prWatchList(typeof chatId === 'string' ? chatId : undefined),
   forgePrInfo: async (projectId) => forgePrInfo(projectId),
   forgePrView: async (projectId) => forgePrView(projectId),
-  forgePrCreate: async (projectId) => forgePrCreate(projectId),
+  forgePrCreate: async (projectId, draft) => forgePrCreate(projectId, draft),
+  forgePrCurrent: async (projectId) => forgePrCurrent(projectId),
+  forgePrAmend: async (projectId, text) => forgePrAmend(projectId, text),
+  forgePrReady: async (projectId) => forgePrReady(projectId),
 
   opencodeProvider: async (action, input) => opencodeProvider(guardEnv(), action, input),
   agentGuardState: async () => guardState(guardEnv(), getSettings().agentGuard),

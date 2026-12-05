@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Draft and amend a pull request.** Tick **As a draft** when you create a pull request (GitHub) or merge request (GitLab). Once it is open, the changes panel shows **Draft** with **Ready for review**, and **Change title and description** edits both after later pushes, through `gh pr edit`/`gh pr ready` or `glab mr update`.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
