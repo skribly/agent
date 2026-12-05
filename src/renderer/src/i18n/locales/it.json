@@ -2995,7 +2995,7 @@
   "jest kopia tekstowa": "ha una copia di testo",
   "obraz, agent czyta go tylko w razie potrzeby": "immagine, l’agente la legge solo quando serve",
   "wykryto": "rilevato",
-  "Domyślny tracker ekosystemu Skribly. Lokalnie: http://localhost:8100 (docker compose up w repozytorium skribly/tracker).": "Il tracker predefinito dell'ecosistema Skribly. In locale: http://localhost:8100 (docker compose up nel repository skribly/tracker).",
+  "Skribly Tracker jest w drodze, a wersja hostowana będzie pod adresem tracker.skribly.pl. Do tego czasu połącz Jira, GitHub, GitLab, Linear albo Redmine.": "Skribly Tracker arriverà presto e la versione ospitata sarà su tracker.skribly.pl. Nel frattempo, collega Jira, GitHub, GitLab, Linear o Redmine.",
   "Koszt": "Costo",
   "Bardzo małe kwoty jako „< 0,01”": "Importi molto piccoli come «< 0,01»",
   "{0}: płacę abonament": "{0}: pago un abbonamento",

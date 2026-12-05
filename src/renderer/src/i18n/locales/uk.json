@@ -2995,7 +2995,7 @@
   "jest kopia tekstowa": "є текстова копія",
   "obraz, agent czyta go tylko w razie potrzeby": "зображення, агент читає його лише за потреби",
   "wykryto": "виявлено",
-  "Domyślny tracker ekosystemu Skribly. Lokalnie: http://localhost:8100 (docker compose up w repozytorium skribly/tracker).": "Типовий трекер екосистеми Skribly. Локально: http://localhost:8100 (docker compose up у репозиторії skribly/tracker).",
+  "Skribly Tracker jest w drodze, a wersja hostowana będzie pod adresem tracker.skribly.pl. Do tego czasu połącz Jira, GitHub, GitLab, Linear albo Redmine.": "Skribly Tracker незабаром з’явиться, а розміщена версія буде за адресою tracker.skribly.pl. До того часу підключіть Jira, GitHub, GitLab, Linear або Redmine.",
   "Koszt": "Вартість",
   "Bardzo małe kwoty jako „< 0,01”": "Дуже малі суми як «< 0,01»",
   "{0}: płacę abonament": "{0}: я плачу за підписку",
