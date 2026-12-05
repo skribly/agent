@@ -233,7 +233,13 @@ describe('build guard rules', () => {
       'tree -o ../x',
       'diff --to-file=../x a',
       'ls --format=long --hyperlink',
-      'cat -- ../x'
+      'cat -- ../x',
+      './sort -o ../x a',
+      '/tmp/x/cat a',
+      'bin/node index.mjs',
+      './node_modules/.bin/vitest',
+      'node_modules\\.bin\\npm test',
+      '/usr/bin/ls'
     ])
       expect(`${command} => ${JSON.stringify(judgeCommand(rules, command))}`).toMatch(/"allow":false,"ask":false/)
   })
@@ -366,7 +372,29 @@ describe('the pre-tool hook of a build', () => {
       fs.mkdirSync(path.dirname(path.join(folder, file)), { recursive: true })
       fs.writeFileSync(path.join(folder, file), 'x')
     }
-    expect(configEntriesIn(folder).toSorted()).toEqual(['.claude', '.npmrc', 'docs/CLAUDE.md'])
+    expect(configEntriesIn(folder)).toEqual({ found: ['.claude', '.npmrc', 'docs/CLAUDE.md'], unreadable: false })
+  })
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('fails closed on a folder it cannot read', () => {
+    const folder = path.join(dir, 'locked')
+    fs.mkdirSync(path.join(folder, 'secret'), { recursive: true })
+    fs.chmodSync(path.join(folder, 'secret'), 0o000)
+    try {
+      expect(configEntriesIn(folder).unreadable).toBe(true)
+    } finally {
+      fs.chmodSync(path.join(folder, 'secret'), 0o755)
+    }
+  })
+
+  it('walks a large plugin tree whole, so configuration past many files is still found', () => {
+    const folder = path.join(dir, 'big')
+    for (let i = 0; i < 30; i++) {
+      const sub = path.join(folder, `d${String(i).padStart(2, '0')}`)
+      fs.mkdirSync(sub, { recursive: true })
+      for (let j = 0; j < 80; j++) fs.writeFileSync(path.join(sub, `f${j}.txt`), '')
+    }
+    fs.mkdirSync(path.join(folder, 'zz', 'deep', '.claude'), { recursive: true })
+    expect(configEntriesIn(folder)).toEqual({ found: ['zz/deep/.claude'], unreadable: false })
   })
 
   it('answers ask before the plugin code runs', () => {

@@ -177,7 +177,7 @@ first prompt.
     option) and, when you allowed installs, a package install; you answer in Claude Code's own prompt in the pane;
   - refused: writes anywhere else, agent and package manager configuration inside the folder (`.claude/`, `.mcp.json`,
     `CLAUDE.md`, `AGENTS.md`, `.cursor/`, `.codex/`, `.gemini/`, `GEMINI.md`, `.npmrc`, `.yarnrc*`) and `.git`,
-    deleting, git and `gh`, any option not on a command's allowlist (`sort -o`, `rg --pre`, `tree -o`, `file -C`, a
+    deleting, git and `gh`, a program named by a path (`./sort`, `bin/node`), any option not on a command's allowlist (`sort -o`, `rg --pre`, `tree -o`, `file -C`, a
     `find` action), unquoted globs, braces, `~` and brackets, `$`, backticks, redirects and background jobs, node
     options that load other code in any spelling (`--require=`, `--import`, `--loader`, `-r`, `-e`, `-p` ...),
     downloaders and tools that run downloaded code (`curl`, `wget`, `npx`, `bunx`, `deno`, `pip`, `npm exec`) and the

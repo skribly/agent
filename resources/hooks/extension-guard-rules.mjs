@@ -136,6 +136,7 @@ export const REASON = {
   flag: 'this option is not on the guard allowlist for this command',
   runs: 'this runs the plugin code on the machine, so the person is asked first',
   command: 'only reading commands, mkdir -p and touch in the folder, node on its files and the plugin tests may run',
+  qualified: 'a program named by a path is refused; call the program by its bare name',
   tool: 'this tool is refused for a plugin build',
   unknown: 'the call could not be read, so it is refused'
 }
@@ -324,6 +325,7 @@ function judgeSegment(rules, words, cwd) {
   const [first, ...rest] = words
   const program = base(first)
   if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(first)) return { verdict: no(REASON.shell) }
+  if (/[\\/]/.test(first)) return { verdict: no(REASON.qualified) }
   if (program === 'cd') {
     if (rest.length !== 1) return { verdict: no(REASON.outside) }
     const to = resolveIn(cwd, rest[0])
