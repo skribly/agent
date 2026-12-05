@@ -196,6 +196,30 @@ All of them read the fixed names above, so a release needs no change to them:
 Fedora (rpm) and Windows (PowerShell 5.1 and 7) on every pull request that changes them, and by hand with
 `source=live` against the published copies on agent.skribly.pl.
 
+### Submitting to winget
+
+The manifests for 1.1.0 are in `packaging/winget/manifests/s/Skribly/Agent/1.1.0/` (schema 1.9.0): the x64 and arm64
+NSIS installers, each for the user (`/currentuser`) and the machine (`/allusers`), with the SHA-256 of
+`SHA256SUMS.txt`. Nothing is submitted yet; it is the owner's call, because a manifest in `microsoft/winget-pkgs` is
+public and reviewed by Microsoft's bots and moderators. To submit, from a Windows machine:
+
+```powershell
+winget validate packaging\winget\manifests\s\Skribly\Agent\1.1.0
+winget install --manifest packaging\winget\manifests\s\Skribly\Agent\1.1.0   # needs: winget settings --enable LocalManifestFiles
+wingetcreate submit packaging\winget\manifests\s\Skribly\Agent\1.1.0        # opens the pull request with a GitHub token
+```
+
+The pull request text, to send once the first two commands pass (neither has been run yet):
+
+> **New package: Skribly.Agent version 1.1.0**
+>
+> Skribly Agent is an open-source (MIT) desktop IDE that runs coding agents such as Claude Code, Codex and Gemini CLI
+> side by side. Source: https://github.com/skribly/agent. The installers are electron-builder NSIS installers built
+> by the repository's public release workflow; they are not code-signed. `winget validate` passes and the package
+> installs and uninstalls with `winget install --manifest` for the user and the machine scope.
+
+Later versions: `wingetcreate update Skribly.Agent --version <version> --urls <x64 url> <arm64 url> --submit`.
+
 ## Why the configuration looks the way it does
 
 The workflow and `electron-builder.yml` carry no comments; the reasons live here.
