@@ -53,7 +53,9 @@ function Install-SkriblyAgent {
 
     $entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
       Get-ItemProperty | Where-Object { $_.DisplayName -like 'Skribly*' -or $_.DisplayName -like 'Skryba*' } | Select-Object -First 1
-    if ($entry) { Write-Host "==> Installed Skribly Agent $($entry.DisplayVersion) in $($entry.InstallLocation)" }
+    $folder = if ($entry) { $entry.InstallLocation } else { $null }
+    if (-not $folder -and $entry -and $entry.UninstallString -match '^"?(.+)\\[^\\]+\.exe') { $folder = $Matches[1] }
+    if ($entry) { Write-Host "==> Installed Skribly Agent $($entry.DisplayVersion) in $folder" }
     else { Write-Host '==> Installed Skribly Agent' }
     Write-Host '==> Start it from the Start menu: Skribly'
   }

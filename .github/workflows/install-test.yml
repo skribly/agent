@@ -158,8 +158,10 @@ jobs:
         run: |
           $entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty | Where-Object { $_.DisplayName -like 'Skribly*' }
           if (-not $entry) { throw 'no uninstall entry in HKCU' }
-          $entry | Select-Object DisplayName, DisplayVersion, InstallLocation | Format-List
-          $exe = Get-ChildItem -Path $entry.InstallLocation -Filter '*.exe' | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
+          $entry | Select-Object DisplayName, DisplayVersion, UninstallString | Format-List
+          if ($entry.UninstallString -notmatch '^"?(.+)\\[^\\]+\.exe') { throw 'no uninstaller path' }
+          $folder = $Matches[1]
+          $exe = Get-ChildItem -Path $folder -Filter '*.exe' | Where-Object { $_.Name -notlike 'Uninstall*' } | Select-Object -First 1
           if (-not $exe) { throw 'no app executable' }
           $exe.FullName
           if (Get-Item -Path $exe.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue) { throw 'the app carries a Mark of the Web' }
