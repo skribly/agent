@@ -2995,7 +2995,7 @@
   "jest kopia tekstowa": "má textovou kopii",
   "obraz, agent czyta go tylko w razie potrzeby": "obrázek, agent ho čte jen v případě potřeby",
   "wykryto": "zjištěno",
-  "Domyślny tracker ekosystemu Skribly. Lokalnie: http://localhost:8100 (docker compose up w repozytorium skribly/tracker).": "Výchozí tracker ekosystému Skribly. Lokálně: http://localhost:8100 (docker compose up v repozitáři skribly/tracker).",
+  "Skribly Tracker jest w drodze, a wersja hostowana będzie pod adresem tracker.skribly.pl. Do tego czasu połącz Jira, GitHub, GitLab, Linear albo Redmine.": "Skribly Tracker brzy dorazí a hostovaná verze bude na adrese tracker.skribly.pl. Do té doby připojte Jira, GitHub, GitLab, Linear nebo Redmine.",
   "Koszt": "Náklady",
   "Bardzo małe kwoty jako „< 0,01”": "Velmi malé částky jako „< 0,01“",
   "{0}: płacę abonament": "{0}: platím předplatné",

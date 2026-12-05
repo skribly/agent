@@ -15,6 +15,11 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - README: Skribly is described as a private, non-commercial project of five co-authors whose code is now open source; the ecosystem table says agent-skills installs for fifteen agents (it said seven), and the tracker list names Skribly Tracker. The ADR index no longer points at the private core repository, and the 1.1.0 entry of this changelog no longer names an internal task id.
 - Dependabot opens its pull requests against `develop`, as every other change does.
 
+### Fixed
+
+- Settings → Trackers: the Skribly Tracker hint no longer tells people to run `docker compose up` in a repository they cannot reach. It says the Tracker is coming soon, the hosted version will be at tracker.skribly.pl, and until then Jira, GitHub, GitLab, Linear or Redmine can be connected (all 12 languages).
+- Demo mode: the status bar and the update check show the version of `package.json` instead of a fixed 0.1.0, so screenshots name the real release.
+
 ## [1.1.0] - 2026-12-05
 
 ### Added
