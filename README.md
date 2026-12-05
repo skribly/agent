@@ -29,6 +29,7 @@
 
 <p align="center">
   <img src=".docs/media/agents.gif" width="100%" alt="Agents in split panes: a prompt is sent, the pane switches to working, Ctrl+B splits the tab" />
+</p>
 
 ## What it is
 
@@ -106,7 +107,7 @@ To use the app without building it, download an installer from [Releases](https:
     <td width="50%" valign="top">
       <h3>Tasks &amp; trackers</h3>
       <ul>
-        <li>Jira (Cloud and Server/DC), Redmine, GitHub Issues, GitLab and Linear in one list, plus local tasks.</li>
+        <li>Skribly Tracker, Jira (Cloud and Server/DC), Redmine, GitHub Issues, GitLab and Linear in one list, plus local tasks.</li>
         <li><b>Start with an agent</b> writes the task to <code>.skribly/tasks/&lt;KEY&gt;/TASK.md</code>, creates <code>STATE.md</code>, a branch from your pattern (or a worktree) and launches the agent with a ready prompt.</li>
         <li>A notes box per task for the agent (binding, never edited by it), tracker attachments downloaded into the task folder (Word and HTML get a text copy) and an <b>Add file</b> button for your own files.</li>
         <li>Stage buttons (plan, implement per plan, review, estimate, comment and merge request drafts), each a fresh session with the model suggested for the task size; the draft stages only read.</li>
@@ -286,13 +287,13 @@ claude mcp add skribly -- skribly mcp</pre>
 
 ## Part of the Skribly ecosystem
 
-[Skribly](https://skribly.pl) is a family of tools by Dawid Olko, Piotr Smoła, Konrad Pluta, Michał Pilecki and Mateusz Olko, built the same way: documented, accessible, tested, and meant to keep running after the demo.
+[Skribly](https://skribly.pl) is a private, non-commercial project of five co-authors: Dawid Olko, Piotr Smoła, Konrad Pluta, Michał Pilecki and Mateusz Olko. Its code is now open source, starting with Skribly Agent and agent-skills under the MIT licence.
 
 |                                                                                                | Product                                                         | Role                                                                                     |
 | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | <img src="assets/logo.svg" width="32" alt="">                                                  | **[Skribly Agent](https://github.com/skribly/agent)**           | Desktop IDE for AI coding agents: tasks, git, pipelines, skills and audits in one window |
 | <img src="assets/skribly-tracker.png" width="32" alt="">                                       | **[Skribly Tracker](https://skribly.pl/apps/skribly-tracker/)** | Issue tracker: projects, issues, Kanban boards and time logs, with an API for agents     |
-| <img src="https://github.com/skribly/agent-skills/raw/main/assets/logo.svg" width="32" alt=""> | **[agent-skills](https://github.com/skribly/agent-skills)**     | Portable skills for AI coding agents, with one installer for seven agents                |
+| <img src="https://github.com/skribly/agent-skills/raw/main/assets/logo.svg" width="32" alt=""> | **[agent-skills](https://github.com/skribly/agent-skills)**     | Portable skills for AI coding agents, with one installer for fifteen agents              |
 
 Work is planned in Skribly Tracker, Skribly Agent turns a task into a branch, a task file and an agent session, and the agents work with agent-skills. agent-skills works on its own in any repository — Skribly is just one place that uses it.
 
