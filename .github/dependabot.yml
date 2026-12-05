@@ -2,6 +2,7 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
       day: monday
@@ -10,7 +11,7 @@ updates:
       prefix: chore
       include: scope
     groups:
-      # Electron i jego narzędzia razem — mają ze sobą zgrane wersje.
+      # Electron and its tools together: their versions are made to match.
       electron:
         patterns: ['electron', 'electron-builder', 'electron-updater', 'electron-vite', '@lydell/node-pty*']
       build-tooling:
@@ -36,6 +37,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
       day: monday

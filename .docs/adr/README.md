@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Decisions for the whole Skribly ecosystem live in the `.docs/adr/` folder of `skribly/core`, with the rules for writing one. A decision that concerns only this repository is recorded here, in the same format, numbered from 0001.
+Decisions for the whole Skribly ecosystem are kept with the shared Skribly tooling, which is not public, with the rules for writing one. A decision that concerns only this repository is recorded here, in the same format, numbered from 0001.
 
 ## Index
 
