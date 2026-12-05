@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **A fresh agent context in the same chat.** **New context** in the composer toolbar keeps the conversation on screen above a divider, and the next message starts a new agent session; a later switch of agent or a rewind carries only the messages after the divider.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added

@@ -21,7 +21,8 @@
  * checkpoint from before that message when no other chat uses the same folder. A message can also open a new
  * session that keeps the turns up to that point and leaves the original chat unchanged. A linked GitHub issue is
  * shown above the composer. A session can watch a pull request and stops on merge, close, or a quiet streak, only
- * while the app is open.
+ * while the app is open. **Nowy kontekst** in the composer toolbar keeps the thread on screen above a divider and starts
+ * a new agent session on the next send.
  */
 import {
   Archive,
@@ -30,6 +31,7 @@ import {
   BookmarkPlus,
   Clock,
   GitPullRequest,
+  RotateCcw,
   Send,
   Slash,
   Square,
@@ -168,7 +170,11 @@ export function ChatThread({ chat }: { chat: Chat }) {
   return (
     <div className="chat">
       {chat.messages.map((m, i) =>
-        m.role === 'tool' ? (
+        m.fresh ? (
+          <div key={i} className="tool-line chat-fresh">
+            {m.text}
+          </div>
+        ) : m.role === 'tool' ? (
           <div key={i} className="tool-line">
             ▸ {m.text}
           </div>
@@ -341,7 +347,7 @@ function ChatPrWatch({ chat }: { chat: Chat }) {
 }
 
 export function ChatComposer({ chat }: { chat: Chat }) {
-  const { send, stop, patch, composerInsert, clearComposerInsert } = useChats()
+  const { send, stop, patch, composerInsert, clearComposerInsert, freshContext } = useChats()
   const { toolbox, loading, refresh } = useToolbox(chat.agent, chat.cwd)
   useChatAutoCompact(chat)
   const compactAt = useApp((s) => s.settings?.compactAt ?? 0)
@@ -629,6 +635,17 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       />
       <div className="toolbar-row">
         <AttachButton onFiles={addFiles} />
+        <Tooltip content="Nowy kontekst agenta w tym samym wątku">
+          <IconButton
+            label="Nowy kontekst"
+            tooltip={false}
+            size="sm"
+            isDisabled={chat.busy || !chat.messages.length || chat.messages.at(-1)?.fresh === true}
+            onPress={() => void freshContext(chat.id)}
+          >
+            <RotateCcw size={13} />
+          </IconButton>
+        </Tooltip>
         <Tooltip content="Schowaj szkic (Ctrl/⌘S)">
           <IconButton label="Schowaj szkic" tooltip={false} size="sm" isDisabled={!hasDraft} onPress={stashDraft}>
             <Archive size={13} />
