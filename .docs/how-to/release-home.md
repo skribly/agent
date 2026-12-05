@@ -70,13 +70,7 @@ check for updates there finds nothing newer.
 
 ## Unsigned installers
 
-The installers are not signed, because signing certificates cost money:
-
-- **macOS (Gatekeeper):** when macOS blocks the first start, open System Settings → Privacy & Security, scroll to
-  Security and click **Open Anyway** next to Skribly Agent. If macOS says the app is damaged, run
-  `xattr -dr com.apple.quarantine "/Applications/Skribly Agent.app"`. The app's own macOS updater checks the SHA-512 of
-  every update before it replaces the app.
-- **Windows (SmartScreen):** in "Windows protected your PC" click **More info**, then **Run anyway**.
-- **Checksums:** every release has a `SHA256SUMS.txt`. In the folder with the download run
-  `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (macOS), `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux) or
-  `Get-FileHash .\Skribly-Setup.exe -Algorithm SHA256` (Windows PowerShell) and compare.
+The installers are not signed with a paid certificate. The one-line installers of agent.skribly.pl, the Homebrew cask
+and the Scoop bucket install without a first-run warning; a browser download meets one question on the first start.
+The steps for both, the checksums and the free SignPath route for Windows are in
+[Updates and releases](updates-and-releases.md#unsigned-installers) and [Code signing](code-signing.md).

@@ -22,8 +22,28 @@ else that starts a program wait for it, so nothing runs with the short `PATH`.
 
 ## Installation
 
-Download the latest version from the [Releases](https://github.com/skribly/agent/releases/latest) of the public
-repository `skribly/agent`, which also holds the source; the full list of names is in
+The quickest way is one command. It downloads the newest release from the public repository
+[`skribly/agent`](https://github.com/skribly/agent), checks its SHA-256 against the release's `SHA256SUMS.txt`, stops
+on any difference and installs the app for you, with no first-run warning (why: [Code signing](code-signing.md)).
+
+| System  | Command                                                  | What it does                                                                                                                               |
+| ------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| macOS   | `curl -fsSL https://agent.skribly.pl/install.sh \| bash` | copies `Skribly Agent.app` from the disk image of your Mac's chip into `/Applications` (or `~/Applications`), with no sudo                 |
+| macOS   | `brew install --cask skribly/tap/skribly-agent`          | the same through Homebrew ([skribly/homebrew-tap](https://github.com/skribly/homebrew-tap))                                                |
+| Linux   | `curl -fsSL https://agent.skribly.pl/install.sh \| bash` | installs the `.deb` (apt) or `.rpm` (dnf, zypper) with sudo; without root or sudo, the AppImage into `~/.local/bin` with a menu entry      |
+| Windows | `irm https://agent.skribly.pl/install.ps1 \| iex`        | in PowerShell: the installer of your PC's architecture, silently and for your user only, with no administrator rights                      |
+| Windows | `scoop install skribly/skribly-agent`                    | the portable build through Scoop, after `scoop bucket add skribly https://github.com/skribly/scoop-bucket`; it updates with `scoop update` |
+
+The scripts are short and meant to be read first: [`install.sh`](https://agent.skribly.pl/install.sh) and
+[`install.ps1`](https://agent.skribly.pl/install.ps1); their source is `scripts/install/` in the repository. Options, all
+optional: `SKRIBLY_VERSION=1.1.0` installs a given release; on Linux `SKRIBLY_LINUX_FORMAT=appimage` installs per user
+without sudo (`curl -fsSL https://agent.skribly.pl/install.sh | SKRIBLY_LINUX_FORMAT=appimage bash`); on macOS
+`SKRIBLY_APP_DIR` picks the folder.
+
+### Direct downloads
+
+Every file is also on the [Releases](https://github.com/skribly/agent/releases/latest) page and on
+[agent.skribly.pl](https://agent.skribly.pl/download/); the full list of names is in
 [Updates and releases](updates-and-releases.md#download-names).
 
 | System                | File                                 | How to install                                                                                                                                                                     |
@@ -53,28 +73,19 @@ Each release also has stable, unversioned copies, so a link always points to the
 | Linux deb            | [`Skribly-linux-amd64.deb`](https://github.com/skribly/agent/releases/latest/download/Skribly-linux-amd64.deb)             |
 | Linux rpm            | [`Skribly-linux-x86_64.rpm`](https://github.com/skribly/agent/releases/latest/download/Skribly-linux-x86_64.rpm)           |
 
-### macOS: the app is not signed
+### The first start of a direct download
 
-Skribly has no Apple Developer certificate or notarization, so Gatekeeper will block it on first launch.
+Skribly is a free open-source project and does not pay for Apple or Microsoft signing certificates, so a file
+downloaded in a browser gets a one-time question from the system. The one-line commands, Homebrew and Scoop skip it.
 
-**How to:**
-
-1. Launch Skribly once and dismiss the message.
-2. Open **System Settings → Privacy & Security**, scroll to the message about Skribly and click **Open Anyway**.
-   On older macOS versions, right-click the app and choose **Open**.
-3. Or remove the quarantine flag in a terminal:
-
-   ```bash
-   xattr -dr com.apple.quarantine "/Applications/Skribly Agent.app"
-   ```
-
-Updates still work: Skribly downloads the new version, checks its SHA-512 and replaces the app in place when it
-quits. Details are in [Updates and releases](updates-and-releases.md).
-
-### Windows: SmartScreen
-
-The installer is not signed, so SmartScreen may show "Windows protected your PC". Click
-**More info → Run anyway**.
+- **macOS:** "Apple could not verify Skribly Agent". Click **Done**, open **System Settings → Privacy & Security**,
+  scroll to Security and click **Open Anyway** next to Skribly Agent, then confirm with your password. Or, in a
+  terminal: `xattr -dr com.apple.quarantine "/Applications/Skribly Agent.app"`. The app carries an ad-hoc signature;
+  it updates itself and checks the SHA-512 of every update before replacing itself
+  ([Updates and releases](updates-and-releases.md)).
+- **Windows:** "Windows protected your PC". Click **More info**, then **Run anyway**.
+- **Linux:** an AppImage needs to be made executable first: `chmod +x Skribly-*.AppImage`. The `.deb` and `.rpm`
+  packages need nothing extra.
 
 ### Check a download
 
