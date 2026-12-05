@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Changed
+
+- When you switch the agent in a chat, the next agent first gets a short summary before the transcript: the goal, your last request, the last answer, the files the earlier agent changed, its open tasks and its last shell commands, built from what the chat already holds.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
