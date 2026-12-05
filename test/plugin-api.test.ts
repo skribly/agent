@@ -163,6 +163,9 @@ describe('writable data paths against code paths', () => {
     for (const file of ['DATA/x', 'Data./x', 'data /x', 'data']) expect(isDataPath(data, file)).toBe(true)
     for (const file of ['database/x', 'lib/data', 'x']) expect(isDataPath(data, file)).toBe(false)
     expect(isDataPath([{ kind: 'files', paths: ['data'], write: false }], 'data/x')).toBe(false)
+    const slashed: PluginPermission[] = [{ kind: 'files', paths: ['Data/'], write: true }]
+    for (const file of ['data/x', 'DATA/x', 'data']) expect(isDataPath(slashed, file)).toBe(true)
+    expect(isDataPath(slashed, 'database/x')).toBe(false)
   })
 
   it('refuses a dot segment in a path', () => {

@@ -4083,6 +4083,7 @@
   "Wtyczka przeniesiona do kosza.": "Plugin movido para a lixeira.",
   "Otwórz „Rozbuduj agenta”": "Abrir “Ampliar o agente”",
   "W folderze wtyczki jest repozytorium git (wpis .git). Skribly sam prowadzi historię wtyczki, więc usuń ten wpis i spróbuj ponownie.": "A pasta do plugin contém um repositório git (uma entrada .git). O Skribly mantém o histórico do plugin por conta própria, então remova essa entrada e tente de novo.",
+  "Nie udało się przygotować pustych ścieżek dla gita.": "Não foi possível preparar os caminhos vazios para o git.",
   "To nie jest identyfikator żadnej zmiany.": "Isto não é o identificador de nenhuma alteração.",
   "Tej zmiany nie ma w historii wtyczki, więc nie można do niej wrócić.": "Esta alteração não está no histórico do plugin, então não pode ser restaurada.",
   "Zaznacz, na co pozwalasz. Wtyczka dostanie tylko to, a każdą inną próbę aplikacja odrzuci i zapisze w dzienniku.": "Marque o que você permite. O plugin recebe só isso; o aplicativo recusa qualquer outra tentativa e a anota no registro.",

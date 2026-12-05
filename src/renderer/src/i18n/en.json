@@ -4083,6 +4083,7 @@
   "Wtyczka przeniesiona do kosza.": "Plugin moved to the trash.",
   "Otwórz „Rozbuduj agenta”": "Open “Extend the agent”",
   "W folderze wtyczki jest repozytorium git (wpis .git). Skribly sam prowadzi historię wtyczki, więc usuń ten wpis i spróbuj ponownie.": "The plugin folder holds a git repository (a .git entry). Skribly keeps the plugin's history itself, so remove that entry and try again.",
+  "Nie udało się przygotować pustych ścieżek dla gita.": "Could not prepare the empty paths for git.",
   "To nie jest identyfikator żadnej zmiany.": "This is not the id of any change.",
   "Tej zmiany nie ma w historii wtyczki, więc nie można do niej wrócić.": "This change is not in the plugin's history, so it cannot be restored.",
   "Zaznacz, na co pozwalasz. Wtyczka dostanie tylko to, a każdą inną próbę aplikacja odrzuci i zapisze w dzienniku.": "Tick what you allow. The plugin gets only that; the app refuses any other attempt and writes it to the log.",

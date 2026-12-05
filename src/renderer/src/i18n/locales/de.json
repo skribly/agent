@@ -4083,6 +4083,7 @@
   "Wtyczka przeniesiona do kosza.": "Plugin in den Papierkorb verschoben.",
   "Otwórz „Rozbuduj agenta”": "„Agent erweitern“ öffnen",
   "W folderze wtyczki jest repozytorium git (wpis .git). Skribly sam prowadzi historię wtyczki, więc usuń ten wpis i spróbuj ponownie.": "Der Plugin-Ordner enthält ein git-Repository (einen Eintrag .git). Skribly führt den Verlauf des Plugins selbst, entferne also diesen Eintrag und versuche es erneut.",
+  "Nie udało się przygotować pustych ścieżek dla gita.": "Die leeren Pfade für git konnten nicht vorbereitet werden.",
   "To nie jest identyfikator żadnej zmiany.": "Das ist keine Kennung einer Änderung.",
   "Tej zmiany nie ma w historii wtyczki, więc nie można do niej wrócić.": "Diese Änderung ist nicht im Verlauf des Plugins, daher kann sie nicht wiederhergestellt werden.",
   "Zaznacz, na co pozwalasz. Wtyczka dostanie tylko to, a każdą inną próbę aplikacja odrzuci i zapisze w dzienniku.": "Hake an, was du erlaubst. Das Plugin bekommt nur das; jeden anderen Versuch lehnt die App ab und schreibt ihn ins Protokoll.",

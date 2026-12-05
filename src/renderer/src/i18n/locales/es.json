@@ -4083,6 +4083,7 @@
   "Wtyczka przeniesiona do kosza.": "Complemento movido a la papelera.",
   "Otwórz „Rozbuduj agenta”": "Abrir «Ampliar el agente»",
   "W folderze wtyczki jest repozytorium git (wpis .git). Skribly sam prowadzi historię wtyczki, więc usuń ten wpis i spróbuj ponownie.": "La carpeta del complemento contiene un repositorio git (una entrada .git). Skribly lleva el historial del complemento por su cuenta, así que elimina esa entrada e inténtalo de nuevo.",
+  "Nie udało się przygotować pustych ścieżek dla gita.": "No se pudieron preparar las rutas vacías para git.",
   "To nie jest identyfikator żadnej zmiany.": "Esto no es el identificador de ningún cambio.",
   "Tej zmiany nie ma w historii wtyczki, więc nie można do niej wrócić.": "Este cambio no está en el historial del complemento, así que no se puede restaurar.",
   "Zaznacz, na co pozwalasz. Wtyczka dostanie tylko to, a każdą inną próbę aplikacja odrzuci i zapisze w dzienniku.": "Marca lo que permites. El complemento recibe solo eso; la aplicación rechaza cualquier otro intento y lo anota en el registro.",
