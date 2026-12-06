@@ -387,6 +387,15 @@ Kimi CLI works in the terminal only.
 Claude, Codex and Cursor report a session ID, so subsequent messages continue it (`--resume`, `exec resume`).
 The same headless mode powers [pipelines](pipelines.md) and the **Agent** button for commits.
 
+### Chat titles from a small model
+
+In **Settings → Agenci**, **Model do krótkich tekstów** takes the address of an OpenAI-compatible endpoint (for example a
+local Ollama at `http://localhost:11434/v1` or LM Studio) and a model name. When both are set, a chat gets a title once,
+after its first answer: the first question and the first answer, each cut to 600 characters, go to
+`<address>/chat/completions` and the reply is trimmed to one line of at most 60 characters. No key is sent, an address
+with a user name or password is refused, and the switch "no network calls by the app" stops it unless the address is on
+this machine (see the [privacy sheet](../reference/privacy.md)). Empty fields turn it off.
+
 ## Agent panel
 
 The panel on the right opens over any view, with the button next to the search box or `⌘⇧A` (`Ctrl+Shift+A`). Each

@@ -787,6 +787,7 @@ function Agents() {
               />
             </div>
           </Option>
+          <ShortTextSettings settings={settings} />
         </div>
       )}
       {library && <PromptLibrary onClose={() => setLibrary(false)} />}
@@ -846,6 +847,44 @@ function Agents() {
       </div>
       <CustomAgents />
     </>
+  )
+}
+
+function ShortTextSettings({ settings }: { settings: Settings }) {
+  const saveSettings = useApp((s) => s.saveSettings)
+  const [url, setUrl] = useState(settings.shortText?.url || '')
+  const [model, setModel] = useState(settings.shortText?.model || '')
+  const save = () =>
+    void attempt(async () => {
+      const next = url.trim() && model.trim() ? { url: url.trim(), model: model.trim() } : undefined
+      await saveSettings({ shortText: next })
+      if (next && !useApp.getState().settings?.shortText)
+        throw new Error('Adres musi zaczynać się od http:// albo https:// i nie może zawierać hasła.')
+    })
+  return (
+    <Option
+      title="Model do krótkich tekstów"
+      text="Opcjonalny punkt zgodny z OpenAI (na przykład lokalna Ollama: http://localhost:11434/v1). Nadaje czatom tytuł po pierwszej odpowiedzi, zamiast używać do tego agenta. Puste pola wyłączają tę funkcję; żaden klucz nie jest wysyłany."
+    >
+      <div className="row" style={{ gap: 8 }}>
+        <Input
+          aria-label="Adres modelu do krótkich tekstów"
+          placeholder="http://localhost:11434/v1"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onBlur={save}
+          style={{ fontFamily: 'var(--mono)', fontSize: 12, minWidth: 220 }}
+        />
+        <Input
+          aria-label="Nazwa modelu do krótkich tekstów"
+          placeholder="llama3.2"
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+          onBlur={save}
+          style={{ fontFamily: 'var(--mono)', fontSize: 12, width: 140 }}
+        />
+      </div>
+    </Option>
   )
 }
 

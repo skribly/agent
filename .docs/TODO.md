@@ -107,7 +107,7 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 - [ ] **Capture a window with its on-screen text.** A snapshot of a desktop window plus the text the system can already read from it, attached to the draft, so the agent can see a UI you cannot paste.
 - [ ] **Checked-in settle and dev actions.** A project file (or the existing project config) can name scripts that run when a worktree is created or a session is settled, so setup and tidy-up are the same for everyone on the repo.
 - [ ] **Import a session from an agent's own history.** After the existing consent, offer to open an existing Claude Code, Codex or similar session in the app instead of only listing it.
-- [ ] **A cheap or local model for short text.** An optional OpenAI-compatible endpoint for thread titles and similar short text, so a frontier agent is not spent on naming.
+- [x] **A cheap or local model for short text.** An optional OpenAI-compatible endpoint for thread titles and similar short text, so a frontier agent is not spent on naming. Chat titles use it; other short text can follow.
 - [ ] **Remote control while the app is open.** A phone or browser on the local network (or a tunnel the person already hosts) can view a session, send and approve, only while the desktop app stays awake; no Skribly cloud relay and no T3 Connect.
 - [ ] **Share a thread with a guest, locally.** A link on the local network lets a teammate follow one session in their browser and propose a message; you send or dismiss each one. The share lasts only while the app is open.
 - [ ] **A quiet activity view.** A single log of tool calls, and a switch that hides the work log so only the conversation stays on screen.
