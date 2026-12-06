@@ -101,7 +101,7 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 
 ### Source control and the workspace, more ideas from T3 Code (2026-11-28)
 
-- [ ] **One button to commit, push and open a pull request.** From a session, after a confirmation, so the last step of a thread is not a dance across the changes panel.
+- [x] **One button to commit, push and open a pull request.** From a session, after a confirmation, so the last step of a thread is not a dance across the changes panel.
 - [ ] **Watch a pull request from a session.** While the app is open, poll checks and new comments and wake the session when something needs a person or the agent; stop on merge, close, or after a quiet streak. No webhooks.
 - [x] **Draft and amend a pull request.** Create the first pull request as a draft, and later update its title, body or head from the panel after new commits are pushed.
 - [ ] **Pull requests on GitLab too.** After the GitHub panel, talk to GitLab through `glab` the same way, so a project whose origin is not on GitHub is not left out.

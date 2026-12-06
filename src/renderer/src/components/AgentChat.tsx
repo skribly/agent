@@ -84,6 +84,7 @@ import { markdownTables, type MarkdownTable } from '@shared/markdown-table'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { ApprovalBar } from './ApprovalBar'
+import { ShipSession } from './ShipSession'
 
 const parseSlash = (text: string): string | undefined => /^\/([^\s]*)$/.exec(text)?.[1]
 
@@ -720,6 +721,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </IconButton>
         </Tooltip>
         <ChatPrWatch chat={chat} />
+        <ShipSession projectId={chat.projectId} disabled={chat.busy} />
         <Tooltip content="Wstrzykuj wiadomość w trwającą turę, gdy agent to obsługuje; w przeciwnym razie czeka w kolejce">
           <ToggleButton
             size="sm"
