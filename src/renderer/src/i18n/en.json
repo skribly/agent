@@ -2054,6 +2054,7 @@
   "Zapisany skill jest nowszy niż kopia w projekcie. Włącz go ponownie, żeby podmienić kopię.": "The stored skill is newer than the copy in the project. Switch it on again to replace the copy.",
   "Treść zmieniła się poza aplikacją, więc dodatek jest wyłączony. Przeczytaj go i włącz ponownie.": "The content changed outside the app, so the addition is off. Read it and switch it on again.",
   "Odmowa: ścieżka w folderze dodatków prowadzi przez dowiązanie symboliczne albo poza ten folder.": "Refused: a path in the additions folder goes through a symbolic link or out of that folder.",
+  "Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.": "Refused: a settings file in the project goes through a symbolic link.",
   "Plik w folderze dodatków jest za duży.": "A file in the additions folder is too large.",
   "Odmowa: skill w folderze dodatków zawiera dowiązanie symboliczne albo plik specjalny.": "Refused: a skill in the additions folder contains a symbolic link or a special file.",
   "Niepoprawny identyfikator dodatku.": "Invalid addition id.",

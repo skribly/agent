@@ -2053,6 +2053,7 @@
   "Zapisany skill jest nowszy niż kopia w projekcie. Włącz go ponownie, żeby podmienić kopię.": "Uložený skill je novější než kopie v projektu. Zapněte ho znovu, aby se kopie nahradila.",
   "Treść zmieniła się poza aplikacją, więc dodatek jest wyłączony. Przeczytaj go i włącz ponownie.": "Obsah se změnil mimo aplikaci, proto je doplněk vypnutý. Přečtěte si ho a zapněte znovu.",
   "Odmowa: ścieżka w folderze dodatków prowadzi przez dowiązanie symboliczne albo poza ten folder.": "Odmítnuto: cesta ve složce doplňků vede přes symbolický odkaz nebo mimo tuto složku.",
+  "Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.": "Odmítnuto: soubor s nastavením v projektu vede přes symbolický odkaz.",
   "Plik w folderze dodatków jest za duży.": "Soubor ve složce doplňků je příliš velký.",
   "Odmowa: skill w folderze dodatków zawiera dowiązanie symboliczne albo plik specjalny.": "Odmítnuto: skill ve složce doplňků obsahuje symbolický odkaz nebo speciální soubor.",
   "Niepoprawny identyfikator dodatku.": "Neplatný identifikátor doplňku.",

@@ -4,7 +4,9 @@
  * Claude Code plugins, the MCP servers of the agents and the bridge from Claude Design to code. Whatever can goes through
  * `claude plugin` and `claude mcp`, which guard the file format and the locks themselves; without the CLI the documented
  * keys of the settings files are changed. Files are written through a temporary file so an interrupted write never
- * leaves cut JSON, and the last JSON line of `--json` output carries the message. A local copy of the Anthropic plugin
+ * leaves cut JSON, and the last JSON line of `--json` output carries the message. A settings file inside a project
+ * (`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`) is refused when the file or a folder on its way from the
+ * project is a symbolic link, so a cloned repository cannot point the write at the person's own settings or elsewhere. A local copy of the Anthropic plugin
  * catalog gives names and surfaces, and is the catalog when there is no CLI or the network switch is on. Codex keeps
  * servers in TOML (only the [mcp_servers.X] headers and a few keys are read; subtables belong to the server) and reads
  * only the user configuration. Servers of a project's .mcp.json belong to the repository, so they are switched in the
@@ -35,7 +37,7 @@ import { readJson, writeJson } from '../store'
 import { resolveAgent } from './agents'
 import { guard, networkBlocked } from './network'
 import { excludeLocally } from './git'
-import { getProject } from './projects'
+import { getProject, listProjects } from './projects'
 import { createTerminal } from './pty'
 import { slug } from './tasks'
 import { mt } from './ui-language'
@@ -55,7 +57,26 @@ export const readFile = <T>(file: string, fallback: T): T => {
   }
 }
 
+function linkedInsideProject(file: string): boolean {
+  for (const project of listProjects()) {
+    const rel = path.relative(project.path, file)
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) continue
+    let at = project.path
+    for (const part of rel.split(path.sep)) {
+      at = path.join(at, part)
+      try {
+        if (fs.lstatSync(at).isSymbolicLink()) return true
+      } catch {
+        break
+      }
+    }
+  }
+  return false
+}
+
 export function writeFile(file: string, value: unknown): void {
+  if (linkedInsideProject(file))
+    throw new Error('Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.')
   fs.mkdirSync(path.dirname(file), { recursive: true })
   const tmp = `${file}.skribly-${process.pid}.tmp`
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n')
