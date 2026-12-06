@@ -4307,5 +4307,10 @@
   "Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.": "Quando você executa os testes de um plugin ou deixa o agente executar o código dele, o app cria uma nova pasta temporária que serve a essa execução, dentro da sandbox, como pasta pessoal e temporária (com o cache do npm), e a apaga assim que a execução termina.",
   "Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.": "Só quando você executa os testes de um plugin ou concorda em executar o código dele durante a criação.",
   "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "Para que o código do plugin não veja a sua pasta pessoal nem deixe arquivos fora da própria pasta.",
-  "Argument polecenia nie może zawierać znaku nowej linii.": "Um argumento do comando não pode conter quebra de linha."
+  "Argument polecenia nie może zawierać znaku nowej linii.": "Um argumento do comando não pode conter quebra de linha.",
+  "Brak ścieżki do otwarcia.": "Não há caminho para abrir.",
+  "Otworzyć można tylko pełną ścieżkę pliku.": "Só é possível abrir um caminho de arquivo completo.",
+  "Ścieżka nie może wychodzić poza folder przez „..”.": "O caminho não pode sair da pasta com “..”.",
+  "Nie ma takiego pliku do otwarcia.": "Esse arquivo não existe.",
+  "Ten plik uruchamia program, więc aplikacja go nie otwiera. Wybierz edytor w Ustawieniach.": "Este arquivo executa um programa, então o app não o abre. Escolha um editor nas Configurações."
 }

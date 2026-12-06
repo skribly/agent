@@ -4307,5 +4307,10 @@
   "Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.": "عندما تشغّل اختبارات إضافة أو تسمح للوكيل بتشغيل شيفرتها، ينشئ التطبيق مجلدًا مؤقتًا جديدًا يكون لهذا التشغيل داخل البيئة المعزولة مجلدًا رئيسيًا ومؤقتًا (مع ذاكرة npm المؤقتة)، ويحذفه فور انتهاء التشغيل.",
   "Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.": "فقط عندما تشغّل اختبارات إضافة أو توافق على تشغيل شيفرتها أثناء البناء.",
   "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "حتى لا ترى شيفرة الإضافة مجلدك الرئيسي ولا تترك ملفات خارج مجلدها.",
-  "Argument polecenia nie może zawierać znaku nowej linii.": "لا يمكن أن تحتوي وسيطة الأمر على فاصل أسطر."
+  "Argument polecenia nie może zawierać znaku nowej linii.": "لا يمكن أن تحتوي وسيطة الأمر على فاصل أسطر.",
+  "Brak ścieżki do otwarcia.": "لا يوجد مسار لفتحه.",
+  "Otworzyć można tylko pełną ścieżkę pliku.": "لا يمكن فتح سوى مسار ملف كامل.",
+  "Ścieżka nie może wychodzić poza folder przez „..”.": "لا يمكن للمسار مغادرة مجلده عبر \"..\".",
+  "Nie ma takiego pliku do otwarcia.": "لا يوجد ملف كهذا لفتحه.",
+  "Ten plik uruchamia program, więc aplikacja go nie otwiera. Wybierz edytor w Ustawieniach.": "هذا الملف يشغّل برنامجًا، لذا لا يفتحه التطبيق. اختر محررًا في الإعدادات."
 }

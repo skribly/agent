@@ -4307,5 +4307,10 @@
   "Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.": "Quando esegui i test di un plugin o lasci che l'agente esegua il suo codice, l'app crea una nuova cartella temporanea che nella sandbox fa da cartella home e temporanea di quell'esecuzione (con la cache di npm) e la elimina appena l'esecuzione finisce.",
   "Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.": "Solo quando esegui i test di un plugin o accetti di eseguire il suo codice durante la creazione.",
   "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "Perché il codice del plugin non veda la tua cartella home e non lasci file fuori dalla propria cartella.",
-  "Argument polecenia nie może zawierać znaku nowej linii.": "Un argomento del comando non può contenere un a capo."
+  "Argument polecenia nie może zawierać znaku nowej linii.": "Un argomento del comando non può contenere un a capo.",
+  "Brak ścieżki do otwarcia.": "Nessun percorso da aprire.",
+  "Otworzyć można tylko pełną ścieżkę pliku.": "Si può aprire solo un percorso completo del file.",
+  "Ścieżka nie może wychodzić poza folder przez „..”.": "Il percorso non può uscire dalla cartella con «..».",
+  "Nie ma takiego pliku do otwarcia.": "Questo file non esiste.",
+  "Ten plik uruchamia program, więc aplikacja go nie otwiera. Wybierz edytor w Ustawieniach.": "Questo file avvia un programma, quindi l’app non lo apre. Scegli un editor nelle Impostazioni."
 }

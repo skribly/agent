@@ -170,6 +170,7 @@ import { deleteUserLanguage, exportLanguageFile, saveUserLanguage, userLanguages
 import { cleanSuggestion, collectCommitContext, commitPrompt } from './services/commit-context'
 import { parsePrSuggestion, prPrompt } from './services/pr-text'
 import { which, windowsCommand } from './env'
+import { openTarget } from './open-target'
 import {
   additionCheck,
   additionCommandRun,
@@ -342,8 +343,9 @@ const handlers: Api = {
   projectUpdate: async (id, patch) => updateProject(id, patch),
   projectRemove: async (id) => removeProject(id),
   projectDetectConfig: async (id) => detectConfig(getProject(id)),
-  openInEditor: async (target, editor) => {
+  openInEditor: async (raw, editor) => {
     const chosen = editor || getSettings().editor
+    const target = openTarget(raw, chosen === 'none')
     if (chosen === 'none') {
       await shell.openPath(target)
       return
