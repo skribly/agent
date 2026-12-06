@@ -3694,6 +3694,7 @@
   "Wznowiona sesja z historii agenta. Wcześniejsze wiadomości zna agent; aplikacja ich nie wczytała.": "Відновлено сесію з історії агента. Попередні повідомлення знає агент; застосунок їх не завантажив.",
   "Gdy otwierasz sesję z historii jako czat, aplikacja czyta koniec jej pliku i pokazuje ostatnie wiadomości Twoje i agenta. Wiadomości zostają w oknie czatu: nie trafiają do sieci ani do logów. Bez tej opcji aplikacja czyta tylko początek pliku. Domyślnie wyłączone.": "Коли ви відкриваєте сесію з історії як чат, застосунок читає кінець її файлу й показує ваші останні повідомлення та повідомлення агента. Вони лишаються у вікні чату: не потрапляють ні в мережу, ні в журнали. Без цієї опції застосунок читає лише початок файлу. Типово вимкнено.",
   "Wczytywanie wcześniejszych wiadomości jest wyłączone w ustawieniach.": "Завантаження попередніх повідомлень вимкнено в налаштуваннях.",
+  "Nie masz zgody na czytanie historii tego agenta. Zmień to w Ustawieniach → Prywatność i sieć.": "Немає згоди на читання історії цього агента. Змініть це в Налаштуваннях → Приватність і мережа.",
   "Zanim tablica użycia, szacunek kosztu albo lista sesji pierwszy raz przeczyta pliki historii agenta, aplikacja pyta raz o zgodę. Odpowiedź jest zapisana tutaj; możesz ją zmienić.": "Перш ніж таблиця використання, оцінка вартості або список сеансів уперше прочитає файли історії агента, застосунок один раз запитує згоду. Відповідь збережено тут; її можна змінити.",
   "Zgoda dana": "Згоду надано",
   "Zgoda odmówiona": "Згоду відмовлено",

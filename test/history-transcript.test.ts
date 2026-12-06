@@ -1,6 +1,7 @@
 /*
  * Tests the opt-in transcript of a history session opened as a chat: the parser for Claude Code, Codex and Copilot
- * CLI lines, the tail read of a big file, and the refusals when the setting is off or the session is not listed.
+ * CLI lines, the tail read of a big file, and the refusals when the setting is off, the
+ * session is not listed or the agent's history consent is missing.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -93,9 +94,18 @@ describe('transcriptOf', () => {
     const file = path.join(dir, 'b.jsonl')
     fs.writeFileSync(file, j({ type: 'user.message', data: { content: 'hello' } }))
     const files = new Map([[`copilot:${ID}`, file]])
-    expect(() => transcriptOf(files, 'copilot', ID, false)).toThrow(/wyłączone/)
-    expect(() => transcriptOf(files, 'copilot', '../x', true)).toThrow(/nie jest sesja/)
-    expect(() => transcriptOf(files, 'claude', ID, true)).toThrow(/Odśwież/)
-    expect(transcriptOf(files, 'copilot', ID, true)).toEqual([{ role: 'user', text: 'hello' }])
+    const yes = { claude: true, copilot: true }
+    expect(() => transcriptOf(files, 'copilot', ID, false, yes)).toThrow(/wyłączone/)
+    expect(() => transcriptOf(files, 'copilot', '../x', true, yes)).toThrow(/nie jest sesja/)
+    expect(() => transcriptOf(files, 'claude', ID, true, yes)).toThrow(/Odśwież/)
+    expect(transcriptOf(files, 'copilot', ID, true, yes)).toEqual([{ role: 'user', text: 'hello' }])
+  })
+  it('refuses a listed session once the consent for its agent is withdrawn or was never given', () => {
+    const file = path.join(dir, 'c.jsonl')
+    fs.writeFileSync(file, j({ type: 'user.message', data: { content: 'hello' } }))
+    const files = new Map([[`copilot:${ID}`, file]])
+    expect(() => transcriptOf(files, 'copilot', ID, true, { copilot: false })).toThrow(/zgody/)
+    expect(() => transcriptOf(files, 'copilot', ID, true, {})).toThrow(/zgody/)
+    expect(() => transcriptOf(files, 'copilot', ID, true, { claude: true })).toThrow(/zgody/)
   })
 })
