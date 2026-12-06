@@ -44,6 +44,10 @@ Choosing a session opens a new pane in the session's own folder and runs the age
   rights until you allow them. The app still reads only the head of the file: the chat starts with a short note, not
   the earlier messages, and its title is the agent and the first eight characters of the id, never the first line. The
   choice is remembered.
+- **Earlier messages in the chat** are opt-in: turn on **Settings → Privacy and network → Wczytuj wcześniejsze
+  wiadomości** (off by default). The app then reads the end of that one session file and shows the last 40 user and
+  agent messages, each cut at 4000 characters. Tool calls and meta lines are skipped. The messages stay in the chat
+  window and never reach the network or the logs.
 - A session whose **folder no longer exists** is greyed out and says so. Nothing is started.
 - An agent **without a resume command** says so, and `Enter` opens a new session of that agent in the folder instead.
   Today all three listed agents have one; the other agents the app knows have no list yet (the window names them), because

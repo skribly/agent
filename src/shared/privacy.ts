@@ -290,7 +290,7 @@ export const FOLDER_USES = [
       'src/main/services/native-sessions.ts',
       'src/main/services/session-history.ts'
     ],
-    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości. Pierwsza linia jest widoczna tylko w oknie historii i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia.',
+    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości. Pierwsza linia jest widoczna tylko w oknie historii i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia. Gdy w Ustawieniach → Prywatność i sieć włączysz „Wczytuj wcześniejsze wiadomości” (domyślnie wyłączone), przy otwarciu sesji z historii jako czat czyta też koniec tego jednego pliku i pokazuje ostatnie wiadomości w czacie; nie trafiają one do sieci ani do logów.',
     when: 'Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji i gdy wznawiasz sesję.',
     why: 'Żeby pokazać zużycie, listę dawnych sesji i wznawiać je bez własnej bazy.'
   },

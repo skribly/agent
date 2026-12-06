@@ -12,6 +12,7 @@
  * - Nothing runs on its own: the list is read when the window opens and when the person presses refresh.
  * - "Otwórz w" chooses a terminal pane or an in-app chat. A chat keeps the session id, so the next message continues
  *   that session through the agent's headless resume; its title is the agent and a short id, not the first line.
+ *   With Ustawienia → Prywatność → "Wczytuj wcześniejsze wiadomości" on, the chat also shows the last messages.
  */
 import { FolderOpen, GitBranch, History, RefreshCw, Search } from 'lucide-react'
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react'
@@ -139,6 +140,17 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
       chats.patch(id, { messages: [{ role: 'tool', text: importNote(s) }] })
       useChats.setState({ focusId: id })
       useApp.getState().toast('ok', tr('Otwarto sesję w czacie. Następna wiadomość ją kontynuuje.'))
+      if (useApp.getState().settings?.historyTranscript)
+        void attempt(async () => {
+          const earlier = await api.historyTranscript(s.agent, s.id)
+          if (!earlier.length) return
+          const later =
+            useChats
+              .getState()
+              .chats.find((c) => c.id === id)
+              ?.messages.slice(1) ?? []
+          chats.patch(id, { messages: [{ role: 'tool', text: importNote(s, earlier.length) }, ...earlier, ...later] })
+        })
       onClose()
       return
     }

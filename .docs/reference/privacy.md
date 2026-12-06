@@ -216,7 +216,7 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **Where:** ~/.claude/projects, ~/.codex/sessions, ~/.copilot/session-state (or the folders named by CLAUDE_CONFIG_DIR, CODEX_HOME, COPILOT_HOME)
 - **Access:** read only
-- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message. The first line is shown only in the history window and goes neither to a command nor to the network. It changes nothing in these files.
+- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message. The first line is shown only in the history window and goes neither to a command nor to the network. It changes nothing in these files. If you turn on “Load earlier messages” in Settings → Privacy and network (off by default), opening a history session as a chat also reads the end of that one file and shows the last messages in the chat; they never reach the network or the logs.
 - **When:** Only after one-time consent for the agent (Settings → Privacy and network): when you open the token chart, the usage board or the session history and when you resume a session.
 - **Why:** To show usage and the list of past sessions, and to resume them without a database of its own.
 - **Code:** `src/main/services/usage.ts`, `src/main/services/native-sessions.ts`, `src/main/services/session-history.ts`

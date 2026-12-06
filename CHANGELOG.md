@@ -6,6 +6,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- Opt-in **Load earlier messages** (Settings → Privacy and network, off by default): a history session opened as a chat also shows its last 40 user and agent messages, read from the end of that one session file; they never reach the network or the logs.
 - **Open a past agent session as a chat.** The session history has **Otwórz w: Terminal / Czat**; a Claude Code, Codex or Copilot CLI session opened as a chat continues through the agent's own resume, and the app still reads only the head of the session file.
 
 ## [1.2.0] - 2026-12-05

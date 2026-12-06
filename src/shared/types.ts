@@ -124,6 +124,7 @@ import type { SessionParkPatch, SessionParks } from './session-park'
 import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
 import type { HistoryConsent } from './history-consent'
+import type { TranscriptMessage } from './history-import'
 import type { AgentPolicy, PolicySnapshot } from './agent-policy'
 import type { Preferences } from './preferences'
 import type { DiffNote } from './diff-notes'
@@ -1142,6 +1143,7 @@ export interface Settings extends Preferences {
   updateChannel: UpdateChannel
   networkOff: boolean
   historyConsent: HistoryConsent
+  historyTranscript: boolean
   trackerWatch: boolean
   systemCertificates: boolean
   restoreSessions: boolean
@@ -1504,6 +1506,7 @@ export interface Api {
   costRates(force?: boolean): Promise<Settings>
   historyList(): Promise<HistoryResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
+  historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>
   shotSave(projectId: string | undefined, dataUrl: string): Promise<string>
 
   updateCheck(): Promise<UpdateState>
