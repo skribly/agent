@@ -3,9 +3,10 @@
  * folder of the data folder and the review page of each. The review shows what the plugin contributes, the problems
  * that keep it from loading, every declared permission in plain words with its own switch, the change since the last
  * enabled state, the plugin's history with a roll back to any commit, the run of its own tests on request (after a
- * warning, because tests run outside the sandbox) and its last log lines with every refusal. Nothing runs until the
- * person enables the plugin with the permissions ticked, and the enable sends back the tree id of the reviewed state,
- * so a plugin that changed after the review is refused; disabling is one click, removing asks first and moves the
+ * warning that names the OS sandbox the run gets, or that there is none on this system, and with that protection named
+ * above the result) and its last log lines with every refusal. Nothing runs until the person enables the plugin with
+ * the permissions ticked, and the enable sends back the tree id of the reviewed state, so a plugin that changed after
+ * the review is refused; disabling is one click, removing asks first and moves the
  * folder to the system trash. An enabled plugin's commands and status items run from here. Its view and settings pages
  * are not frames of this page: the main process lays the plugin's own locked page view over the page area, whose
  * visible rectangle this view reports on every resize and scroll, and hides it while a dialog, menu or list covers
@@ -28,12 +29,19 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { BuildState } from '@shared/extension-build'
 import { repairWish } from '@shared/plugin-compat'
-import type { ExtPluginInfo, ExtPluginReview, ExtPluginTestRun, PluginPageKind, PluginPageRect } from '@shared/types'
+import type {
+  ExtPluginInfo,
+  ExtPluginReview,
+  ExtPluginTestRun,
+  PluginPageKind,
+  PluginPageRect,
+  SandboxInfo
+} from '@shared/types'
 import type { PluginContributions, PluginPermission } from '@shared/plugin-api'
 import { Empty, Modal, Spinner } from '../components/ui'
 import { api, on as onEvent } from '../lib/api'
 import { attempt } from '../store/app'
-import { BuildPane, WishForm, phaseText } from '../components/ExtensionBuild'
+import { BuildPane, SandboxNote, WishForm, phaseText } from '../components/ExtensionBuild'
 import { Button } from '@skribly/ui/actions'
 import { Checkbox } from '@skribly/ui/forms'
 
@@ -274,6 +282,7 @@ function Review({
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState<'remove' | 'test' | { sha: string; subject: string }>()
   const [test, setTest] = useState<ExtPluginTestRun>()
+  const [sandbox, setSandbox] = useState<SandboxInfo>()
 
   const load = useCallback(async () => {
     setReview(await attempt(() => api.extPluginReview(plugin.name)))
@@ -282,6 +291,10 @@ function Review({
   useEffect(() => {
     void attempt(() => api.extPluginReview(plugin.name)).then(setReview)
   }, [plugin.name])
+
+  useEffect(() => {
+    if (confirm === 'test' && !sandbox) void attempt(() => api.extPluginSandbox()).then(setSandbox)
+  }, [confirm, sandbox])
 
   const act = async (fn: () => Promise<ExtPluginInfo[]>, success: string) => {
     setBusy(true)
@@ -294,7 +307,7 @@ function Review({
   const runTests = async () => {
     setConfirm(undefined)
     setBusy(true)
-    setTest(await attempt(() => api.extPluginTest(plugin.name)))
+    setTest(await attempt(() => api.extPluginTest(plugin.name, sandbox)))
     setBusy(false)
   }
 
@@ -422,6 +435,8 @@ function Review({
           <h3 id={`test-${plugin.name}`}>
             {test.code === 0 ? 'Testy przeszły' : 'Testy nie przeszły'} <code>{test.command}</code>
           </h3>
+          <SandboxNote sandbox={test.sandbox} />
+          {test.timedOut && <p className="ext-note">Testy przerwano po 2 minutach.</p>}
           <div className="output-box">{test.output || '—'}</div>
         </section>
       )}
@@ -515,9 +530,9 @@ function Review({
           }
         >
           <p>
-            Testy to kod wtyczki uruchomiony poza piaskownicą, z Twoimi uprawnieniami. Uruchom je tylko wtedy, gdy
-            przejrzałeś zmiany i im ufasz.
+            Testy to kod wtyczki uruchomiony poza jej oknem. Uruchom je tylko wtedy, gdy przejrzałeś zmiany i im ufasz.
           </p>
+          {sandbox ? <SandboxNote sandbox={sandbox} /> : <Spinner />}
         </Modal>
       )}
       {confirm && typeof confirm === 'object' && (

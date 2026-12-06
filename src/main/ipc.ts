@@ -11,7 +11,7 @@ import path from 'node:path'
 import type { Api, ApiMethod } from '@shared/types'
 import { PROJECT_DIR } from './legacy'
 import { isAppUrl } from './window-security'
-import { plugins, showPage } from './plugin-host/app'
+import { plugins, pluginSandbox, showPage } from './plugin-host/app'
 import { build } from './plugin-host/build'
 import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/page-view'
 import { afterReady } from './startup'
@@ -664,7 +664,8 @@ const handlers: Api = {
   extPluginPageClose: async () => closePluginPage(),
   extPluginReview: async (name) => plugins.review(name),
   extPluginRollback: async (name, sha) => plugins.rollback(name, sha),
-  extPluginTest: async (name) => plugins.test(name),
+  extPluginTest: async (name, shown) => plugins.test(name, shown),
+  extPluginSandbox: async () => pluginSandbox(),
   extBuildStart: async (request) => build.start(request),
   extBuildStop: async () => build.stop(),
   extBuildState: async () => build.current(),

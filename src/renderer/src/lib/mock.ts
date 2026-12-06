@@ -8362,7 +8362,10 @@ export const mockApi: Api = {
   },
   async extPluginTest() {
     await tick(400, 700)
-    return { command: 'node --test', code: 0, output: '# tests 3\n# pass 3\n' }
+    return { command: 'node --test', code: 0, output: '# tests 3\n# pass 3\n', sandbox: { kind: 'macos' as const } }
+  },
+  async extPluginSandbox() {
+    return { kind: 'macos' as const }
   },
   async extPluginPageShow() {
     await tick()
@@ -8377,7 +8380,6 @@ export const mockApi: Api = {
       wish: request.wish,
       agent: request.agent,
       change: Boolean(request.change),
-      network: request.network,
       terminal: 'demo-build-pane',
       startedAt: Date.now(),
       minutes: request.minutes,
@@ -8385,7 +8387,8 @@ export const mockApi: Api = {
       cost: 0,
       costKnown: request.agent === 'claude',
       phase: 'running',
-      steps: 0
+      steps: 0,
+      ...(request.agent === 'claude' ? { sandbox: { kind: 'macos' as const } } : {})
     }
   },
   async extBuildStop() {
