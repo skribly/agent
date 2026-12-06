@@ -9277,6 +9277,13 @@ export const mockApi: Api = {
     await tick()
     return { text: '## Demo review guide\n\n- [ ] Looks good\n', fallback: true }
   },
+  async prTour() {
+    await tick()
+    return [
+      { file: 'src/main/index.ts', line: 12, note: 'Demo: check the new guard first.', known: true },
+      { note: 'Demo: run the tests after reading the diff.', known: true }
+    ]
+  },
   async prViews() {
     await tick()
     return {
