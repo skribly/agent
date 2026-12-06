@@ -3613,6 +3613,7 @@
   "Przestań odkładać": "Zrušit odložení",
   "Odłożona": "Odložená",
   "Czat poboczny": "Vedlejší chat",
+  "Czat poboczny do „{0}”. Nic stąd nie trafia do głównej rozmowy.": "Vedlejší chat k „{0}“. Nic odsud se nedostane do hlavní konverzace.",
   "Krótka rozmowa obok tej sesji; nic z niej nie trafia do głównej historii": "Krátký chat vedle této relace; nic z něj nejde do hlavní historie",
   "Statystyki": "Statistiky",
   "Widok Zasoby czyta pamięć, procesor i porty procesów w drzewach paneli aplikacji oraz wolną pamięć i swap komputera, narzędziami samego systemu, bez sieci. Niczego nie zapisuje i niczego nie wysyła. Zatrzymuje jeden proces z drzewa panelu tylko po Twoim potwierdzeniu. Czyta też wolne miejsce dysku z folderem domowym.": "Zobrazení Zdroje čte paměť, podíl procesoru a porty procesů ve stromech panelů aplikace a volnou paměť a swap počítače, nástroji samotného systému, bez sítě. Nic nezapisuje a nic neposílá. Zastaví jeden proces ze stromu panelu jen po vašem potvrzení. Čte také volné místo na disku s domovskou složkou.",
