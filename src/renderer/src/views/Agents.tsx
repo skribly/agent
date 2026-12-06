@@ -64,7 +64,7 @@ import { PermissionModeSelect } from '../components/PermissionModePicker'
 import { HerdrPanel } from '../components/HerdrPanel'
 import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
 import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
-import { isSnoozed, sortByParkThen } from '@shared/session-park'
+import { isAway, sortByParkThen } from '@shared/session-park'
 import { ApprovalBar } from '../components/ApprovalBar'
 import { AttentionInbox } from '../components/AttentionInbox'
 import { SessionHistory } from '../components/SessionHistory'
@@ -1110,7 +1110,7 @@ export default function Agents() {
 
   const jumpToDecision = () => {
     const next = nextWaiting(
-      byUrgency(terminals).filter((t) => !isSnoozed(parks[t.id], now)),
+      byUrgency(terminals).filter((t) => !isAway(parks[t.id], now)),
       tab?.focused
     )
     if (!next) return useApp.getState().toast('info', 'Żaden agent nie czeka na decyzję.')

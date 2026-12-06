@@ -8,7 +8,9 @@ import {
   compactPark,
   hideSnoozed,
   hourFromNow,
+  isAway,
   isPinned,
+  isSettled,
   isSnoozed,
   patchPark,
   sanitizeParks,
@@ -17,6 +19,7 @@ import {
 } from '../src/shared/session-park'
 
 const now = 1_700_000_000_000
+const HOUR = 60 * 60 * 1000
 
 describe('session park', () => {
   it('treats a pin, a time and a forever snooze as expected', () => {
@@ -69,5 +72,30 @@ describe('session park', () => {
     expect(morning.getHours()).toBe(9)
     expect(morning.getMinutes()).toBe(0)
     expect(morning.getDate()).toBe(29)
+  })
+
+  it('keeps a settled session away until it is reopened, unlike a snooze', () => {
+    const settled = patchPark({}, 'a', { settledAt: now - 1000 })
+    expect(isSettled(settled.a)).toBe(true)
+    expect(isAway(settled.a, now + 10 * HOUR)).toBe(true)
+    expect(isAway({ snoozeUntil: now + 1 }, now + 2)).toBe(false)
+    const snapshot = {
+      entries: [
+        { id: 'a', seen: false },
+        { id: 'b', seen: false }
+      ],
+      count: 2
+    }
+    expect(hideSnoozed(snapshot, settled, now)).toEqual({ entries: [{ id: 'b', seen: false }], count: 1 })
+    const order = sortByParkThen([{ id: 'a' }, { id: 'b' }], settled, now, () => 0).map((s) => s.id)
+    expect(order).toEqual(['b', 'a'])
+    expect(patchPark(settled, 'a', { settledAt: null })).toEqual({})
+  })
+
+  it('drops a settled time that is not a positive number', () => {
+    expect(sanitizeParks({ a: { settledAt: 'yes' }, b: { settledAt: -5 }, c: { settledAt: now } })).toEqual({
+      c: { settledAt: now }
+    })
+    expect(compactPark({ settledAt: Number.NaN })).toBeUndefined()
   })
 })
