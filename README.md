@@ -326,7 +326,7 @@ The sites of the family: [skribly.pl](https://skribly.pl), [docs.skribly.pl](htt
 | `npm run lint`                               | oxlint, warnings denied                                                                     |
 | `npm run format` / `npm run format:check`    | Prettier, write / check                                                                     |
 | `npm test`                                   | Vitest                                                                                      |
-| `npm run test:e2e`                           | Playwright                                                                                  |
+| `npm run test:e2e`                           | Playwright, after a build; headless Linux: `xvfb-run -a npm run test:e2e`                   |
 | `npm run check`                              | every gate: types, lint, format, tests, build, header, comment, licence and standard checks |
 | `npm run icons`                              | regenerates `build/icon*`                                                                   |
 | `npm run screenshots` / `npm run recordings` | regenerates `.docs/screenshots` and `.docs/media` from demo mode                            |
