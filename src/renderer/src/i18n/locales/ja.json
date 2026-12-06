@@ -3975,6 +3975,8 @@
   "Nie udało się otworzyć zgłoszenia.": "課題を開けませんでした。",
   "Nie udało się pobrać zgłoszeń.": "課題を読み込めませんでした。",
   "Niepoprawny numer zgłoszenia.": "課題番号が正しくありません。",
+  "Niepoprawny numer pull requesta.": "プルリクエスト番号が正しくありません。",
+  "Niepoprawna nazwa gałęzi bazowej.": "ベースブランチ名が正しくありません。",
   "Otwarto czat dla zgłoszenia #{0}.": "課題 #{0} のチャットを開きました。",
   "Połączono czat ze zgłoszeniem #{0}.": "チャットを課題 #{0} にリンクしました。",
   "Połącz z czatem": "チャットにリンク",

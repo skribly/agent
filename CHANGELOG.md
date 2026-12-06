@@ -26,6 +26,13 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Checked-in worktree setup and settle.** A repository can commit `.skribly/actions.json` with a `setup` command for new worktrees and a `settle` command that runs when a task's worktree is released. Neither runs until you trust those exact commands in the project settings, and a change in the file asks again.
 
+### Fixed
+
+- The review tour checks the pull request number before `gh pr diff` runs, like the other pull request commands.
+- Pull request commands check the number and the new base branch before GitHub CLI runs, and a stack with a bad number is refused before its first merge.
+
+### Security
+
 - **Agent-written review tour.** In the pull requests panel, **Poproś agenta o trasę** has a read-only agent read the diff and write a short ordered list of spots to check, with file and line; stops outside the pull request are flagged, and the tour can be pasted into the review comment.
 
 - **Suggest the next message, on request.** After an agent answers, the lightbulb in the chat composer asks a read-only one-shot agent for one next message; it shows above the empty composer with **Wstaw** and is never sent by itself.

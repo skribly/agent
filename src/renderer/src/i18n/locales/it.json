@@ -3975,6 +3975,8 @@
   "Nie udało się otworzyć zgłoszenia.": "Impossibile aprire l’issue.",
   "Nie udało się pobrać zgłoszeń.": "Impossibile caricare le issue.",
   "Niepoprawny numer zgłoszenia.": "Numero di issue non valido.",
+  "Niepoprawny numer pull requesta.": "Numero di pull request non valido.",
+  "Niepoprawna nazwa gałęzi bazowej.": "Nome del branch base non valido.",
   "Otwarto czat dla zgłoszenia #{0}.": "Aperta una chat per l’issue #{0}.",
   "Połączono czat ze zgłoszeniem #{0}.": "La chat è stata collegata all’issue #{0}.",
   "Połącz z czatem": "Collega a una chat",
