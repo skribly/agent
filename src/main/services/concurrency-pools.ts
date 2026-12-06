@@ -95,6 +95,6 @@ export function cancelPoolWaiters(runId: string): void {
       if (id === runId || id.startsWith(prefix)) set.delete(id)
     }
     if (set.size === 0) held.delete(key)
-    else pump(key)
+    pump(key)
   }
 }
