@@ -363,7 +363,7 @@ Every network call of the app goes through one small module, `src/main/services/
 - **What:** When you run a plugin's tests or let the agent run its code, the app creates a new temporary folder that serves that run in the sandbox as its home and temporary folder (with the npm cache), and deletes it as soon as the run ends.
 - **When:** Only when you run a plugin's tests or agree to run its code during a build.
 - **Why:** So the plugin's code cannot see your home folder and leaves no files outside its own folder.
-- **Code:** `resources/hooks/plugin-sandbox.mjs`, `resources/hooks/plugin-install.mjs`, `src/main/services/plugin-git.ts`
+- **Code:** `resources/hooks/plugin-sandbox.mjs`, `src/main/services/plugin-git.ts`
 
 ### Pane start folder (`pane-start`)
 

@@ -36,7 +36,6 @@ export interface BuildRequest {
   agent: AgentId
   minutes: number
   budget: number
-  network: boolean
   change?: boolean
 }
 
@@ -46,7 +45,6 @@ export interface BuildState {
   wish: string
   agent: AgentId
   change: boolean
-  network: boolean
   terminal: string
   startedAt: number
   minutes: number
@@ -148,7 +146,6 @@ export interface BriefValues {
   name: string
   folder: string
   change: boolean
-  network: boolean
   sdk: string
   guide: string
   knowledge: string
@@ -173,10 +170,7 @@ export function renderBrief(template: string, values: BriefValues): string {
     apiChanges: values.apiChanges ?? '- API 1.0.0: the first version.',
     mode: values.change
       ? 'This is a change to the existing plugin in this folder. Read its files, its README and its tests first, keep what still fits the wish and change only what the wish asks for.'
-      : 'The folder is new and holds only this brief. Build the plugin from nothing.',
-    network: values.network
-      ? 'The person allowed package installs for this build: `npm install` inside this folder may run. The app runs it itself: npm only, every dependency a plain version range from the npm registry (no git, URL, file, link, workspace or alias specs), and always without install scripts, so pick dependencies that need no build step. Keep dependencies few; the plugin itself still reaches the network only through a declared `network` permission.'
-      : 'No network: package installs, downloads and web tools are refused. Write the plugin with no dependency; Node and the SDK types are enough. The plugin itself reaches the network only through a declared `network` permission, and declare one only when the wish needs it.'
+      : 'The folder is new and holds only this brief. Build the plugin from nothing.'
   }
   return template.replace(/\{\{(\w+)\}\}/g, (all, key: string) => map[key] ?? all)
 }

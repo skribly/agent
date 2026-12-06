@@ -7,8 +7,8 @@
  * the OS sandbox runner of resources/hooks/plugin-sandbox-run.mjs; the rules file names the sandbox found when the
  * build started, which the pane shows), project settings switched off (`--setting-sources user`, so a settings file
  * the agent might plant in the folder is never read) and a fixed session id, so its cost is read from its own session
- * file; Codex runs in its workspace-write sandbox with approvals on request, no network unless the person allowed
- * installs and no AGENTS.md read from the folder. The
+ * file; Codex runs in its workspace-write sandbox with approvals on request, no network and no AGENTS.md read from
+ * the folder. Package installs and the web tools are refused for every build. The
  * settings and the rules file live outside the plugin folder, so the agent cannot edit its own guard. One build runs at a
  * time. A one-second clock stops the pane when the time limit is spent and, when the cost can be read (the history
  * consent), when the budget is spent; the cost is read every 15 seconds. Each finished turn of the agent (its pane leaves
@@ -78,21 +78,21 @@ const firstLine = (text: string): string => text.trim().split('\n')[0].slice(0, 
 
 const slash = (p: string, platform: NodeJS.Platform): string => (platform === 'win32' ? p.replace(/\\/g, '/') : p)
 
-export function claudeSettings(hookCommand: string, network: boolean): Record<string, unknown> {
+export function claudeSettings(hookCommand: string): Record<string, unknown> {
   return {
-    permissions: { defaultMode: 'default', deny: network ? [] : ['WebFetch', 'WebSearch'] },
+    permissions: { defaultMode: 'default', deny: ['WebFetch', 'WebSearch'] },
     hooks: { PreToolUse: [{ matcher: '*', hooks: [{ type: 'command', command: hookCommand, timeout: 15 }] }] }
   }
 }
 
-export function codexArgs(network: boolean): string[] {
+export function codexArgs(): string[] {
   return [
     '--sandbox',
     'workspace-write',
     '--ask-for-approval',
     'on-request',
     '-c',
-    `sandbox_workspace_write.network_access=${network ? 'true' : 'false'}`,
+    'sandbox_workspace_write.network_access=false',
     '-c',
     'project_doc_max_bytes=0'
   ]
@@ -180,7 +180,7 @@ export function createBuildService(deps: BuildDeps) {
   }
 
   const guardArgs = (input: BuildRequest, id: string, folder: string, sandbox: SandboxInfo): string[] => {
-    if (input.agent === 'codex') return codexArgs(input.network)
+    if (input.agent === 'codex') return codexArgs()
     if (!deps.nodeAvailable())
       throw new Error(
         'Strażnik budowania Claude Code potrzebuje programu node w PATH. Zainstaluj Node i spróbuj ponownie.'
@@ -189,12 +189,12 @@ export function createBuildService(deps: BuildDeps) {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
     const rules = path.join(dir, 'guard.json')
     const settings = path.join(dir, 'claude-settings.json')
-    fs.writeFileSync(rules, JSON.stringify({ folder, network: input.network, sandbox }, null, 2))
+    fs.writeFileSync(rules, JSON.stringify({ folder, sandbox }, null, 2))
     for (const p of [rules, deps.docs.hook])
       if (p.includes('"'))
         throw new Error('Ścieżka folderu danych zawiera cudzysłów, więc strażnika nie da się uruchomić.')
     const hook = `node "${slash(deps.docs.hook, platform)}" "${slash(rules, platform)}"`
-    fs.writeFileSync(settings, JSON.stringify(claudeSettings(hook, input.network), null, 2))
+    fs.writeFileSync(settings, JSON.stringify(claudeSettings(hook), null, 2))
     return ['--session-id', id, '--settings', settings, '--setting-sources', 'user', '--permission-mode', 'default']
   }
 
@@ -218,7 +218,6 @@ export function createBuildService(deps: BuildDeps) {
         name: input.name,
         folder,
         change: Boolean(input.change),
-        network: input.network,
         sdk: deps.docs.sdk,
         guide: deps.docs.guide,
         knowledge: deps.docs.knowledge,
@@ -236,7 +235,6 @@ export function createBuildService(deps: BuildDeps) {
         wish: input.wish,
         agent: input.agent,
         change: Boolean(input.change),
-        network: input.network,
         terminal,
         startedAt: now(),
         minutes: input.minutes,

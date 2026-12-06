@@ -149,7 +149,7 @@ are the plugin's code running outside its window; the question and the result na
 
 ## The sandbox around code runs
 
-In short: **code runs are sandboxed and offline; installs are registry-only, with scripts off.**
+In short: **code runs are sandboxed and offline, and plugins cannot install packages.**
 
 The plugin's own code runs outside its window in two cases, each only after you agree: the tests and `node <file>`
 runs you allow while an agent builds the plugin, and **Run the plugin's tests** on the review page. Both go through one
@@ -192,23 +192,14 @@ review page's question and above the test result. The sandbox is always offline;
   folder the run could read or write that is the file system root, your home folder or a folder above it, refuses the
   run too.
 
-**Package installs** never run inside the sandbox and never run plugin code. When you allowed installs for a build and
-approve an `npm install` in Claude Code's question, the app's runner (`resources/hooks/plugin-install.mjs`) runs it
-itself in the plugin folder, outside the sandbox, after these checks:
-
-- Only `npm` installs run (`install`, `i`, `ci`, `add`); pnpm, yarn and bun installs are refused.
-- Every dependency in `dependencies`, `devDependencies`, `optionalDependencies` and `peerDependencies`, every value of
-  `overrides`, `resolutions` and `pnpm.overrides`, and every package named on the command line must be a plain semver
-  range (`^1.2.3`, `~1.2`, `>=1 <2`, `1.x`, `*`). git, http(s), `file:`, `link:`, `workspace:`, `npm:` aliases,
-  tarballs, GitHub shorthands and dist-tags such as `latest` are refused, and so are `workspaces` and a package manager
-  config file (`.npmrc`, `.yarnrc*`, `.pnpmfile.cjs`, `bunfig.toml`). A `package-lock.json` or `npm-shrinkwrap.json`
-  entry that is linked or resolved outside `https://registry.npmjs.org/` is refused too.
-- npm starts with every option of the request dropped (so `--ignore-scripts=false`, `--foreground-scripts` or another
-  `--registry` have no effect), `--registry=https://registry.npmjs.org/` and `--ignore-scripts` last, and the
-  allowlisted environment above plus `npm_config_ignore_scripts=true` and empty user and global configs. No lifecycle
-  script of the plugin or of any dependency runs, so a dependency that needs a build step will not work.
-- Afterwards a link under `node_modules` that points outside the plugin folder removes `node_modules` and fails the
-  install. Installs stop after 10 minutes.
+**Package installs** are not available for plugins. A plugin is self-contained: it uses Node built-ins and the
+`@skribly/agent-plugin` types, and any third-party code is copied as plain files into the plugin folder (for example
+`vendor/`, with its licence), where the review page shows every line of it. The build guard refuses `npm install`,
+`npm ci`, `npm add`, pnpm, yarn and bun installs, the runner refuses them too, and discovery refuses a plugin whose
+`package.json` declares `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies` (except
+`@skribly/agent-plugin`, which needs no install) or that has a `node_modules` folder anywhere, with the reason
+"plugins can't install packages; copy the code into the plugin". This changed after 1.2.0, where a build could install
+packages after asking.
 
 The sandbox covers what the code can reach on your machine; it does not make a test correct. Read what the agent
 wrote before you allow a run, as before.
@@ -240,14 +231,15 @@ You do not have to write a plugin yourself. In **Extend the agent**, press **Des
    suggested from the wish; change it if you like (2 to 50 lowercase letters, digits or dashes).
 2. Pick the coding agent that builds it. Only agents the app can guard may build: **Claude Code** and **Codex**. Other
    installed agents are listed but cannot be chosen yet.
-3. Check the time limit (30 minutes by default, 5 to 120) and the budget (2 USD by default, 0.25 to 10). Tick **Let the
-   agent install packages from the network** only when the plugin needs a dependency.
+3. Check the time limit (30 minutes by default, 5 to 120) and the budget (2 USD by default, 0.25 to 10). There is no
+   network for the build and no package install: the plugin is self-contained.
 4. Press **Build**.
 
 The app writes `BRIEF.md` into `extensions/<name>/` from the versioned template `resources/extension-brief.md`: your
 wish, where the `@skribly/agent-plugin` types and this guide are (both ship with the app), the manifest rules and the
 allowed permissions, what to deliver (`PLAN.md` first, then the code, tests run by `node --test` and a `README.md`), no
-network unless you allowed installs, never touching the app or another plugin, and how to run the tests. The brief is
+network and no package install (third-party code is copied into the folder), never touching the app or another plugin,
+and how to run the tests. The brief is
 committed as the first step, and the agent starts in a pane in that folder with "read BRIEF.md and follow it" as its
 first prompt.
 
@@ -260,27 +252,25 @@ first prompt.
     (`ls`, `cat`, `head`, `tail`, `wc`, `grep`, `rg`, `find` with tests only, `tree`, `file`, `diff` and a few more),
     `mkdir -p` and `touch` on plain paths inside the folder, `cd` into a plain path inside it;
   - asked: running the plugin's own code (`node --test` with a few test options, `npm test`, `node <file>` with no
-    option) and, when you allowed installs, a package install; you answer in Claude Code's own prompt in the pane. The
-    command you are asked about is rewritten so that each part that runs code goes through the sandbox runner
-    (`node …/plugin-sandbox-run.mjs …/guard.json node --test`), and the question names the protection it gets; an
-    approved install goes to the same runner, which runs it registry-only and without scripts (see
-    [The sandbox around code runs](#the-sandbox-around-code-runs));
+    option); you answer in Claude Code's own prompt in the pane. The command you are asked about is rewritten so that
+    each part that runs code goes through the sandbox runner (`node …/plugin-sandbox-run.mjs …/guard.json node --test`),
+    and the question names the protection it gets (see [The sandbox around code runs](#the-sandbox-around-code-runs));
   - refused: writes anywhere else, agent and package manager configuration inside the folder (`.claude/`, `.mcp.json`,
     `CLAUDE.md`, `AGENTS.md`, `.cursor/`, `.codex/`, `.gemini/`, `GEMINI.md`, `.npmrc`, `.yarnrc*`) and `.git`,
     deleting, git and `gh`, a program named by a path (`./sort`, `bin/node`), any option not on a command's allowlist (`sort -o`, `rg --pre`, `tree -o`, `file -C`, a
     `find` action), unquoted globs, braces, `~` and brackets, `$`, backticks, redirects and background jobs, node
     options that load other code in any spelling (`--require=`, `--import`, `--loader`, `-r`, `-e`, `-p` ...),
-    downloaders and tools that run downloaded code (`curl`, `wget`, `npx`, `bunx`, `deno`, `pip`, `npm exec`) and the
-    web tools unless you allowed installs.
+    every package install (`npm install`, `npm ci`, pnpm, yarn, bun), downloaders and tools that run downloaded code
+    (`curl`, `wget`, `npx`, `bunx`, `deno`, `pip`, `npm exec`) and the web tools.
     A path is judged by where it really is, through links. Each refusal goes back to the agent with its reason. The hook
     fails closed and needs `node` on the PATH.
-- **Codex** runs in its own `workspace-write` sandbox in the plugin folder with approvals on request, no network unless
-  you allowed installs and no `AGENTS.md` read from the folder.
+- **Codex** runs in its own `workspace-write` sandbox in the plugin folder with approvals on request, no network and no
+  `AGENTS.md` read from the folder.
 - The agent never runs in a full-access mode.
 - What remains: the guard reads command lines; the operating-system sandbox applies to the runs it sends through the
   runner. On macOS and on Linux with bubblewrap an allowed run can write only inside the plugin folder and is offline;
   on Windows, and on a Linux without a working bwrap, it runs with your rights after the question, and the pane and the
-  question say so. An allowed install reaches the npm registry with no script. Codex runs its commands in its own
+  question say so. Codex runs its commands in its own
   `workspace-write` sandbox; a command Codex asks to run outside it, and you approve, is not covered by the app's
   runner. The review page refuses a plugin that carries agent or package manager configuration.
 

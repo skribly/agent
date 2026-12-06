@@ -8372,7 +8372,6 @@ export const mockApi: Api = {
       wish: request.wish,
       agent: request.agent,
       change: Boolean(request.change),
-      network: request.network,
       terminal: 'demo-build-pane',
       startedAt: Date.now(),
       minutes: request.minutes,

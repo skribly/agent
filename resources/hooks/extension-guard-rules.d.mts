@@ -1,6 +1,5 @@
 export interface BuildRules {
   folder: string
-  network: boolean
   real?: (p: string) => string
 }
 export interface Verdict {

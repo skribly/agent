@@ -1,17 +1,23 @@
 /*
  * The runner the build guard puts in front of a plugin code run the person approved while Claude Code builds a plugin
  * (.docs/adr/0005-extension-runtime-and-review.md): `node plugin-sandbox-run.mjs <guard.json> <program> [args...]`.
- * The guard file, written by the app when the build started, names the plugin folder, whether installs are allowed and
- * the sandbox the app found then. A code run starts in the current folder, which must be inside the plugin folder,
- * under the always offline sandbox of plugin-sandbox.mjs. When the sandbox the person was told about is not there any
- * more, the runner refuses instead of running without it; when there is none, it runs with the allowlisted
- * environment and the limits only and says so first. A package install is never sandboxed code: it is refused unless
- * the build allowed installs, and then the app runs it itself in the plugin folder, registry-only and without scripts
- * (plugin-install.mjs). The exit code is the program's; a timeout or a signal to the runner kills the process group.
+ * The guard file, written by the app when the build started, names the plugin folder and the sandbox the app found
+ * then. A code run starts in the current folder, which must be inside the plugin folder, under the always offline
+ * sandbox of plugin-sandbox.mjs. When the sandbox the person was told about is not there any more, the runner refuses
+ * instead of running without it; when there is none, it runs with the allowlisted environment and the limits only and
+ * says so first. A package install is always refused: plugins are self-contained.
+ * The exit code is the program's; a timeout or a signal to the runner kills the process group.
  */
 import fs from 'node:fs'
-import { chooseSandbox, detectSandbox, isInstall, killTree, runSandboxed, SANDBOX_LABEL } from './plugin-sandbox.mjs'
-import { runInstall } from './plugin-install.mjs'
+import {
+  chooseSandbox,
+  detectSandbox,
+  INSTALL_REFUSED,
+  isInstall,
+  killTree,
+  runSandboxed,
+  SANDBOX_LABEL
+} from './plugin-sandbox.mjs'
 
 const fail = (message) => {
   process.stderr.write(`Skribly sandbox: ${message}\n`)
@@ -38,13 +44,7 @@ const finish = (result) => {
   if (result.timedOut) process.stderr.write('Skribly sandbox: the time limit was reached and the run was stopped\n')
   process.exit(result.code)
 }
-if (isInstall(program, args)) {
-  if (rules.network !== true) fail('package installs are not allowed for this build')
-  process.stderr.write(
-    'Skribly: the app runs this install itself, outside the sandbox: packages from the npm registry only, install scripts off\n'
-  )
-  finish(await runInstall({ folder: rules.folder, program, args, stdio: 'inherit', onChild: (c) => (child = c) }))
-}
+if (isInstall(program, args)) fail(INSTALL_REFUSED)
 const chosen = chooseSandbox(rules.sandbox, detectSandbox())
 if (chosen.refuse) fail(chosen.refuse)
 const sandbox = chosen.sandbox

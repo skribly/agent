@@ -28,7 +28,6 @@ export interface SandboxRunResult {
   sandbox: DetectedSandbox
 }
 export const RUN_TIMEOUT_MS: number
-export const INSTALL_TIMEOUT_MS: number
 export const HEAP_MB: number
 export const ADDRESS_SPACE_MB: number
 export const OUTPUT_LIMIT: number

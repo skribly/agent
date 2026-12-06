@@ -7,11 +7,12 @@
  * or runs), `mkdir -p` and `touch` only on plain paths inside the folder, and `cd` only into a plain path inside it.
  * A word with an unquoted glob, brace, tilde or bracket, any `$`, backtick, redirect, background job, subshell or
  * variable assignment is refused, because the shell would turn it into something this parser did not see. Running the
- * plugin's own code (`node <file>`, `node --test`, `npm test`) and, when the person allowed installs, a package install
- * (which runs install scripts) are never allowed outright: the answer is "ask", so the person decides in the agent's
- * own prompt, and node may carry only the few options on its allowlist (no code-loading flag in any spelling, no test
- * reporter destination). git, gh, deleting, downloaders and anything that runs downloaded code (curl, wget, npx, bunx,
- * deno, pip, npm exec) are refused even with installs allowed; the web tools follow that switch. judgeTool answers a
+ * plugin's own code (`node <file>`, `node --test`, `npm test`) is never allowed outright: the answer is "ask", so the
+ * person decides in the agent's own prompt, and node may carry only the few options on its allowlist (no code-loading
+ * flag in any spelling, no test reporter destination). A package install (npm, pnpm, yarn, bun) is always refused,
+ * because a plugin is self-contained and third-party code is copied into its folder, where the review shows it. git,
+ * gh, deleting, downloaders, anything that runs downloaded code (curl, wget, npx, bunx, deno, pip, npm exec) and the
+ * web tools are refused. judgeTool answers a
  * tool call of Claude Code (its PreToolUse hook, extension-guard.mjs, prints the answer), judgeCommand one shell
  * command line, judgePath one path to write, and wrapCommand writes the same line back with the sandbox runner put in
  * front of every part that runs the plugin's code (plugin-sandbox-run.mjs), quoting every word for the shell. Every answer is { allow, ask, reason }; the reason goes back to the agent.
@@ -126,10 +127,10 @@ export const REASON = {
   config:
     'agent and package manager configuration files (.claude, .mcp.json, CLAUDE.md, AGENTS.md, .npmrc ...) are refused in a plugin',
   git: 'git is refused: the app keeps the plugin history itself',
-  network: 'network installs and downloads are refused for this build',
+  install: "plugins can't install packages; copy the code into the plugin",
   downloader:
-    'downloaders and tools that run downloaded code are refused; declare a dependency and ask for an install instead',
-  web: 'web tools are refused for this build',
+    "downloaders and tools that run downloaded code are refused; plugins can't install packages, copy the code into the plugin",
+  web: 'web tools are refused for a plugin build',
   shell:
     'globs, braces, tilde, redirects, command substitution, variables and background jobs are refused; use plain words and the edit tools',
   delete: 'deleting files is refused; overwrite them with the edit tools instead',
@@ -320,11 +321,9 @@ function judgePackageManager(rules, program, rest, cwd) {
   const sub = rest.find((w) => !w.startsWith('-'))
   if (sub && REFUSED_SUBCOMMANDS.has(sub)) return no(REASON.downloader)
   if (sub && INSTALLERS[program].includes(sub)) {
-    if (!rules.network) return no(REASON.network)
-    if (!within(rules, cwd)) return no(REASON.outside)
-    if (rest.some((w) => /^-(?:g|-global|-prefix|C|-dir|-cwd)/.test(w))) return no(REASON.flag)
-    return ask()
+    return no(REASON.install)
   }
+  if (!sub && program === 'yarn') return no(REASON.install)
   if (rest.some((w) => w.startsWith('-'))) return no(REASON.flag)
   const script = sub === 'run' ? rest[rest.indexOf(sub) + 1] : sub
   if (sub === 't' || TEST_SCRIPTS.has(script ?? '')) return within(rules, cwd) ? ask() : no(REASON.outside)
@@ -405,7 +404,7 @@ export function judgeTool(rules, call) {
     const target = input[WRITE_TOOLS[name]]
     return typeof target === 'string' && target ? judgePath(rules, target, cwd) : no(REASON.unknown)
   }
-  if (WEB_TOOLS.has(name)) return rules.network ? ok : no(REASON.web)
+  if (WEB_TOOLS.has(name)) return no(REASON.web)
   if (name === 'Bash')
     return typeof input.command === 'string' ? judgeCommand(rules, input.command, cwd) : no(REASON.unknown)
   return no(REASON.tool)

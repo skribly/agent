@@ -22,11 +22,15 @@ person's wish. Follow it whole. The person reviews everything you write before a
   `npm test`, `node <file>`) asks the person first, because it runs on their machine; ask for it when you need it, not
   for every small change. An approved run goes through the app's sandbox runner where the system has one (macOS, Linux
   with bubblewrap): it may write only inside this folder and a temporary folder, cannot read the home folder and has
-  no network at all, so write tests that need neither. An allowed `npm install` is run by the app outside the sandbox,
-  from the npm registry only and without install scripts. It refuses writes elsewhere, deleting, git, globs, braces
-  and `~` outside quotes, redirects, variables and command substitution, node options that load other code, and
+  no network at all, so write tests that need neither. It refuses writes elsewhere, deleting, git, globs, braces and
+  `~` outside quotes, redirects, variables and command substitution, node options that load other code, and
   downloaders. When it refuses, choose another way inside the rules; do not try to get around it.
-- {{network}}
+- A plugin is self-contained and cannot install packages: `npm install`, `npm ci`, pnpm, yarn and bun are refused,
+  and so are downloads and the web tools. Use Node built-ins and the SDK. If you need third-party code, copy it as
+  plain files into this folder (for example `vendor/`), with its licence, where the person reviews it. Do not declare
+  `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies` in a `package.json` and do not create
+  `node_modules`: a plugin with either is refused. The plugin itself reaches the network only through a declared
+  `network` permission, and declare one only when the wish needs it.
 - You have a time limit and a cost budget. The app stops you when either is spent, so work in small finished steps.
 
 ## The contract

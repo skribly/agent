@@ -9,8 +9,8 @@
  * Linux gets bubblewrap (the system read-only, the plugin and the run folder writable, always new pid, ipc, uts and
  * network namespaces, dying with its parent, an address space cap through prlimit when it is there), and Windows, or a
  * Linux without a working bwrap, gets none, which the callers state to the person before anything runs. A package
- * install never runs here (planRun refuses one); the app runs an allowed install itself, registry-only and without
- * scripts (plugin-install.mjs). Every run starts with an allowlisted environment (no tokens, no GIT_*, npm_config_* or
+ * install never runs (planRun refuses one): a plugin is self-contained and carries any third-party code as files of
+ * its own. Every run starts with an allowlisted environment (no tokens, no GIT_*, npm_config_* or
  * NODE_OPTIONS of the person, HOME and the temporary folder pointed at the run folder, the npm cache and config there
  * too), a node heap limit, a time limit, and the whole process group (the whole tree on Windows) is killed on a
  * timeout and after the run. The sandbox never fails open: a read or write root that is the file system root, the
@@ -24,7 +24,6 @@ import os from 'node:os'
 import path from 'node:path'
 
 export const RUN_TIMEOUT_MS = 120_000
-export const INSTALL_TIMEOUT_MS = 600_000
 export const HEAP_MB = 2048
 export const ADDRESS_SPACE_MB = 16_384
 export const OUTPUT_LIMIT = 512 * 1024
@@ -119,8 +118,7 @@ const INSTALL_SUBCOMMANDS = {
   bun: ['install', 'add']
 }
 const SCRIPT_RUNNERS = new Set(['npm', 'pnpm', 'yarn', 'bun'])
-export const INSTALL_REFUSED =
-  'a package install never runs inside the plugin sandbox; when the build allows installs, the app runs it itself (plugin-install.mjs)'
+export const INSTALL_REFUSED = "plugins can't install packages; copy the code into the plugin"
 
 export function isInstall(program, args) {
   const name = path.basename(String(program)).replace(/\.(?:exe|cmd)$/i, '')

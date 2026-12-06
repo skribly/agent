@@ -4,12 +4,11 @@
  * (with the probes faked), the guard's rewrite of an asked command, and real runs: on a machine with a working sandbox
  * (sandbox-exec on macOS, bwrap on Linux) a probe plugin writes inside its folder but not to a fake home, the parent
  * folder or the network, and cannot read a fake ~/.ssh; everywhere, the environment keeps no secret, a timeout kills
- * the whole process tree and the build's runner refuses to run when the sandbox the person was told about is gone.
- * The real sandbox runs skip where the tool is missing.
+ * the whole process tree, the build's runner refuses to run when the sandbox the person was told about is gone, and
+ * every package install is refused. The real sandbox runs skip where the tool is missing.
  */
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
-import http from 'node:http'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
@@ -27,15 +26,6 @@ import {
   runSandboxed,
   sandboxEnv
 } from '../resources/hooks/plugin-sandbox.mjs'
-import {
-  checkInstall,
-  installArgs,
-  installEnv,
-  isPlainRange,
-  linksOutside,
-  parsePackageArg,
-  runInstall
-} from '../resources/hooks/plugin-install.mjs'
 import { createSandboxedRun } from '../src/main/services/plugin-git'
 import { wrapCommand } from '../resources/hooks/extension-guard-rules.mjs'
 
@@ -142,177 +132,6 @@ describe('the bubblewrap arguments', () => {
     const after = plan.args.slice(plan.args.indexOf('--') + 1)
     expect(after.slice(0, 3)).toEqual(['/usr/bin/prlimit', `--as=${16_384 * 1024 * 1024}`, '--'])
     expect(after.slice(-1)).toEqual(['--test'])
-  })
-})
-
-const folderWith = (files: Record<string, unknown>) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-install-check-'))
-  for (const [name, value] of Object.entries(files))
-    fs.writeFileSync(path.join(dir, name), typeof value === 'string' ? value : JSON.stringify(value))
-  return dir
-}
-
-describe('installs run by the app', () => {
-  it('accepts only plain semver ranges', () => {
-    for (const ok of [
-      '1.2.3',
-      '^1.2.3',
-      '~1.2',
-      '>=1.0.0 <2.0.0',
-      '1.x',
-      '*',
-      '',
-      '1.2.3 - 2.0.0',
-      '^1 || ^2',
-      '1.0.0-beta.1'
-    ])
-      expect({ spec: ok, plain: isPlainRange(ok) }).toEqual({ spec: ok, plain: true })
-    for (const bad of [
-      'latest',
-      'npm:evil@1.0.0',
-      'git+https://github.com/a/b.git',
-      'git://github.com/a/b',
-      'github:a/b',
-      'a/b',
-      'http://127.0.0.1:8080/x.tgz',
-      'https://example.com/x.tgz',
-      'file:../other',
-      'file:./x.tgz',
-      'link:../other',
-      'workspace:*',
-      './local',
-      '../x.tgz',
-      '1.0.0 || file:x'
-    ])
-      expect({ spec: bad, plain: isPlainRange(bad) }).toEqual({ spec: bad, plain: false })
-  })
-
-  it('refuses every dependency spec, override, resolution and lockfile entry that leaves the registry', () => {
-    const specs = [
-      'npm:x@1',
-      'git+ssh://git@github.com/a/b.git',
-      'http://10.0.0.1/x.tgz',
-      'file:../x',
-      'link:../x',
-      'workspace:^',
-      'a/b',
-      'x.tgz'
-    ]
-    for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])
-      for (const spec of specs) {
-        const dir = folderWith({ 'package.json': { name: 'p', [field]: { dep: spec } } })
-        const problems = checkInstall({ folder: dir, program: 'npm', args: ['install'] }).join(' ')
-        expect({ field, spec, problems }).toMatchObject({
-          problems: expect.stringMatching(/not a plain version range/)
-        })
-        fs.rmSync(dir, { recursive: true, force: true })
-      }
-    const cases: Array<[Record<string, unknown>, RegExp]> = [
-      [{ 'package.json': { overrides: { dep: 'file:../x' } } }, /overrides dep/],
-      [{ 'package.json': { overrides: { a: { dep: 'git+https://x/y.git' } } } }, /overrides a > dep/],
-      [{ 'package.json': { overrides: { dep: '$dep' } } }, /overrides dep/],
-      [{ 'package.json': { resolutions: { dep: 'https://x/y.tgz' } } }, /resolutions dep/],
-      [{ 'package.json': { pnpm: { overrides: { dep: 'link:../x' } } } }, /pnpm.overrides dep/],
-      [{ 'package.json': { workspaces: ['packages/*'] } }, /workspaces/],
-      [{ 'package.json': {}, '.npmrc': 'registry=http://127.0.0.1/' }, /\.npmrc/],
-      [
-        {
-          'package.json': {},
-          'package-lock.json': { packages: { '': {}, 'node_modules/x': { resolved: 'http://127.0.0.1/x.tgz' } } }
-        },
-        /resolved outside/
-      ],
-      [
-        {
-          'package.json': {},
-          'package-lock.json': { packages: { 'node_modules/x': { link: true, resolved: '../x' } } }
-        },
-        /linked/
-      ],
-      [
-        { 'package.json': {}, 'package-lock.json': { packages: { '../evil': { version: '1.0.0' } } } },
-        /outside node_modules/
-      ],
-      [
-        { 'package.json': {}, 'npm-shrinkwrap.json': { dependencies: { x: { version: 'file:../x' } } } },
-        /not from the registry/
-      ],
-      [{ 'package.json': '{ broken' }, /could not be read/]
-    ]
-    for (const [files, reason] of cases) {
-      const dir = folderWith(files)
-      expect(checkInstall({ folder: dir, program: 'npm', args: ['install'] }).join(' ')).toMatch(reason)
-      fs.rmSync(dir, { recursive: true, force: true })
-    }
-    const clean = folderWith({
-      'package.json': {
-        dependencies: { 'left-pad': '^1.3.0', '@scope/x': '~2.0.0' },
-        overrides: { 'left-pad': '1.3.0' }
-      },
-      'package-lock.json': {
-        packages: {
-          '': {},
-          'node_modules/left-pad': { resolved: 'https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz' }
-        }
-      }
-    })
-    expect(checkInstall({ folder: clean, program: 'npm', args: ['install', 'left-pad@^1.3.0', '@scope/x'] })).toEqual(
-      []
-    )
-    expect(checkInstall({ folder: clean, program: 'npm', args: ['install', 'evil@npm:x'] }).join(' ')).toMatch(
-      /not a package name/
-    )
-    expect(checkInstall({ folder: clean, program: 'npm', args: ['install', 'git+https://x/y.git'] }).join(' ')).toMatch(
-      /not a package name/
-    )
-    expect(checkInstall({ folder: clean, program: 'pnpm', args: ['add', 'x'] }).join(' ')).toMatch(/only npm/)
-    expect(checkInstall({ folder: clean, program: 'npm', args: ['exec', 'x'] }).join(' ')).toMatch(/not an install/)
-    fs.rmSync(clean, { recursive: true, force: true })
-  })
-
-  it('drops every option of the request, script flags in any form, and puts --ignore-scripts last', () => {
-    const args = installArgs([
-      'install',
-      '--ignore-scripts=false',
-      '--no-ignore-scripts',
-      '--foreground-scripts',
-      '--registry=http://x',
-      '-g',
-      'left-pad'
-    ])
-    expect(args).toEqual(['install', 'left-pad', '--registry=https://registry.npmjs.org/', '--ignore-scripts'])
-    expect(parsePackageArg('@scope/x@^1.0.0')).toEqual({ name: '@scope/x', range: '^1.0.0' })
-  })
-
-  it("keeps the person's npm settings out and turns scripts off in the environment too", () => {
-    const env = installEnv({
-      temp: '/t',
-      nodeDir: '/n',
-      platform: 'linux',
-      source: {
-        PATH: '/usr/bin',
-        npm_config_ignore_scripts: 'false',
-        NPM_CONFIG_REGISTRY: 'http://x',
-        npm_config__authToken: token
-      }
-    })
-    expect(env).toMatchObject({
-      npm_config_ignore_scripts: 'true',
-      npm_config_registry: 'https://registry.npmjs.org/',
-      npm_config_userconfig: '/t/npmrc',
-      npm_config_globalconfig: '/t/global-npmrc'
-    })
-    expect(env).not.toHaveProperty('NPM_CONFIG_REGISTRY')
-    expect(JSON.stringify(env)).not.toContain(token)
-  })
-
-  it.skipIf(process.platform === 'win32')('finds links under node_modules that point outside the plugin folder', () => {
-    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-links-')))
-    fs.mkdirSync(path.join(dir, 'p', 'node_modules', 'a'), { recursive: true })
-    fs.symlinkSync(path.join(dir, 'p', 'node_modules', 'a'), path.join(dir, 'p', 'node_modules', 'inside'))
-    fs.symlinkSync(os.tmpdir(), path.join(dir, 'p', 'node_modules', 'outside'))
-    expect(linksOutside(path.join(dir, 'p'))).toEqual([path.join('node_modules', 'outside')])
-    fs.rmSync(dir, { recursive: true, force: true })
   })
 })
 
@@ -457,7 +276,7 @@ describe('detecting the sandbox', () => {
 })
 
 describe('the guard rewrite of an asked command', () => {
-  const rules = { folder: '/data/ext/counter', network: true }
+  const rules = { folder: '/data/ext/counter' }
   const prefix = ['node', '/app/hooks/plugin-sandbox-run.mjs', '/data/builds/counter/guard.json']
   const run = 'node /app/hooks/plugin-sandbox-run.mjs /data/builds/counter/guard.json'
 
@@ -468,7 +287,7 @@ describe('the guard rewrite of an asked command', () => {
     )
     expect(wrapCommand(rules, 'ls; npm test', rules.folder, prefix)).toBe(`ls ; ${run} npm test`)
     expect(wrapCommand(rules, 'node "my file.mjs"', rules.folder, prefix)).toBe(`${run} node 'my file.mjs'`)
-    expect(wrapCommand(rules, 'npm install left-pad', rules.folder, prefix)).toBe(`${run} npm install left-pad`)
+    expect(wrapCommand(rules, 'npm install left-pad', rules.folder, prefix)).toBeUndefined()
   })
 
   it('quotes paths with spaces and gives nothing back for a refused line', () => {
@@ -643,90 +462,16 @@ describe('real runs', () => {
     expect(fs.existsSync(marker)).toBe(false)
   })
 
-  it('runs an install from a registry without any script, whatever the request says', async () => {
-    const work = path.join(base, 'registry')
-    const dep = path.join(work, 'dep')
-    const marker = path.join(work, 'postinstall-ran.txt')
-    fs.mkdirSync(dep, { recursive: true })
-    const script = `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'x')`
-    fs.writeFileSync(path.join(dep, 'install.js'), script)
-    fs.writeFileSync(
-      path.join(dep, 'package.json'),
-      JSON.stringify({
-        name: 'scripted-dep',
-        version: '1.0.0',
-        scripts: { postinstall: 'node install.js', preinstall: 'node install.js' }
-      })
-    )
-    const packed = spawnSync(
-      process.platform === 'win32' ? 'npm.cmd' : 'npm',
-      ['pack', '--pack-destination', work, '--ignore-scripts'],
-      {
-        cwd: dep,
-        encoding: 'utf8',
-        shell: process.platform === 'win32'
-      }
-    )
-    expect({ status: packed.status, stderr: packed.stderr }).toMatchObject({ status: 0 })
-    const tgz = fs.readFileSync(path.join(work, 'scripted-dep-1.0.0.tgz'))
-    const { createHash } = await import('node:crypto')
-    const registry = http.createServer((request, response) => {
-      const at = `http://127.0.0.1:${(registry.address() as net.AddressInfo).port}`
-      if (request.url?.endsWith('.tgz')) {
-        response.end(tgz)
-        return
-      }
-      response.setHeader('content-type', 'application/json')
-      response.end(
-        JSON.stringify({
-          name: 'scripted-dep',
-          'dist-tags': { latest: '1.0.0' },
-          versions: {
-            '1.0.0': {
-              name: 'scripted-dep',
-              version: '1.0.0',
-              scripts: { postinstall: 'node install.js', preinstall: 'node install.js' },
-              dist: {
-                tarball: `${at}/scripted-dep/-/scripted-dep-1.0.0.tgz`,
-                shasum: createHash('sha1').update(tgz).digest('hex'),
-                integrity: `sha512-${createHash('sha512').update(tgz).digest('base64')}`
-              }
-            }
-          }
-        })
-      )
-    })
-    await new Promise<void>((resolve) => registry.listen(0, '127.0.0.1', resolve))
-    const plugin = path.join(work, 'plugin')
-    fs.mkdirSync(plugin)
-    fs.writeFileSync(
-      path.join(plugin, 'package.json'),
-      JSON.stringify({ name: 'plugin', version: '1.0.0', scripts: { postinstall: 'node ../dep/install.js' } })
-    )
-    const result = await runInstall({
-      folder: plugin,
-      program: 'npm',
-      args: ['install', 'scripted-dep@^1.0.0', '--ignore-scripts=false', '--foreground-scripts'],
-      env: { ...process.env, npm_config_ignore_scripts: 'false', NPM_CONFIG_IGNORE_SCRIPTS: 'false' },
-      registry: `http://127.0.0.1:${(registry.address() as net.AddressInfo).port}/`,
-      timeoutMs: 120_000
-    })
-    await new Promise((resolve) => registry.close(resolve))
-    expect({ code: result.code, stderr: result.stderr }).toMatchObject({ code: 0 })
-    expect(fs.existsSync(path.join(plugin, 'node_modules', 'scripted-dep', 'package.json'))).toBe(true)
-    expect(fs.existsSync(marker)).toBe(false)
-  }, 180_000)
-
-  it('refuses an install inside the sandbox runner when the build did not allow installs', () => {
+  it('refuses every package install in the build runner', () => {
     const rules = path.join(base, 'guard-no-install.json')
-    fs.writeFileSync(rules, JSON.stringify({ folder, network: false, sandbox: here }))
+    fs.writeFileSync(rules, JSON.stringify({ folder, sandbox: here }))
     const result = spawnSync(process.execPath, [RUNNER, rules, 'npm', 'install', 'left-pad'], {
       cwd: folder,
       encoding: 'utf8',
       timeout: 30_000
     })
     expect(result.status).toBe(126)
-    expect(result.stderr).toMatch(/installs are not allowed/)
+    expect(result.stderr).toMatch(/can't install packages; copy the code into the plugin/)
   })
 
   it('refuses a run outside the plugin folder', async () => {
@@ -737,7 +482,7 @@ describe('real runs', () => {
   it('refuses to run when the sandbox the person was told about is not there', () => {
     const rules = path.join(base, 'guard.json')
     const other = here.kind === 'macos' ? 'bubblewrap' : 'macos'
-    fs.writeFileSync(rules, JSON.stringify({ folder, network: false, sandbox: { kind: other } }))
+    fs.writeFileSync(rules, JSON.stringify({ folder, sandbox: { kind: other } }))
     const result = spawnSync(process.execPath, [RUNNER, rules, 'node', 'probe.mjs', home, base, String(port)], {
       cwd: folder,
       encoding: 'utf8',
@@ -749,7 +494,7 @@ describe('real runs', () => {
 
   it('runs an approved command through the build runner and says which protection applied', () => {
     const rules = path.join(base, 'guard.json')
-    fs.writeFileSync(rules, JSON.stringify({ folder, network: false, sandbox: here }))
+    fs.writeFileSync(rules, JSON.stringify({ folder, sandbox: here }))
     const result = spawnSync(process.execPath, [RUNNER, rules, 'node', '--test'], {
       cwd: folder,
       encoding: 'utf8',
