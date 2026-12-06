@@ -43,7 +43,7 @@ import { readSkillFindings } from './services/skill-findings'
 import { searchText } from './services/search'
 import { runHeadless } from './services/headless'
 import { canSuggest, nextPromptRequest, parseSuggestion } from '@shared/next-prompt'
-import { SCRATCH_DIR, scratchName } from '@shared/scratch-chat'
+import { SCRATCH_DIR, scratchName, unusedScratch } from '@shared/scratch-chat'
 import { shortTextTitle } from './services/short-text'
 import { scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
 import {
@@ -424,6 +424,26 @@ const handlers: Api = {
   },
   chatTitle: async (question, answer) =>
     typeof question === 'string' && typeof answer === 'string' ? shortTextTitle(question, answer) : null,
+  scratchClean: async (inUse) => {
+    const root = path.join(dataDir(), SCRATCH_DIR)
+    let names: string[] = []
+    try {
+      names = fs.readdirSync(root)
+    } catch {
+      return 0
+    }
+    const keep = Array.isArray(inUse) ? inUse.filter((p): p is string => typeof p === 'string') : []
+    let removed = 0
+    for (const name of unusedScratch(names, keep, root)) {
+      const dir = path.join(root, name)
+      try {
+        if (!fs.lstatSync(dir).isDirectory()) continue
+        fs.rmSync(dir, { recursive: true })
+        removed++
+      } catch {}
+    }
+    return removed
+  },
   chatSteerState: async (id) => chatSteerState(typeof id === 'string' ? id : ''),
   chatSteer: async (id, text) => chatSteer(typeof id === 'string' ? id : '', typeof text === 'string' ? text : ''),
   agentToolbox: async (agent, cwd, force) => agentToolbox(agent, cwd, force),

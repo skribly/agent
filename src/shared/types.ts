@@ -1325,6 +1325,7 @@ export interface Api {
   }): Promise<string>
   scratchDir(): Promise<string>
   chatTitle(question: string, answer: string): Promise<string | null>
+  scratchClean(inUse: string[]): Promise<number>
   chatSteerState(chatId: string): Promise<{ busy: boolean; injectable: boolean }>
   chatSteer(chatId: string, text: string): Promise<{ ok: boolean; reason: SteerReason }>
 

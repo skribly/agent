@@ -22,3 +22,13 @@ describe('scratch chat', () => {
     })
   })
 })
+
+describe('unusedScratch', () => {
+  it('lists only scratch folders no chat uses', async () => {
+    const { unusedScratch } = await import('../src/shared/scratch-chat')
+    const names = ['20261206-090503-abc9', '20261206-090504-zz', 'notes', '..']
+    expect(unusedScratch(names, ['/data/scratch/20261206-090503-abc9/'], '/data/scratch')).toEqual([
+      '20261206-090504-zz'
+    ])
+  })
+})
