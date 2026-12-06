@@ -7,8 +7,6 @@
  * The server starts read-only, as `skribly mcp` always does; nothing here adds `--allow-writes`.
  */
 export const SESSION_MCP_NAME = 'skribly'
-export const SESSION_MCP_AGENTS = ['claude', 'codex'] as const
-
 export function sessionMcpArgs(agent: string, command: string = SESSION_MCP_NAME): string[] {
   if (agent === 'claude')
     return ['--mcp-config', JSON.stringify({ mcpServers: { [SESSION_MCP_NAME]: { command, args: ['mcp'] } } })]

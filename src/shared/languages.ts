@@ -81,8 +81,6 @@ export const LANGUAGES: Language[] = [
 
 const byCode = new Map(LANGUAGES.map((l) => [l.code, l]))
 
-export const findLanguage = (code: string): Language | undefined => byCode.get(code)
-
 export function nativeName(code: string): string {
   const known = byCode.get(code)
   if (known) return known.native

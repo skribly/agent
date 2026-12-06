@@ -152,7 +152,4 @@ export function maskDeep<T>(value: T): T {
   return walk(value) as T
 }
 
-export const maskEnv = (env: Record<string, unknown> | undefined): Record<string, string> =>
-  Object.fromEntries(Object.keys(env ?? {}).map((k) => [k, MASK]))
-
 export const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
