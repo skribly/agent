@@ -3873,6 +3873,8 @@
   "Nie udało się otworzyć zgłoszenia.": "No se pudo abrir la incidencia.",
   "Nie udało się pobrać zgłoszeń.": "No se pudieron cargar las incidencias.",
   "Niepoprawny numer zgłoszenia.": "Número de incidencia no válido.",
+  "Niepoprawny numer pull requesta.": "Número de pull request no válido.",
+  "Niepoprawna nazwa gałęzi bazowej.": "Nombre de rama base no válido.",
   "Otwarto czat dla zgłoszenia #{0}.": "Se abrió un chat para la incidencia #{0}.",
   "Połączono czat ze zgłoszeniem #{0}.": "El chat se vinculó a la incidencia #{0}.",
   "Połącz z czatem": "Vincular a un chat",

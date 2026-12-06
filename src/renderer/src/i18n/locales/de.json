@@ -3873,6 +3873,8 @@
   "Nie udało się otworzyć zgłoszenia.": "Das Issue konnte nicht geöffnet werden.",
   "Nie udało się pobrać zgłoszeń.": "Die Issues konnten nicht geladen werden.",
   "Niepoprawny numer zgłoszenia.": "Ungültige Issue-Nummer.",
+  "Niepoprawny numer pull requesta.": "Ungültige Pull-Request-Nummer.",
+  "Niepoprawna nazwa gałęzi bazowej.": "Ungültiger Name des Basis-Branches.",
   "Otwarto czat dla zgłoszenia #{0}.": "Ein Chat für Issue #{0} wurde geöffnet.",
   "Połączono czat ze zgłoszeniem #{0}.": "Der Chat wurde mit Issue #{0} verknüpft.",
   "Połącz z czatem": "Mit einem Chat verknüpfen",

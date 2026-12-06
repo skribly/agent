@@ -3873,6 +3873,8 @@
   "Nie udało się otworzyć zgłoszenia.": "Не вдалося відкрити звернення.",
   "Nie udało się pobrać zgłoszeń.": "Не вдалося завантажити звернення.",
   "Niepoprawny numer zgłoszenia.": "Невірний номер звернення.",
+  "Niepoprawny numer pull requesta.": "Неправильний номер pull request.",
+  "Niepoprawna nazwa gałęzi bazowej.": "Неправильна назва базової гілки.",
   "Otwarto czat dla zgłoszenia #{0}.": "Відкрито чат для звернення #{0}.",
   "Połączono czat ze zgłoszeniem #{0}.": "Чат пов’язано зі зверненням #{0}.",
   "Połącz z czatem": "Пов’язати з чатом",

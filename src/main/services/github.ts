@@ -1,7 +1,10 @@
 /*
  * Integrates projects with the GitHub CLI and pull request and issue workflows, including a snapshot for watching
  * a PR. It detects GitHub repository information, lists and reads pull requests, publishes a local repository
- * after a confirmation, and performs authenticated repository, issue and PR operations.
+ * after a confirmation, and performs authenticated repository, issue and PR operations. A pull request number must be
+ * a positive whole number and a new base a plain branch name (prNumber, baseBranch), checked before gh runs, so a
+ * stray value from the window never reaches the command line as a flag; a stack is checked whole before its first
+ * merge.
  */
 import type { GhInfo, PrResult, PrTextDraft } from '@shared/types'
 import {
@@ -160,6 +163,19 @@ const readJson = (stdout: string): unknown => {
   }
 }
 
+export const prNumber = (n: unknown): string => {
+  if (typeof n !== 'number' || !Number.isInteger(n) || n <= 0) throw new Error('Niepoprawny numer pull requesta.')
+  return String(n)
+}
+
+const BAD_BRANCH = /[\s~^:?*[\\]|\.\.|@\{|^-|^\/|\/$|\.lock$/
+
+export const baseBranch = (name: unknown): string => {
+  if (typeof name !== 'string' || !name || name.length > 255 || BAD_BRANCH.test(name))
+    throw new Error('Niepoprawna nazwa gałęzi bazowej.')
+  return name
+}
+
 const ghBin = (): string => {
   const gh = which('gh')
   if (!gh) throw new Error('Brak GitHub CLI. Zainstaluj z https://cli.github.com, potem `gh auth login`.')
@@ -181,7 +197,7 @@ export async function ghPrList(projectId: string): Promise<PullRequestSummary[]>
 export async function ghPrGet(projectId: string, number: number): Promise<PullRequestDetail> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'view', String(number), '--json', VIEW_FIELDS], {
+  const r = await run(gh, ['pr', 'view', prNumber(number), '--json', VIEW_FIELDS], {
     cwd: getProject(projectId).path,
     timeout: 30_000,
     env: GH_ENV
@@ -195,7 +211,7 @@ export async function ghPrReview(projectId: string, number: number, kind: PrRevi
   const gh = ghBin()
   guard('pull-requests')
   const flag = reviewFlag(kind)
-  const args = ['pr', 'review', String(number), flag]
+  const args = ['pr', 'review', prNumber(number), flag]
   const text = body?.trim()
   if (text) args.push('--body', text)
   const r = await run(gh, args, { cwd: getProject(projectId).path, timeout: 30_000, env: GH_ENV })
@@ -211,7 +227,7 @@ export async function ghPrMerge(
   const gh = ghBin()
   guard('pull-requests')
   const flag = mergeFlag(method)
-  const args = ['pr', 'merge', String(number), flag]
+  const args = ['pr', 'merge', prNumber(number), flag]
   if (deleteBranch) args.push('--delete-branch')
   const r = await run(gh, args, { cwd: getProject(projectId).path, timeout: 60_000, env: GH_ENV })
   const out = `${r.stdout}
@@ -223,7 +239,7 @@ ${r.stderr}`
 export async function ghPrCheckout(projectId: string, number: number): Promise<void> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'checkout', String(number)], {
+  const r = await run(gh, ['pr', 'checkout', prNumber(number)], {
     cwd: getProject(projectId).path,
     timeout: 30_000,
     env: GH_ENV
@@ -240,8 +256,8 @@ export async function ghPrAutoMerge(
   const gh = ghBin()
   guard('pull-requests')
   const args = enable
-    ? ['pr', 'merge', String(number), '--auto', mergeFlag(method)]
-    : ['pr', 'merge', String(number), '--disable-auto']
+    ? ['pr', 'merge', prNumber(number), '--auto', mergeFlag(method)]
+    : ['pr', 'merge', prNumber(number), '--disable-auto']
   const r = await run(gh, args, { cwd: getProject(projectId).path, timeout: 30_000, env: GH_ENV })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się zmienić auto-merge.')
 }
@@ -249,7 +265,7 @@ export async function ghPrAutoMerge(
 export async function ghPrRevert(projectId: string, number: number): Promise<string | undefined> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'revert', String(number)], {
+  const r = await run(gh, ['pr', 'revert', prNumber(number)], {
     cwd: getProject(projectId).path,
     timeout: 60_000,
     env: GH_ENV
@@ -275,7 +291,7 @@ export async function ghPrListMerged(projectId: string): Promise<PullRequestSumm
 export async function ghPrSetBase(projectId: string, number: number, base: string): Promise<void> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'edit', String(number), '--base', base], {
+  const r = await run(gh, ['pr', 'edit', prNumber(number), '--base', baseBranch(base)], {
     cwd: getProject(projectId).path,
     timeout: 30_000,
     env: GH_ENV
@@ -286,7 +302,7 @@ export async function ghPrSetBase(projectId: string, number: number, base: strin
 export async function ghPrRebase(projectId: string, number: number): Promise<void> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'rebase', String(number)], {
+  const r = await run(gh, ['pr', 'rebase', prNumber(number)], {
     cwd: getProject(projectId).path,
     timeout: 120_000,
     env: GH_ENV
@@ -301,6 +317,8 @@ export async function ghPrMergeStack(
   base: string
 ): Promise<void> {
   if (!numbers.length) return
+  numbers.forEach(prNumber)
+  baseBranch(base)
   const mergeNext = async (i: number): Promise<void> => {
     const current = numbers[i]
     if (current === undefined) return
@@ -315,6 +333,7 @@ export async function ghPrMergeStack(
 }
 
 export async function ghPrRebaseStack(projectId: string, numbers: number[]): Promise<void> {
+  numbers.forEach(prNumber)
   const rebaseNext = async (i: number): Promise<void> => {
     const current = numbers[i]
     if (current === undefined) return
