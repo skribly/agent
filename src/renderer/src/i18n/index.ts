@@ -4,7 +4,7 @@
  *
  * Polish is the source and needs no dictionary. An installed language (English, a shipped file or a user language)
  * is English overlaid with its own texts and then the user's fixes, so English fills every gap; it works offline and
- * sends nothing anywhere. Only English still asks the machine translator for a text no file has, as it always did.
+ * sends nothing anywhere, English included, as the privacy sheet promises: a text no file has stays in Polish.
  * Any other language is translated by machine on the fly: missing texts are collected, fetched in chunks and cached.
  * The page gets lang and dir (rtl for Arabic, Hebrew, Persian and the other right-to-left scripts), so the layout
  * mirrors through logical CSS properties. A user language saved in Settings is applied at once, without a restart.
@@ -190,7 +190,7 @@ export async function setLanguage(next: string, opts: { force?: boolean } = {}):
   generation++
   lang = code
   const kind = languageKind(code)
-  network = kind === 'machine' || code === 'en'
+  network = kind === 'machine'
   setCurrent(code, resolveText, rawLookup)
   pending.clear()
   failed.clear()
