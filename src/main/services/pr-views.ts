@@ -1,6 +1,8 @@
 /*
  * The saved views of the pull requests panel, kept in the app data folder. Built-in views are always present; only
- * custom views and the last selected id per project are written. Nothing here talks to GitHub.
+ * custom views and the last selected id per project are written. A new view is saved in the shape it is read back in
+ * (the known filters only, never `builtin`), so it looks the same before and after a restart. Nothing here talks to
+ * GitHub.
  */
 import { randomUUID } from 'node:crypto'
 import type { PrSavedView, ReviewDecision, PrViewChecks } from '@shared/pull-request'
@@ -95,11 +97,8 @@ export const prViewSelect = (projectId: string, id: string): PrViewsSnapshot => 
 export const prViewSave = (projectId: string, draft: Omit<PrSavedView, 'id' | 'builtin'>): PrViewsSnapshot => {
   const name = draft.name.trim()
   if (!name) throw new Error('Nazwa widoku jest wymagana.')
-  const view: PrSavedView = {
-    ...draft,
-    name,
-    id: `view-${randomUUID()}`
-  }
+  const [view] = parseCustom([{ ...draft, name, id: `view-${randomUUID()}` }])
+  if (!view) throw new Error('Nazwa widoku jest wymagana.')
   const all = load()
   const entry = all[projectId] ?? { selected: 'open', custom: [] }
   const next = { selected: view.id, custom: [...entry.custom, view] }
