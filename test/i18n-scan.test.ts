@@ -3,6 +3,8 @@
  * A string counts as covered only when the app's own lookup finds it without filling a template with Polish text,
  * and the scanner sees templates that read a property, JSX text that ends with a bracket, quoted sentences without
  * Polish letters, the label props of custom components, label fields of object literals and both words of a ternary.
+ * It also sees a label with a colon after its first word, a one-word label with a colon and the message of attempt()
+ * after an arrow function, and leaves product names such as Copilot CLI alone.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -20,6 +22,10 @@ fs.writeFileSync(
     '  const label = ok ? "x" : \'Nowy dodatek\'',
     "  attempt(async () => api.save(fn()), 'Zapisano potok.')",
     '  const kinds = [{ urlLabel: \'Adres GitLaba\', urlHint: "Adres serwera w sieci." }]',
+    "  const rows = [['Kod: szybkie otwieranie pliku', ['P']], ['Copilot CLI', []], ['Docker OK', []]]",
+    "  attempt(() => save({ editor: 'cursor' }), 'Cursor jest teraz edytorem Skribly.')",
+    "  const empty = 'W tej kategorii nie ma wtyczek.'",
+    '  const head = <span>Dla:</span>',
     "  return <p>Zmieniono nazwę (opcjonalnie)<Row confirmLabel=\"Usuń na stałe\" /> {ok ? 'Zwiń' : 'Konfiguruj'}</p>",
     '}',
     ''
@@ -39,6 +45,22 @@ describe('i18n scanner', () => {
 
   it('reads the message of attempt() after a call in its first argument', () => {
     expect([...found.keys()]).toContain('Zapisano potok.')
+  })
+
+  it('reads labels with a colon, a short label with a colon and sentences without Polish letters', () => {
+    const keys = [...found.keys()]
+    for (const key of [
+      'Kod: szybkie otwieranie pliku',
+      'Cursor jest teraz edytorem Skribly.',
+      'W tej kategorii nie ma wtyczek.',
+      'Dla'
+    ])
+      expect(keys).toContain(key)
+  })
+
+  it('leaves product names alone', () => {
+    const keys = [...found.keys()]
+    for (const key of ['Copilot CLI', 'Docker OK']) expect(keys).not.toContain(key)
   })
 
   it('reads JSX text that ends with a bracket', () => {

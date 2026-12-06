@@ -3,7 +3,8 @@
  *
  * Renderer: collects Polish interface text from JSX text, JSX attributes, object fields such as
  * label or hint, plural() and tr() words, toast and error messages, and any literal that contains
- * Polish letters. A plural() call also records its three forms joined with "|", the key of its ICU plural entry.
+ * Polish letters, and quoted sentences without them (a label with a colon after its first word too, but not product
+ * names made only of capitalised words). A plural() call also records its three forms joined with "|", the key of its ICU plural entry.
  * Templates with ${...} become dictionary keys with {0}, {1} placeholders. The i18n folder is
  * skipped except the language picker, which is ordinary translated interface.
  *
@@ -45,7 +46,12 @@ const capitalised = (t) => Boolean(t) && /^[A-ZĄĆĘŁŃÓŚŹŻ]/.test(t)
 const norm = (s) => s.replace(/\s+/g, ' ').trim()
 const looksPolish = (s) => {
   if (!/[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]/.test(s)) return false
-  if (/^[\w.\-/\\@:#~=]+$/.test(s) && !/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(s) && !/^[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+$/.test(s))
+  const word = s.replace(/[:.…]+$/, '')
+  if (
+    /^[\w.\-/\\@:#~=]+$/.test(word) &&
+    !/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(word) &&
+    !/^[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+$/.test(word)
+  )
     return false
   if (/[{}]|=>|\(\)|^\s*[.#]/.test(s) && !/[ąćęłńóśźż]/.test(s)) return false
   if (
@@ -155,10 +161,12 @@ export function scanRenderer(root) {
       /'([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+(?: [a-ząćęłńóśźż][\wąćęłńóśźż.,…-]*)+|\([a-ząćęłńóśźż]+(?: [a-ząćęłńóśźż]+)*\))'/g
     ))
       addWord(m[1], file)
+    for (const m of code.matchAll(/'([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]*:?(?: [\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ.,…:-]+)+)'/g))
+      if (/ [a-ząćęłńóśźż]|[.:]$/.test(m[1])) add(m[1], file)
     for (const m of code.matchAll(/`([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+ [^`\n]*\$\{[^`\n]*)`/g)) add(m[1], file)
     for (const m of code.matchAll(/`([^`\n]*[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ][^`\n]*)`/g)) if (m[1].includes('${')) add(m[1], file)
     for (const m of code.matchAll(
-      /(?:toast\([^,]+,\s*|attempt\([^)]*?,\s*|new Error\()(?:'((?:[^'\\]|\\.)*)'|`([^`]*)`)/g
+      /(?:toast\([^,]+,\s*|attempt\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*?,\s*|new Error\()(?:'((?:[^'\\]|\\.)*)'|`([^`]*)`)/g
     ))
       add(m[1] ?? m[2], file)
   }
