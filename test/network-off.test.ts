@@ -1,7 +1,8 @@
 /*
  * Tests that the setting "no network calls by the app" really stops the calls that start in the main process:
  * nothing is sent, the answer is a calm NetworkOffError, loopback stays open, and with the setting off (the default)
- * every call goes out as before. The setting is read through services/settings.ts, as in the app.
+ * every call goes out as before. The setting is read through services/settings.ts, as in the app. Apart from the
+ * setting, the translator never sends the texts of Polish or an installed language (English included) anywhere.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -108,6 +109,12 @@ describe('with the setting on', () => {
 })
 
 describe('with the setting off', () => {
+  it('never sends the texts of Polish or an installed language, English included, to the translators', async () => {
+    const answers = await Promise.all(['pl', 'en', 'de', 'ar'].map((lang) => i18nTranslate(lang, ['Zapisz projekt'])))
+    expect(answers).toEqual([{}, {}, {}, {}])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('sends the same requests as before', async () => {
     await request('https://tracker.example/api/v1/tasks', { headers: { Authorization: 'Bearer secret' } })
     expect(fetchMock).toHaveBeenCalledTimes(1)
