@@ -2,7 +2,13 @@
  * The prompt that hands a chat from one agent to another: the same thread, a trimmed transcript, and the next message.
  */
 import { describe, expect, it } from 'vitest'
-import { formatTranscript, handoffPrompt, hasTranscript, HANDOFF_CHAR_LIMIT } from '../src/shared/session-handoff'
+import {
+  formatTranscript,
+  handoffPrompt,
+  handoffSummary,
+  hasTranscript,
+  HANDOFF_CHAR_LIMIT
+} from '../src/shared/session-handoff'
 
 const talk = [
   { role: 'user', text: 'Zrób plan' },
@@ -38,5 +44,40 @@ describe('session handoff', () => {
     expect(prompt).toContain('kontynuowana z Codex')
     expect(prompt).toContain('Osoba:\nZrób plan')
     expect(prompt.endsWith('Kontynuuj od tego miejsca.')).toBe(true)
+  })
+
+  it('summarises the goal, the last turn, changed files, open tasks and commands', () => {
+    const messages = [
+      { role: 'user', text: 'Napraw logowanie\n\n📎 log.txt' },
+      { role: 'tool', text: 'Edit: src/login.ts' },
+      { role: 'tool', text: 'edycja: src/a.ts, src/b.ts' },
+      { role: 'tool', text: 'Edit: src/login.ts' },
+      { role: 'tool', text: 'Bash: npm test' },
+      { role: 'agent', text: 'Poprawione, testy przechodzą.' }
+    ]
+    const summary = handoffSummary(messages, {
+      goal: { text: 'Działające logowanie', status: 'active' },
+      todos: [
+        { content: 'Dodać test', status: 'pending' },
+        { content: 'Gotowe', status: 'completed' }
+      ]
+    })
+    expect(summary).toBe(
+      [
+        '- Cel: Działające logowanie',
+        '- Ostatnia prośba osoby: Napraw logowanie',
+        '- Ostatnia odpowiedź: Poprawione, testy przechodzą.',
+        '- Zmienione pliki: src/login.ts, src/a.ts, src/b.ts',
+        '- Otwarte zadania: Dodać test',
+        '- Ostatnie polecenia: npm test'
+      ].join('\n')
+    )
+    const prompt = handoffPrompt({ from: 'Claude Code', to: 'Codex', messages, next: 'Dalej' })
+    expect(prompt).toContain('Podsumowanie dla Ciebie:\n- Ostatnia prośba osoby: Napraw logowanie')
+    expect(prompt).toContain('Pełny zapis rozmowy:')
+  })
+
+  it('leaves the summary out when the chat holds nothing to summarise', () => {
+    expect(handoffSummary([{ role: 'tool', text: 'Read: a.ts' }])).toBe('')
   })
 })

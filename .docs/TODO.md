@@ -97,7 +97,7 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 - [x] **Settle or archive a session.** Mark finished work as settled (it leaves the attention list) or archive it; this is distinct from a snooze, which comes back by itself. Settled with its own badge; archiving stays closing the session, whose history the agent keeps.
 - [ ] **Suggest the next prompt after a turn, on request.** An optional suggestion in the empty composer, written by a cheap text model or the same agent, never sent by itself.
 - [ ] **Mention a session, a pull request or a model in the composer.** Type `@` or `#` to attach a chip for another thread, a pull request or a model to delegate to, so the agent can read them without leaving the draft.
-- [ ] **A portable hand-off when the agent changes.** When the model or agent is switched mid-thread, write a short summary the next agent can actually use, so the hand-off is more than a new empty session.
+- [x] **A portable hand-off when the agent changes.** When the model or agent is switched mid-thread, write a short summary the next agent can actually use, so the hand-off is more than a new empty session.
 
 ### Source control and the workspace, more ideas from T3 Code (2026-11-28)
 

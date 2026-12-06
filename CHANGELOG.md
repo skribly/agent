@@ -6,6 +6,13 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+### Changed
+
+- When you switch the agent in a chat, the next agent first gets a short summary before the transcript: the goal, your last request, the last answer, the files the earlier agent changed, its open tasks and its last shell commands, built from what the chat already holds.
+- **Package installs for plugins removed.** A plugin is now self-contained: the build form no longer has "Let the agent install packages from the network", the build guard refuses `npm install`, `npm ci`, pnpm, yarn and bun installs and the web tools for every build, and a plugin whose `package.json` declares dependencies (other than the SDK `@skribly/agent-plugin`) or that has a `node_modules` folder is refused on the review page with "plugins can't install packages; copy the code into the plugin". Copy any third-party code into the plugin folder, where the review shows it. In 1.2.0 a build could install packages after asking.
+
+### Security
+
 - **Settle a session.** The check-mark button beside pin and snooze marks finished work as settled: the session leaves the attention inbox and "waiting for you" for good, sorts last and carries a **Settled** badge, until you reopen it with the same button. A snooze still comes back by itself.
 - **A quiet chat.** Above a chat thread, **Hide the agent's work** folds each run of tool lines into one counted row, so only the conversation and errors stay on screen; the choice is remembered on this computer. **Tool log** lists every tool call of the chat once, with the number of the prompt it answered.
 - **A fresh agent context in the same chat.** **New context** in the composer toolbar keeps the conversation on screen above a divider, and the next message starts a new agent session; a later switch of agent or a rewind carries only the messages after the divider.

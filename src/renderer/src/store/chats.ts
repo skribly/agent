@@ -146,7 +146,8 @@ export const useChats = create<ChatState>((set, get) => ({
           from: agentLabel(chat.handoffFrom),
           to: agentLabel(chat.agent),
           messages: sinceFresh(chat.messages),
-          next: prompt
+          next: prompt,
+          context: { goal: chat.goal, todos: chat.stats?.todos }
         })
       : withRewindHistory(prompt, sinceFresh(chat.messages), replay)
     update(id, (c) => ({
