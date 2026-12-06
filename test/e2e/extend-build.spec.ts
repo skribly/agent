@@ -114,7 +114,14 @@ test('a wish becomes a reviewed plugin built by a recorded agent under the guard
 
   await review.getByRole('button', { name: "Run the plugin's tests" }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Run tests' }).click()
-  await expect(review.getByRole('heading', { name: /Tests passed/ })).toBeVisible({ timeout: 60_000 })
+  const result = review.getByRole('heading', { name: /Tests (passed|failed)/ })
+  await expect(result).toBeVisible({ timeout: 60_000 })
+  const outcome = {
+    heading: await result.textContent(),
+    output: await review.locator('.output-box').last().textContent()
+  }
+  expect(outcome).toMatchObject({ heading: expect.stringMatching(/Tests passed/) })
+  await expect(review.getByTestId('plugin-sandbox').last()).toBeVisible()
 
   await review.getByRole('button', { name: 'Enable with the selected ones' }).click()
   await expect(badge).toHaveText(/^Enabled/)
