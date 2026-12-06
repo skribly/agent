@@ -69,20 +69,20 @@ The login bypass for screenshots (risky), the dictation command bar and voice in
 
 ### Sessions, ideas from T3 Code (2026-11-28)
 
-- [ ] **Messages while the agent works in chat.** A message sent during a chat turn waits until the agent's current tool calls finish instead of aborting the running answer (`chatSend` in `src/main/services/chat.ts`); a terminal pane already allows it.
-- [ ] **Small chat helpers.** Attach a whole folder, open a `.md` file from the file tree as a rendered preview, and copy a table from an answer as text, an image or HTML.
+- [x] **Messages while the agent works in chat.** A message sent during a chat turn waits until the agent's current tool calls finish instead of aborting the running answer (`chatSend` in `src/main/services/chat.ts`); a terminal pane already allows it.
+- [x] **Small chat helpers.** Attach a whole folder, open a `.md` file from the file tree as a rendered preview, and copy a table from an answer as text, an image or HTML.
 
 ### Agents and the machine, ideas from T3 Code (2026-11-28)
 
-- [ ] **Low disk and machine load, also for agents.** Warn when the disk runs short as well as the memory, and tell running agents the machine's load (through MCP or the prompt context), so they can skip a full build while it is busy.
+- [x] **Low disk and machine load, also for agents.** Warn when the disk runs short as well as the memory, and tell running agents the machine's load (through MCP or the prompt context), so they can skip a full build while it is busy.
 
 ### Git and pull requests, ideas from T3 Code (2026-11-28)
 
-- [ ] **The diff of one turn.** Show only what the agent changed in its last answer, next to the uncommitted and the merge-request scopes of the review page.
+- [x] **The diff of one turn.** Show only what the agent changed in its last answer, next to the uncommitted and the merge-request scopes of the review page.
 
 ### Pipelines, ideas from T3 Code workflows (2026-11-28)
 
-- [ ] **Pipelines resume after a restart.** Store the result of every finished step, so a pipeline stopped by a crash or a closed app goes on from the step that did not finish; a failed step pauses the run until the person resumes it.
+- [x] **Pipelines resume after a restart.** Store the result of every finished step, so a pipeline stopped by a crash or a closed app goes on from the step that did not finish; a failed step pauses the run until the person resumes it.
 
 ### To look at, ideas from T3 Code (2026-11-28)
 
@@ -90,42 +90,31 @@ The login bypass for screenshots (risky), the dictation command bar and voice in
 
 Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that were not already on this list. Voice input stays left out on purpose.
 
-- [ ] **Steer a follow-up into a running turn.** A message can be injected into the current turn when the agent supports it, so you can correct course without aborting the answer; the existing chat queue still waits for the turn to finish when steer is off or unsupported.
+- [x] **Steer a follow-up into a running turn.** A message can be injected into the current turn when the agent supports it, so you can correct course without aborting the answer; the existing chat queue still waits for the turn to finish when steer is off or unsupported.
 - [x] **Start a fresh provider session in the same thread.** Earlier messages and diffs stay visible above a divider, and the agent begins a new context, so a long thread can reset without losing the record.
-- [ ] **Scratch sessions without a project.** Start a thread that is not tied to a folder, then attach a project later if the work needs one.
-- [ ] **Start a fresh provider session in the same thread.** Earlier messages and diffs stay visible above a divider, and the agent begins a new context, so a long thread can reset without losing the record.
 - [x] **Scratch sessions without a project.** Start a thread that is not tied to a folder, then attach a project later if the work needs one.
-- [ ] **A side chat on a session.** A short parallel chat beside the main thread, for a question that should not mix into the main history.
-- [x] **Settle or archive a session.** Mark finished work as settled (it leaves the attention list) or archive it; this is distinct from a snooze, which comes back by itself. Settled with its own badge; archiving stays closing the session, whose history the agent keeps.
 - [x] **A side chat on a session.** A short parallel chat beside the main thread, for a question that should not mix into the main history.
-- [ ] **Settle or archive a session.** Mark finished work as settled (it leaves the attention list) or archive it; this is distinct from a snooze, which comes back by itself.
-- [ ] **Suggest the next prompt after a turn, on request.** An optional suggestion in the empty composer, written by a cheap text model or the same agent, never sent by itself.
-- [ ] **Settle or archive a session.** Mark finished work as settled (it leaves the attention list) or archive it; this is distinct from a snooze, which comes back by itself.
+- [x] **Settle or archive a session.** Mark finished work as settled (it leaves the attention list) or archive it; this is distinct from a snooze, which comes back by itself. Settled with its own badge; archiving stays closing the session, whose history the agent keeps.
 - [x] **Suggest the next prompt after a turn, on request.** An optional suggestion in the empty composer, written by a cheap text model or the same agent, never sent by itself.
-- [ ] **Mention a session, a pull request or a model in the composer.** Type `@` or `#` to attach a chip for another thread, a pull request or a model to delegate to, so the agent can read them without leaving the draft.
+- [x] **Mention a session, a pull request or a model in the composer.** Type `@` or `#` to attach a chip for another thread, a pull request or a model to delegate to, so the agent can read them without leaving the draft. A model chip sends one message with that model.
 - [x] **A portable hand-off when the agent changes.** When the model or agent is switched mid-thread, write a short summary the next agent can actually use, so the hand-off is more than a new empty session.
-- [ ] **Mention a session, a pull request or a model in the composer.** Type `@` or `#` to attach a chip for another thread, a pull request or a model to delegate to, so the agent can read them without leaving the draft. Sessions and pull requests are done; a model to delegate to is not built yet.
-- [x] **Mention a session, a pull request or a model in the composer.** Type `@` or `#` to attach a chip for another thread, a pull request or a model to delegate to, so the agent can read them without leaving the draft. Sessions and pull requests are done; a model to delegate to is not built yet.
-- [ ] **A portable hand-off when the agent changes.** When the model or agent is switched mid-thread, write a short summary the next agent can actually use, so the hand-off is more than a new empty session.
 
 ### Source control and the workspace, more ideas from T3 Code (2026-11-28)
 
 - [x] **One button to commit, push and open a pull request.** From a session, after a confirmation, so the last step of a thread is not a dance across the changes panel.
-- [ ] **Watch a pull request from a session.** While the app is open, poll checks and new comments and wake the session when something needs a person or the agent; stop on merge, close, or after a quiet streak. No webhooks.
+- [x] **Watch a pull request from a session.** While the app is open, poll checks and new comments and wake the session when something needs a person or the agent; stop on merge, close, or after a quiet streak. No webhooks.
 - [x] **Draft and amend a pull request.** Create the first pull request as a draft, and later update its title, body or head from the panel after new commits are pushed.
-- [ ] **Pull requests on GitLab too.** After the GitHub panel, talk to GitLab through `glab` the same way, so a project whose origin is not on GitHub is not left out.
-- [ ] **Issues inside the app.** Browse, open and comment on the project's issues (and later Linear or Jira when a tracker is already connected), and link one to the current session.
-- [ ] **An agent-written review tour, on request.** Besides a checked-in or default review guide, ask an agent to write a short ordered tour of the pull request, with spots to look at closely, and show it on the pull request without merging anything.
-- [x] **Attach a file when answering an approval.** When the agent asks a question, attach a file or an image with the answer, so a yes or no can come with evidence.
+- [x] **Pull requests on GitLab too.** After the GitHub panel, talk to GitLab through `glab` the same way, so a project whose origin is not on GitHub is not left out.
+- [x] **Issues inside the app.** Browse, open and comment on the project's issues (and later Linear or Jira when a tracker is already connected), and link one to the current session. GitHub issues are done; Linear and Jira stay for later.
 - [x] **An agent-written review tour, on request.** Besides a checked-in or default review guide, ask an agent to write a short ordered tour of the pull request, with spots to look at closely, and show it on the pull request without merging anything.
-- [ ] **Attach a file when answering an approval.** When the agent asks a question, attach a file or an image with the answer, so a yes or no can come with evidence.
+- [x] **Attach a file when answering an approval.** When the agent asks a question, attach a file or an image with the answer, so a yes or no can come with evidence.
 - [ ] **Capture a window with its on-screen text.** A snapshot of a desktop window plus the text the system can already read from it, attached to the draft, so the agent can see a UI you cannot paste.
 - [x] **Checked-in settle and dev actions.** A project file (or the existing project config) can name scripts that run when a worktree is created or a session is settled, so setup and tidy-up are the same for everyone on the repo. Done as `.skribly/actions.json` (`setup`, `settle` on worktree release), run only after the person trusts the exact commands.
-- [ ] **Import a session from an agent's own history.** After the existing consent, offer to open an existing Claude Code, Codex or similar session in the app instead of only listing it.
-- [ ] **Checked-in settle and dev actions.** A project file (or the existing project config) can name scripts that run when a worktree is created or a session is settled, so setup and tidy-up are the same for everyone on the repo.
 - [x] **Import a session from an agent's own history.** After the existing consent, offer to open an existing Claude Code, Codex or similar session in the app instead of only listing it.
-- [ ] **A cheap or local model for short text.** An optional OpenAI-compatible endpoint for thread titles and similar short text, so a frontier agent is not spent on naming.
 - [x] **A cheap or local model for short text.** An optional OpenAI-compatible endpoint for thread titles and similar short text, so a frontier agent is not spent on naming. Chat titles use it; other short text can follow.
 - [ ] **Remote control while the app is open.** A phone or browser on the local network (or a tunnel the person already hosts) can view a session, send and approve, only while the desktop app stays awake; no Skribly cloud relay and no T3 Connect.
 - [ ] **Share a thread with a guest, locally.** A link on the local network lets a teammate follow one session in their browser and propose a message; you send or dismiss each one. The share lasts only while the app is open.
 - [x] **A quiet activity view.** A single log of tool calls, and a switch that hides the work log so only the conversation stays on screen.
+- [x] **Clean up scratch folders.** A button that removes scratch chat folders under the app data folder that no chat points at any more, after a confirmation.
+- [x] **Run the checked-in settle action when a session is settled.** Once settling a session is on develop, run the trusted `settle` command from `.skribly/actions.json` there too, not only when a task's worktree is released.
+- [x] **End-to-end checks for the new chat tools.** Playwright cases on the mock API for the side chat, the scratch chat, `@`/`#` mentions, the next-message suggestion and the one-step send for review. One spec per feature. They run under a virtual display (`xvfb-run -a npm run test:e2e`).
