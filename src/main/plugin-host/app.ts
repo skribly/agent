@@ -15,7 +15,7 @@ import path from 'node:path'
 import { run, which } from '../env'
 import { dataDir } from '../store'
 import { netFetch } from '../services/network'
-import { createPluginGit } from '../services/plugin-git'
+import { createPluginGit, pluginSandbox } from '../services/plugin-git'
 import { createPluginService } from '../services/plugins'
 import { migrateExtensionData } from '../services/extension-migrate'
 import { pageOf } from '../services/plugin-discovery'
@@ -27,6 +27,8 @@ import type { PageRect } from './serve'
 import type { PluginPageKind } from '@shared/extension-plugins'
 
 export const extensionsDir = (): string => path.join(dataDir(), 'extensions')
+
+export { pluginSandbox }
 
 const runProgram: BrokerRun = async (program, args, options) => {
   const file = which(program)
