@@ -121,12 +121,12 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 
 ### Hardening of the features from T3 Code (2026-12-06)
 
-- [ ] **Every main-process error in every language.** The i18n check also reads the fallback of `new Error(x || '…')` and Polish template literals, and the 24 messages it finds get entries in all locales. In review: #68.
-- [ ] **Unit tests for the new main services.** `session-park`, `chat-stash`, `agent-policy`, `concurrency-pools`, `pr-watch`, `forge-pr` and `merge-request` have no test of their own yet; cover their file handling and edge cases on a made-up data folder. In review: #70 and #72 (they also fix a pool place left taken by a cancelled run and two pull request watches sharing an id).
-- [ ] **End-to-end checks on a machine without a screen.** Document `xvfb-run -a npm run test:e2e` for Linux, so the Playwright checks run on a headless box too. In review: #74.
-- [ ] **Keyboard for the mention list.** The `@`/`#` list in the composer moves with the arrows, takes a pick with Enter and closes with Escape, like the prompt suggestions. In review: in #53 (and #61 on top of it).
+- [x] **Every main-process error in every language.** The i18n check also reads the fallback of `new Error(x || '…')` and Polish template literals, and the 24 messages it finds get entries in all locales.
+- [x] **Unit tests for the new main services.** `session-park`, `chat-stash`, `agent-policy`, `concurrency-pools`, `pr-watch`, `forge-pr` and `merge-request` have no test of their own yet; cover their file handling and edge cases on a made-up data folder.
+- [x] **End-to-end checks on a machine without a screen.** Document `xvfb-run -a npm run test:e2e` for Linux, so the Playwright checks run on a headless box too.
+- [x] **Keyboard for the mention list.** The `@`/`#` list in the composer moves with the arrows, takes a pick with Enter and closes with Escape, like the prompt suggestions.
 - [x] **A CHANGELOG that matches the merged pull requests.** Check `[1.2.0]` and `[Unreleased]` against what landed, and fix wrong or missing lines. Checked on 2026-12-06: every merged pull request has its line, and the numbers in the 1.1.0 lines (compaction, disk warnings, stash, paste, folder attach, end-to-end screenshots, policy files) match the code.
-- [ ] **Dead code.** Remove exports that nothing imports, after a check of each one. In review: #76.
-- [ ] **Tighter types.** Replace loose casts (`as unknown as`, `as any`) in the new code with types or guards where it is cheap. In review: #78.
-- [ ] **README features.** Name the session, chat and pull request features from this round in the README once they are on `develop`. In review: #80 (the 1.1.0 ones; the rest follow their merges).
-- [ ] **A how-to page for the session tools.** Pin and snooze, stash, rewind, goals, compaction, the usage-limit badge, pull request watching, pools and the policy in one page of `.docs/how-to`, and the same on docs.skribly.pl. In review: #82 and skribly/docs#78.
+- [x] **Dead code.** Remove exports that nothing imports, after a check of each one.
+- [x] **Tighter types.** Replace loose casts (`as unknown as`, `as any`) in the new code with types or guards where it is cheap.
+- [ ] **README features.** Name the session, chat and pull request features from this round in the README once they are on `develop`. The 1.1.0 features are listed; the features of this round still need their lines.
+- [ ] **A how-to page for the session tools.** Pin and snooze, stash, rewind, goals, compaction, the usage-limit badge, pull request watching, pools and the policy in one page of `.docs/how-to`, and the same on docs.skribly.pl. The `.docs/how-to` page is in; docs.skribly.pl waits for skribly/docs#78.
