@@ -3,10 +3,12 @@
  * from the versioned template, commits it into the app's plugin repository, and starts one of the person's coding agents
  * as a pane in that folder with the brief as its first prompt, under a guard: Claude Code gets a settings file of the
  * build whose pre-tool hook (resources/hooks/extension-guard.mjs) allows edits only inside the folder and only the
- * plugin's tests and reading commands (asking the person before it runs the plugin's code), project settings switched
- * off (`--setting-sources user`, so a settings file the agent might plant in the folder is never read) and a fixed
- * session id, so its cost is read from its own session file; Codex runs
- * in its workspace-write sandbox with approvals on request, no network unless the person allowed installs and no AGENTS.md read from the folder. The
+ * plugin's tests and reading commands (asking the person before it runs the plugin's code, and then running it through
+ * the OS sandbox runner of resources/hooks/plugin-sandbox-run.mjs; the rules file names the sandbox found when the
+ * build started, which the pane shows), project settings switched off (`--setting-sources user`, so a settings file
+ * the agent might plant in the folder is never read) and a fixed session id, so its cost is read from its own session
+ * file; Codex runs in its workspace-write sandbox with approvals on request, no network and no AGENTS.md read from
+ * the folder. Package installs and the web tools are refused for every build. The
  * settings and the rules file live outside the plugin folder, so the agent cannot edit its own guard. One build runs at a
  * time. A one-second clock stops the pane when the time limit is spent and, when the cost can be read (the history
  * consent), when the budget is spent; the cost is read every 15 seconds. Each finished turn of the agent (its pane leaves
@@ -29,7 +31,7 @@ import {
   type BuildState,
   type StopReason
 } from '@shared/extension-build'
-import type { AgentId, TerminalStatus } from '@shared/types'
+import type { AgentId, SandboxInfo, TerminalStatus } from '@shared/types'
 import { PLUGIN_API_VERSION } from '@shared/plugin-api'
 import { apiChangesText, DEFAULT_API_RANGE } from '@shared/plugin-compat'
 
@@ -55,6 +57,7 @@ export interface BuildDeps {
   readCost: (state: BuildState) => Promise<number | undefined>
   costKnown: (agent: AgentId) => boolean
   nodeAvailable: () => boolean
+  sandbox: () => SandboxInfo
   publish: (state: BuildState) => void
   now?: () => number
   every?: (fn: () => void, ms: number) => () => void
@@ -75,21 +78,21 @@ const firstLine = (text: string): string => text.trim().split('\n')[0].slice(0, 
 
 const slash = (p: string, platform: NodeJS.Platform): string => (platform === 'win32' ? p.replace(/\\/g, '/') : p)
 
-export function claudeSettings(hookCommand: string, network: boolean): Record<string, unknown> {
+export function claudeSettings(hookCommand: string): Record<string, unknown> {
   return {
-    permissions: { defaultMode: 'default', deny: network ? [] : ['WebFetch', 'WebSearch'] },
+    permissions: { defaultMode: 'default', deny: ['WebFetch', 'WebSearch'] },
     hooks: { PreToolUse: [{ matcher: '*', hooks: [{ type: 'command', command: hookCommand, timeout: 15 }] }] }
   }
 }
 
-export function codexArgs(network: boolean): string[] {
+export function codexArgs(): string[] {
   return [
     '--sandbox',
     'workspace-write',
     '--ask-for-approval',
     'on-request',
     '-c',
-    `sandbox_workspace_write.network_access=${network ? 'true' : 'false'}`,
+    'sandbox_workspace_write.network_access=false',
     '-c',
     'project_doc_max_bytes=0'
   ]
@@ -176,8 +179,8 @@ export function createBuildService(deps: BuildDeps) {
       void commitStep(`step ${state.steps + 1}: ${firstLine(state.wish)}`)
   }
 
-  const guardArgs = (input: BuildRequest, id: string, folder: string): string[] => {
-    if (input.agent === 'codex') return codexArgs(input.network)
+  const guardArgs = (input: BuildRequest, id: string, folder: string, sandbox: SandboxInfo): string[] => {
+    if (input.agent === 'codex') return codexArgs()
     if (!deps.nodeAvailable())
       throw new Error(
         'Strażnik budowania Claude Code potrzebuje programu node w PATH. Zainstaluj Node i spróbuj ponownie.'
@@ -186,12 +189,12 @@ export function createBuildService(deps: BuildDeps) {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
     const rules = path.join(dir, 'guard.json')
     const settings = path.join(dir, 'claude-settings.json')
-    fs.writeFileSync(rules, JSON.stringify({ folder, network: input.network }, null, 2))
+    fs.writeFileSync(rules, JSON.stringify({ folder, sandbox }, null, 2))
     for (const p of [rules, deps.docs.hook])
       if (p.includes('"'))
         throw new Error('Ścieżka folderu danych zawiera cudzysłów, więc strażnika nie da się uruchomić.')
     const hook = `node "${slash(deps.docs.hook, platform)}" "${slash(rules, platform)}"`
-    fs.writeFileSync(settings, JSON.stringify(claudeSettings(hook, input.network), null, 2))
+    fs.writeFileSync(settings, JSON.stringify(claudeSettings(hook), null, 2))
     return ['--session-id', id, '--settings', settings, '--setting-sources', 'user', '--permission-mode', 'default']
   }
 
@@ -207,14 +210,14 @@ export function createBuildService(deps: BuildDeps) {
       if (problem) throw new Error(problem)
       const folder = folderOf(input.name)
       const session = randomUUID()
-      const args = guardArgs(input, session, folder)
+      const sandbox = input.agent === 'claude' ? deps.sandbox() : undefined
+      const args = guardArgs(input, session, folder, sandbox ?? { kind: 'none' })
       fs.mkdirSync(folder, { recursive: true })
       const brief = renderBrief(deps.template(), {
         wish: input.wish,
         name: input.name,
         folder,
         change: Boolean(input.change),
-        network: input.network,
         sdk: deps.docs.sdk,
         guide: deps.docs.guide,
         knowledge: deps.docs.knowledge,
@@ -232,14 +235,14 @@ export function createBuildService(deps: BuildDeps) {
         wish: input.wish,
         agent: input.agent,
         change: Boolean(input.change),
-        network: input.network,
         terminal,
         startedAt: now(),
         minutes: input.minutes,
         budget: input.budget,
         costKnown: deps.costKnown(input.agent),
         phase: 'running',
-        steps: 0
+        steps: 0,
+        ...(sandbox ? { sandbox } : {})
       }
       lastStatus = undefined
       lastCostAt = now()
