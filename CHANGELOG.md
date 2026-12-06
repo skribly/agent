@@ -7,6 +7,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 ### Added
 
 - **Settle a session.** The check-mark button beside pin and snooze marks finished work as settled: the session leaves the attention inbox and "waiting for you" for good, sorts last and carries a **Settled** badge, until you reopen it with the same button. A snooze still comes back by itself.
+- **A quiet chat.** Above a chat thread, **Hide the agent's work** folds each run of tool lines into one counted row, so only the conversation and errors stay on screen; the choice is remembered on this computer. **Tool log** lists every tool call of the chat once, with the number of the prompt it answered.
 
 ### Changed
 
