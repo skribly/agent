@@ -29,7 +29,7 @@ import { listProjects } from '../projects'
 import { pipelinesList } from '../pipelines'
 import { getSettings, setSettings } from '../settings'
 import { mt } from '../ui-language'
-import { IMPORTERS, sourceApply, sourcePreview, sourcesList } from '../importers'
+import { sourceApply, sourcePreview, sourcesList } from '../importers'
 import type { ImportSink } from '../importers/types'
 import { applyArchive, buildArchive, exportSections, previewArchive, TransferError, type TransferEnv } from './archive'
 import { setTranslator } from './mt'
@@ -145,4 +145,3 @@ const context = () => ({ home: os.homedir(), sink: sink() })
 export const sourcesDetect = (): SourceInfo[] => sourcesList(context())
 export const sourceItems = (id: string): SourcePreview => sourcePreview(context(), id)
 export const sourceTake = (id: string, ids: string[]): SourceResult => sourceApply(context(), id, ids)
-export const knownSources = (): string[] => IMPORTERS.map((i) => i.id)
