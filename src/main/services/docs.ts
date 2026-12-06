@@ -3,7 +3,8 @@
  * It reads documentation state, runs documentation sessions, and preserves legacy documentation markers.
  * .docs/ is made in two steps: first a skeleton from facts readable without a model (structure, languages, commands,
  * dependencies), free and always in line with the repo; then an agent adds what a script cannot know: architecture, data
- * flow, decisions. Files written by a person are never overwritten.
+ * flow, decisions. Files written by a person are never overwritten, and nothing is written through a symbolic link: a
+ * cloned repository whose `.docs` folder or one of its files is a link (dangling or not) gets no file outside itself.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -44,7 +45,26 @@ const EXT_LANG: Record<string, string> = {
 
 const isAuto = (text: string): boolean => text.includes('skribly:auto') || text.includes(LEGACY_DOCS_MARK)
 
-function writeIfAuto(file: string, content: string, created: string[]): void {
+const within = (root: string, target: string): boolean => {
+  const rel = path.relative(root, target)
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
+}
+
+function plainTarget(root: string, file: string): boolean {
+  try {
+    if (fs.lstatSync(file).isSymbolicLink()) return false
+  } catch {}
+  const dir = path.dirname(file)
+  try {
+    if (fs.lstatSync(dir).isSymbolicLink()) return false
+    return within(fs.realpathSync(root), fs.realpathSync(dir))
+  } catch {
+    return within(path.resolve(root), path.resolve(dir))
+  }
+}
+
+function writeIfAuto(root: string, file: string, content: string, created: string[]): void {
+  if (!plainTarget(root, file)) return
   if (fs.existsSync(file) && !isAuto(fs.readFileSync(file, 'utf8'))) return
   fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file, `${AUTO}\n\n${content.trim()}\n`)
@@ -101,6 +121,7 @@ export async function docsGenerate(opts: {
   const dir = path.join(project.path, '.docs')
   const created: string[] = []
   writeIfAuto(
+    project.path,
     path.join(dir, 'README.md'),
     `# ${project.name} — dokumentacja
 
@@ -117,6 +138,7 @@ ${scan.recent || '_(brak historii git)_'}`,
     created
   )
   writeIfAuto(
+    project.path,
     path.join(dir, 'ARCHITECTURE.md'),
     `# Architektura
 
@@ -132,6 +154,7 @@ _Do uzupełnienia przez agenta: główne moduły, odpowiedzialności, przepływ 
     created
   )
   writeIfAuto(
+    project.path,
     path.join(dir, 'COMMANDS.md'),
     `# Polecenia
 
@@ -141,11 +164,13 @@ ${scan.commands.join('\n') || '| _(nie wykryto)_ | |'}`,
     created
   )
   writeIfAuto(
+    project.path,
     path.join(dir, 'DEPENDENCIES.md'),
     `# Zależności\n\n${scan.deps.join('\n') || '_(nie wykryto)_'}`,
     created
   )
-  if (!fs.existsSync(path.join(dir, 'DECISIONS.md'))) {
+  const decisions = path.join(dir, 'DECISIONS.md')
+  if (plainTarget(project.path, decisions) && !fs.existsSync(decisions)) {
     fs.writeFileSync(
       path.join(dir, 'DECISIONS.md'),
       '# Decyzje\n\nJedna decyzja na akapit: **tytuł** — co wybrano i dlaczego, co odrzucono.\n'
