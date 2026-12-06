@@ -14,6 +14,7 @@ Main process: window, tray, IPC, store and start-up.
 - `ipc.ts`: Registers the Electron IPC handlers that expose the application API to the renderer.
 - `legacy.ts`: Compatibility with the previous product name.
 - `menus.ts`: Template of the application menu (the tray menu is in tray-menu.ts).
+- `open-target.ts`: Checks a path before the app opens it in an editor or with the system default app (openInEditor).
 - `profile.ts`: Configures the Electron application profile and compatibility paths before startup.
 - `sequential.ts`: This module runs asynchronous work over a list strictly one item after another.
 - `startup.ts`: The order of the app's start, apart from Electron so tests can drive it with fakes.
