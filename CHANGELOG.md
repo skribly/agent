@@ -34,6 +34,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **A side chat on a session.** **Czat poboczny** in the composer toolbar opens a short chat in the agent panel with the last turns of the main thread as read-only context; nothing from it goes into the main history.
 
+- **Chat without a project.** With no project open, the agent panel can start a scratch chat in an empty folder under the app data folder; **Przypnij do projektu** moves it to a project later and carries the earlier turns into the new session.
+
 ### Changed
 
 - **Package installs for plugins removed.** A plugin is now self-contained: the build form no longer has "Let the agent install packages from the network", the build guard refuses `npm install`, `npm ci`, pnpm, yarn and bun installs and the web tools for every build, and a plugin whose `package.json` declares dependencies (other than the SDK `@skribly/agent-plugin`) or that has a `node_modules` folder is refused on the review page with "plugins can't install packages; copy the code into the plugin". Copy any third-party code into the plugin folder, where the review shows it. In 1.2.0 a build could install packages after asking.

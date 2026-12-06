@@ -281,6 +281,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `review-tour.ts`: Builds the prompt for an agent-written review tour of a pull request and reads the tour back.
 - `review.ts`: The review page of the code view, without the screen: the shape of one changed file with its hunks, the parser that turns the text of `git diff` into those hunks, the fingerprint of a file's diff, the reviewed marks that go with it and the order the "next unreviewed file" key walks in.
 - `run-links.ts`: Pure helpers for linking a pipeline run to a subject (a task, a pull request or a session) and to tags, so the run can be found from them.
+- `scratch-chat.ts`: Scratch chats: a thread that is not tied to a project, run in an empty folder under the app data folder, that can be attached to a project later.
 - `session-handoff.ts`: Builds the prompt that hands a chat from one agent to another without starting a new thread.
 - `session-mcp.ts`: One MCP entry for every agent pane the app starts (behind the experimental switch `experimental.sessionMcp`): the flags that hand the Skribly MCP server (`skribly mcp`, on the PATH of every pane through the app's shim) to one pane's agent, without writing any of the agent's own configuration files.
 - `session-park.ts`: Pure rules for pinning and snoozing agent sessions, shared by the main process, the renderer and tests.

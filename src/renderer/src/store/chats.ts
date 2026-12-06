@@ -74,6 +74,7 @@ export interface Chat {
   queue?: QueuedMessage[]
   steer?: boolean
   side?: SideOf
+  scratch?: boolean
 }
 
 export interface ChatStats {
@@ -349,6 +350,8 @@ export const restoreChats = (saved: Chat[]): Chat[] =>
         next.goal = parseChatGoal(c.goal)
         next.rewound = c.rewound === true
         next.forked = c.forked === true
+        if (c.scratch === true) next.scratch = true
+        else delete next.scratch
         const issue = parseIssueLink(c.issue)
         if (issue) next.issue = issue
         else delete next.issue

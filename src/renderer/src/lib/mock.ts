@@ -7213,6 +7213,10 @@ export const mockApi: Api = {
       cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined
     })
   },
+  async scratchDir() {
+    await tick()
+    return `/demo/scratch/${Date.now().toString(36)}`
+  },
   async chatStop(chatId) {
     chatTokens.set(chatId, (chatTokens.get(chatId) ?? 0) + 1)
   },
