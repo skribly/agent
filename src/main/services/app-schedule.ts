@@ -2,7 +2,8 @@
  * Schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request
  * appears. They fire only while a window is visible and not minimised (and not while the screen is locked), so the
  * light rule holds: there are no webhooks and nothing runs after the app is closed. Clock and event state live in
- * `schedules.json` in the data folder.
+ * `schedules.json` in the data folder. A tick saves only what it changed (the last run and the seen ids) into the
+ * list as it is when the tick ends, so a schedule saved or removed while an action ran is neither lost nor brought back.
  */
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow, Notification, powerMonitor } from 'electron'
@@ -122,6 +123,21 @@ async function fire(schedule: AppSchedule): Promise<void> {
   await runTaskStage({ projectId: project.id, task, agent: agent as AgentId, stage })
 }
 
+function mergeTick(before: AppSchedule[], after: AppSchedule[]): AppSchedule[] {
+  const ticked = new Map<string, Pick<AppSchedule, 'lastRunAt' | 'seenIds'>>()
+  for (const [index, schedule] of after.entries()) {
+    const old = before[index]
+    const changes: Pick<AppSchedule, 'lastRunAt' | 'seenIds'> = {}
+    if (schedule.lastRunAt !== old?.lastRunAt) changes.lastRunAt = schedule.lastRunAt
+    if (schedule.seenIds !== old?.seenIds) changes.seenIds = schedule.seenIds
+    if (Object.keys(changes).length) ticked.set(schedule.id, changes)
+  }
+  return load().map((schedule) => {
+    const changes = ticked.get(schedule.id)
+    return changes ? Object.assign({}, schedule, changes) : schedule
+  })
+}
+
 async function runDue(): Promise<void> {
   if (ticking || locked || !windowOpen()) return
   ticking = true
@@ -164,7 +180,7 @@ async function runDue(): Promise<void> {
         }
       })
     )
-    save(next)
+    save(mergeTick(list, next))
   } finally {
     ticking = false
   }
