@@ -241,6 +241,21 @@ below the unseen ones, marked "seen, still waiting". The seen state is kept per 
 same state detection as the pane headers and updates from its events; it does not poll. Sessions in Herdr are not in it:
 their states are read only while the Herdr panel is open.
 
+#### Pin, snooze and settle
+
+The buttons beside a session in the Agents view and its overview offer three ways to park it:
+
+- **Pin** keeps the session at the top of its list.
+- **Odłóż sesję** (snooze: for an hour, until tomorrow morning or for good) hides it from the inbox and from "waiting for you" until
+  that time, then it comes back by itself.
+- **Oznacz sesję jako załatwioną** (settle) marks finished work. The session leaves the same lists for good and shows a
+  **Załatwiona** badge until you press **Otwórz sesję ponownie**. Settling does not stop the agent or close the pane.
+  When the session works in a linked worktree and the project trusts a `settle` command from `.skribly/actions.json`,
+  settling runs it there (see [checked-in setup and settle](tasks-and-trackers.md#checked-in-setup-and-settle)).
+
+There is no separate archive. To archive a session, settle it and close its pane: the agent keeps its own history, and
+the [session history](session-history.md) can open it again later.
+
 In **Settings → Editor & notifications → Notifications** you can turn system notifications off, switch the sound on
 (it is off by default), and mute single agents or projects. A muted agent or project raises no system notification, but
 its sessions still appear in the inbox and in the counts. A session you are looking at, with its pane on screen in the

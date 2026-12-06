@@ -311,6 +311,9 @@ So the setup is the same for everyone on the repository, commit a `.skribly/acti
 - `setup` prepares a new worktree, like the setup command above. Your own setup command in the project settings wins.
 - `settle` runs in the task's worktree when you press **Zwolnij worktree**, before the check for unsaved changes, with
   the same 15 minute limit. A failure does not stop the release.
+- `settle` also runs when you mark a session as settled (**Oznacz sesję jako załatwioną**) and that session works in a
+  linked worktree of the project. It runs in that worktree, never in the main checkout, and a message says whether it
+  worked. Settling a session never releases or removes its worktree.
 
 A repository can contain anything, so the project settings show both commands with **Zaufaj tym poleceniom**, and
 nothing from the file runs before you press it. The app remembers the exact commands; when the file changes, it asks
