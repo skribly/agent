@@ -21,6 +21,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - Started from a terminal, the app keeps the folders of that terminal's PATH after the login shell's own, so an agent found only through them (a version manager, a project tool folder) is still detected.
 - Twenty-two interface texts without Polish letters showed in Polish in every other language, among them five shortcut rows in Help, the empty plugin category, the Cursor editor messages and the API key and token labels; the string check now finds such texts.
 - The file editor no longer reads or writes outside the project through a symbolic link (a link to another folder or file, or a dangling link); a link that stays inside the project still works, and a name like `..notes` is no longer refused.
+- A new saved view of the pull requests panel is stored with its known filters only, so it looks the same before and after a restart.
 
 ### Security
 
