@@ -1,9 +1,12 @@
 /*
  * Manages application language settings and translation of renderer text.
  * It loads and saves locale data and uses the network translation service when translations are needed.
+ * Only a machine translated language goes to the translators: for Polish and every installed language (English
+ * included) i18nTranslate answers from the cache and never asks the network, as the privacy sheet promises.
  */
 import { net } from 'electron'
 import { fetchJsonWith, isLangCode, normalizeKey, shouldTranslate, translateTexts } from '@shared/i18n'
+import { isShipped } from '@shared/ui-language'
 import { readJson, writeJson } from '../store'
 import { netFetch, networkBlocked } from './network'
 import { untilSequential } from '../sequential'
@@ -49,7 +52,7 @@ export async function i18nTranslate(lang: string, texts: string[]): Promise<Reco
     return Object.fromEntries(keys.filter((k) => k in cache).map((k) => [k, cache[k]]))
   }
   const missing = keys.filter((k) => !(k in readJson<Record<string, string>>(name, {})))
-  if (!missing.length || networkBlocked('translation') || !net.isOnline()) return result()
+  if (!missing.length || isShipped(lang) || networkBlocked('translation') || !net.isOnline()) return result()
   const fresh = await translateTexts(
     lang,
     missing,
