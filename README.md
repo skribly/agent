@@ -167,6 +167,7 @@ npm run dev
         <li>An agent can adapt installed skills to the project.</li>
         <li>A <code>.docs/</code> documentation skeleton generated from the repository.</li>
         <li><b>Extensions tab</b>: add your own prompts, rules, skills, MCP servers and commands per agent or per technology found in the project. They are plain files (yours in the data folder, a team's in <code>.skribly/extensions/</code>), off until you switch them on for a project, exported and imported as one JSON bundle, and never hold a secret. See <a href=".docs/how-to/extensions.md">Extensions</a>.</li>
+        <li><b>Build an extension by describing it</b> (new in 1.2): in <b>Extend the agent → Describe a new extension</b>, write what you miss. Claude Code or Codex builds the plugin inside its own folder under a guard, within your time limit, and you review the change before anything is enabled. Plugins keep working after app updates. See <a href=".docs/how-to/plugins.md">Plugins</a>.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
