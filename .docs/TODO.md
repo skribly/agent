@@ -91,7 +91,7 @@ The login bypass for screenshots (risky), the dictation command bar and voice in
 Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that were not already on this list. Voice input stays left out on purpose.
 
 - [ ] **Steer a follow-up into a running turn.** A message can be injected into the current turn when the agent supports it, so you can correct course without aborting the answer; the existing chat queue still waits for the turn to finish when steer is off or unsupported.
-- [ ] **Start a fresh provider session in the same thread.** Earlier messages and diffs stay visible above a divider, and the agent begins a new context, so a long thread can reset without losing the record.
+- [x] **Start a fresh provider session in the same thread.** Earlier messages and diffs stay visible above a divider, and the agent begins a new context, so a long thread can reset without losing the record.
 - [ ] **Scratch sessions without a project.** Start a thread that is not tied to a folder, then attach a project later if the work needs one.
 - [ ] **A side chat on a session.** A short parallel chat beside the main thread, for a question that should not mix into the main history.
 - [ ] **Settle or archive a session.** Mark finished work as settled (it leaves the attention list) or archive it; this is distinct from a snooze, which comes back by itself.
