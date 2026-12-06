@@ -1,21 +1,24 @@
 /*
  * Building a plugin from a wish in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md): the
  * wish form (the wish in the person's words, a name suggested from it, a picker of the installed coding agents, where
- * only the agents with a build guard can be chosen, the time limit and the budget within their safe bounds, and the
- * switch that allows package installs) and the build pane: the agent's terminal with, beside it, the time left, the
- * cost against the budget (or why only the time limit applies), the steps committed so far and the stop button. The
- * same form changes an existing plugin: the name is fixed and the wish is the change.
+ * only the agents with a build guard can be chosen, and the time limit and the budget within their safe bounds; a
+ * plugin cannot install packages, so there is no switch for it) and the build pane: the agent's terminal with, beside
+ * it, the time left, the cost against the budget (or why only the time limit applies), the steps committed so far, the
+ * protection the plugin's code gets when the person lets the agent run it (SandboxNote: the macOS sandbox profile,
+ * bubblewrap, or no sandbox on this system and why, always offline; the review page shows the same note before and
+ * after its test run) and the stop button. The same form changes an existing plugin: the name is fixed and the wish
+ * is the change.
  */
 import { Hammer, Square } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { BUILD_AGENTS, LIMITS, suggestName, timeLeft, type BuildState } from '@shared/extension-build'
-import type { AgentId, AgentInfo } from '@shared/types'
+import type { AgentId, AgentInfo, NoSandboxReason, SandboxInfo } from '@shared/types'
 import { Spinner } from './ui'
 import { TerminalView } from './TerminalView'
 import { api } from '../lib/api'
 import { attempt } from '../store/app'
 import { Button } from '@skribly/ui/actions'
-import { Checkbox, Select, TextField, Textarea } from '@skribly/ui/forms'
+import { Select, TextField, Textarea } from '@skribly/ui/forms'
 
 const clock = (ms: number): string => {
   const seconds = Math.ceil(ms / 1000)
@@ -44,7 +47,6 @@ export function WishForm({
   const [agent, setAgent] = useState<AgentId>()
   const [minutes, setMinutes] = useState(String(LIMITS.minutes.default))
   const [budget, setBudget] = useState(String(LIMITS.budget.default))
-  const [network, setNetwork] = useState(false)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -74,7 +76,6 @@ export function WishForm({
         agent,
         minutes: Number(minutes),
         budget: Number(budget),
-        network,
         change: Boolean(change)
       })
     )
@@ -145,9 +146,6 @@ export function WishForm({
           description="Od 0,25 do 10 USD. Liczony z sesji Claude Code, gdy pozwolisz czytać jej historię."
         />
       </div>
-      <Checkbox isSelected={network} onChange={setNetwork}>
-        Pozwól agentowi instalować pakiety z sieci
-      </Checkbox>
       <div className="toolbar wrap">
         <Button isDisabled={!ready} onPress={() => void start()}>
           {busy ? <Spinner /> : <Hammer />} Zbuduj
@@ -157,6 +155,38 @@ export function WishForm({
         </Button>
       </div>
     </section>
+  )
+}
+
+const NO_SANDBOX: Record<NoSandboxReason, string> = {
+  windows:
+    'Windows nie ma wbudowanej piaskownicy, której aplikacja mogłaby użyć, więc kod wtyczki działa z Twoimi uprawnieniami.',
+  missing:
+    'Nie znaleziono programu bubblewrap (bwrap), więc kod wtyczki działa z Twoimi uprawnieniami. Zainstaluj bubblewrap, aby działał w piaskownicy.',
+  broken: 'Piaskownica systemu nie zadziałała na tym komputerze, więc kod wtyczki działa z Twoimi uprawnieniami.',
+  unsupported:
+    'Ten system nie ma piaskownicy, której aplikacja umie użyć, więc kod wtyczki działa z Twoimi uprawnieniami.'
+}
+
+export const sandboxLabel = (sandbox: SandboxInfo): string =>
+  sandbox.kind === 'macos'
+    ? 'Piaskownica: profil macOS'
+    : sandbox.kind === 'bubblewrap'
+      ? 'Piaskownica: bubblewrap'
+      : 'Brak piaskownicy w tym systemie'
+
+export function SandboxNote({ sandbox }: { sandbox: SandboxInfo }) {
+  return (
+    <div className="ext-sandbox" data-testid="plugin-sandbox" data-kind={sandbox.kind}>
+      <output className={`badge ${sandbox.kind === 'none' ? 'sev-medium' : 'sev-info'}`}>
+        {sandboxLabel(sandbox)}
+      </output>
+      <p className={sandbox.kind === 'none' ? 'ext-note' : 'muted'} role={sandbox.kind === 'none' ? 'note' : undefined}>
+        {sandbox.kind === 'none'
+          ? NO_SANDBOX[sandbox.reason ?? 'unsupported']
+          : 'Kod wtyczki działa w piaskownicy bez sieci: może pisać tylko w swoim folderze i w folderze tymczasowym tego uruchomienia i nie czyta Twojego folderu domowego.'}
+      </p>
+    </div>
   )
 }
 
@@ -211,6 +241,11 @@ export function BuildPane({ build }: { build: BuildState }) {
           przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi.
           Każdy skończony krok trafia do historii wtyczki.
         </p>
+        {build.sandbox ? (
+          <SandboxNote sandbox={build.sandbox} />
+        ) : (
+          <p className="muted">Codex uruchamia kod we własnej piaskownicy (workspace-write).</p>
+        )}
         <Button
           variant="outline"
           isDisabled={busy || build.phase !== 'running'}
