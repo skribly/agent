@@ -10,11 +10,16 @@
  *   from fixed parts and a checked id. An agent without a resume command, or a session whose agent has none,
  *   offers a new session in that folder instead; a folder that is gone says so and offers nothing.
  * - Nothing runs on its own: the list is read when the window opens and when the person presses refresh.
+ * - "Otwórz w" chooses a terminal pane or an in-app chat. A chat keeps the session id, so the next message continues
+ *   that session through the agent's headless resume; its title is the agent and a short id, not the first line.
+ *   With Ustawienia → Prywatność → "Wczytuj wcześniejsze wiadomości" on, the chat also shows the last messages.
  */
 import { FolderOpen, GitBranch, History, RefreshCw, Search } from 'lucide-react'
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react'
 import type { HistoryResult, HistorySession } from '@shared/types'
 import { HISTORY_AGENTS, filterSessions, sumTokens } from '@shared/history'
+import { canOpenInChat, importNote, importTitle, readTarget, type HistoryTarget } from '@shared/history-import'
+import { useChats } from '../store/chats'
 import { tr } from '../i18n/current'
 import { api } from '../lib/api'
 import { clock, dateTime, plural, tokens } from '../lib/format'
@@ -22,6 +27,8 @@ import { attempt, useApp } from '../store/app'
 import { AgentAvatar, Choice, Modal } from './ui'
 import { Button } from '@skribly/ui/actions'
 import { Segmented } from '@skribly/ui/navigation'
+
+const TARGET_KEY = 'skribly.history.target'
 
 const stamp = (t: number): string => {
   try {
@@ -48,6 +55,13 @@ const agentName = (agents: readonly { id: string; name: string }[], id: string):
 
 export function SessionHistory({ onClose }: { onClose: () => void }) {
   const agents = useApp((s) => s.agents)
+  const [target, setTarget] = useState<HistoryTarget>(() => {
+    try {
+      return readTarget(localStorage.getItem(TARGET_KEY))
+    } catch {
+      return 'terminal'
+    }
+  })
   const projects = useApp((s) => s.projects)
   const projectId = useApp((s) => s.projectId)
   const current = projects.find((p) => p.id === projectId)
@@ -112,6 +126,34 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
 
   const open = (s: HistorySession | undefined) => {
     if (!s || busy || !s.exists) return
+    if (target === 'chat' && canOpenInChat(s)) {
+      const chats = useChats.getState()
+      const id = chats.open({
+        agent: s.agent,
+        cwd: s.cwd,
+        projectId: projects.find((p) => p.path === s.project)?.id,
+        title: importTitle(name(s.agent), s.id),
+        sessionId: s.id,
+        allowEdits: false,
+        dock: true
+      })
+      chats.patch(id, { messages: [{ role: 'tool', text: importNote(s) }] })
+      useChats.setState({ focusId: id })
+      useApp.getState().toast('ok', tr('Otwarto sesję w czacie. Następna wiadomość ją kontynuuje.'))
+      if (useApp.getState().settings?.historyTranscript)
+        void attempt(async () => {
+          const earlier = await api.historyTranscript(s.agent, s.id)
+          if (!earlier.length) return
+          const later =
+            useChats
+              .getState()
+              .chats.find((c) => c.id === id)
+              ?.messages.slice(1) ?? []
+          chats.patch(id, { messages: [{ role: 'tool', text: importNote(s, earlier.length) }, ...earlier, ...later] })
+        })
+      onClose()
+      return
+    }
     setBusy(true)
     void attempt(async () => {
       try {
@@ -191,6 +233,21 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
             options={[{ value: 'all', label: 'Wszyscy' }, ...present.map((id) => ({ value: id, label: name(id) }))]}
           />
         </div>
+        <Segmented
+          label="Otwórz w"
+          size="sm"
+          value={target}
+          onChange={(next) => {
+            setTarget(next)
+            try {
+              localStorage.setItem(TARGET_KEY, next)
+            } catch {}
+          }}
+          options={[
+            { value: 'terminal' as const, label: 'Terminal' },
+            { value: 'chat' as const, label: 'Czat' }
+          ]}
+        />
         <Segmented
           label="Zakres"
           size="sm"
@@ -299,7 +356,15 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
                   </div>
                 )}
               </div>
-              <span className="badge">{s.exists ? (s.resume ? 'Wznów' : 'Nowa sesja') : '—'}</span>
+              <span className="badge">
+                {s.exists
+                  ? target === 'chat' && canOpenInChat(s)
+                    ? 'Wznów w czacie'
+                    : s.resume
+                      ? 'Wznów'
+                      : 'Nowa sesja'
+                  : '—'}
+              </span>
             </div>
           )
         })}

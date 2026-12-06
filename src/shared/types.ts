@@ -124,6 +124,7 @@ import type { SessionParkPatch, SessionParks } from './session-park'
 import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
 import type { HistoryConsent } from './history-consent'
+import type { TranscriptMessage } from './history-import'
 import type { AgentPolicy, PolicySnapshot } from './agent-policy'
 import type { Preferences } from './preferences'
 import type { DiffNote } from './diff-notes'
@@ -136,6 +137,8 @@ import type { AgentTodo } from './agent-todos'
 import type { AgentCliUpdate } from './cli-update'
 import type { PrMergeMethod, PrReviewKind, PrSavedView, PullRequestDetail, PullRequestSummary } from './pull-request'
 import type { ReviewGuide } from './review-guide'
+import type { TourStop } from './review-tour'
+import type { ShortTextModel } from './short-text'
 import type { ChatStash } from './chat-stash'
 import type {
   ArchiveApply,
@@ -247,6 +250,7 @@ export interface ProjectConfig {
   worktreeSetup?: string
   worktreeCopy?: string[]
   worktreeAsked?: boolean
+  actionsTrusted?: string
   automation?: ProjectAutomation
   wsl?: WslSetting
   labels?: ProjectLabels
@@ -491,6 +495,7 @@ export interface TaskBusy {
 export interface PoolInfo {
   free: number
   used: number
+  actions?: { setup?: string; settle?: string; key: string; trusted: boolean }
 }
 
 export type SetupResult = 'none' | 'ran' | 'unchanged' | 'running' | `failed: ${string}`
@@ -1113,6 +1118,13 @@ export interface PrResult {
   created: boolean
 }
 
+export interface PrCurrent {
+  url: string
+  title: string
+  body: string
+  draft: boolean
+}
+
 export interface PrTextDraft {
   title: string
   body: string
@@ -1146,6 +1158,8 @@ export interface Settings extends Preferences {
   updateChannel: UpdateChannel
   networkOff: boolean
   historyConsent: HistoryConsent
+  historyTranscript: boolean
+  shortText?: ShortTextModel
   trackerWatch: boolean
   systemCertificates: boolean
   restoreSessions: boolean
@@ -1303,6 +1317,15 @@ export interface Api {
   vcsCloneCancel(): Promise<void>
   cloneFolder(): Promise<string | undefined>
   chatStop(chatId: string): Promise<void>
+  chatNextPrompt(opts: {
+    cwd: string
+    agent: AgentId
+    messages: { role: string; text: string }[]
+    goal?: string
+  }): Promise<string>
+  scratchDir(): Promise<string>
+  chatTitle(question: string, answer: string): Promise<string | null>
+  scratchClean(inUse: string[]): Promise<number>
   chatSteerState(chatId: string): Promise<{ busy: boolean; injectable: boolean }>
   chatSteer(chatId: string, text: string): Promise<{ ok: boolean; reason: SteerReason }>
 
@@ -1509,6 +1532,7 @@ export interface Api {
   costRates(force?: boolean): Promise<Settings>
   historyList(): Promise<HistoryResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
+  historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>
   shotSave(projectId: string | undefined, dataUrl: string): Promise<string>
 
   updateCheck(): Promise<UpdateState>
@@ -1580,6 +1604,7 @@ export interface Api {
   ghPrMergeStack(projectId: string, numbers: number[], method: PrMergeMethod, base: string): Promise<void>
   ghPrRebaseStack(projectId: string, numbers: number[]): Promise<void>
   reviewGuide(projectId: string): Promise<ReviewGuide>
+  prTour(projectId: string, number: number, agent: AgentId): Promise<TourStop[]>
   prViews(projectId: string): Promise<{ selected: string; views: PrSavedView[] }>
   prViewSelect(projectId: string, id: string): Promise<{ selected: string; views: PrSavedView[] }>
   prViewSave(
@@ -1587,7 +1612,7 @@ export interface Api {
     draft: Omit<PrSavedView, 'id' | 'builtin'>
   ): Promise<{ selected: string; views: PrSavedView[] }>
   prViewDelete(projectId: string, id: string): Promise<{ selected: string; views: PrSavedView[] }>
-  ghPrCreate(projectId: string, title?: string, body?: string): Promise<PrResult>
+  ghPrCreate(projectId: string, title?: string, body?: string, draft?: boolean): Promise<PrResult>
   ghPrDraft(projectId: string): Promise<PrTextDraft>
   prRefine(projectId: string, agent: AgentId, draft: PrTextDraft): Promise<PrTextDraft>
   ghRepoPublish(
@@ -1602,7 +1627,10 @@ export interface Api {
   prWatchList(chatId?: string): Promise<PrWatch[]>
   forgePrInfo(projectId?: string): Promise<ForgePrInfo>
   forgePrView(projectId: string): Promise<string | null>
-  forgePrCreate(projectId: string): Promise<PrResult>
+  forgePrCreate(projectId: string, draft?: boolean): Promise<PrResult>
+  forgePrCurrent(projectId: string): Promise<PrCurrent | null>
+  forgePrAmend(projectId: string, text: { title: string; body: string }): Promise<void>
+  forgePrReady(projectId: string): Promise<void>
 
   installPlan(id: string): Promise<InstallPlan>
   installTool(id: string): Promise<InstallStart>

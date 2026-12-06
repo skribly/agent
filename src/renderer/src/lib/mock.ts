@@ -278,6 +278,7 @@ const DEFAULT_SETTINGS: Settings = {
   updateChannel: 'stable',
   networkOff: false,
   historyConsent: {},
+  historyTranscript: false,
   trackerWatch: true,
   systemCertificates: true,
   restoreSessions: true,
@@ -7212,8 +7213,23 @@ export const mockApi: Api = {
       cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined
     })
   },
+  async scratchClean() {
+    await tick()
+    return 0
+  },
+  async scratchDir() {
+    await tick()
+    return `/demo/scratch/${Date.now().toString(36)}`
+  },
+  async chatTitle() {
+    return null
+  },
   async chatStop(chatId) {
     chatTokens.set(chatId, (chatTokens.get(chatId) ?? 0) + 1)
+  },
+  async chatNextPrompt() {
+    await tick()
+    return 'Demo: add a test for this change and run it.'
   },
   async chatSteerState(_chatId) {
     return { busy: false, injectable: false }
@@ -8581,6 +8597,18 @@ export const mockApi: Api = {
     })
   },
 
+  async historyTranscript(agent, id) {
+    await tick(60, 140)
+    if (!settings.historyTranscript)
+      throw new Error('Wczytywanie wcześniejszych wiadomości jest wyłączone w ustawieniach.')
+    const session = historyDemo().sessions.find((x) => x.agent === agent && x.id === id)
+    if (!session) throw new Error('Tej sesji nie ma już na liście. Odśwież listę.')
+    return [
+      { role: 'user' as const, text: session.title || 'Popraw testy logowania.' },
+      { role: 'agent' as const, text: 'Poprawiłem dwa testy i uruchomiłem cały zestaw. Wszystko przechodzi.' }
+    ]
+  },
+
   async usageBoardExport(csv) {
     await tick(40, 80)
     return csv ? `${HOME}/skribly-usage.csv` : null
@@ -9277,6 +9305,13 @@ export const mockApi: Api = {
     await tick()
     return { text: '## Demo review guide\n\n- [ ] Looks good\n', fallback: true }
   },
+  async prTour() {
+    await tick()
+    return [
+      { file: 'src/main/index.ts', line: 12, note: 'Demo: check the new guard first.', known: true },
+      { note: 'Demo: run the tests after reading the diff.', known: true }
+    ]
+  },
   async prViews() {
     await tick()
     return {
@@ -9310,13 +9345,15 @@ export const mockApi: Api = {
     await tick()
     return { title: draft.title || 'Demo pull request', body: draft.body || 'Demo description, refined.' }
   },
-  async ghPrCreate(projectId) {
+  async ghPrCreate(projectId, title, body, draft) {
     await tick(600, 1000)
     const key = projectId + ':' + repoOf(projectId).status.branch
     const existing = mockPrs.get(key)
     if (existing) return { url: existing, created: false }
     const url = `https://github.com/firma/${getProject(projectId).name}/pull/${40 + mockPrs.size + 1}`
     mockPrs.set(key, url)
+    if (title) mockPrText.set(url, { title, body: body || '' })
+    if (draft) mockDrafts.add(url)
     return { url, created: true }
   },
   async ghIssueList(projectId, state = 'open') {
@@ -9370,8 +9407,26 @@ export const mockApi: Api = {
   async forgePrView(projectId) {
     return mockApi.ghPrView(projectId)
   },
-  async forgePrCreate(projectId) {
-    return mockApi.ghPrCreate(projectId)
+  async forgePrCreate(projectId, draft) {
+    const result = await mockApi.ghPrCreate(projectId)
+    if (draft && result.created) mockDrafts.add(result.url)
+    return result
+  },
+  async forgePrCurrent(projectId) {
+    const url = await mockApi.ghPrView(projectId)
+    if (!url) return null
+    const text = mockPrText.get(url) || { title: 'Demo pull request', body: 'Demo description.' }
+    return { url, title: text.title, body: text.body, draft: mockDrafts.has(url) }
+  },
+  async forgePrAmend(projectId, text) {
+    await tick()
+    const url = await mockApi.ghPrView(projectId)
+    if (url) mockPrText.set(url, { title: text.title, body: text.body })
+  },
+  async forgePrReady(projectId) {
+    await tick()
+    const url = await mockApi.ghPrView(projectId)
+    if (url) mockDrafts.delete(url)
   },
 
   async installPlan(id) {
@@ -9421,6 +9476,8 @@ export const mockApi: Api = {
 }
 
 const mockPrs = new Map<string, string>()
+const mockDrafts = new Set<string>()
+const mockPrText = new Map<string, { title: string; body: string }>()
 const mockIssueCache = new Map<string, ReturnType<typeof buildMockIssues>>()
 function buildMockIssues(name: string) {
   const base = `https://github.com/firma/${name}/issues`

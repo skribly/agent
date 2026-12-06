@@ -62,7 +62,7 @@ One module per feature of the main process.
 - `extension-build.ts`: Builds a plugin from a wish (.docs/adr/0005-extension-runtime-and-review.md): writes the brief into the plugin's folder from the versioned template, commits it into the app's plugin repository, and starts one of the person's coding agents as a pane in that folder with the brief as its first prompt, under a guard: Claude Code gets a settings file of the build whose pre-tool hook (resources/hooks/extension-guard.mjs) allows edits only inside the folder and only the plugin's tests and reading commands (asking the person before it runs the plugin's code, and then running it through the OS sandbox runner of resources/hooks/plugin-sandbox-run.mjs; the rules file names the sandbox found when the build started, which the pane shows), project settings switched off (`--setting-sources user`, so a settings file the agent might plant in the folder is never read) and a fixed session id, so its cost is read from its own session file; Codex runs in its workspace-write sandbox with approvals on request, no network and no AGENTS.md read from the folder.
 - `extension-migrate.ts`: Moves the app's own extension files forward after an update (.docs/adr/0005-extension-runtime-and-review.md, "Updates"), once at start, before the plugin service reads them: `extensions/plugin-grants.json` (format 1: a `version` and a `plugins` map; the format 0 of a hand-written or early file has the map without the version, or the plugins at the top level), `extensions/index.json` of the Extensions tab (format 2 has the per-project switches; a format 1 file gets an empty switch map, which is what the reader made of it anyway) and the layout of `plugin-repos/` (format 1, marked by `plugin-repos/layout.json`; the repositories themselves stay as they are).
 - `files.ts`: Provides project file browsing and file content operations for the renderer.
-- `forge-pr.ts`: Chooses GitHub (gh) or GitLab (glab) for a project's origin remote and exposes one set of helpers to view or create a pull request or merge request.
+- `forge-pr.ts`: Chooses GitHub (gh) or GitLab (glab) for a project's origin remote and exposes one set of helpers to view or create a pull request or merge request (also as a draft), read the open one, change its title and description and mark a draft ready.
 - `git.ts`: Provides Git repository inspection and command helpers for project services.
 - `github.ts`: Integrates projects with the GitHub CLI and pull request and issue workflows, including a snapshot for watching a PR.
 - `gitlab.ts`: Integrates projects with the GitLab CLI (glab) for merge requests.
@@ -108,6 +108,7 @@ One module per feature of the main process.
 - `session-history.ts`: The session history: one list of the past sessions of the agents whose own session files the app can read (Claude Code, Codex, Copilot CLI), for every project, and the resume of one of them.
 - `session-park.ts`: Keeps the pin and snooze records of agent sessions in the main process.
 - `settings.ts`: This service defines application defaults and reads and writes user settings.
+- `short-text.ts`: Calls the optional OpenAI-compatible endpoint for short text, set in Settings → Agenci, to give a chat a title.
 - `skill-findings.ts`: Reads the findings files the agent-skills skills leave in a project: every `.skribly/findings/<skill>.json` of the project folder, at most 20 files of at most 256 KB each, parsed and checked by `sanitizeFindings`.
 - `skills-cli.ts`: The one door of the main process to the agent-skills data of a project.
 - `skills.ts`: This service reads skills from the configured agent skills repository.
@@ -207,14 +208,18 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `agent-policy.ts`: A managed policy that caps permission modes and a few other agent settings for every project on the machine or in a team.
 - `agent-todos.ts`: Reads the task list an agent keeps while it works (Claude Code's TodoWrite tool).
 - `app-schedule.ts`: Pure helpers for schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request appears.
+- `approval-attach.ts`: Builds the short message that follows an approval answer when the person attached files as evidence.
 - `approval.ts`: Reads an approval question off the screen of an agent session that waits for a decision: the question, the command or file it is about, the name of a subagent when the screen names one, and the choices (yes, yes and do not ask again, no) with the keys that answer each of them.
 - `attach-folder.ts`: Which files of a folder can be attached to a chat or a terminal session: the folders that are skipped (dependencies, build output, version control and caches) and the cap, so a large tree does not flood the composer.
 - `attention.ts`: Rules of the attention inbox, shared by the main process, the renderer and the demo.
 - `authors.ts`: The five authors of Skribly Agent, in the order the project shows them everywhere: the About and authors section of Settings, the authors table of README.md and AUTHORS.md (test/authors.test.ts keeps both files in step with this list).
 - `automation.ts`: Automation levels of a project: for each of commit, push and merge the person picks "ask first" (the default), "do it without asking" or "never".
 - `brand.ts`: The product colour of the Skribly Agent mark: the light, the dark and the high contrast value.
+- `chat-activity.ts`: The quiet view and the tool log of a chat, as pure functions shared by the renderer and the tests.
 - `chat-fork.ts`: Pure helpers for forking a chat from a chosen message: a new session keeps the earlier turns, including that message, and the original chat is unchanged.
+- `chat-fresh.ts`: A fresh agent context inside the same chat thread, as pure helpers shared by the renderer and the tests.
 - `chat-goal.ts`: Pure helpers for a goal that stays on a chat until it is met, paused or cleared, so each turn can keep the same target without repeating it.
+- `chat-mentions.ts`: Mentions in the chat composer: typing `@` lists the other chat sessions and `#` lists the open pull requests, and a pick becomes a chip on the draft.
 - `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
 - `chat-quote.ts`: Pure helpers for quoting a span of an agent answer in the next prompt.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
@@ -233,6 +238,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `github-issues.ts`: Pure helpers for GitHub issues returned by the GitHub CLI: a list or a single issue with comments, used by the issues panel in the code view.
 - `hash.ts`: A short hash of a piece of text, to tell two versions of it apart: the diff of a file in the review page and the approval question that is on a pane's screen.
 - `history-consent.ts`: Per-agent consent before the app reads an agent's history files, shared by the main process, the renderer and the tests.
+- `history-import.ts`: Opens a past agent session from the session history as an in-app chat instead of a terminal pane.
 - `history.ts`: Rules of the session history, shared by the main process, the renderer and the demo.
 - `html-preview.ts`: Which HTML files of the Code view open as a sandboxed preview, and helpers for a preview of HTML an agent wrote in a chat answer.
 - `i18n-check.ts`: Checks a language file against the source and reads and writes the files a translator exchanges.
@@ -245,6 +251,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `markdown-preview.ts`: Which files of the Code view open as a rendered Markdown preview: a .md or .markdown file opened from the file tree (a new tab, with no line to jump to).
 - `markdown-table.ts`: The Markdown tables of an agent's answer and the ways to copy one: the GFM pipe tables (a header row, a separator row of one or more dashes with optional colons, then the body rows) found outside code fences, as tab-separated text for a spreadsheet and as a plain HTML table for documents and mail.
 - `merge-request.ts`: The address of the "new merge request" page of a forge, for GitHub and GitLab alike.
+- `next-prompt.ts`: Suggests the next message of a chat session, on request: the last turns go to a one-shot, read-only agent that answers with a single message the person might send next.
 - `opencode-provider.ts`: An OpenAI-compatible provider for OpenCode: the checks of what the person types and the provider entry that goes into OpenCode's own configuration.
 - `pane-changes.ts`: The change preview beside a pane: the files its working folder changed, with added and removed lines.
 - `path-pattern.ts`: Path patterns of a project, as the Plan and Documents views use them: `TODO.md`, `.docs/plan/**\/*.md`.
@@ -264,6 +271,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `prices.ts`: The dated price table behind the cost estimates: data, not code.
 - `privacy.ts`: The privacy sheet: every place where the app itself talks to the network, every folder outside its own data folder that it reads or writes, and the local ports it opens.
 - `production-error.ts`: Pure helpers for a grouped production error: parse the report, pick files from a stack, and suggest a commit range that may have introduced it.
+- `project-actions.ts`: Reads the checked-in project actions: a `.skribly/actions.json` file in the repository that names the command which prepares a new worktree (`setup`) and the one that tidies it when a task's worktree is released (`settle`).
 - `project-repos.ts`: Pure helpers for a project that spans several repositories: the main folder plus extra repos, a picker key, and grouping of changes by repository.
 - `prompt-suggest.ts`: Prompt suggestions for the composer of an agent: the saved prompt library, the skills read from the agent-skills CLI, and the ranking that turns what the person typed into a short list.
 - `prompt-text.ts`: Cleans text that came from a project's files before it goes into an agent's terminal as a prompt.
@@ -272,12 +280,17 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `recent-work.ts`: The pure rules of the "Recent work" card: which agent sessions belong to which task, which day counts as the last working day, and whether to offer the last session or a fresh one from the state file.
 - `resources.ts`: The model of the Resources view and the parsers of the operating systems' own tools, shared by the main process, the demo and the tests.
 - `review-guide.ts`: The review guide shown on a pull request: the first of a short list of Markdown files in the project, or a default checklist when none of those files is present.
+- `review-tour.ts`: Builds the prompt for an agent-written review tour of a pull request and reads the tour back.
 - `review.ts`: The review page of the code view, without the screen: the shape of one changed file with its hunks, the parser that turns the text of `git diff` into those hunks, the fingerprint of a file's diff, the reviewed marks that go with it and the order the "next unreviewed file" key walks in.
 - `run-links.ts`: Pure helpers for linking a pipeline run to a subject (a task, a pull request or a session) and to tags, so the run can be found from them.
+- `scratch-chat.ts`: Scratch chats: a thread that is not tied to a project, run in an empty folder under the app data folder, that can be attached to a project later.
 - `session-handoff.ts`: Builds the prompt that hands a chat from one agent to another without starting a new thread.
 - `session-mcp.ts`: One MCP entry for every agent pane the app starts (behind the experimental switch `experimental.sessionMcp`): the flags that hand the Skribly MCP server (`skribly mcp`, on the PATH of every pane through the app's shim) to one pane's agent, without writing any of the agent's own configuration files.
 - `session-park.ts`: Pure rules for pinning and snoozing agent sessions, shared by the main process, the renderer and tests.
 - `settings-experimental.ts`: The switches of Settings → Eksperymentalne: features that pass their tests but could not be tried against the real tool they depend on, so they stay hidden until the person turns them on.
+- `ship-flow.ts`: Plans the one-button finish of a session: commit what changed, push the branch and open a pull or merge request.
+- `short-text.ts`: An optional OpenAI-compatible endpoint for short text, such as a chat title, so a frontier agent is not spent on naming.
+- `side-chat.ts`: A side chat on a session: a short parallel chat for a question that should not mix into the main history.
 - `skill-findings.ts`: The findings file of an agent-skills skill run, read as data: `.skribly/findings/<skill>.json`, version 1, the shape of agent-skills `schema/findings.schema.json` (written by the review and security-audit skills).
 - `skill-offer.ts`: Which skills to offer to an agent session: the skills that are on for its project (enabled by hand or fitting the stack and installed, as the agent-skills CLI reports them) but not yet in the place where this agent reads skills.
 - `start-queue.ts`: The pure part of the background start queue: which waiting items may start now, given the limit of concurrent starts.
@@ -381,6 +394,7 @@ Shared React components.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
 - `SessionParkAlarms.tsx`: When a timed snooze ends, refresh the attention inbox so the session is listed again without a click.
 - `SessionParkControls.tsx`: Pin and snooze controls for one agent session, used on the session list and the overview cards.
+- `ShipSession.tsx`: Finishes a session in one confirmed step: commit what changed, push the branch and open a pull or merge request.
 - `SkillsOffer.tsx`: The skills offer of a live agent session: when the project has skills switched on that this agent does not have yet in the folder where it reads skills, the session bar shows a button with their number.
 - `StageModelSettings.tsx`: Settings → Agents, "Models by task size": for each installed agent that can take a model, a model and effort for small, medium and large tasks, one model for every stage, or no suggestion.
 - `StartQueue.tsx`: The start queue strip: shows the jobs waiting or starting in the background queue (batch estimates, resumed work), with the number of concurrent starts allowed, and clears the finished ones.
@@ -419,7 +433,7 @@ Components of the Code and changes view.
 - `IssuesPanel.tsx`: Browse, open and comment on the project's GitHub issues in the code view, and link one to a chat session of the same project.
 - `MonacoEditor.tsx`: Hosts the shared Monaco editor and preserves view state between file tabs.
 - `PullRequest.tsx`: Shows pull request or merge request status and creation controls for a project branch.
-- `PullRequestsPanel.tsx`: The pull requests side panel of the Code view: the open pull requests of the project, recently merged ones, saved filter views, stacked pull requests, a review guide and the detail of one (title, body, branches, checks and files).
+- `PullRequestsPanel.tsx`: The pull requests side panel of the Code view: the open pull requests of the project, recently merged ones, saved filter views, stacked pull requests, a review guide, an agent-written review tour on request and the detail of one (title, body, branches, checks and files).
 - `QuickOpen.tsx`: Provides fuzzy file opening with recent files and optional line and column targets.
 - `ReviewPage.tsx`: The review page of the code view: every changed file of the project on one scrollable page, in one of three scopes (the uncommitted changes; everything going into the merge request: the changes since the merge base with the base branch plus the uncommitted ones; or the last turn: what changed in the folder since an agent last started working).
 - `ReviewSend.tsx`: The dialog that sends the notes of a review to an agent session as one message, or copies the message.

@@ -1,7 +1,8 @@
 /*
  * Tests of rewinding a chat to a chosen user message: later turns are dropped,
  * the prompt returns, a worktree restore is blocked when another chat uses the
- * same tree, and a rewound history can be prepended to the next prompt.
+ * same tree, and a rewound history can be prepended to the next prompt. userTurns gives the same turn as
+ * userTurnIndex for every message.
  */
 import { describe, expect, it } from 'vitest'
 import {
@@ -10,6 +11,7 @@ import {
   parseHead,
   rewindChat,
   userTurnIndex,
+  userTurns,
   withRewindHistory
 } from '../src/shared/chat-rewind'
 
@@ -47,5 +49,15 @@ describe('chat rewind', () => {
     expect(withRewindHistory('Go on.', msgs.slice(0, 2), false)).toBe('Go on.')
     expect(historyPreamble(msgs.slice(0, 2))).toContain('User: First')
     expect(withRewindHistory('Go on.', msgs.slice(0, 2), true)).toMatch(/Earlier conversation[\s\S]*Go on\.$/)
+  })
+})
+
+describe('userTurns', () => {
+  it('answers userTurnIndex for every message in one pass', () => {
+    const roles = ['agent', 'user', 'tool', 'agent', 'error', 'user', 'agent', 'user'] as const
+    const chain = roles.map((role, i) => ({ role, text: `m${i}` }))
+    expect(userTurns(chain)).toEqual(chain.map((_, i) => userTurnIndex(chain, i)))
+    expect(userTurns(chain)).toEqual([undefined, 1, 1, 1, 1, 5, 5, 7])
+    expect(userTurns([])).toEqual([])
   })
 })

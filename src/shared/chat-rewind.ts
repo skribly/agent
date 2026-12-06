@@ -1,7 +1,8 @@
 /*
- * Pure helpers for rewinding a chat to a chosen message: the later turns are
- * dropped, that prompt returns to the composer, and a worktree restore is
- * allowed only when a checkpoint exists and no other chat uses the same tree.
+ * Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the
+ * composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
+ * userTurns answers userTurnIndex for every message in one pass, so a long chat does not scan back from each
+ * message on every render.
  */
 import type { ChatGoal } from './chat-goal'
 
@@ -16,6 +17,11 @@ export function userTurnIndex(messages: RewindMessage[], index: number): number 
   if (messages[index].role === 'user') return index
   for (let i = index - 1; i >= 0; i--) if (messages[i].role === 'user') return i
   return undefined
+}
+
+export function userTurns(messages: RewindMessage[]): Array<number | undefined> {
+  let at: number | undefined
+  return messages.map((m, i) => (m.role === 'user' ? (at = i) : at))
 }
 
 export function promptFromMessage(text: string): string {

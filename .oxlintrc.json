@@ -76,6 +76,7 @@
         "src/renderer/src/App.tsx",
         "src/renderer/src/components/AccessibilitySettings.tsx",
         "src/renderer/src/components/ActivityCard.tsx",
+        "src/renderer/src/components/AgentChat.tsx",
         "src/renderer/src/components/AgentDock.tsx",
         "src/renderer/src/components/AgentToolbar.tsx",
         "src/renderer/src/components/AppearanceSettings.tsx",

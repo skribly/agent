@@ -5,12 +5,17 @@
  * The right-hand agent panel, open over any view like a chat in an editor. Each project keeps its own
  * conversations, and they survive a restart with the other chats. Its width is a setting (panels.dockWidth): dragging
  * the edge saves it when the drag ends, and Settings → Layout and shortcuts sets or resets it. Picking another agent
- * keeps the same thread and hands it the transcript of what was said; it does not start a new chat.
+ * keeps the same thread and hands it the transcript of what was said; it does not start a new chat. Without a
+ * project, **Czat bez projektu** opens a scratch chat in an empty folder under the app data folder
+ * (src/shared/scratch-chat.ts); the composer can attach it to a project later. Scratch chats stay in the panel's
+ * history menu next to the project's own chats, so one started without a project can be attached once a project is
+ * open. After a confirmation, the scratch folders no chat uses any more can be removed.
  */
 import { Check, ChevronDown, History, PanelRightClose, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import type { AgentId } from '@shared/types'
 import { DEFAULT_PREFERENCES, DOCK_WIDTH } from '@shared/preferences'
+import { scratchTitle } from '@shared/scratch-chat'
 import { attempt, useApp } from '../store/app'
 import { useChats, type Chat } from '../store/chats'
 import { ChatApproval, ChatComposer, ChatThread } from './AgentChat'
@@ -18,6 +23,8 @@ import { Popover } from './AgentToolbar'
 import { InstallButton } from './Install'
 import { AgentAvatar, AGENT_NAMES, Empty, Spinner } from './ui'
 import { api } from '../lib/api'
+import { tr } from '../i18n'
+import { Confirm } from './code/Confirm'
 import { Button, IconButton } from '@skribly/ui/actions'
 
 export const dockWidth = (): number =>
@@ -80,6 +87,7 @@ function HistoryMenu({ chats, current, onPick }: { chats: Chat[]; current?: stri
                 <button type="button" className="tb-row" onClick={() => (onPick(c.id), hide())}>
                   <AgentAvatar id={c.agent} size={16} />
                   <span className="grow ellipsis">{c.title}</span>
+                  {c.scratch && <span className="tiny muted">bez projektu</span>}
                 </button>
                 <button
                   type="button"
@@ -106,11 +114,22 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
   const loaded = useChats((s) => s.loaded)
   const { open, load } = useChats()
   const project = projects.find((p) => p.id === projectId)
-  const mine = useMemo(() => chats.filter((c) => c.dock && c.projectId === projectId), [chats, projectId])
+  const own = useMemo(
+    () => (projectId ? chats.filter((c) => c.dock && c.projectId === projectId) : []),
+    [chats, projectId]
+  )
+  const mine = useMemo(() => [...own, ...chats.filter((c) => c.dock && c.scratch === true)], [chats, own])
   const [selected, setSelected] = useState<string>()
+  const [cleanOpen, setCleanOpen] = useState(false)
+  const cleanScratch = () =>
+    attempt(async () => {
+      const inUse = chats.filter((c) => c.scratch).map((c) => c.cwd)
+      const n = await api.scratchClean(inUse)
+      useApp.getState().toast('ok', tr('Usunięto foldery szkiców: {0}.').replace('{0}', String(n)))
+    })
   const focusId = useChats((s) => s.focusId)
   const clearFocus = useChats((s) => s.clearFocus)
-  const chat = mine.find((c) => c.id === selected) || mine[mine.length - 1]
+  const chat = mine.find((c) => c.id === selected) || own.at(-1) || mine.at(-1)
   const firstAgent = agents.find((a) => a.installed)?.id
 
   const focusPending = Boolean(focusId && mine.some((c) => c.id === focusId))
@@ -126,7 +145,7 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
       agent,
       cwd: project.path,
       projectId: project.id,
-      title: `${AGENT_NAMES[agent]} ${mine.filter((c) => c.agent === agent).length + 1}`,
+      title: `${AGENT_NAMES[agent]} ${own.filter((c) => c.agent === agent).length + 1}`,
       allowEdits: true,
       permissionMode: project.config.defaultPermissionMode,
       dock: true
@@ -134,15 +153,31 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
   }
 
   const start = (agent: AgentId) => {
+    if (!project) return void startScratch(agent)
     const id = openChat(agent)
     if (id) setSelected(id)
   }
 
+  const startScratch = (agent: AgentId | undefined) =>
+    attempt(async () => {
+      if (!agent) throw new Error('Zainstaluj agenta w widoku Agenci, a tu pojawi się rozmowa.')
+      const cwd = await api.scratchDir()
+      const id = open({
+        agent,
+        cwd,
+        title: scratchTitle(mine.filter((c) => c.scratch).length + 1),
+        allowEdits: true,
+        dock: true,
+        scratch: true
+      })
+      setSelected(id)
+    })
+
   const startFirst = useEffectEvent((agent: AgentId) => void openChat(agent))
   const hasProject = Boolean(project)
   useEffect(() => {
-    if (loaded && hasProject && !mine.length && firstAgent) startFirst(firstAgent)
-  }, [loaded, hasProject, mine.length, firstAgent])
+    if (loaded && hasProject && !own.length && firstAgent) startFirst(firstAgent)
+  }, [loaded, hasProject, own.length, firstAgent])
 
   const changeAgent = (agent: AgentId) => {
     if (!chat) return start(agent)
@@ -195,12 +230,18 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
           <PanelRightClose size={14} />
         </IconButton>
       </div>
-      {!project ? (
+      {!project && !chat ? (
         <Empty
           icon={<Plus />}
           title="Wybierz projekt"
-          text="Agent pracuje w katalogu projektu. Dodaj go albo sklonuj z linku."
+          text="Agent pracuje w katalogu projektu. Dodaj go albo sklonuj z linku — albo zacznij czat bez projektu i przypnij go później."
         >
+          <Button isDisabled={!firstAgent} onPress={() => void startScratch(firstAgent)}>
+            Czat bez projektu
+          </Button>
+          <Button variant="outline" onPress={() => setCleanOpen(true)}>
+            Usuń nieużywane foldery szkiców
+          </Button>
           <Button onPress={() => useApp.getState().set({ cloneOpen: true })}>Sklonuj z linku…</Button>
           <Button
             variant="outline"
@@ -233,6 +274,18 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
           <ChatApproval chat={chat} />
           <ChatComposer key={chat.id} chat={chat} />
         </>
+      )}
+      {cleanOpen && (
+        <Confirm
+          spec={{
+            title: 'Usuń nieużywane foldery szkiców',
+            text: 'Usuwa foldery czatów bez projektu z folderu danych aplikacji, których nie używa już żaden czat, razem z plikami, które zapisał w nich agent.',
+            action: 'Usuń',
+            danger: true,
+            run: () => void cleanScratch()
+          }}
+          onClose={() => setCleanOpen(false)}
+        />
       )}
     </aside>
   )

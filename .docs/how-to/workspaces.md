@@ -241,6 +241,19 @@ below the unseen ones, marked "seen, still waiting". The seen state is kept per 
 same state detection as the pane headers and updates from its events; it does not poll. Sessions in Herdr are not in it:
 their states are read only while the Herdr panel is open.
 
+#### Pin, snooze and settle
+
+The buttons beside a session in the Agents view and its overview offer three ways to park it:
+
+- **Pin** keeps the session at the top of its list.
+- **Odłóż sesję** (snooze: for an hour, until tomorrow morning or for good) hides it from the inbox and from "waiting for you" until
+  that time, then it comes back by itself.
+- **Oznacz sesję jako załatwioną** (settle) marks finished work. The session leaves the same lists for good and shows a
+  **Załatwiona** badge until you press **Otwórz sesję ponownie**. Settling does not stop the agent or close the pane.
+
+There is no separate archive. To archive a session, settle it and close its pane: the agent keeps its own history, and
+the [session history](session-history.md) can open it again later.
+
 In **Settings → Editor & notifications → Notifications** you can turn system notifications off, switch the sound on
 (it is off by default), and mute single agents or projects. A muted agent or project raises no system notification, but
 its sessions still appear in the inbox and in the counts. A session you are looking at, with its pane on screen in the
@@ -387,6 +400,37 @@ Kimi CLI works in the terminal only.
 Claude, Codex and Cursor report a session ID, so subsequent messages continue it (`--resume`, `exec resume`).
 The same headless mode powers [pipelines](pipelines.md) and the **Agent** button for commits.
 
+### Side chat
+
+**Czat poboczny** in the composer toolbar opens a short chat in the agent panel next to the session, for a question
+that should not mix into the main history. It starts in the supervised permission mode, keeps the last six user and
+agent turns of the main thread (each cut to 1200 characters) as read-only context, and sends that context with its
+first message (with every message for an agent that cannot resume a session). Nothing from the side chat is written
+into the main thread.
+
+### Mention a session or a pull request
+
+In the chat composer, type `@` after a space (or at the start) to list the other chat sessions, or `#` to list the open
+pull requests of the project (read through `gh` when the list first opens). A pick becomes a chip on the draft and
+removes the `@` or `#`; typing on simply hides the list, so `@file` mentions for the agent still work. From the
+keyboard, the up and down arrows move through the list, Enter or Tab picks, and Escape closes it. On send, the
+chips add a short block to the prompt: the last four user and agent turns of a mentioned session (each cut to 800
+characters) and the number, title and link of a pull request. The thread shows your text with the chip names.
+After the sessions, `@` also lists the agent's models (when the agent lets you pick one); a model chip sends that one
+message with the chosen model and leaves the chat's own model as it was. Only one model chip is kept.
+
+### Chat titles from a small model
+
+In **Settings → Agenci**, **Model do krótkich tekstów** takes the address of an OpenAI-compatible endpoint (for example a
+local Ollama at `http://localhost:11434/v1` or LM Studio) and a model name. When both are set, a chat gets a title once,
+after its first answer: the first question and the first answer, each cut to 600 characters, go to
+`<address>/chat/completions` and the reply is trimmed to one line of at most 60 characters. The address must be on this
+machine (`localhost`, a `*.localhost` name, `127.x.x.x` or `[::1]`); any other address, or one with a user name or
+password, is refused (see the [privacy sheet](../reference/privacy.md)). Empty fields turn it off.
+
+There is no API key field on purpose: the app has no safe store for such a key yet, and a hosted endpoint would send
+chat text off this machine. A key-protected or remote model may come later together with a key store.
+
 ## Agent panel
 
 The panel on the right opens over any view, with the button next to the search box or `⌘⇧A` (`Ctrl+Shift+A`). Each
@@ -410,6 +454,16 @@ Agent terminals have the same tools in a bar under the pane. They type into the 
 `/reload-plugins` and `/remote-control` behave as if typed by hand. The bar holds back while the agent is asking
 a question, because text sent then would answer it. Subagents and context in terminals come from the Claude Code
 transcript, so other agents show only the time.
+
+### Chat without a project
+
+With no project open, the agent panel offers **Czat bez projektu**: a scratch chat that runs in an empty folder under
+the app data folder (`scratch/<date-time-id>`). Its composer shows **Przypnij do projektu**; picking a project moves
+the chat to that project's folder and opens the project. The agent's own session belonged to the scratch folder, so
+the next message starts a new session in the project and carries the earlier turns, like a rewound chat. Scratch
+chats stay in the panel's conversation menu, marked _bez projektu_, also while a project is open, so one started
+before you added a project can still be attached. Scratch folders are not removed automatically; **Usuń nieużywane
+foldery szkiców** in the same empty panel removes, after a confirmation, the ones no chat points at any more.
 
 ## Herdr panel
 

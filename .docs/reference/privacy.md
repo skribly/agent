@@ -105,7 +105,7 @@ Every network call of the app goes through one small module, `src/main/services/
 ### Pull requests and merge requests through gh and glab (`pull-requests`)
 
 - **To:** github.com (through the GitHub CLI) or a GitLab server (through the GitLab CLI)
-- **What:** Runs GitHub CLI: checks the login, lists open and recently merged pull requests, reads one, sends a review, merges, turns auto-merge on or off, reverts a merge, changes the base, rebases, merges or rebases a stack, checks out a branch and creates a pull request for the current branch. It uses the login that gh already has; the app does not pass a token. Improving the title and body with an agent, on request, goes straight to the chosen agent, like improving a commit message. When there is no origin yet, it creates a remote repository on GitHub after a confirmation and sets it as origin. In a project whose origin is on GitLab it runs GitLab CLI instead: checks the login, looks for an open merge request on the current branch and creates one, with the login that glab already has.
+- **What:** Runs GitHub CLI: checks the login, lists open and recently merged pull requests, reads one, sends a review, merges, turns auto-merge on or off, reverts a merge, changes the base, rebases, merges or rebases a stack, checks out a branch and creates a pull request for the current branch. It uses the login that gh already has; the app does not pass a token. Improving the title and body with an agent, on request, goes straight to the chosen agent, like improving a commit message. When there is no origin yet, it creates a remote repository on GitHub after a confirmation and sets it as origin. In a project whose origin is on GitLab it runs GitLab CLI instead: checks the login, looks for an open merge request on the current branch and creates one, with the login that glab already has. A pull request or merge request can be opened as a draft; for an open one it changes the title and description and marks a draft ready for review. A review tour, on request, reads the pull request diff through gh and passes it to the chosen agent without permission to edit.
 - **When:** When you open the changes or the pull request list of a project whose origin is on GitHub, and after you click create, open, review, check out, merge, auto-merge, revert, change the base, rebase or merge a stack of pull requests.
 - **Why:** So you can browse, review, merge, revert, stack and create pull requests straight from the Code view.
 - **Carries a token:** no
@@ -201,6 +201,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/services/cost.ts`
 
+### Model for short text (`short-text`)
+
+- **To:** only an address on this computer that you enter in Settings → Agents (for example a local Ollama or LM Studio)
+- **What:** Sends the first question and the first answer of a chat, each cut to 600 characters, to an OpenAI-compatible /chat/completions endpoint and receives a short title. It sends no key.
+- **When:** Only when you enter an address and a model, once per chat, after the agent's first answer.
+- **Why:** To give a chat a title without spending an expensive agent on it.
+- **Carries a token:** no
+- **Code:** `src/main/services/short-text.ts`
+
 ## Folders outside the data folder
 
 ### Permission policy (`agent-policy`)
@@ -216,7 +225,7 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **Where:** ~/.claude/projects, ~/.codex/sessions, ~/.copilot/session-state (or the folders named by CLAUDE_CONFIG_DIR, CODEX_HOME, COPILOT_HOME)
 - **Access:** read only
-- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message. The first line is shown only in the history window and goes neither to a command nor to the network. It changes nothing in these files.
+- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message. The first line is shown only in the history window and goes neither to a command nor to the network. It changes nothing in these files. If you turn on “Load earlier messages” in Settings → Privacy and network (off by default), opening a history session as a chat also reads the end of that one file and shows the last messages in the chat; they never reach the network or the logs.
 - **When:** Only after one-time consent for the agent (Settings → Privacy and network): when you open the token chart, the usage board or the session history and when you resume a session.
 - **Why:** To show usage and the list of past sessions, and to resume them without a database of its own.
 - **Code:** `src/main/services/usage.ts`, `src/main/services/native-sessions.ts`, `src/main/services/session-history.ts`
