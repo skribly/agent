@@ -13,7 +13,7 @@ Node 26 (`.nvmrc`; with nvm: `nvm use`). No token, SSH key or other repository i
 - Test: `npm test` (Vitest, Node environment). Types: `npm run typecheck`. Lint: `npm run lint` (oxlint, warnings denied, per-file switches in `.oxlintrc.json`). Format: `npm run format`.
 - Build: `npm run build` (output in `out/`). An unpacked Linux app: `npm run dist:linux -- --dir`.
 - Everything before a pull request: `npm run check`. The tools in `.tools/` have `--help`.
-- End-to-end: `npm run build`, then `npm run test:e2e`. It opens real windows; CI runs it on macOS, Windows and Linux for every pull request.
+- End-to-end: `npm run build`, then `npm run test:e2e`. It opens real windows (on Linux without a display: `xvfb-run -a npm run test:e2e`); CI runs it on macOS, Windows and Linux for every pull request.
 
 ## Folder map
 
