@@ -175,7 +175,7 @@ export function renderBrief(template: string, values: BriefValues): string {
       ? 'This is a change to the existing plugin in this folder. Read its files, its README and its tests first, keep what still fits the wish and change only what the wish asks for.'
       : 'The folder is new and holds only this brief. Build the plugin from nothing.',
     network: values.network
-      ? 'The person allowed package installs for this build: `npm install` inside this folder may run. Keep dependencies few; the plugin itself still reaches the network only through a declared `network` permission.'
+      ? 'The person allowed package installs for this build: `npm install` inside this folder may run, always with install scripts switched off (`--ignore-scripts`), so pick dependencies that need no build step. Keep dependencies few; the plugin itself still reaches the network only through a declared `network` permission.'
       : 'No network: package installs, downloads and web tools are refused. Write the plugin with no dependency; Node and the SDK types are enough. The plugin itself reaches the network only through a declared `network` permission, and declare one only when the wish needs it.'
   }
   return template.replace(/\{\{(\w+)\}\}/g, (all, key: string) => map[key] ?? all)

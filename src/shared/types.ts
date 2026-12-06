@@ -1481,7 +1481,7 @@ export interface Api {
   extPluginPageClose(): Promise<void>
   extPluginReview(name: string): Promise<ExtPluginReview>
   extPluginRollback(name: string, sha: string): Promise<ExtPluginInfo[]>
-  extPluginTest(name: string): Promise<ExtPluginTestRun>
+  extPluginTest(name: string, shown?: SandboxInfo): Promise<ExtPluginTestRun>
   extPluginSandbox(): Promise<SandboxInfo>
   extBuildStart(request: BuildRequest): Promise<BuildState>
   extBuildStop(): Promise<BuildState | undefined>

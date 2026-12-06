@@ -163,19 +163,28 @@ page's question and above the test result.
 | Linux without a working bwrap | none: the run still asks, with a warning to install bubblewrap    | No sandbox on this system |
 | Windows                       | none: no ready equivalent yet, the run still asks, with a warning | No sandbox on this system |
 
-- **macOS.** The profile denies everything by default. It allows reading the system paths node needs and node's own
-  installation, reading and writing only the plugin folder and a fresh temporary folder of the run, starting only node
-  (for `npm test` also the system shell, `/usr/bin/env` and the plugin's `node_modules/.bin`), and no network: no
-  TCP or UDP at all, and Unix sockets only inside those two folders. An allowed install step gets outbound network
-  and name resolution for that step only. `sandbox-exec` is deprecated by Apple but still ships; the app checks that a
-  sandboxed probe run works before it promises it.
+- **macOS.** The profile denies everything by default. It allows reading the system paths node needs, the library
+  trees of Homebrew and MacPorts, the node binary itself and the exact package folder of npm (or pnpm, yarn), reading
+  and writing only the plugin folder and a fresh temporary folder of the run, starting only node (for `npm test` also
+  the system shell, `/usr/bin/env` and the plugin's `node_modules/.bin`), and no network: no TCP or UDP at all, and
+  Unix sockets only inside those two folders. An allowed install step gets outbound network and name resolution (the
+  system resolver's socket) for that step only, with every connection to this machine's loopback (`127.0.0.1`, `::1`,
+  `localhost`) still denied, so a dependency URL cannot reach a local service. `sandbox-exec` is deprecated by Apple
+  but still ships; the app checks that a sandboxed probe run works before it promises it.
 - **Linux.** bubblewrap binds `/usr`, `/bin`, `/lib*` and the few files of `/etc` that name resolution and TLS need
-  read-only, node's installation read-only, and the plugin folder and the run folder writable; `/tmp` is empty and
-  private. The run gets new pid, ipc, uts and network namespaces (the network namespace is skipped only for an allowed
-  install step), a new session, and dies with its parent. When `prlimit` is installed, the run's address space is
-  capped at 16 GB. A Linux without `bwrap`, or where it does not work (for example when unprivileged user namespaces
-  are switched off), gets no sandbox and the warning says so: `apt install bubblewrap`, `dnf install bubblewrap` or
-  your distribution's package.
+  read-only, the node binary and the package manager's folder read-only, and the plugin folder and the run folder
+  writable; `/tmp` is empty and private. The run gets new pid, ipc, uts and network namespaces, a new session, and dies
+  with its parent; the network namespace is never the machine's. An allowed install step runs inside
+  [pasta](https://passt.top) (the `passt` package): the namespace gets a route to the internet but none to the host's
+  loopback (`--no-map-gw`), no port forwarding in either direction, and its own resolver address forwarded to the
+  host's DNS; abstract Unix sockets of the host stay out of reach because they belong to the host's namespace. Without
+  a working pasta, an install is refused with that reason; install `passt` or add the dependency yourself. When
+  `prlimit` is installed, the run's address space is capped at 16 GB. A Linux without `bwrap`, or where it does not
+  work (for example when unprivileged user namespaces are switched off), gets no sandbox and the warning says so:
+  `apt install bubblewrap`, `dnf install bubblewrap` or your distribution's package.
+- **Installs never run scripts.** Every install (`npm install`, `npm ci`, `pnpm add`, `yarn`, `bun install` ...) gets
+  `--ignore-scripts`, so no code of the plugin or its dependencies runs while the network is open. A dependency that
+  needs a build step will not work; pick one that does not.
 - **Windows.** Windows has no ready command-line sandbox like `sandbox-exec` or `bwrap`: an AppContainer needs a
   native helper the app does not ship yet, and Windows Sandbox exists only on the Pro and Enterprise editions. So the
   runs keep the question, with "No sandbox on this system" beside it, and run with your rights (with the environment,
@@ -186,8 +195,10 @@ page's question and above the test result.
   at the run folder, and so do the npm cache and config, so no `.npmrc` with a token is read. Node gets a 2 GB heap
   limit. Tests stop after 2 minutes, an install after 10, and on a timeout the whole process group (on Windows the
   whole process tree) is killed. The run folder is deleted afterwards.
-- **Never silently open.** When a build was told it has a sandbox and the sandbox is missing at the moment of the run,
-  the runner refuses to run. A path that cannot be written into the profile safely refuses the run too.
+- **Never silently open.** When the build pane or the review page told you a run has a sandbox and the sandbox is
+  missing at the moment of the run, the run is refused. A path that cannot be written into the profile safely, or a
+  folder the run could read or write that is the file system root, your home folder or a folder above it, refuses the
+  run too.
 
 The sandbox covers what the code can reach on your machine; it does not make a test correct. Read what the agent
 wrote before you allow a run, as before.

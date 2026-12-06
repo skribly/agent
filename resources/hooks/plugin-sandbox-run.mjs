@@ -9,7 +9,7 @@
  * program's; a timeout or a signal to the runner kills the whole process group.
  */
 import fs from 'node:fs'
-import { detectSandbox, isInstall, killTree, runSandboxed, SANDBOX_LABEL } from './plugin-sandbox.mjs'
+import { chooseSandbox, detectSandbox, isInstall, killTree, runSandboxed, SANDBOX_LABEL } from './plugin-sandbox.mjs'
 
 const fail = (message) => {
   process.stderr.write(`Skribly sandbox: ${message}\n`)
@@ -25,17 +25,15 @@ try {
 }
 if (typeof rules.folder !== 'string' || !rules.folder || !program)
   fail('the build rules are incomplete, so nothing runs')
-const promised = rules.sandbox && typeof rules.sandbox.kind === 'string' ? rules.sandbox.kind : 'none'
-const found = detectSandbox()
-if (promised !== 'none' && found.kind !== promised)
-  fail(`the ${promised} sandbox you were told about is not available now, so nothing runs`)
-const sandbox = found
+const chosen = chooseSandbox(rules.sandbox, detectSandbox())
+if (chosen.refuse) fail(chosen.refuse)
+const sandbox = chosen.sandbox
 const network = rules.network === true && isInstall(program, args)
 process.stderr.write(
   `Skribly: ${SANDBOX_LABEL[sandbox.kind]}${
     sandbox.kind === 'none'
       ? ', so this runs with your rights'
-      : `; writes only inside the plugin folder, ${network ? 'network for this install' : 'no network'}`
+      : `; writes only inside the plugin folder, ${network ? 'network for this install, with install scripts off' : 'no network'}`
   }\n`
 )
 let child

@@ -307,7 +307,7 @@ function Review({
   const runTests = async () => {
     setConfirm(undefined)
     setBusy(true)
-    setTest(await attempt(() => api.extPluginTest(plugin.name)))
+    setTest(await attempt(() => api.extPluginTest(plugin.name, sandbox)))
     setBusy(false)
   }
 

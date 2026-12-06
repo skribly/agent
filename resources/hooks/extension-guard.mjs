@@ -20,8 +20,10 @@ const RUNNER = fileURLToPath(new URL('./plugin-sandbox-run.mjs', import.meta.url
 const slash = (p) => (process.platform === 'win32' ? p.replace(/\\/g, '/') : p)
 
 const PROTECTION = {
-  macos: 'It runs in the macOS sandbox profile: it may write only inside the plugin folder and has no network.',
-  bubblewrap: 'It runs in bubblewrap: it may write only inside the plugin folder and has no network.',
+  macos:
+    'It runs in the macOS sandbox profile: it may write only inside the plugin folder and has no network (an allowed install gets it without this machine, with install scripts off).',
+  bubblewrap:
+    'It runs in bubblewrap: it may write only inside the plugin folder and has no network (an allowed install gets it through pasta, with install scripts off).',
   none: {
     windows: 'There is no OS sandbox on Windows, so it runs with your rights.',
     missing: 'No OS sandbox is available on this system (bubblewrap is not installed), so it runs with your rights.',

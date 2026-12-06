@@ -7,6 +7,7 @@ export interface DetectedSandbox {
   reason?: NoSandboxReason
   tool?: string
   prlimit?: string
+  pasta?: string
 }
 export interface RunPlan {
   file: string
@@ -58,7 +59,7 @@ export function bwrapArgs(options: {
   temp: string
   cwd: string
   read?: string[]
-  network?: boolean
+  routed?: boolean
   exists?: (p: string) => boolean
 }): string[]
 export function sandboxEnv(options: {
@@ -71,7 +72,7 @@ export function sandboxEnv(options: {
 export function resolveCommand(
   program: string,
   args: string[],
-  options?: { node?: string; platform?: NodeJS.Platform; env?: Record<string, string | undefined> }
+  options?: { node?: string; platform?: NodeJS.Platform; env?: Record<string, string | undefined>; home?: string }
 ): ResolvedCommand
 export function planRun(options: {
   sandbox: DetectedSandbox
@@ -86,6 +87,7 @@ export function planRun(options: {
   node?: string
   heapMb?: number
   addressSpaceMb?: number
+  home?: string
 }): RunPlan
 export function killTree(child: ChildProcess, platform?: NodeJS.Platform): void
 export function runPlan(
@@ -111,4 +113,14 @@ export function runSandboxed(options: {
   env?: Record<string, string | undefined>
   platform?: NodeJS.Platform
   onChild?: (child: ChildProcess) => void
+  home?: string
 }): Promise<SandboxRunResult>
+export const PASTA_ARGS: string[]
+export const PASTA_DNS: string
+export const NO_ROUTE: string
+export function withoutScripts(program: string, args: string[]): string[]
+export function checkReadRoots(roots: string[], home?: string): string[]
+export function chooseSandbox(
+  promised: { kind: SandboxKind; reason?: NoSandboxReason } | undefined,
+  fresh: DetectedSandbox
+): { sandbox?: DetectedSandbox; refuse?: string }

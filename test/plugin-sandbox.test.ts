@@ -9,19 +9,26 @@
  */
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import http from 'node:http'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   bwrapArgs,
+  checkReadRoots,
+  chooseSandbox,
   detectSandbox,
   isInstall,
   macProfile,
+  NO_ROUTE,
   planRun,
+  resolveCommand,
   runSandboxed,
-  sandboxEnv
+  sandboxEnv,
+  withoutScripts
 } from '../resources/hooks/plugin-sandbox.mjs'
+import { createSandboxedRun } from '../src/main/services/plugin-git'
 import { wrapCommand } from '../resources/hooks/extension-guard-rules.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -89,8 +96,26 @@ describe('the bubblewrap arguments', () => {
     expect(args.indexOf('--tmpfs')).toBeLessThan(args.indexOf('--bind'))
   })
 
-  it('keeps the network only for an allowed install step', () => {
-    expect(bwrapArgs({ folder: '/p', temp: '/t', cwd: '/p', network: true })).not.toContain('--unshare-net')
+  it('always shares no network namespace with the machine, and routes an allowed install only through pasta', () => {
+    expect(bwrapArgs({ folder: '/p', temp: '/t', cwd: '/p' })).toContain('--unshare-net')
+    const base = {
+      folder: '/p',
+      temp: fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-plan-')),
+      platform: 'linux' as const
+    }
+    const install = { ...base, program: 'node', args: ['--test'], network: true, node: process.execPath }
+    const plain = planRun({ ...install, sandbox: { kind: 'bubblewrap', tool: '/usr/bin/bwrap' } })
+    expect(plain.args).toContain('--unshare-net')
+    expect(() =>
+      planRun({
+        ...base,
+        sandbox: { kind: 'bubblewrap', tool: '/usr/bin/bwrap' },
+        program: 'npm',
+        args: ['ci'],
+        network: true
+      })
+    ).toThrow(NO_ROUTE)
+    fs.rmSync(base.temp, { recursive: true, force: true })
   })
 
   it('caps the address space with prlimit when it is there and runs node by its real path', () => {
@@ -107,6 +132,113 @@ describe('the bubblewrap arguments', () => {
     const after = plan.args.slice(plan.args.indexOf('--') + 1)
     expect(after.slice(0, 3)).toEqual(['/usr/bin/prlimit', `--as=${16_384 * 1024 * 1024}`, '--'])
     expect(after.slice(-1)).toEqual(['--test'])
+  })
+})
+
+describe('install steps', () => {
+  it('never run install scripts, so no plugin code runs with the network', () => {
+    expect(withoutScripts('npm', ['install', 'left-pad'])).toEqual(['install', 'left-pad', '--ignore-scripts'])
+    expect(withoutScripts('pnpm', ['add', 'x'])).toEqual(['add', 'x', '--ignore-scripts'])
+    expect(withoutScripts('yarn', [])).toEqual(['--ignore-scripts'])
+    expect(withoutScripts('npm', ['test'])).toEqual(['test'])
+  })
+
+  it('keeps this machine out of reach on macOS even with the network', () => {
+    const online = macProfile({ folder: '/a/p', temp: '/t/r', network: true }).split('\n')
+    const allow = online.indexOf('(allow network-outbound (remote ip))')
+    const deny = online.indexOf('(deny network-outbound (remote ip "localhost:*"))')
+    expect(allow).toBeGreaterThan(0)
+    expect(deny).toBeGreaterThan(allow)
+    expect(online.filter((l) => l.includes('unix-socket') || l.includes('/private/var/run/'))).toEqual([
+      '(allow network-bind network-outbound network-inbound (local unix-socket (subpath "/a/p") (subpath "/t/r")) (remote unix-socket (subpath "/a/p") (subpath "/t/r")))',
+      '(allow network-outbound (literal "/private/var/run/mDNSResponder"))'
+    ])
+  })
+
+  it('runs an allowed install on Linux inside pasta with no host loopback and its own resolver', () => {
+    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-plan-'))
+    const plan = planRun({
+      sandbox: { kind: 'bubblewrap', tool: '/usr/bin/bwrap', pasta: '/usr/bin/pasta' },
+      folder: '/p',
+      temp,
+      program: 'node',
+      args: [],
+      network: false,
+      platform: 'linux',
+      node: process.execPath
+    })
+    expect(plan.file).toBe('/usr/bin/bwrap')
+    const routed = bwrapArgs({ folder: '/p', temp, cwd: '/p', routed: true, exists: () => true })
+    expect(routed).not.toContain('--unshare-net')
+    expect(routed.join(' ')).toContain(`--ro-bind ${path.join(temp, 'resolv.conf')} /etc/resolv.conf`)
+    fs.rmSync(temp, { recursive: true, force: true })
+  })
+})
+
+describe('what a run may read', () => {
+  it('refuses the root, the home folder and anything above it', () => {
+    const home = path.join(os.tmpdir(), 'fake-home')
+    expect(() => checkReadRoots([path.parse(home).root], home)).toThrow(/too broad/)
+    expect(() => checkReadRoots([home], home)).toThrow(/too broad/)
+    expect(() => checkReadRoots([path.dirname(home)], home)).toThrow(/too broad/)
+    expect(() => checkReadRoots([os.homedir()], home)).toThrow(/too broad/)
+    expect(checkReadRoots([path.join(home, '.nvm', 'versions')], home)).toEqual([path.join(home, '.nvm', 'versions')])
+  })
+
+  it.skipIf(process.platform === 'win32')('grants only the node binary and the exact package folder of the CLI', () => {
+    const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-fake-home-')))
+    try {
+      const prefix = path.join(home, '.nvm', 'versions', 'node', 'v26.0.0')
+      const npmRoot = path.join(prefix, 'lib', 'node_modules', 'npm')
+      fs.mkdirSync(path.join(prefix, 'bin'), { recursive: true })
+      fs.mkdirSync(path.join(npmRoot, 'bin'), { recursive: true })
+      fs.writeFileSync(path.join(prefix, 'bin', 'node'), '', { mode: 0o755 })
+      fs.writeFileSync(path.join(npmRoot, 'package.json'), '{"name":"npm"}')
+      fs.writeFileSync(path.join(npmRoot, 'bin', 'npm-cli.js'), '#!/usr/bin/env node\n', { mode: 0o755 })
+      fs.symlinkSync(path.join(npmRoot, 'bin', 'npm-cli.js'), path.join(prefix, 'bin', 'npm'))
+      const env = { PATH: path.join(prefix, 'bin'), HOME: home }
+      const node = path.join(prefix, 'bin', 'node')
+      expect(resolveCommand('node', ['--test'], { node, env, home }).read).toEqual([node])
+      expect(resolveCommand('npm', ['test'], { node, env, home }).read).toEqual([node, npmRoot])
+
+      const loose = path.join(home, 'bin')
+      fs.mkdirSync(loose)
+      fs.writeFileSync(path.join(home, 'package.json'), '{"name":"npm"}')
+      fs.writeFileSync(path.join(home, 'npm-cli.js'), '', { mode: 0o755 })
+      fs.symlinkSync(path.join(home, 'npm-cli.js'), path.join(loose, 'npm'))
+      expect(() => resolveCommand('npm', ['test'], { node, env: { PATH: loose }, home })).toThrow(/too broad/)
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true })
+    }
+  })
+})
+
+describe('the promise of the sandbox the person was shown', () => {
+  it('refuses when the promised sandbox is gone and never falls back to none', () => {
+    expect(chooseSandbox({ kind: 'macos' }, { kind: 'none', reason: 'broken' }).refuse).toMatch(/not available now/)
+    expect(chooseSandbox({ kind: 'macos' }, { kind: 'macos' }).sandbox).toEqual({ kind: 'macos' })
+    expect(chooseSandbox({ kind: 'none' }, { kind: 'bubblewrap' }).sandbox).toEqual({ kind: 'bubblewrap' })
+    expect(chooseSandbox(undefined, { kind: 'none', reason: 'windows' }).sandbox?.kind).toBe('none')
+  })
+
+  it('makes the review page run refuse with 126 instead of running without the sandbox', async () => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-promise-'))
+    try {
+      fs.writeFileSync(path.join(folder, 'marker.mjs'), "import fs from 'node:fs'\nfs.writeFileSync('ran.txt', 'x')\n")
+      const run = createSandboxedRun(() => ({ kind: 'none', reason: 'broken' }))
+      const result = await run({
+        folder,
+        program: 'node',
+        args: ['marker.mjs'],
+        timeoutMs: 30_000,
+        promised: { kind: 'bubblewrap' }
+      })
+      expect(result.code).toBe(126)
+      expect(result.stderr).toMatch(/not available now, so nothing runs/)
+      expect(fs.existsSync(path.join(folder, 'ran.txt'))).toBe(false)
+    } finally {
+      fs.rmSync(folder, { recursive: true, force: true })
+    }
   })
 })
 
@@ -355,6 +487,59 @@ describe('real runs', () => {
     await new Promise((resolve) => setTimeout(resolve, 3500))
     expect(fs.existsSync(marker)).toBe(false)
   })
+
+  it('runs an install without its scripts on any system', async () => {
+    const pkg = path.join(base, 'scripted')
+    fs.mkdirSync(pkg)
+    fs.writeFileSync(
+      path.join(pkg, 'package.json'),
+      JSON.stringify({ name: 'scripted', version: '1.0.0', scripts: { postinstall: 'node marker.cjs' } })
+    )
+    fs.writeFileSync(path.join(pkg, 'marker.cjs'), "require('node:fs').writeFileSync('postinstall-ran.txt', 'x')\n")
+    const result = await runSandboxed({
+      folder: pkg,
+      program: 'npm',
+      args: ['install'],
+      sandbox: here,
+      timeoutMs: 120_000
+    })
+    expect({ code: result.code, stderr: result.stderr }).toMatchObject({ code: 0 })
+    expect(fs.existsSync(path.join(pkg, 'postinstall-ran.txt'))).toBe(false)
+  })
+
+  it.skipIf(here.kind === 'none')(
+    `keeps an allowed install away from this machine's own services (${here.kind})`,
+    async () => {
+      let hits = 0
+      const local = http.createServer((_request, response) => {
+        hits++
+        response.end('no')
+      })
+      await new Promise<void>((resolve) => local.listen(0, '127.0.0.1', resolve))
+      const pkg = path.join(base, 'fetcher')
+      fs.mkdirSync(pkg)
+      const at = `http://127.0.0.1:${(local.address() as net.AddressInfo).port}/x.tgz`
+      fs.writeFileSync(
+        path.join(pkg, 'package.json'),
+        JSON.stringify({ name: 'fetcher', version: '1.0.0', dependencies: { x: at } })
+      )
+      const result = await runSandboxed({
+        folder: pkg,
+        program: 'npm',
+        args: ['install'],
+        network: true,
+        sandbox: here,
+        env: { ...process.env, npm_config_fetch_retries: '0' },
+        timeoutMs: 120_000
+      })
+      await new Promise((resolve) => local.close(resolve))
+      expect(result.code).not.toBe(0)
+      expect(hits).toBe(0)
+      const expected = here.kind === 'bubblewrap' && !here.pasta ? NO_ROUTE : here.kind === 'macos' ? 'EPERM' : ''
+      expect(result.stderr).toContain(expected)
+    },
+    180_000
+  )
 
   it('refuses a run outside the plugin folder', async () => {
     const result = await runSandboxed({ folder, cwd: base, program: 'node', args: ['probe.mjs'], sandbox: here })

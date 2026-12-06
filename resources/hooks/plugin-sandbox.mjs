@@ -3,17 +3,22 @@
  * the tests and node runs the person approves while an agent builds a plugin, the "Run the plugin's tests" button of
  * the review page and, when the person allowed it, a package install. detectSandbox names the protection this machine
  * gives and checks that it really works: macOS gets sandbox-exec with a profile written here (deny by default; read
- * only the system paths node needs and node's own install; read and write only the plugin folder and a fresh temporary
- * folder of the run; start only node, and for a package manager's scripts also the system shell; no network except an
- * allowed install step), Linux gets bubblewrap (the system read-only, the plugin and the run folder writable, new pid,
- * ipc, uts and network namespaces, the network kept only for an allowed install, dying with its parent, an address
- * space cap through prlimit when it is there), and Windows, or a Linux without a working bwrap, gets none, which the
- * callers state to the person before anything runs. Every run starts with an allowlisted environment (no tokens, no
- * GIT_* or NODE_OPTIONS of the person, HOME and the temporary folder pointed at the run folder, the npm cache and
- * config there too), a node heap limit, a time limit, and the whole process group (the whole tree on Windows) is
- * killed on a timeout and after the run. A path that cannot be written safely into a profile refuses the run, so the
- * sandbox never fails open. The module is plain JavaScript with Node built-ins only, so the build guard's runner
- * (plugin-sandbox-run.mjs) uses it with any Node and the app's TypeScript reuses it.
+ * only the system paths node needs, the package manager library trees, the node binary and the exact package folder
+ * of a package manager; read and write only the plugin folder and a fresh temporary folder of the run; start only
+ * node, and for a package manager's scripts also the system shell; no network, and for an allowed install outbound
+ * network with this machine's loopback denied), Linux gets bubblewrap (the system read-only, the plugin and the run
+ * folder writable, new pid, ipc, uts and network namespaces, dying with its parent, an address space cap through
+ * prlimit when it is there; an allowed install runs inside pasta, whose namespace has no route to the host's loopback
+ * and no port forwarding, and is refused when pasta is missing or does not work), and Windows, or a Linux without a
+ * working bwrap, gets none, which the callers state to the person before anything runs. Every install runs with
+ * --ignore-scripts, so no plugin code ever runs with the network. Every run starts with an allowlisted environment (no
+ * tokens, no GIT_* or NODE_OPTIONS of the person, HOME and the temporary folder pointed at the run folder, the npm
+ * cache and config there too), a node heap limit, a time limit, and the whole process group (the whole tree on
+ * Windows) is killed on a timeout and after the run. The sandbox never fails open: a read or write root that is the
+ * file system root, the home folder or a folder above it, a path the profile cannot name safely, or a promised
+ * sandbox that is gone at the moment of the run (chooseSandbox) refuses the run. The module is plain JavaScript with
+ * Node built-ins only, so the build guard's runner (plugin-sandbox-run.mjs) uses it with any Node and the app's
+ * TypeScript reuses it.
  */
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -43,7 +48,14 @@ const MAC_SYSTEM_READ = [
   '/private/var/db/timezone',
   '/private/var/db/dyld',
   '/private/etc/ssl',
-  '/dev'
+  '/dev',
+  '/opt/homebrew/Cellar',
+  '/opt/homebrew/opt',
+  '/opt/homebrew/etc/openssl@3',
+  '/usr/local/etc/openssl@3',
+  '/usr/local/Cellar',
+  '/usr/local/opt',
+  '/opt/local/lib'
 ]
 const MAC_SYSTEM_FILES = [
   '/',
@@ -88,6 +100,7 @@ const LINUX_ETC = [
   '/etc/crypto-policies'
 ]
 const KEEP_ENV = [
+  'npm_config_fetch_retries',
   'LANG',
   'LANGUAGE',
   'LC_ALL',
@@ -116,6 +129,27 @@ const INSTALL_SUBCOMMANDS = {
   bun: ['install', 'add']
 }
 const SCRIPT_RUNNERS = new Set(['npm', 'pnpm', 'yarn', 'bun'])
+export const PASTA_ARGS = [
+  '--quiet',
+  '--config-net',
+  '--no-map-gw',
+  '--dns-forward',
+  '169.254.53.53',
+  '-t',
+  'none',
+  '-u',
+  'none',
+  '-T',
+  'none',
+  '-U',
+  'none'
+]
+export const PASTA_DNS = '169.254.53.53'
+export const NO_ROUTE =
+  'an install needs the network, and on Linux the sandbox gives it only through pasta (the passt package), which keeps this machine and its local services out of reach; install passt, or install the dependency yourself'
+
+export const withoutScripts = (program, args) =>
+  isInstall(program, args) && !args.includes('--ignore-scripts') ? [...args, '--ignore-scripts'] : args
 
 export function isInstall(program, args) {
   const name = path.basename(String(program)).replace(/\.(?:exe|cmd)$/i, '')
@@ -199,7 +233,26 @@ export function detectSandbox({
       '--die-with-parent',
       truth
     ])
-    return works ? { kind: 'bubblewrap', tool, prlimit: find('prlimit') } : { kind: 'none', reason: 'broken' }
+    if (!works) return { kind: 'none', reason: 'broken' }
+    const pasta = find('pasta')
+    const routed =
+      pasta &&
+      probe(pasta, [
+        ...PASTA_ARGS,
+        '--',
+        tool,
+        '--ro-bind',
+        '/',
+        '/',
+        '--dev',
+        '/dev',
+        '--proc',
+        '/proc',
+        '--unshare-pid',
+        '--die-with-parent',
+        truth
+      ])
+    return { kind: 'bubblewrap', tool, prlimit: find('prlimit'), ...(routed ? { pasta } : {}) }
   }
   return { kind: 'none', reason: 'unsupported' }
 }
@@ -242,6 +295,7 @@ export function macProfile({ folder, temp, read = [], exec = [], execDirs = [], 
     lines.push(
       '(allow system-socket)',
       '(allow network-outbound (remote ip))',
+      '(deny network-outbound (remote ip "localhost:*"))',
       '(allow network-outbound (literal "/private/var/run/mDNSResponder"))',
       `(allow mach-lookup ${MAC_NET_LOOKUPS.map((n) => `(global-name "${n}")`).join(' ')})`,
       `(allow file-read* ${subpaths(['/private/var/db/mds', '/Library/Keychains', '/System/Library/Keychains'])})`
@@ -249,7 +303,7 @@ export function macProfile({ folder, temp, read = [], exec = [], execDirs = [], 
   return `${lines.join('\n')}\n`
 }
 
-export function bwrapArgs({ folder, temp, cwd, read = [], network = false, exists = (p) => fs.existsSync(p) }) {
+export function bwrapArgs({ folder, temp, cwd, read = [], routed = false, exists = (p) => fs.existsSync(p) }) {
   const args = [
     '--die-with-parent',
     '--new-session',
@@ -258,9 +312,10 @@ export function bwrapArgs({ folder, temp, cwd, read = [], network = false, exist
     '--unshare-uts',
     '--unshare-cgroup-try'
   ]
-  if (!network) args.push('--unshare-net')
+  if (!routed) args.push('--unshare-net')
   for (const p of LINUX_SYSTEM) args.push('--ro-bind-try', p, p)
-  for (const p of LINUX_ETC) args.push('--ro-bind-try', p, p)
+  for (const p of LINUX_ETC) if (!(routed && p === '/etc/resolv.conf')) args.push('--ro-bind-try', p, p)
+  if (routed) args.push('--ro-bind', path.join(temp, 'resolv.conf'), '/etc/resolv.conf')
   args.push('--proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp')
   for (const p of unique(read))
     if (!LINUX_SYSTEM.some((s) => p === s || p.startsWith(`${s}/`)) && exists(p)) args.push('--ro-bind', p, p)
@@ -306,15 +361,38 @@ const WINDOWS_CLI = {
   yarn: ['node_modules/yarn/bin/yarn.js', 'node_modules/corepack/dist/yarn.js']
 }
 
-const packageRoot = (file) => {
+const packageRoot = (file, name) => {
   let at = path.dirname(file)
-  for (let i = 0; i < 6; i++) {
-    if (fs.existsSync(path.join(at, 'package.json'))) return at
-    const up = path.dirname(at)
-    if (up === at) break
-    at = up
+  for (let i = 0; i < 4; i++) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(path.join(at, 'package.json'), 'utf8'))
+      if (pkg.name === name || path.basename(at) === name) return at
+    } catch {
+      at = path.dirname(at)
+      continue
+    }
+    at = path.dirname(at)
   }
-  return path.dirname(file)
+  throw new Error(`the package folder of ${name} was not found next to ${file}, so it is not run`)
+}
+
+const accountHome = () => {
+  try {
+    return os.userInfo().homedir
+  } catch {
+    return os.homedir()
+  }
+}
+
+export function checkReadRoots(roots, home = os.homedir()) {
+  const homes = unique([home, os.homedir(), accountHome()]).map(realOr)
+  for (const root of roots) {
+    const at = path.resolve(root)
+    const parent = at.endsWith(path.sep) ? at : at + path.sep
+    if (at === path.parse(at).root || homes.some((h) => at === h || h.startsWith(parent)))
+      throw new Error(`the sandbox would let the run reach ${at}, which is too broad, so it is not run`)
+  }
+  return roots
 }
 
 const isNodeScript = (file) => {
@@ -331,11 +409,11 @@ const isNodeScript = (file) => {
   }
 }
 
-export function resolveCommand(program, args, { node, platform = process.platform, env = process.env } = {}) {
+export function resolveCommand(program, args, { node, platform = process.platform, env = process.env, home } = {}) {
   const nodeFile = realOr(node ?? whichSync('node', env, platform) ?? process.execPath)
-  const nodePrefix = path.dirname(path.dirname(nodeFile))
+  const done = (command) => ({ ...command, read: checkReadRoots(command.read, home) })
   const name = path.basename(String(program)).replace(/\.(?:exe|cmd)$/i, '')
-  if (name === 'node') return { argv: [nodeFile, ...args], node: nodeFile, read: [nodePrefix], exec: [nodeFile] }
+  if (name === 'node') return done({ argv: [nodeFile, ...args], node: nodeFile, read: [nodeFile], exec: [nodeFile] })
   const found = whichSync(name, env, platform)
   if (!found) throw new Error(`${name} was not found on the PATH`)
   const real = realOr(found)
@@ -344,22 +422,29 @@ export function resolveCommand(program, args, { node, platform = process.platfor
       .map((rel) => path.join(path.dirname(found), rel))
       .find((f) => fs.existsSync(f))
     if (!cli) throw new Error(`${name} can only be started through a shell here, so it is not run`)
-    return { argv: [nodeFile, cli, ...args], node: nodeFile, read: [nodePrefix, packageRoot(cli)], exec: [nodeFile] }
+    return done({
+      argv: [nodeFile, cli, ...args],
+      node: nodeFile,
+      read: [nodeFile, packageRoot(cli, name)],
+      exec: [nodeFile]
+    })
   }
   const shells = SCRIPT_RUNNERS.has(name) ? MAC_SHELLS : []
   if (isNodeScript(real))
-    return {
+    return done({
       argv: [nodeFile, real, ...args],
       node: nodeFile,
-      read: [nodePrefix, packageRoot(real)],
+      read: [nodeFile, packageRoot(real, name)],
       exec: [nodeFile, ...shells]
-    }
-  return {
-    argv: [real, ...args],
-    node: nodeFile,
-    read: [nodePrefix, path.dirname(real)],
-    exec: [nodeFile, real, ...shells]
-  }
+    })
+  return done({ argv: [real, ...args], node: nodeFile, read: [nodeFile, real], exec: [nodeFile, real, ...shells] })
+}
+
+export function chooseSandbox(promised, fresh) {
+  const kind = promised && typeof promised.kind === 'string' ? promised.kind : 'none'
+  if (kind !== 'none' && fresh.kind !== kind)
+    return { refuse: `the ${kind} sandbox you were told about is not available now, so nothing runs` }
+  return { sandbox: fresh }
 }
 
 export function planRun({
@@ -374,9 +459,12 @@ export function planRun({
   env = process.env,
   node,
   heapMb = HEAP_MB,
-  addressSpaceMb = ADDRESS_SPACE_MB
+  addressSpaceMb = ADDRESS_SPACE_MB,
+  home
 }) {
-  const command = resolveCommand(program, args, { node, platform, env })
+  const install = isInstall(program, args)
+  const online = network && install
+  const command = resolveCommand(program, withoutScripts(program, args), { node, platform, env, home })
   const nodeDir = path.dirname(command.node)
   const runEnv = sandboxEnv({ temp, nodeDir, platform, source: env, heapMb })
   if (sandbox.kind === 'macos') {
@@ -387,18 +475,24 @@ export function planRun({
       read: command.read,
       exec: command.exec,
       execDirs: scripts ? [path.join(folder, 'node_modules', '.bin')] : [],
-      network
+      network: online
     })
     return { file: sandbox.tool ?? '/usr/bin/sandbox-exec', args: ['-p', profile, ...command.argv], env: runEnv, cwd }
   }
   if (sandbox.kind === 'bubblewrap') {
+    if (online && !sandbox.pasta) throw new Error(NO_ROUTE)
     const limit = sandbox.prlimit ? [sandbox.prlimit, `--as=${addressSpaceMb * 1024 * 1024}`, '--'] : []
-    return {
-      file: sandbox.tool ?? 'bwrap',
-      args: [...bwrapArgs({ folder, temp, cwd, read: command.read, network }), '--', ...limit, ...command.argv],
-      env: runEnv,
-      cwd
+    const inner = [
+      ...bwrapArgs({ folder, temp, cwd, read: command.read, routed: online }),
+      '--',
+      ...limit,
+      ...command.argv
+    ]
+    if (online) {
+      fs.writeFileSync(path.join(temp, 'resolv.conf'), `nameserver ${PASTA_DNS}\n`)
+      return { file: sandbox.pasta, args: [...PASTA_ARGS, '--', sandbox.tool ?? 'bwrap', ...inner], env: runEnv, cwd }
     }
+    return { file: sandbox.tool ?? 'bwrap', args: inner, env: runEnv, cwd }
   }
   return { file: command.argv[0], args: command.argv.slice(1), env: runEnv, cwd }
 }
@@ -480,7 +574,8 @@ export async function runSandboxed({
   node,
   env = process.env,
   platform = process.platform,
-  onChild
+  onChild,
+  home
 }) {
   const realFolder = realOr(folder)
   const at = realOr(cwd ?? folder)
@@ -488,7 +583,20 @@ export async function runSandboxed({
     return { code: 126, stdout: '', stderr: 'the run must start inside the plugin folder', timedOut: false, sandbox }
   const temp = makeRunFolder()
   try {
-    const plan = planRun({ sandbox, folder: realFolder, temp, cwd: at, program, args, network, platform, env, node })
+    checkReadRoots([realFolder, temp], home)
+    const plan = planRun({
+      sandbox,
+      folder: realFolder,
+      temp,
+      cwd: at,
+      program,
+      args,
+      network,
+      platform,
+      env,
+      node,
+      home
+    })
     const limit = timeoutMs ?? (isInstall(program, args) ? INSTALL_TIMEOUT_MS : RUN_TIMEOUT_MS)
     const result = await runPlan(plan, { timeoutMs: limit, stdio, platform, onChild })
     return { ...result, sandbox }
