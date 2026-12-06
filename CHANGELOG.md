@@ -28,6 +28,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - `openInEditor` checks the path in the main process: it must be absolute, existing and free of `..` segments, and with no editor chosen a file that runs a program (`.exe`, `.bat`, `.ps1`, `.app`, `.desktop`, …) is refused. Before, a file name from a repository's audit findings or an agent's answer, joined to the project folder, could climb out with `..` and, with no editor set, the system would run it.
 - Schedules on a new issue or pull request: a repository with none at the start now fires on its first one (an empty list was taken for "no baseline yet" on every tick), and a tick whose list could not be read (`gh` failed or answered something unreadable) no longer records an empty baseline, after which every existing issue counted as new and fired the schedule.
 - Schedules: a schedule saved or removed while a scheduled agent, pipeline or task stage was starting is no longer undone when that run finishes; the tick now saves only the last run and seen ids into the list as it is at that moment.
+- Pull request watch: a watch stopped while `gh` was still answering its poll no longer comes back to life with that answer (and no longer posts one more update into the chat).
 
 ### Security
 
