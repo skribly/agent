@@ -3783,6 +3783,7 @@
   "Wznowiona sesja z historii agenta. Wcześniejsze wiadomości zna agent; aplikacja ich nie wczytała.": "Resumed a session from the agent's history. The agent knows the earlier messages; the app did not load them.",
   "Gdy otwierasz sesję z historii jako czat, aplikacja czyta koniec jej pliku i pokazuje ostatnie wiadomości Twoje i agenta. Wiadomości zostają w oknie czatu: nie trafiają do sieci ani do logów. Bez tej opcji aplikacja czyta tylko początek pliku. Domyślnie wyłączone.": "When you open a history session as a chat, the app reads the end of its file and shows your and the agent's last messages. They stay in the chat window: they never reach the network or the logs. Without this option the app reads only the start of the file. Off by default.",
   "Wczytywanie wcześniejszych wiadomości jest wyłączone w ustawieniach.": "Loading earlier messages is turned off in the settings.",
+  "Nie masz zgody na czytanie historii tego agenta. Zmień to w Ustawieniach → Prywatność i sieć.": "There is no consent to read this agent's history. Change it in Settings → Privacy and network.",
   "Zanim tablica użycia, szacunek kosztu albo lista sesji pierwszy raz przeczyta pliki historii agenta, aplikacja pyta raz o zgodę. Odpowiedź jest zapisana tutaj; możesz ją zmienić.": "Before the usage board, the cost estimate or the session list first reads an agent's history files, the app asks once for consent. The answer is stored here; you can change it.",
   "Zgoda dana": "Consent given",
   "Zgoda odmówiona": "Consent refused",

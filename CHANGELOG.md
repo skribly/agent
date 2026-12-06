@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening a history session as a chat no longer reads its file after the history consent for that agent was withdrawn; the consent is checked at the time of the read.
+
 ### Added
 
 ### Changed

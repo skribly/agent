@@ -3783,6 +3783,7 @@
   "Wznowiona sesja z historii agenta. Wcześniejsze wiadomości zna agent; aplikacja ich nie wczytała.": "エージェント履歴からセッションを再開しました。以前のメッセージはエージェントが把握しています。アプリは読み込んでいません。",
   "Gdy otwierasz sesję z historii jako czat, aplikacja czyta koniec jej pliku i pokazuje ostatnie wiadomości Twoje i agenta. Wiadomości zostają w oknie czatu: nie trafiają do sieci ani do logów. Bez tej opcji aplikacja czyta tylko początek pliku. Domyślnie wyłączone.": "履歴のセッションをチャットで開くと、アプリはそのファイルの末尾を読み、あなたとエージェントの最後のメッセージを表示します。メッセージはチャットウィンドウにとどまり、ネットワークにもログにも送られません。このオプションがオフのときは、ファイルの先頭だけを読みます。既定はオフです。",
   "Wczytywanie wcześniejszych wiadomości jest wyłączone w ustawieniach.": "以前のメッセージの読み込みは設定でオフになっています。",
+  "Nie masz zgody na czytanie historii tego agenta. Zmień to w Ustawieniach → Prywatność i sieć.": "このエージェントの履歴を読む同意がありません。設定 → プライバシーとネットワークで変更してください。",
   "Zanim tablica użycia, szacunek kosztu albo lista sesji pierwszy raz przeczyta pliki historii agenta, aplikacja pyta raz o zgodę. Odpowiedź jest zapisana tutaj; możesz ją zmienić.": "使用状況ボード、コスト見積もり、またはセッション一覧がエージェントの履歴ファイルを初めて読む前に、アプリは一度だけ同意を求めます。回答はここに保存され、後から変更できます。",
   "Zgoda dana": "同意済み",
   "Zgoda odmówiona": "同意が拒否されました",
