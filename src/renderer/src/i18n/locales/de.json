@@ -2075,6 +2075,7 @@
   "Zapisany skill jest nowszy niż kopia w projekcie. Włącz go ponownie, żeby podmienić kopię.": "Der gespeicherte Skill ist neuer als die Kopie im Projekt. Schalte ihn erneut ein, um die Kopie zu ersetzen.",
   "Treść zmieniła się poza aplikacją, więc dodatek jest wyłączony. Przeczytaj go i włącz ponownie.": "Der Inhalt wurde außerhalb der App geändert, daher ist der Zusatz ausgeschaltet. Lies ihn und schalte ihn erneut ein.",
   "Odmowa: ścieżka w folderze dodatków prowadzi przez dowiązanie symboliczne albo poza ten folder.": "Abgelehnt: Ein Pfad im Zusatz-Ordner führt über einen symbolischen Link oder aus diesem Ordner hinaus.",
+  "Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.": "Abgelehnt: Eine Einstellungsdatei im Projekt führt über einen symbolischen Link.",
   "Plik w folderze dodatków jest za duży.": "Eine Datei im Zusatz-Ordner ist zu groß.",
   "Odmowa: skill w folderze dodatków zawiera dowiązanie symboliczne albo plik specjalny.": "Abgelehnt: Ein Skill im Zusatz-Ordner enthält einen symbolischen Link oder eine Spezialdatei.",
   "Niepoprawny identyfikator dodatku.": "Ungültige Zusatz-ID.",

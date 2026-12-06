@@ -2075,6 +2075,7 @@
   "Zapisany skill jest nowszy niż kopia w projekcie. Włącz go ponownie, żeby podmienić kopię.": "skill المحفوظ أحدث من النسخة الموجودة في المشروع. فعّله مرة أخرى لاستبدال النسخة.",
   "Treść zmieniła się poza aplikacją, więc dodatek jest wyłączony. Przeczytaj go i włącz ponownie.": "تغيّر المحتوى خارج التطبيق، لذا الإضافة معطّلة. اقرأها وفعّلها مرة أخرى.",
   "Odmowa: ścieżka w folderze dodatków prowadzi przez dowiązanie symboliczne albo poza ten folder.": "رُفض: مسار في مجلد الإضافات يمر عبر رابط رمزي أو يخرج من هذا المجلد.",
+  "Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.": "مرفوض: ملف إعدادات في المشروع يمر عبر رابط رمزي.",
   "Plik w folderze dodatków jest za duży.": "ملف في مجلد الإضافات كبير جدًا.",
   "Odmowa: skill w folderze dodatków zawiera dowiązanie symboliczne albo plik specjalny.": "رُفض: skill في مجلد الإضافات يحتوي رابطًا رمزيًا أو ملفًا خاصًا.",
   "Niepoprawny identyfikator dodatku.": "معرّف إضافة غير صالح.",

@@ -2075,6 +2075,7 @@
   "Zapisany skill jest nowszy niż kopia w projekcie. Włącz go ponownie, żeby podmienić kopię.": "已保存的 skill 比项目中的副本更新。请重新启用它以替换副本。",
   "Treść zmieniła się poza aplikacją, więc dodatek jest wyłączony. Przeczytaj go i włącz ponownie.": "内容在应用之外被更改，因此附加组件已停用。请阅读后重新启用。",
   "Odmowa: ścieżka w folderze dodatków prowadzi przez dowiązanie symboliczne albo poza ten folder.": "已拒绝：附加组件文件夹中的路径经过符号链接，或指向该文件夹之外。",
+  "Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.": "已拒绝：项目中的设置文件经过了符号链接。",
   "Plik w folderze dodatków jest za duży.": "附加组件文件夹中的某个文件太大。",
   "Odmowa: skill w folderze dodatków zawiera dowiązanie symboliczne albo plik specjalny.": "已拒绝：附加组件文件夹中的 skill 包含符号链接或特殊文件。",
   "Niepoprawny identyfikator dodatku.": "附加组件 ID 无效。",

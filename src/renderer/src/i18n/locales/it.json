@@ -2075,6 +2075,7 @@
   "Zapisany skill jest nowszy niż kopia w projekcie. Włącz go ponownie, żeby podmienić kopię.": "La skill salvata è più recente della copia nel progetto. Attivala di nuovo per sostituire la copia.",
   "Treść zmieniła się poza aplikacją, więc dodatek jest wyłączony. Przeczytaj go i włącz ponownie.": "Il contenuto è cambiato fuori dall'app, quindi l'aggiunta è disattivata. Leggila e attivala di nuovo.",
   "Odmowa: ścieżka w folderze dodatków prowadzi przez dowiązanie symboliczne albo poza ten folder.": "Rifiutato: un percorso nella cartella delle aggiunte passa per un collegamento simbolico oppure esce da quella cartella.",
+  "Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.": "Rifiutato: un file di impostazioni nel progetto passa per un collegamento simbolico.",
   "Plik w folderze dodatków jest za duży.": "Un file nella cartella delle aggiunte è troppo grande.",
   "Odmowa: skill w folderze dodatków zawiera dowiązanie symboliczne albo plik specjalny.": "Rifiutato: una skill nella cartella delle aggiunte contiene un collegamento simbolico o un file speciale.",
   "Niepoprawny identyfikator dodatku.": "ID dell'aggiunta non valido.",

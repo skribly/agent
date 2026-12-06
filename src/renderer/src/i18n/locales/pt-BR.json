@@ -2075,6 +2075,7 @@
   "Zapisany skill jest nowszy niż kopia w projekcie. Włącz go ponownie, żeby podmienić kopię.": "A skill salva é mais nova que a cópia no projeto. Ative-a de novo para substituir a cópia.",
   "Treść zmieniła się poza aplikacją, więc dodatek jest wyłączony. Przeczytaj go i włącz ponownie.": "O conteúdo mudou fora do aplicativo, por isso o complemento está desativado. Leia-o e ative-o de novo.",
   "Odmowa: ścieżka w folderze dodatków prowadzi przez dowiązanie symboliczne albo poza ten folder.": "Recusado: um caminho na pasta de complementos passa por um link simbólico ou sai dessa pasta.",
+  "Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.": "Recusado: um arquivo de configuração no projeto passa por um link simbólico.",
   "Plik w folderze dodatków jest za duży.": "Um arquivo na pasta de complementos é grande demais.",
   "Odmowa: skill w folderze dodatków zawiera dowiązanie symboliczne albo plik specjalny.": "Recusado: uma skill na pasta de complementos contém um link simbólico ou um arquivo especial.",
   "Niepoprawny identyfikator dodatku.": "Identificador de complemento inválido.",

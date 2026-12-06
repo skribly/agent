@@ -2075,6 +2075,7 @@
   "Zapisany skill jest nowszy niż kopia w projekcie. Włącz go ponownie, żeby podmienić kopię.": "保存されている skill がプロジェクト内のコピーより新しくなっています。もう一度オンにすると、コピーが置き換えられます。",
   "Treść zmieniła się poza aplikacją, więc dodatek jest wyłączony. Przeczytaj go i włącz ponownie.": "内容がアプリの外で変更されたため、追加機能はオフになっています。内容を確認して、もう一度オンにしてください。",
   "Odmowa: ścieżka w folderze dodatków prowadzi przez dowiązanie symboliczne albo poza ten folder.": "拒否されました: 追加機能フォルダー内のパスが、シンボリックリンクを経由しているか、そのフォルダーの外に出ています。",
+  "Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.": "拒否しました: プロジェクト内の設定ファイルがシンボリックリンクを経由しています。",
   "Plik w folderze dodatków jest za duży.": "追加機能フォルダー内のファイルが大きすぎます。",
   "Odmowa: skill w folderze dodatków zawiera dowiązanie symboliczne albo plik specjalny.": "拒否されました: 追加機能フォルダー内の skill にシンボリックリンクまたは特殊ファイルが含まれています。",
   "Niepoprawny identyfikator dodatku.": "追加機能の ID が正しくありません。",
