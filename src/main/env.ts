@@ -4,8 +4,9 @@
  *
  * An app started from Finder, the Dock or the Start menu gets a trimmed PATH without the nvm, Homebrew, npm -g or
  * ~/.local/bin folders, so `claude`, `codex` and `git` of the user would not be found. Once at startup the environment of
- * the login shell is read and merged with ours. Programs run without a shell (arguments are not interpreted), with a time
- * limit and a cap on the output size.
+ * the login shell is read and merged with ours: its PATH comes first, and the folders the app was started with stay
+ * after it, so a PATH set by the terminal that launched the app is not lost. Programs run without a shell (arguments
+ * are not interpreted), with a time limit and a cap on the output size.
  */
 import { execFile, spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -31,6 +32,7 @@ export async function loadShellEnv(): Promise<void> {
   })
   const body = out.split(marker)[1]
   if (!body) return
+  const launched = (process.env.PATH || '').split(path.delimiter)
   for (const line of body.split('\n')) {
     const eq = line.indexOf('=')
     if (eq <= 0) continue
@@ -39,6 +41,7 @@ export async function loadShellEnv(): Promise<void> {
   }
   const extra = [path.join(os.homedir(), '.local/bin'), '/opt/homebrew/bin', '/usr/local/bin']
   const parts = new Set((process.env.PATH || '').split(path.delimiter))
+  for (const dir of launched) if (dir) parts.add(dir)
   for (const dir of extra) if (fs.existsSync(dir)) parts.add(dir)
   process.env.PATH = [...parts].join(path.delimiter)
 }
