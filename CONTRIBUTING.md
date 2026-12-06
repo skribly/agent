@@ -16,6 +16,10 @@ npm run test:e2e   # the Playwright specs against a built app
 
 Node.js 26 is required (`nvm use` reads `.nvmrc`).
 
+The end-to-end specs open real Electron windows from the built app, so run `npm run build` first. On Linux without a
+display (a server, a container, a remote shell) run them under a virtual one: `xvfb-run -a npm run test:e2e`. One spec
+alone: `npx playwright test test/e2e/<name>.spec.ts`.
+
 ## How a change goes in
 
 Every change, by a person or a coding agent, takes the same path:
