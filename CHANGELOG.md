@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Agent-written review tour.** In the pull requests panel, **Poproś agenta o trasę** has a read-only agent read the diff and write a short ordered list of spots to check, with file and line; stops outside the pull request are flagged, and the tour can be pasted into the review comment.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
