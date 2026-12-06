@@ -301,6 +301,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `visual-diff.ts`: The comparison behind the visual regression check (local task "Visual regression after a deploy"): two screenshots as raw bitmaps of four bytes per pixel (the order of the colour channels does not matter as long as both use the same, as Electron's `toBitmap` does), compared pixel by pixel on the colour channels with a tolerance per channel, so antialiasing and compression noise do not count.
 - `visual-pages.ts`: The key pages and widths of a project's visual regression check, as kept in the project settings (ProjectConfig.visualPages and visualWidths).
 - `waiting-tasks.ts`: The tasks that wait for the person, for the "Waiting for you" list next to the agent sessions.
+- `win-cmd.ts`: Runs a Windows batch file (`.cmd` or `.bat`, such as the npm shims of `claude`, `codex` or `code`) without handing the arguments to cmd.exe as they are.
 - `worktree-board.ts`: The model of the Worktrees view, shared by the main process, the interface and the demo: one row per git worktree of every project in the app, the rules that decide whether a row may be removed, the filters of the view and the parser of `git status --porcelain=v2 --branch -z` that gives the state of one tree in a single call.
 - `worktree-pool.ts`: The pure rules of busy-folder detection and the pool of prepared worktrees.
 - `wsl.ts`: Windows Subsystem for Linux: running a pane's shell and agent inside a WSL distribution instead of in Windows.

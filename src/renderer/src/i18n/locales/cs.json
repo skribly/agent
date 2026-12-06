@@ -4153,5 +4153,6 @@
   "nowy folder tymczasowy systemu (skribly-plugin-run-…)": "nová dočasná složka systému (skribly-plugin-run-…)",
   "Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.": "Když spustíte testy pluginu nebo dovolíte agentovi spustit jeho kód, aplikace vytvoří novou dočasnou složku, která tomuto spuštění v sandboxu slouží jako domovská a dočasná složka (s mezipamětí npm), a hned po spuštění ji smaže.",
   "Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.": "Jen když spustíte testy pluginu nebo souhlasíte se spuštěním jeho kódu během sestavování.",
-  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "Aby kód pluginu neviděl vaši domovskou složku a nenechával soubory mimo svou vlastní složku."
+  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "Aby kód pluginu neviděl vaši domovskou složku a nenechával soubory mimo svou vlastní složku.",
+  "Argument polecenia nie może zawierać znaku nowej linii.": "Argument příkazu nesmí obsahovat zalomení řádku."
 }

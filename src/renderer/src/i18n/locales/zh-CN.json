@@ -4153,5 +4153,6 @@
   "nowy folder tymczasowy systemu (skribly-plugin-run-…)": "系统新建的临时文件夹 (skribly-plugin-run-…)",
   "Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.": "当你运行插件的测试或允许代理运行它的代码时,应用会新建一个临时文件夹,在沙箱中作为本次运行的主文件夹和临时文件夹(包含 npm 缓存),运行一结束就删除它。",
   "Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.": "仅当你运行插件的测试,或在构建期间同意运行它的代码时。",
-  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "让插件的代码看不到你的主文件夹,也不在它自己的文件夹之外留下文件。"
+  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "让插件的代码看不到你的主文件夹,也不在它自己的文件夹之外留下文件。",
+  "Argument polecenia nie może zawierać znaku nowej linii.": "命令参数不能包含换行符。"
 }

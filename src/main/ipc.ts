@@ -159,7 +159,7 @@ import { i18nCache, i18nClear, i18nOnline, i18nTranslate } from './services/i18n
 import { deleteUserLanguage, exportLanguageFile, saveUserLanguage, userLanguages } from './services/user-languages'
 import { cleanSuggestion, collectCommitContext, commitPrompt } from './services/commit-context'
 import { parsePrSuggestion, prPrompt } from './services/pr-text'
-import { which } from './env'
+import { which, windowsCommand } from './env'
 import {
   additionCheck,
   additionCommandRun,
@@ -335,7 +335,12 @@ const handlers: Api = {
         `Nie znaleziono edytora ${chosen}. Zainstaluj polecenie w PATH (w VS Code: „Shell Command: Install 'code' command”).`
       )
     const { spawn } = await import('node:child_process')
-    spawn(cli, [target], { detached: true, stdio: 'ignore', shell: process.platform === 'win32' }).unref()
+    const command = windowsCommand(cli, [target])
+    spawn(command.file, command.args, {
+      detached: true,
+      stdio: 'ignore',
+      windowsVerbatimArguments: command.windowsVerbatimArguments
+    }).unref()
   },
   openExternal: async (url) => {
     if (!/^https?:\/\//.test(url)) throw new Error('Tylko adresy http(s).')

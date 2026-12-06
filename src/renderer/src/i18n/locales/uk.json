@@ -4153,5 +4153,6 @@
   "nowy folder tymczasowy systemu (skribly-plugin-run-…)": "нова тимчасова тека системи (skribly-plugin-run-…)",
   "Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.": "Коли ви запускаєте тести плагіна або дозволяєте агентові запустити його код, застосунок створює нову тимчасову теку, яка в пісочниці слугує цьому запуску домашньою й тимчасовою текою (з кешем npm), і видаляє її одразу після запуску.",
   "Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.": "Лише коли ви запускаєте тести плагіна або погоджуєтеся на запуск його коду під час збирання.",
-  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "Щоб код плагіна не бачив вашої домашньої теки й не залишав файлів поза власною текою."
+  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "Щоб код плагіна не бачив вашої домашньої теки й не залишав файлів поза власною текою.",
+  "Argument polecenia nie może zawierać znaku nowej linii.": "Аргумент команди не може містити розрив рядка."
 }

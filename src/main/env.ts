@@ -5,12 +5,15 @@
  * An app started from Finder, the Dock or the Start menu gets a trimmed PATH without the nvm, Homebrew, npm -g or
  * ~/.local/bin folders, so `claude`, `codex` and `git` of the user would not be found. Once at startup the environment of
  * the login shell is read and merged with ours. Programs run without a shell (arguments are not interpreted), with a time
- * limit and a cap on the output size.
+ * limit and a cap on the output size. On Windows a batch file (an npm shim such as `claude.cmd`) can only run through
+ * cmd.exe, so windowsCommand builds a cmd.exe line for it with every argument quoted and escaped
+ * (src/shared/win-cmd.ts) instead of `shell: true`, which would let `&` or `|` in an argument run as a command.
  */
 import { execFile, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { cmdInvocation, isBatchFile } from '@shared/win-cmd'
 
 export async function loadShellEnv(): Promise<void> {
   if (process.platform === 'win32') return
@@ -60,6 +63,15 @@ export function which(command: string): string | undefined {
   return undefined
 }
 
+export function windowsCommand(
+  file: string,
+  args: readonly string[]
+): { file: string; args: string[]; windowsVerbatimArguments?: true } {
+  return process.platform === 'win32' && isBatchFile(file)
+    ? cmdInvocation(file, args, process.env.ComSpec || 'cmd.exe')
+    : { file, args: [...args] }
+}
+
 export interface RunResult {
   code: number
   stdout: string
@@ -78,16 +90,23 @@ export function run(
   } = {}
 ): Promise<RunResult> {
   return new Promise((resolve) => {
+    let command: ReturnType<typeof windowsCommand>
+    try {
+      command = windowsCommand(file, args)
+    } catch (error) {
+      resolve({ code: 1, stdout: '', stderr: (error as Error).message })
+      return
+    }
     const child = execFile(
-      file,
-      args,
+      command.file,
+      command.args,
       {
         cwd: opts.cwd,
         timeout: opts.timeout ?? 30_000,
         maxBuffer: opts.maxBuffer ?? 32 * 1024 * 1024,
         env: opts.env ? { ...process.env, ...opts.env } : process.env,
         windowsHide: true,
-        shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(file)
+        windowsVerbatimArguments: command.windowsVerbatimArguments
       },
       (error, stdout, stderr) => {
         const code = error

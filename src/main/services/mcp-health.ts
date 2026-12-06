@@ -34,6 +34,7 @@ import {
   type Json
 } from './integrations'
 import { netFetch, networkBlocked } from './network'
+import { which, windowsCommand } from '../env'
 
 const TIMEOUT_MS = 20_000
 const MAX_LINE = 1_000_000
@@ -293,12 +294,14 @@ async function probeCommand(e: McpEntry, cwd: string, timeoutMs: number): Promis
     pending.clear()
   }
   try {
-    child = spawn(e.command || '', e.args, {
+    const program = process.platform === 'win32' ? which(e.command || '') || e.command || '' : e.command || ''
+    const command = windowsCommand(program, e.args)
+    child = spawn(command.file, command.args, {
       cwd,
       env: { ...process.env, ...e.env },
       stdio: ['pipe', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
-      shell: process.platform === 'win32',
+      windowsVerbatimArguments: command.windowsVerbatimArguments,
       windowsHide: true
     })
     const proc = child
