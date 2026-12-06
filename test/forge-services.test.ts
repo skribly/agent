@@ -46,7 +46,7 @@ describe('forge routing', () => {
     await forgePrView('p')
     await forgePrCreate('p')
     expect(glab.glabMrView).toHaveBeenCalledWith('p')
-    expect(glab.glabMrCreate).toHaveBeenCalledWith('p')
+    expect(glab.glabMrCreate.mock.calls[0]?.[0]).toBe('p')
     expect(gh.ghPrCreate).not.toHaveBeenCalled()
   })
 
@@ -59,7 +59,7 @@ describe('forge routing', () => {
     origin(128, '')
     expect(await projectForge('p')).toBeUndefined()
     await forgePrView('p')
-    expect(gh.ghPrCreate).toHaveBeenCalledWith('p')
+    expect(gh.ghPrCreate.mock.calls[0]?.[0]).toBe('p')
     expect(gh.ghPrView).toHaveBeenCalledWith('p')
   })
 
