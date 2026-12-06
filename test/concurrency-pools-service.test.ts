@@ -4,11 +4,12 @@
  * regard to case, an aborted wait gives up, and cancelling a run frees its places and its waiters.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as Mod from '../src/main/services/concurrency-pools'
 
 let pools: unknown = []
 vi.mock('../src/main/services/settings', () => ({ getSettings: () => ({ concurrencyPools: pools }) }))
 
-type Service = typeof import('../src/main/services/concurrency-pools')
+type Service = typeof Mod
 let svc: Service
 
 const state = (p: Promise<boolean>): Promise<boolean | 'waiting'> =>

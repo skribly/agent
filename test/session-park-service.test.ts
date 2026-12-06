@@ -5,6 +5,7 @@
  * cannot break the list.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as Mod from '../src/main/services/session-park'
 
 const files = new Map<string, unknown>()
 const emit = vi.fn<(channel: string, payload: unknown) => void>()
@@ -15,7 +16,7 @@ vi.mock('../src/main/store', () => ({
 }))
 vi.mock('../src/main/bus', () => ({ emit }))
 
-type Service = typeof import('../src/main/services/session-park')
+type Service = typeof Mod
 let svc: Service
 
 beforeEach(async () => {
