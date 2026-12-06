@@ -2,6 +2,7 @@
  * Watches pull requests from a session: polls GitHub through `gh` only while a
  * window is open, with no webhooks, and stops on merge, close, or a quiet streak.
  */
+import { randomUUID } from 'node:crypto'
 import { BrowserWindow, app } from 'electron'
 import { emit } from '../bus'
 import { isNetworkSwitchOn } from './network'
@@ -108,7 +109,7 @@ export async function prWatchStart(opts: { projectId: string; ref: string; chatI
   )
   if (existing) return existing
   const watch: PrWatch = {
-    id: `prw-${Date.now().toString(36)}`,
+    id: `prw-${randomUUID()}`,
     projectId: opts.projectId,
     number: snapshot.number,
     title: snapshot.title,
