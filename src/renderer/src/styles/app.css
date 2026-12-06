@@ -4357,3 +4357,16 @@ html.sk-a11y-font body {
 .overview-head .session-park {
   margin-inline-start: 2px;
 }
+
+.ship-blocker {
+  color: var(--danger);
+}
+
+.ship-steps {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ship-steps li.active {
+  font-weight: 600;
+}
