@@ -25,10 +25,14 @@ export function importTitle(agentName: string, id: string): string {
 }
 
 export function importNote(s: HistorySession, loaded = 0): string {
-  const branch = s.branch ? ` (${s.branch})` : ''
+  const branch = s.branch
   if (loaded > 0)
-    return `Wznowiona sesja z historii agenta${branch}. Poniżej ostatnie wiadomości z pliku sesji: ${loaded}.`
-  return `Wznowiona sesja z historii agenta${branch}. Wcześniejsze wiadomości zna agent; aplikacja ich nie wczytała.`
+    return branch
+      ? `Wznowiona sesja z historii agenta na gałęzi ${branch}. Poniżej ostatnie wiadomości z pliku sesji: ${loaded}.`
+      : `Wznowiona sesja z historii agenta. Poniżej ostatnie wiadomości z pliku sesji: ${loaded}.`
+  return branch
+    ? `Wznowiona sesja z historii agenta na gałęzi ${branch}. Wcześniejsze wiadomości zna agent; aplikacja ich nie wczytała.`
+    : 'Wznowiona sesja z historii agenta. Wcześniejsze wiadomości zna agent; aplikacja ich nie wczytała.'
 }
 
 export function readTarget(raw: string | null): HistoryTarget {
