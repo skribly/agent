@@ -215,6 +215,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `brand.ts`: The product colour of the Skribly Agent mark: the light, the dark and the high contrast value.
 - `chat-activity.ts`: The quiet view and the tool log of a chat, as pure functions shared by the renderer and the tests.
 - `chat-fork.ts`: Pure helpers for forking a chat from a chosen message: a new session keeps the earlier turns, including that message, and the original chat is unchanged.
+- `chat-fresh.ts`: A fresh agent context inside the same chat thread, as pure helpers shared by the renderer and the tests.
 - `chat-goal.ts`: Pure helpers for a goal that stays on a chat until it is met, paused or cleared, so each turn can keep the same target without repeating it.
 - `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
 - `chat-quote.ts`: Pure helpers for quoting a span of an agent answer in the next prompt.

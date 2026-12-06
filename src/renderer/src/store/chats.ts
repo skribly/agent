@@ -15,7 +15,9 @@
  * session stays attached to that ticket. A message sent while the agent answers waits in the chat's queue and goes
  * out, in order, when the turn ends (also after an error); Stop empties the queue, and the queue is not saved, so
  * a restart never sends a message the person no longer sees. A follow-up is injected into the current turn when
- * the agent accepts it; otherwise it waits on the queue, including when steer is off.
+ * the agent accepts it; otherwise it waits on the queue, including when steer is off. A fresh context keeps the
+ * thread on screen above a marker and starts a new native session on the next send; a later hand-off or replay
+ * carries only the messages after the last marker (src/shared/chat-fresh.ts).
  */
 
 import { create } from 'zustand'
@@ -30,11 +32,13 @@ import { parseChatGoal, withGoal, type ChatGoal } from '@shared/chat-goal'
 import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@shared/chat-rewind'
 import { forkMessages, forkTitle } from '@shared/chat-fork'
 import { decideSteer, steerQueueHint } from '@shared/chat-steer'
+import { FRESH_TEXT, isFresh, sinceFresh, startFresh } from '@shared/chat-fresh'
 
 export interface ChatMessage {
   role: 'user' | 'agent' | 'tool' | 'error'
   text: string
   head?: string
+  fresh?: boolean
 }
 
 export interface QueuedMessage {
@@ -84,6 +88,7 @@ interface ChatState {
   open: (c: Omit<Chat, 'busy' | 'messages' | 'id'>) => string
   send: (id: string, text: string, files?: string[]) => Promise<void>
   switchAgent: (id: string, agent: AgentId) => boolean
+  freshContext: (id: string) => boolean
   patch: (id: string, patch: Partial<Chat>) => void
   stop: (id: string) => void
   unqueue: (id: string, index: number) => void
@@ -140,10 +145,10 @@ export const useChats = create<ChatState>((set, get) => ({
       ? handoffPrompt({
           from: agentLabel(chat.handoffFrom),
           to: agentLabel(chat.agent),
-          messages: chat.messages,
+          messages: sinceFresh(chat.messages),
           next: prompt
         })
-      : withRewindHistory(prompt, chat.messages, replay)
+      : withRewindHistory(prompt, sinceFresh(chat.messages), replay)
     update(id, (c) => ({
       ...c,
       busy: true,
@@ -169,7 +174,7 @@ export const useChats = create<ChatState>((set, get) => ({
   switchAgent: (id, agent) => {
     const chat = get().chats.find((c) => c.id === id)
     if (!chat || chat.agent === agent || chat.busy) return false
-    const passing = hasTranscript(chat.messages)
+    const passing = hasTranscript(sinceFresh(chat.messages))
     update(id, (c) => ({
       ...c,
       agent,
@@ -187,6 +192,21 @@ export const useChats = create<ChatState>((set, get) => ({
             }
           ]
         : c.messages
+    }))
+    return true
+  },
+  freshContext: (id) => {
+    const chat = get().chats.find((c) => c.id === id)
+    if (!chat || chat.busy || !chat.messages.length || isFresh(chat.messages.at(-1))) return false
+    update(id, (c) => ({
+      ...c,
+      sessionId: undefined,
+      stats: undefined,
+      startedAt: undefined,
+      rewound: false,
+      forked: false,
+      handoffFrom: undefined,
+      messages: startFresh(c.messages, { role: 'tool', text: FRESH_TEXT, fresh: true })
     }))
     return true
   },
@@ -263,7 +283,7 @@ const SUBAGENT_TOOLS = new Set(['Task', 'Agent'])
 function restoreMessage(m: ChatMessage): ChatMessage | undefined {
   if (!m || !m.text) return undefined
   const head = parseHead(m.head)
-  return { role: m.role, text: m.text, ...(head ? { head } : {}) }
+  return { role: m.role, text: m.text, ...(head ? { head } : {}), ...(m.fresh === true ? { fresh: true } : {}) }
 }
 
 export const chatsToSave = (chats: Chat[]): Chat[] =>
