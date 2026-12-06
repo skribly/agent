@@ -4153,5 +4153,10 @@
   "nowy folder tymczasowy systemu (skribly-plugin-run-…)": "un nouveau dossier temporaire du système (skribly-plugin-run-…)",
   "Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.": "Quand vous lancez les tests d'un plugin ou laissez l'agent exécuter son code, l'application crée un nouveau dossier temporaire qui sert à cette exécution, dans le bac à sable, de dossier personnel et temporaire (avec le cache npm), et le supprime dès la fin de l'exécution.",
   "Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.": "Seulement quand vous lancez les tests d'un plugin ou acceptez d'exécuter son code pendant une construction.",
-  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "Pour que le code du plugin ne voie pas votre dossier personnel et ne laisse aucun fichier hors de son propre dossier."
+  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "Pour que le code du plugin ne voie pas votre dossier personnel et ne laisse aucun fichier hors de son propre dossier.",
+  "Brak ścieżki do otwarcia.": "Aucun chemin à ouvrir.",
+  "Otworzyć można tylko pełną ścieżkę pliku.": "Seul un chemin de fichier complet peut être ouvert.",
+  "Ścieżka nie może wychodzić poza folder przez „..”.": "Le chemin ne peut pas sortir de son dossier par « .. ».",
+  "Nie ma takiego pliku do otwarcia.": "Ce fichier n’existe pas.",
+  "Ten plik uruchamia program, więc aplikacja go nie otwiera. Wybierz edytor w Ustawieniach.": "Ce fichier lance un programme, l’app ne l’ouvre donc pas. Choisissez un éditeur dans les Réglages."
 }
