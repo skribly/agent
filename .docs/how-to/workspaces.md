@@ -395,7 +395,8 @@ removes the `@` or `#`; typing on simply hides the list, so `@file` mentions for
 keyboard, the up and down arrows move through the list, Enter or Tab picks, and Escape closes it. On send, the
 chips add a short block to the prompt: the last four user and agent turns of a mentioned session (each cut to 800
 characters) and the number, title and link of a pull request. The thread shows your text with the chip names.
-Mentioning a model to delegate to is not built yet.
+After the sessions, `@` also lists the agent's models (when the agent lets you pick one); a model chip sends that one
+message with the chosen model and leaves the chat's own model as it was. Only one model chip is kept.
 
 ## Agent panel
 

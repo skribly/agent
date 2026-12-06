@@ -82,7 +82,12 @@ interface ChatState {
   loaded: boolean
   load: () => Promise<void>
   open: (c: Omit<Chat, 'busy' | 'messages' | 'id'>) => string
-  send: (id: string, text: string, files?: string[], extra?: { context: string; note: string }) => Promise<void>
+  send: (
+    id: string,
+    text: string,
+    files?: string[],
+    extra?: { context: string; note: string; model?: string }
+  ) => Promise<void>
   switchAgent: (id: string, agent: AgentId) => boolean
   patch: (id: string, patch: Partial<Chat>) => void
   stop: (id: string) => void
@@ -164,7 +169,7 @@ export const useChats = create<ChatState>((set, get) => ({
       sessionId: replay || chat.handoffFrom ? undefined : chat.sessionId,
       allowEdits: allowsEdits(resolvePermissionMode(chat)),
       permissionMode: resolvePermissionMode(chat),
-      model: chat.model,
+      model: extra?.model || chat.model,
       effort: chat.effort,
       files
     })

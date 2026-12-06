@@ -6,6 +6,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- **Mention a model in the composer.** `@` also lists the agent's models; a model chip sends that one message with the chosen model and keeps the chat's own model.
 - **Mention a session or a pull request in the composer.** Type `@` to pick another chat session or `#` to pick an open pull request; the chip adds the end of that session or the pull request's number, title and link to the prompt. The list works from the keyboard (arrows, Enter or Tab, Escape).
 
 ### Changed
