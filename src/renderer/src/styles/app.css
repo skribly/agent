@@ -4369,6 +4369,10 @@ html.sk-a11y-font body {
   border-radius: 6px;
 }
 
+.chat-mention-list .toolbar-row.on {
+  background: var(--hover);
+}
+
 .chat-mention {
   display: inline-flex;
   align-items: center;

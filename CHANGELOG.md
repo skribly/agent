@@ -6,7 +6,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
-- **Mention a session or a pull request in the composer.** Type `@` to pick another chat session or `#` to pick an open pull request; the chip adds the end of that session or the pull request's number, title and link to the prompt.
+- **Mention a session or a pull request in the composer.** Type `@` to pick another chat session or `#` to pick an open pull request; the chip adds the end of that session or the pull request's number, title and link to the prompt. The list works from the keyboard (arrows, Enter or Tab, Escape).
 
 ## [1.2.0] - 2026-12-05
 

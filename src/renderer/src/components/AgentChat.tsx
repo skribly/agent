@@ -22,7 +22,8 @@
  * session that keeps the turns up to that point and leaves the original chat unchanged. A linked GitHub issue is
  * shown above the composer. A session can watch a pull request and stops on merge, close, or a quiet streak, only
  * while the app is open. Typing `@` lists the other chat sessions and `#` the open pull requests; a pick becomes a
- * chip, and on send the chips add a short context block to the prompt (src/shared/chat-mentions.ts).
+ * chip, and on send the chips add a short context block to the prompt (src/shared/chat-mentions.ts). The arrow keys
+ * move through the list, Enter or Tab picks, and Escape drops the trigger.
  */
 import {
   Archive,
@@ -42,7 +43,7 @@ import { modeWithinPolicy } from '@shared/agent-policy'
 import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
 import { latestChatStash, type ChatStash } from '@shared/chat-stash'
 import { pasteFileName, shouldPasteAsFile, textToBase64 } from '@shared/chat-paste'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { AgentCommand, TerminalInfo } from '@shared/types'
 import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/compact'
 import { todosFromMessages } from '@shared/agent-todos'
@@ -410,10 +411,28 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       : trigger === '#'
         ? (prs || []).slice(0, 8).map((p) => ({ kind: 'pr', number: p.number, title: p.title, url: p.url }))
         : []
+  const [mentionActive, setMentionActive] = useState(0)
+  const [seenTrigger, setSeenTrigger] = useState(trigger)
+  if (seenTrigger !== trigger) {
+    setSeenTrigger(trigger)
+    setMentionActive(0)
+  }
   const takeMention = (m: Mention) => {
     setMentions((list) => addMention(list, m))
     setText((t) => dropTrigger(t))
     input.current?.focus()
+  }
+  const mentionKeyDown = (e: ReactKeyboardEvent): boolean => {
+    const count = mentionItems.length
+    if (!count) return false
+    const at = Math.min(mentionActive, count - 1)
+    if (e.key === 'ArrowDown') setMentionActive((at + 1) % count)
+    else if (e.key === 'ArrowUp') setMentionActive((at - 1 + count) % count)
+    else if (e.key === 'Enter' || e.key === 'Tab') takeMention(mentionItems[at])
+    else if (e.key === 'Escape') setText((t) => dropTrigger(t))
+    else return false
+    e.preventDefault()
+    return true
   }
   const suggest = usePromptSuggest({
     text,
@@ -636,15 +655,22 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         </div>
       )}
       {mentionItems.length > 0 && (
-        <ul className="col chat-mention-list" aria-label={tr('Wspomnij')}>
-          {mentionItems.map((m) => (
-            <li key={mentionKey(m)}>
-              <button type="button" className="toolbar-row" onClick={() => takeMention(m)}>
-                <span className="truncate small">{mentionLabel(m)}</span>
-              </button>
-            </li>
+        <div className="col chat-mention-list" role="listbox" aria-label={tr('Wspomnij')}>
+          {mentionItems.map((m, i) => (
+            <button
+              type="button"
+              role="option"
+              aria-selected={i === Math.min(mentionActive, mentionItems.length - 1)}
+              key={mentionKey(m)}
+              className={`toolbar-row ${i === Math.min(mentionActive, mentionItems.length - 1) ? 'on' : ''}`}
+              onMouseEnter={() => setMentionActive(i)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => takeMention(m)}
+            >
+              <span className="truncate small">{mentionLabel(m)}</span>
+            </button>
           ))}
-        </ul>
+        </div>
       )}
       {mentions.length > 0 && (
         <div className="row wrap" style={{ gap: 4, padding: '0 2px' }}>
@@ -687,6 +713,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         onPaste={paste}
         onKeyDown={(e) => {
           if (suggest.onKeyDown(e)) return
+          if (mentionKeyDown(e)) return
           if (oldMenu && matches.length) {
             if (e.key === 'ArrowDown') return (e.preventDefault(), setActive((i) => (i + 1) % matches.length))
             if (e.key === 'ArrowUp')
