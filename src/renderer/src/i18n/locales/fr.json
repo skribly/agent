@@ -3818,6 +3818,7 @@
   "Zmerguj stos": "Fusionner la pile",
   "Rebase stosu": "Rebaser la pile",
   "Nie udało się zmienić bazy pull requesta.": "Impossible de changer la base de la pull request.",
+  "Nie udało się pobrać zmian pull requesta.": "Les modifications de la pull request n’ont pas pu être récupérées.",
   "Nie udało się zrobić rebase pull requesta.": "Impossible de rebaser la pull request.",
   "Przewodnik recenzji": "Guide de revue",
   "Domyślna lista. Dodaj plik .skribly/review-guide.md w projekcie, żeby ją zastąpić.": "Liste par défaut. Ajoutez un fichier .skribly/review-guide.md dans le projet pour la remplacer.",

@@ -3818,6 +3818,7 @@
   "Zmerguj stos": "Unisci lo stack",
   "Rebase stosu": "Rebase dello stack",
   "Nie udało się zmienić bazy pull requesta.": "Impossibile cambiare la base della pull request.",
+  "Nie udało się pobrać zmian pull requesta.": "Impossibile recuperare le modifiche della pull request.",
   "Nie udało się zrobić rebase pull requesta.": "Impossibile fare il rebase della pull request.",
   "Przewodnik recenzji": "Guida alla revisione",
   "Domyślna lista. Dodaj plik .skribly/review-guide.md w projekcie, żeby ją zastąpić.": "Elenco predefinito. Aggiungi nel progetto un file .skribly/review-guide.md per sostituirlo.",

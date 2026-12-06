@@ -3818,6 +3818,7 @@
   "Zmerguj stos": "スタックをマージ",
   "Rebase stosu": "スタックをリベース",
   "Nie udało się zmienić bazy pull requesta.": "プルリクエストのベースを変更できませんでした。",
+  "Nie udało się pobrać zmian pull requesta.": "プルリクエストの変更を取得できませんでした。",
   "Nie udało się zrobić rebase pull requesta.": "プルリクエストをリベースできませんでした。",
   "Przewodnik recenzji": "レビューガイド",
   "Domyślna lista. Dodaj plik .skribly/review-guide.md w projekcie, żeby ją zastąpić.": "デフォルトのチェックリストです。プロジェクトに .skribly/review-guide.md を追加すると置き換わります。",

@@ -3818,6 +3818,7 @@
   "Zmerguj stos": "合并叠放",
   "Rebase stosu": "变基叠放",
   "Nie udało się zmienić bazy pull requesta.": "无法更改拉取请求的基线。",
+  "Nie udało się pobrać zmian pull requesta.": "无法获取拉取请求的更改。",
   "Nie udało się zrobić rebase pull requesta.": "无法变基该拉取请求。",
   "Przewodnik recenzji": "审查指南",
   "Domyślna lista. Dodaj plik .skribly/review-guide.md w projekcie, żeby ją zastąpić.": "默认清单。在项目中添加 .skribly/review-guide.md 文件即可替换它。",

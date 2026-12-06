@@ -3818,6 +3818,7 @@
   "Zmerguj stos": "Stack mergen",
   "Rebase stosu": "Stack rebasen",
   "Nie udało się zmienić bazy pull requesta.": "Die Basis des Pull Requests konnte nicht geändert werden.",
+  "Nie udało się pobrać zmian pull requesta.": "Die Änderungen des Pull Requests konnten nicht geladen werden.",
   "Nie udało się zrobić rebase pull requesta.": "Der Pull Request konnte nicht rebased werden.",
   "Przewodnik recenzji": "Review-Leitfaden",
   "Domyślna lista. Dodaj plik .skribly/review-guide.md w projekcie, żeby ją zastąpić.": "Standard-Checkliste. Lege im Projekt eine Datei .skribly/review-guide.md an, um sie zu ersetzen.",

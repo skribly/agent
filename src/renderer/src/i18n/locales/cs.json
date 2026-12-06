@@ -3818,6 +3818,7 @@
   "Zmerguj stos": "Sloučit zásobník",
   "Rebase stosu": "Rebase zásobníku",
   "Nie udało się zmienić bazy pull requesta.": "Základnu pull requestu se nepodařilo změnit.",
+  "Nie udało się pobrać zmian pull requesta.": "Změny pull requestu se nepodařilo načíst.",
   "Nie udało się zrobić rebase pull requesta.": "Rebase pull requestu se nepodařil.",
   "Przewodnik recenzji": "Průvodce recenzí",
   "Domyślna lista. Dodaj plik .skribly/review-guide.md w projekcie, żeby ją zastąpić.": "Výchozí seznam. Přidej v projektu soubor .skribly/review-guide.md, aby ho nahradil.",

@@ -3818,6 +3818,7 @@
   "Zmerguj stos": "Змерджити стос",
   "Rebase stosu": "Rebase стосу",
   "Nie udało się zmienić bazy pull requesta.": "Не вдалося змінити базу pull request.",
+  "Nie udało się pobrać zmian pull requesta.": "Не вдалося отримати зміни pull request.",
   "Nie udało się zrobić rebase pull requesta.": "Не вдалося зробити rebase pull request.",
   "Przewodnik recenzji": "Посібник рецензії",
   "Domyślna lista. Dodaj plik .skribly/review-guide.md w projekcie, żeby ją zastąpić.": "Типовий список. Додай у проєкті файл .skribly/review-guide.md, щоб його замінити.",

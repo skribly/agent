@@ -3818,6 +3818,7 @@
   "Zmerguj stos": "دمج المجموعة المتراكبة",
   "Rebase stosu": "إعادة أساس المجموعة",
   "Nie udało się zmienić bazy pull requesta.": "تعذر تغيير قاعدة طلب السحب.",
+  "Nie udało się pobrać zmian pull requesta.": "تعذّر جلب تغييرات طلب السحب.",
   "Nie udało się zrobić rebase pull requesta.": "تعذر إعادة أساس طلب السحب.",
   "Przewodnik recenzji": "دليل المراجعة",
   "Domyślna lista. Dodaj plik .skribly/review-guide.md w projekcie, żeby ją zastąpić.": "قائمة افتراضية. أضف ملف .skribly/review-guide.md في المشروع لاستبدالها.",

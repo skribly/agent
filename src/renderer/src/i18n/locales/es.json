@@ -3818,6 +3818,7 @@
   "Zmerguj stos": "Fusionar pila",
   "Rebase stosu": "Rebase de la pila",
   "Nie udało się zmienić bazy pull requesta.": "No se pudo cambiar la base del pull request.",
+  "Nie udało się pobrać zmian pull requesta.": "No se pudieron obtener los cambios del pull request.",
   "Nie udało się zrobić rebase pull requesta.": "No se pudo hacer rebase del pull request.",
   "Przewodnik recenzji": "Guía de revisión",
   "Domyślna lista. Dodaj plik .skribly/review-guide.md w projekcie, żeby ją zastąpić.": "Lista predeterminada. Añade un archivo .skribly/review-guide.md en el proyecto para sustituirla.",
