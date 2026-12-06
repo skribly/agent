@@ -3,9 +3,10 @@
  * It writes those instructions into the supported skill directories of a project.
  * The "skribly" skill teaches an agent (Claude Code, Codex) to delegate work to other agents through the `skribly` command.
  * In Skribly panels the command is always in PATH and SKRIBLY_TERMINAL points at the calling panel ("current").
+ * The files are written through the containment helper (contained.ts): a skill folder of a cloned repository that is a
+ * symbolic link, or a SKILL.md that is one, is refused instead of followed out of the project.
  */
-import fs from 'node:fs'
-import path from 'node:path'
+import { replaceFile } from './contained'
 import { getProject } from './projects'
 
 export const SKRIBLY_SKILL = `---
@@ -51,10 +52,7 @@ export function installSkriblySkill(projectId: string): string[] {
   const project = getProject(projectId)
   const written: string[] = []
   for (const rel of ['.claude/skills/skribly/SKILL.md', '.agents/skills/skribly/SKILL.md']) {
-    const file = path.join(project.path, rel)
-    fs.mkdirSync(path.dirname(file), { recursive: true })
-    fs.writeFileSync(file, SKRIBLY_SKILL)
-    written.push(file)
+    written.push(replaceFile(project.path, rel.split('/'), SKRIBLY_SKILL))
   }
   return written
 }
