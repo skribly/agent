@@ -3,9 +3,10 @@
  * naming. It is used by the settings (to keep only a valid endpoint), by the main process (to build the request and
  * read the answer) and by the chat store (to know when a chat may get a title).
  *
- * Nothing is sent unless the person fills in the address and the model. No key is stored: the endpoint is meant to be a
- * local server such as Ollama or LM Studio, or a gateway the person already runs. Only the first question and the
- * first answer of a chat, each cut short, are sent for a title.
+ * Nothing is sent unless the person fills in the address and the model. The address must be on this machine
+ * (isLocalHost: localhost, *.localhost, 127.0.0.0/8 or ::1), such as Ollama or LM Studio, so no key is needed and none
+ * is stored: the app has no safe place for one yet, and a remote endpoint would send chat text off the machine.
+ * Only the first question and the first answer of a chat, each cut short, are sent for a title.
  */
 
 export interface ShortTextModel {
@@ -15,6 +16,12 @@ export interface ShortTextModel {
 
 export const TITLE_MAX = 60
 export const TITLE_INPUT_CHARS = 600
+
+export function isLocalHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  if (h === 'localhost' || h.endsWith('.localhost') || h === '::1') return true
+  return /^127(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(h)
+}
 
 export function normalizeShortText(raw: unknown): ShortTextModel | undefined {
   if (!raw || typeof raw !== 'object') return undefined
@@ -26,6 +33,7 @@ export function normalizeShortText(raw: unknown): ShortTextModel | undefined {
     const parsed = new URL(url)
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined
     if (parsed.username || parsed.password) return undefined
+    if (!isLocalHost(parsed.hostname)) return undefined
   } catch {
     return undefined
   }

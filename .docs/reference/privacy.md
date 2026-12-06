@@ -203,7 +203,7 @@ Every network call of the app goes through one small module, `src/main/services/
 
 ### Model for short text (`short-text`)
 
-- **To:** only the address you enter in Settings → Agents (for example a local Ollama or LM Studio)
+- **To:** only an address on this computer that you enter in Settings → Agents (for example a local Ollama or LM Studio)
 - **What:** Sends the first question and the first answer of a chat, each cut to 600 characters, to an OpenAI-compatible /chat/completions endpoint and receives a short title. It sends no key.
 - **When:** Only when you enter an address and a model, once per chat, after the agent's first answer.
 - **Why:** To give a chat a title without spending an expensive agent on it.

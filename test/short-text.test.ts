@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import {
   TITLE_MAX,
   cleanTitle,
+  isLocalHost,
   completionsUrl,
   normalizeShortText,
   parseCompletion,
@@ -20,8 +21,20 @@ describe('short text model', () => {
     })
     expect(normalizeShortText({ url: 'file:///x', model: 'm' })).toBeUndefined()
     expect(normalizeShortText({ url: 'http://u:p@host', model: 'm' })).toBeUndefined()
-    expect(normalizeShortText({ url: 'http://host', model: '' })).toBeUndefined()
+    expect(normalizeShortText({ url: 'http://localhost', model: '' })).toBeUndefined()
     expect(normalizeShortText(null)).toBeUndefined()
+    expect(normalizeShortText({ url: 'https://api.example.com/v1', model: 'm' })).toBeUndefined()
+    expect(normalizeShortText({ url: 'http://192.168.1.5:11434', model: 'm' })).toBeUndefined()
+    expect(normalizeShortText({ url: 'http://127.0.0.1:1234/v1', model: 'm' })?.url).toBe('http://127.0.0.1:1234/v1')
+    expect(normalizeShortText({ url: 'http://[::1]:8080', model: 'm' })).toBeDefined()
+    expect(normalizeShortText({ url: 'http://ollama.localhost', model: 'm' })).toBeDefined()
+  })
+  it('knows local hosts', () => {
+    expect(isLocalHost('LOCALHOST')).toBe(true)
+    expect(isLocalHost('127.255.0.1')).toBe(true)
+    expect(isLocalHost('127.0.0.256')).toBe(false)
+    expect(isLocalHost('localhost.evil.com')).toBe(false)
+    expect(isLocalHost('128.0.0.1')).toBe(false)
   })
   it('builds the completions request', () => {
     const m = { url: 'http://localhost:1234/v1', model: 'qwen' }

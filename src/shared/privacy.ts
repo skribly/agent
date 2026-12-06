@@ -225,7 +225,8 @@ export const NETWORK_CALLS = [
     id: 'short-text',
     title: 'Model do krótkich tekstów',
     files: ['src/main/services/short-text.ts'],
-    hosts: 'tylko adres, który wpiszesz w Ustawieniach → Agenci (na przykład lokalna Ollama albo LM Studio)',
+    hosts:
+      'tylko adres na tym komputerze, który wpiszesz w Ustawieniach → Agenci (na przykład lokalna Ollama albo LM Studio)',
     what: 'Wysyła pierwsze pytanie i pierwszą odpowiedź czatu, każde skrócone do 600 znaków, do zgodnego z OpenAI punktu /chat/completions i odbiera krótki tytuł. Nie wysyła żadnego klucza.',
     when: 'Tylko gdy wpiszesz adres i model, raz na czat, po pierwszej odpowiedzi agenta.',
     why: 'Żeby nadać czatowi tytuł bez zużywania na to drogiego agenta.',

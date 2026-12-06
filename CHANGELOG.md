@@ -6,7 +6,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
-- **A cheap or local model for chat titles.** Settings → Agenci can name an OpenAI-compatible endpoint and model (for example a local Ollama); a chat then gets a short title after its first answer, without spending an agent on it. No key is sent, and the network switch applies.
+- **A cheap or local model for chat titles.** Settings → Agenci can name an OpenAI-compatible endpoint and model (for example a local Ollama); a chat then gets a short title after its first answer, without spending an agent on it. Only an address on this computer is accepted (`localhost`, `*.localhost`, `127.x.x.x`, `[::1]`) and there is no key field, since there is no safe key store yet.
 
 ## [1.2.0] - 2026-12-05
 

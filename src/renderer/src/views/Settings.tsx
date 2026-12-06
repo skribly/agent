@@ -859,12 +859,14 @@ function ShortTextSettings({ settings }: { settings: Settings }) {
       const next = url.trim() && model.trim() ? { url: url.trim(), model: model.trim() } : undefined
       await saveSettings({ shortText: next })
       if (next && !useApp.getState().settings?.shortText)
-        throw new Error('Adres musi zaczynać się od http:// albo https:// i nie może zawierać hasła.')
+        throw new Error(
+          'Adres musi wskazywać ten komputer (localhost, 127.0.0.1 albo [::1]), zaczynać się od http:// albo https:// i nie może zawierać hasła.'
+        )
     })
   return (
     <Option
       title="Model do krótkich tekstów"
-      text="Opcjonalny punkt zgodny z OpenAI (na przykład lokalna Ollama: http://localhost:11434/v1). Nadaje czatom tytuł po pierwszej odpowiedzi, zamiast używać do tego agenta. Puste pola wyłączają tę funkcję; żaden klucz nie jest wysyłany."
+      text="Opcjonalny punkt zgodny z OpenAI na tym komputerze (na przykład lokalna Ollama: http://localhost:11434/v1). Nadaje czatom tytuł po pierwszej odpowiedzi, zamiast używać do tego agenta. Puste pola wyłączają tę funkcję. Adres spoza tego komputera jest odrzucany i żaden klucz nie jest wysyłany."
     >
       <div className="row" style={{ gap: 8 }}>
         <Input
