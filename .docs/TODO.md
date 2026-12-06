@@ -118,3 +118,15 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 - [x] **Clean up scratch folders.** A button that removes scratch chat folders under the app data folder that no chat points at any more, after a confirmation.
 - [x] **Run the checked-in settle action when a session is settled.** Once settling a session is on develop, run the trusted `settle` command from `.skribly/actions.json` there too, not only when a task's worktree is released.
 - [x] **End-to-end checks for the new chat tools.** Playwright cases on the mock API for the side chat, the scratch chat, `@`/`#` mentions, the next-message suggestion and the one-step send for review. One spec per feature. They run under a virtual display (`xvfb-run -a npm run test:e2e`).
+
+### Hardening of the features from T3 Code (2026-12-06)
+
+- [ ] **Every main-process error in every language.** The i18n check also reads the fallback of `new Error(x || '…')` and Polish template literals, and the 24 messages it finds get entries in all locales. In review: #68.
+- [ ] **Unit tests for the new main services.** `session-park`, `chat-stash`, `agent-policy`, `concurrency-pools`, `pr-watch`, `forge-pr` and `merge-request` have no test of their own yet; cover their file handling and edge cases on a made-up data folder. In review: #70 and #72 (they also fix a pool place left taken by a cancelled run and two pull request watches sharing an id).
+- [ ] **End-to-end checks on a machine without a screen.** Document `xvfb-run -a npm run test:e2e` for Linux, so the Playwright checks run on a headless box too. In review: #74.
+- [ ] **Keyboard for the mention list.** The `@`/`#` list in the composer moves with the arrows, takes a pick with Enter and closes with Escape, like the prompt suggestions. In review: in #53 (and #61 on top of it).
+- [x] **A CHANGELOG that matches the merged pull requests.** Check `[1.2.0]` and `[Unreleased]` against what landed, and fix wrong or missing lines. Checked on 2026-12-06: every merged pull request has its line, and the numbers in the 1.1.0 lines (compaction, disk warnings, stash, paste, folder attach, end-to-end screenshots, policy files) match the code.
+- [ ] **Dead code.** Remove exports that nothing imports, after a check of each one. In review: #76.
+- [ ] **Tighter types.** Replace loose casts (`as unknown as`, `as any`) in the new code with types or guards where it is cheap. In review: #78.
+- [ ] **README features.** Name the session, chat and pull request features from this round in the README once they are on `develop`. In review: #80 (the 1.1.0 ones; the rest follow their merges).
+- [ ] **A how-to page for the session tools.** Pin and snooze, stash, rewind, goals, compaction, the usage-limit badge, pull request watching, pools and the policy in one page of `.docs/how-to`, and the same on docs.skribly.pl. In review: #82 and skribly/docs#78.
