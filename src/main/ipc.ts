@@ -42,6 +42,7 @@ import { reviewScope } from '@shared/review'
 import { readSkillFindings } from './services/skill-findings'
 import { searchText } from './services/search'
 import { runHeadless } from './services/headless'
+import { SCRATCH_DIR, scratchName } from '@shared/scratch-chat'
 import { scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
 import {
   pipelineAnswer,
@@ -387,6 +388,11 @@ const handlers: Api = {
     void chatSend(opts)
   },
   chatStop: async (id) => chatStop(id),
+  scratchDir: async () => {
+    const dir = path.join(dataDir(), SCRATCH_DIR, scratchName(new Date(), Math.random().toString(36).slice(2)))
+    fs.mkdirSync(dir, { recursive: true })
+    return dir
+  },
   chatSteerState: async (id) => chatSteerState(typeof id === 'string' ? id : ''),
   chatSteer: async (id, text) => chatSteer(typeof id === 'string' ? id : '', typeof text === 'string' ? text : ''),
   agentToolbox: async (agent, cwd, force) => agentToolbox(agent, cwd, force),
