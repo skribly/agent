@@ -31,7 +31,7 @@ import { installHook, propose } from './services/commit'
 import { dashboard } from './services/dashboard'
 import { usageBoard, usageBoardExport } from './services/usage-board'
 import { costSummary, refreshEcbRates } from './services/cost'
-import { historyList, historyResume } from './services/session-history'
+import { historyList, historyResume, historyTranscript } from './services/session-history'
 import { docsGenerate } from './services/docs'
 import * as files from './services/files'
 import * as git from './services/git'
@@ -662,6 +662,7 @@ const handlers: Api = {
   costRates: async (force) => refreshEcbRates(force === true),
   historyList: async () => historyList(),
   historyResume: async (agent, id) => historyResume(agent, id),
+  historyTranscript: async (agent, id) => historyTranscript(agent, id),
   shotSave: async (projectId, dataUrl) => {
     const base = projectId ? path.join(getProject(projectId).path, PROJECT_DIR, 'shots') : path.join(dataDir(), 'shots')
     fs.mkdirSync(base, { recursive: true })

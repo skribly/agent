@@ -45,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   updateChannel: 'stable',
   networkOff: false,
   historyConsent: DEFAULT_HISTORY_CONSENT,
+  historyTranscript: false,
   trackerWatch: true,
   systemCertificates: true,
   restoreSessions: true,
@@ -87,7 +88,8 @@ const normalized = (settings: Settings): Settings => ({
   cost: normalizeCost(settings.cost),
   experimental: normalizeExperimental(settings.experimental),
   prompts: normalizePrompts(settings.prompts),
-  historyConsent: normalizeHistoryConsent(settings.historyConsent)
+  historyConsent: normalizeHistoryConsent(settings.historyConsent),
+  historyTranscript: settings.historyTranscript === true
 })
 
 export function getSettings(): Settings {

@@ -131,6 +131,23 @@ export function PrivacySettings({ settings }: { settings: Settings }) {
         pyta raz o zgodę. Odpowiedź jest zapisana tutaj; możesz ją zmienić.
       </p>
       <HistoryConsentList settings={settings} />
+      <div className="card" style={{ padding: '4px 16px', marginTop: 10 }}>
+        <div className="setting">
+          <div className="text">
+            <strong>Wczytuj wcześniejsze wiadomości</strong>
+            <span>
+              Gdy otwierasz sesję z historii jako czat, aplikacja czyta koniec jej pliku i pokazuje ostatnie wiadomości
+              Twoje i agenta. Wiadomości zostają w oknie czatu: nie trafiają do sieci ani do logów. Bez tej opcji
+              aplikacja czyta tylko początek pliku. Domyślnie wyłączone.
+            </span>
+          </div>
+          <Switch
+            on={settings.historyTranscript === true}
+            onChange={(historyTranscript) => void attempt(() => saveSettings({ historyTranscript }))}
+            label="Wczytuj wcześniejsze wiadomości"
+          />
+        </div>
+      </div>
 
       <h2 style={{ margin: '22px 0 8px', fontSize: 14 }}>Czego przełącznik nie obejmuje</h2>
       <List>

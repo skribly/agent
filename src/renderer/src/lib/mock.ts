@@ -278,6 +278,7 @@ const DEFAULT_SETTINGS: Settings = {
   updateChannel: 'stable',
   networkOff: false,
   historyConsent: {},
+  historyTranscript: false,
   trackerWatch: true,
   systemCertificates: true,
   restoreSessions: true,
@@ -8579,6 +8580,18 @@ export const mockApi: Api = {
       projectId: projects.find((p) => p.path === session.project)?.id,
       resume: id
     })
+  },
+
+  async historyTranscript(agent, id) {
+    await tick(60, 140)
+    if (!settings.historyTranscript)
+      throw new Error('Wczytywanie wcześniejszych wiadomości jest wyłączone w ustawieniach.')
+    const session = historyDemo().sessions.find((x) => x.agent === agent && x.id === id)
+    if (!session) throw new Error('Tej sesji nie ma już na liście. Odśwież listę.')
+    return [
+      { role: 'user' as const, text: session.title || 'Popraw testy logowania.' },
+      { role: 'agent' as const, text: 'Poprawiłem dwa testy i uruchomiłem cały zestaw. Wszystko przechodzi.' }
+    ]
   },
 
   async usageBoardExport(csv) {
