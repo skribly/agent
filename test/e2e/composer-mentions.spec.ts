@@ -3,6 +3,8 @@
  * chats, so no agent needs to be installed. Typing `@` lists the other chat that has turns (never the chat itself), a
  * click turns it into a chip and drops the `@` from the draft, the chip's button removes it again, and axe finds
  * nothing in the panel while the list is open. When the agent lists models, a second `@model` chip replaces the first.
+ * From the keyboard, the arrows move the highlight, Enter picks the highlighted entry and Escape closes the list
+ * without sending.
  * Run: npm run build, then npm run test:e2e -- composer-mentions
  */
 
@@ -64,10 +66,10 @@ test('@ lists the other session, a pick becomes a chip and the chip can be remov
   if (!(await page.locator('.dock').isVisible())) await page.getByRole('button', { name: 'Agent panel' }).click()
   await composer(page).waitFor({ state: 'visible' })
   await composer(page).fill('Compare with @')
-  const list = page.getByRole('list', { name: 'Mention' })
-  await expect(list.getByRole('button', { name: '@Login fix' })).toBeVisible()
-  await expect(list.getByRole('button', { name: '@Current work' })).toHaveCount(0)
-  const models = list.getByRole('button', { name: /^@model:/ })
+  const list = page.getByRole('listbox', { name: 'Mention' })
+  await expect(list.getByRole('option', { name: '@Login fix' })).toBeVisible()
+  await expect(list.getByRole('option', { name: '@Current work' })).toHaveCount(0)
+  const models = list.getByRole('option', { name: /^@model:/ })
 
   const results = await new AxeBuilder({ page })
     .include('.dock')
@@ -76,7 +78,7 @@ test('@ lists the other session, a pick becomes a chip and the chip can be remov
     .analyze()
   expect(results.violations.map((v) => v.id)).toEqual([])
 
-  await list.getByRole('button', { name: '@Login fix' }).click()
+  await list.getByRole('option', { name: '@Login fix' }).click()
   await expect(list).toBeHidden()
   await expect(composer(page)).toHaveValue('Compare with ')
   const chip = page.locator('.dock .chat-mention')
@@ -87,9 +89,37 @@ test('@ lists the other session, a pick becomes a chip and the chip can be remov
   if ((await models.count()) < 2) return
   const [first, second] = [await models.nth(0).innerText(), await models.nth(1).innerText()]
   await composer(page).fill('Use @')
-  await list.getByRole('button', { name: first }).click()
+  await list.getByRole('option', { name: first }).click()
   await composer(page).fill('Use @')
-  await list.getByRole('button', { name: second }).click()
+  await list.getByRole('option', { name: second }).click()
   await expect(page.locator('.dock .chat-mention')).toHaveCount(1)
   await expect(page.locator('.dock .chat-mention')).toHaveText(second)
+})
+
+test('the keyboard picks a mention with Enter and closes the list with Escape', async () => {
+  const { page } = launched
+  await page.mouse.move(0, 0)
+  await composer(page).fill('See @')
+  const list = page.getByRole('listbox', { name: 'Mention' })
+  const options = list.getByRole('option')
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true')
+  if ((await options.count()) > 1) {
+    await composer(page).press('ArrowDown')
+    await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true')
+    await composer(page).press('ArrowUp')
+  }
+  await expect(list.getByRole('option', { name: '@Login fix' })).toHaveAttribute('aria-selected', 'true')
+  await composer(page).press('Enter')
+  await expect(list).toBeHidden()
+  await expect(composer(page)).toHaveValue('See ')
+  const chip = page.locator('.dock .chat-mention')
+  await expect(chip).toHaveText(/@Login fix/)
+  await chip.getByRole('button', { name: 'Remove mention' }).click()
+
+  await composer(page).fill('Again @')
+  await expect(list).toBeVisible()
+  await composer(page).press('Escape')
+  await expect(list).toBeHidden()
+  await expect(composer(page)).toHaveValue('Again ')
+  await expect(chip).toHaveCount(0)
 })
