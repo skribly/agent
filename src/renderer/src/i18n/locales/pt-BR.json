@@ -3873,6 +3873,8 @@
   "Nie udało się otworzyć zgłoszenia.": "Não foi possível abrir a issue.",
   "Nie udało się pobrać zgłoszeń.": "Não foi possível carregar as issues.",
   "Niepoprawny numer zgłoszenia.": "Número de issue inválido.",
+  "Niepoprawny numer pull requesta.": "Número de pull request inválido.",
+  "Niepoprawna nazwa gałęzi bazowej.": "Nome de branch base inválido.",
   "Otwarto czat dla zgłoszenia #{0}.": "Um chat foi aberto para a issue #{0}.",
   "Połączono czat ze zgłoszeniem #{0}.": "O chat foi vinculado à issue #{0}.",
   "Połącz z czatem": "Vincular a um chat",
