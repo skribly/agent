@@ -2,7 +2,9 @@
  * Schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request
  * appears. They fire only while a window is visible and not minimised (and not while the screen is locked), so the
  * light rule holds: there are no webhooks and nothing runs after the app is closed. Clock and event state live in
- * `schedules.json` in the data folder.
+ * `schedules.json` in the data folder. An event schedule first records the issues or pull requests that exist (its
+ * baseline, also when there are none) and fires on one that appears later; a tick whose list could not be read (no
+ * `gh`, the network switch, a failed or unreadable answer) changes nothing, so a later answer is not taken for news.
  */
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow, Notification, powerMonitor } from 'electron'
@@ -66,19 +68,27 @@ function notify(title: string, body: string): void {
   }
 }
 
-async function listNew(projectId: string, kind: 'issue' | 'pr'): Promise<Array<{ id: string; title: string }>> {
-  if (isNetworkSwitchOn()) return []
+async function listNew(
+  projectId: string,
+  kind: 'issue' | 'pr'
+): Promise<Array<{ id: string; title: string }> | undefined> {
+  if (isNetworkSwitchOn()) return undefined
   const gh = which('gh')
-  if (!gh) return []
+  if (!gh) return undefined
   guard('pull-requests')
   const args =
     kind === 'issue'
       ? ['issue', 'list', '--limit', '20', '--json', 'number,title']
       : ['pr', 'list', '--limit', '20', '--json', 'number,title']
   const result = await run(gh, args, { cwd: getProject(projectId).path, timeout: 20_000, env: GH_ENV })
-  if (result.code !== 0) return []
-  const rows = JSON.parse(result.stdout || '[]') as Array<{ number?: number; title?: string }>
-  if (!Array.isArray(rows)) return []
+  if (result.code !== 0) return undefined
+  let rows: Array<{ number?: number; title?: string }>
+  try {
+    rows = JSON.parse(result.stdout || '[]') as Array<{ number?: number; title?: string }>
+  } catch {
+    return undefined
+  }
+  if (!Array.isArray(rows)) return undefined
   return rows
     .filter((row) => typeof row.number === 'number')
     .map((row) => ({ id: String(row.number), title: row.title || `#${row.number}` }))
@@ -137,11 +147,12 @@ async function runDue(): Promise<void> {
             if (!schedule.enabled) return
             const kind = schedule.trigger.kind === 'new-issue' ? 'issue' : 'pr'
             const items = await listNew(schedule.action.projectId, kind)
-            const seen = new Set(schedule.seenIds ?? [])
-            if (seen.size === 0) {
+            if (items === undefined) return
+            if (schedule.seenIds === undefined) {
               schedule.seenIds = items.map((item) => item.id)
               return
             }
+            const seen = new Set(schedule.seenIds)
             const fresh = items.filter((item) => !seen.has(item.id))
             if (!fresh.length) return
             await fire(schedule)
