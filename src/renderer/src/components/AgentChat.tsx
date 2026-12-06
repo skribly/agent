@@ -21,7 +21,8 @@
  * checkpoint from before that message when no other chat uses the same folder. A message can also open a new
  * session that keeps the turns up to that point and leaves the original chat unchanged. A linked GitHub issue is
  * shown above the composer. A session can watch a pull request and stops on merge, close, or a quiet streak, only
- * while the app is open.
+ * while the app is open. Typing `@` lists the other chat sessions and `#` the open pull requests; a pick becomes a
+ * chip, and on send the chips add a short context block to the prompt (src/shared/chat-mentions.ts).
  */
 import {
   Archive,
@@ -45,8 +46,19 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AgentCommand, TerminalInfo } from '@shared/types'
 import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/compact'
 import { todosFromMessages } from '@shared/agent-todos'
+import {
+  addMention,
+  dropTrigger,
+  mentionContext,
+  mentionKey,
+  mentionLabel,
+  mentionTrigger,
+  type Mention
+} from '@shared/chat-mentions'
+import type { PullRequestSummary } from '@shared/pull-request'
 import type { PrWatch } from '@shared/pr-watch'
 import { api, on } from '../lib/api'
+import { tr } from '../i18n'
 import { fitAbove } from '../lib/fit'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
@@ -374,6 +386,35 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const [goalEdit, setGoalEdit] = useState(false)
   const [goalDraft, setGoalDraft] = useState(chat.goal?.text || '')
   const hasDraft = Boolean(text.trim() || files.length)
+  const allChats = useChats((s) => s.chats)
+  const [mentions, setMentions] = useState<Mention[]>([])
+  const [prs, setPrs] = useState<PullRequestSummary[]>()
+  const trigger = mentionTrigger(text)
+  useEffect(() => {
+    if (trigger !== '#' || prs || !chat.projectId) return
+    let alive = true
+    void api
+      .ghPrList(chat.projectId)
+      .then((rows) => alive && setPrs(rows))
+      .catch(() => alive && setPrs([]))
+    return () => {
+      alive = false
+    }
+  }, [trigger, prs, chat.projectId])
+  const mentionItems: Mention[] =
+    trigger === '@'
+      ? allChats
+          .filter((c) => c.id !== chat.id && c.messages.length)
+          .slice(-8)
+          .map((c) => ({ kind: 'session', id: c.id, title: c.title }))
+      : trigger === '#'
+        ? (prs || []).slice(0, 8).map((p) => ({ kind: 'pr', number: p.number, title: p.title, url: p.url }))
+        : []
+  const takeMention = (m: Mention) => {
+    setMentions((list) => addMention(list, m))
+    setText((t) => dropTrigger(t))
+    input.current?.focus()
+  }
   const suggest = usePromptSuggest({
     text,
     setText,
@@ -474,9 +515,20 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     if (value === '/clear' || value === '/new') return (newConversation(), setText(''))
     const model = /^\/model\s+(\S+)$/.exec(value)?.[1]
     if (model) return (patch(chat.id, { model }), setText(''))
-    void send(chat.id, value, files)
+    const sessions = Object.fromEntries(
+      allChats.filter((c) => mentions.some((m) => m.kind === 'session' && m.id === c.id)).map((c) => [c.id, c.messages])
+    )
+    void send(
+      chat.id,
+      value,
+      files,
+      mentions.length
+        ? { context: mentionContext(mentions, sessions), note: mentions.map(mentionLabel).join(' ') }
+        : undefined
+    )
     setText('')
     setFiles([])
+    setMentions([])
   }
 
   const pick = (c: AgentCommand) => {
@@ -581,6 +633,33 @@ export function ChatComposer({ chat }: { chat: Chat }) {
               </div>
             )
           })}
+        </div>
+      )}
+      {mentionItems.length > 0 && (
+        <ul className="col chat-mention-list" aria-label={tr('Wspomnij')}>
+          {mentionItems.map((m) => (
+            <li key={mentionKey(m)}>
+              <button type="button" className="toolbar-row" onClick={() => takeMention(m)}>
+                <span className="truncate small">{mentionLabel(m)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {mentions.length > 0 && (
+        <div className="row wrap" style={{ gap: 4, padding: '0 2px' }}>
+          {mentions.map((m) => (
+            <span key={mentionKey(m)} className="chat-mention" title={mentionLabel(m)}>
+              <span className="ellipsis">{mentionLabel(m)}</span>
+              <IconButton
+                label="Usuń odniesienie"
+                size="sm"
+                onPress={() => setMentions((list) => list.filter((x) => mentionKey(x) !== mentionKey(m)))}
+              >
+                <X size={11} />
+              </IconButton>
+            </span>
+          ))}
         </div>
       )}
       {(() => {

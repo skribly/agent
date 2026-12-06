@@ -387,6 +387,15 @@ Kimi CLI works in the terminal only.
 Claude, Codex and Cursor report a session ID, so subsequent messages continue it (`--resume`, `exec resume`).
 The same headless mode powers [pipelines](pipelines.md) and the **Agent** button for commits.
 
+### Mention a session or a pull request
+
+In the chat composer, type `@` after a space (or at the start) to list the other chat sessions, or `#` to list the open
+pull requests of the project (read through `gh` when the list first opens). A pick becomes a chip on the draft and
+removes the `@` or `#`; typing on simply hides the list, so `@file` mentions for the agent still work. On send, the
+chips add a short block to the prompt: the last four user and agent turns of a mentioned session (each cut to 800
+characters) and the number, title and link of a pull request. The thread shows your text with the chip names.
+Mentioning a model to delegate to is not built yet.
+
 ## Agent panel
 
 The panel on the right opens over any view, with the button next to the search box or `⌘⇧A` (`Ctrl+Shift+A`). Each
