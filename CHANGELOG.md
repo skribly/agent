@@ -24,7 +24,9 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Attach a file when answering an approval.** The approval bar has a paperclip: pick screenshots or logs, then press a choice; after the answer is accepted the session gets a short message naming the files, so a yes or a no can come with evidence.
 
+- Settling a session that works in a linked worktree also runs the trusted `settle` command from `.skribly/actions.json` there, never in the main checkout, and says whether it worked; the worktree stays.
 - **Checked-in worktree setup and settle.** A repository can commit `.skribly/actions.json` with a `setup` command for new worktrees and a `settle` command that runs when a task's worktree is released. Neither runs until you trust those exact commands in the project settings, and a change in the file asks again.
+- **Settle a session.** The check-mark button beside pin and snooze marks finished work as settled: the session leaves the attention inbox and "waiting for you" for good, sorts last and carries a **Settled** badge, until you reopen it with the same button. A snooze still comes back by itself.
 
 ### Fixed
 

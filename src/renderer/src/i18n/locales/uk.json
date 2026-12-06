@@ -3702,6 +3702,8 @@
   "Tylko gdy wpiszesz adres i model, raz na czat, po pierwszej odpowiedzi agenta.": "Лише коли ви вкажете адресу й модель, один раз на чат, після першої відповіді агента.",
   "Żeby nadać czatowi tytuł bez zużywania na to drogiego agenta.": "Щоб дати чату назву, не витрачаючи на це дорогого агента.",
   "tylko adres na tym komputerze, który wpiszesz w Ustawieniach → Agenci (na przykład lokalna Ollama albo LM Studio)": "лише адреса на цьому комп’ютері, яку ви введете в Налаштуваннях → Агенти (наприклад, локальна Ollama або LM Studio)",
+  "Sesja załatwiona. Polecenie sprzątania z repozytorium zadziałało.": "Сесію закрито. Команда прибирання з репозиторію виконалася.",
+  "Polecenie sprzątania z repozytorium nie powiodło się: {0}": "Команда прибирання з репозиторію не вдалася: {0}",
   "Statystyki": "Статистика",
   "Widok Zasoby czyta pamięć, procesor i porty procesów w drzewach paneli aplikacji oraz wolną pamięć i swap komputera, narzędziami samego systemu, bez sieci. Niczego nie zapisuje i niczego nie wysyła. Zatrzymuje jeden proces z drzewa panelu tylko po Twoim potwierdzeniu. Czyta też wolne miejsce dysku z folderem domowym.": "Вигляд «Ресурси» читає пам’ять, процесор і порти процесів у деревах панелей застосунку, а також вільну пам’ять і swap комп’ютера засобами самої системи, без мережі. Нічого не записує й нічого не надсилає. Зупиняє один процес з дерева панелі лише після вашого підтвердження. Також читає вільне місце на диску з домашньою текою.",
   "Wolne miejsce na dysku": "Вільне місце на диску",

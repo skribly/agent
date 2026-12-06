@@ -3702,6 +3702,8 @@
   "Tylko gdy wpiszesz adres i model, raz na czat, po pierwszej odpowiedzi agenta.": "Solo se inserisci indirizzo e modello, una volta per chat, dopo la prima risposta dell’agente.",
   "Żeby nadać czatowi tytuł bez zużywania na to drogiego agenta.": "Per dare un titolo a una chat senza spendere un agente costoso.",
   "tylko adres na tym komputerze, który wpiszesz w Ustawieniach → Agenci (na przykład lokalna Ollama albo LM Studio)": "solo un indirizzo su questo computer che inserisci in Impostazioni → Agenti (per esempio un Ollama locale o LM Studio)",
+  "Sesja załatwiona. Polecenie sprzątania z repozytorium zadziałało.": "Sessione chiusa. Il comando di pulizia del repository è stato eseguito.",
+  "Polecenie sprzątania z repozytorium nie powiodło się: {0}": "Il comando di pulizia del repository non è riuscito: {0}",
   "Statystyki": "Statistiche",
   "Widok Zasoby czyta pamięć, procesor i porty procesów w drzewach paneli aplikacji oraz wolną pamięć i swap komputera, narzędziami samego systemu, bez sieci. Niczego nie zapisuje i niczego nie wysyła. Zatrzymuje jeden proces z drzewa panelu tylko po Twoim potwierdzeniu. Czyta też wolne miejsce dysku z folderem domowym.": "La vista Risorse legge memoria, processore e porte dei processi negli alberi dei riquadri dell'app e la memoria libera e lo swap del computer, con gli strumenti del sistema stesso, senza rete. Non scrive e non invia nulla. Ferma un processo dell'albero di un riquadro solo dopo la tua conferma. Legge anche lo spazio libero del disco che contiene la cartella home.",
   "Wolne miejsce na dysku": "Spazio libero su disco",

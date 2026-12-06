@@ -67,6 +67,7 @@ import {
   createTerminal,
   terminalPreviews,
   explainTerminal,
+  getTerminal,
   killTerminal,
   listTerminals,
   approveTerminal,
@@ -132,7 +133,13 @@ import { opencodeProvider } from './services/opencode-provider'
 import { terminalChanges } from './services/pane-changes'
 import { syncMergedTasks } from './services/task-merged'
 import { taskLifecycle } from './services/task-lifecycle'
-import { releaseTaskWorktree, taskBusy, worktreePool, worktreePoolClean } from './services/worktree-pool'
+import {
+  releaseTaskWorktree,
+  settleSessionWorktree,
+  taskBusy,
+  worktreePool,
+  worktreePoolClean
+} from './services/worktree-pool'
 import { taskTokens } from './services/task-tokens'
 import { addToQueue, clearQueue, queueState } from './services/start-queue'
 import { commentWithShots, listE2eShots } from './services/task-e2e-shots'
@@ -376,6 +383,10 @@ const handlers: Api = {
   attentionList: async () => attentionSnapshot(),
   sessionParks: async () => listParks(),
   sessionPark: async (id, patch) => setPark(id, patch),
+  sessionSettleActions: async (id) => {
+    const info = getTerminal(id)
+    return info ? settleSessionWorktree(info.projectId, info.cwd) : { ran: false }
+  },
   termExplain: async (id) => explainTerminal(id),
   termRead: async (id, lines) => readTerminal(id, lines),
   termRename: async (id, title) => renameTerminal(id, title),

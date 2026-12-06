@@ -7088,6 +7088,9 @@ export const mockApi: Api = {
     parks = patchPark(parks, id, patch)
     return parks
   },
+  async sessionSettleActions() {
+    return { ran: false as const }
+  },
   async termVisible() {},
   async termApproval(id) {
     const sim = sims.get(id)

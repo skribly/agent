@@ -12,7 +12,8 @@
  *   lockfiles changed. The command is the person's own project setting and runs in the worktree folder with a
  *   15 minute limit; a failure is reported and never stops the start.
  * - A repository can also check in `.skribly/actions.json` with a setup and a settle command. They run only after the
- *   person trusted those exact commands in the project settings; settle runs in the worktree before it is released.
+ *   person trusted those exact commands in the project settings; settle runs in the worktree before it is released,
+ *   and in the worktree of a session when the person marks that session as settled (settleSessionWorktree).
  */
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -33,9 +34,10 @@ import {
   actionsTrusted,
   effectiveSettle,
   effectiveSetup,
-  parseActions
+  parseActions,
+  settleTree
 } from '@shared/project-actions'
-import type { ProjectActions } from '@shared/project-actions'
+import type { ProjectActions, SettleRun } from '@shared/project-actions'
 import { emit } from '../bus'
 import { eachSequential } from '../sequential'
 import { run } from '../env'
@@ -171,6 +173,21 @@ export async function releaseTaskWorktree(
   await git(listed.path, ['switch', '--detach'])
   writeTaskMeta(dir, { worktree: undefined })
   return { released: true }
+}
+
+export async function settleSessionWorktree(projectId: string | undefined, cwd: string): Promise<SettleRun> {
+  if (!projectId) return { ran: false }
+  const project = getProject(projectId)
+  const settle = effectiveSettle(project.config, readActions(project))
+  if (!settle) return { ran: false }
+  const trees = (await worktreeList(projectId)).map((w) => ({ path: canon(w.path), main: w.main }))
+  const worktree = settleTree(trees, canon(cwd))
+  if (!worktree) return { ran: false }
+  const [file, args] = shellOf(settle)
+  const result = await run(file, args, { cwd: worktree, timeout: SETUP_LIMIT_MS })
+  const ok = result.code === 0
+  const message = ok ? '' : (result.stderr || result.stdout).trim().split('\n').slice(-3).join(' ').slice(0, 300)
+  return { ran: true, ok, worktree, message }
 }
 
 async function sweepDone(projectId: string): Promise<void> {

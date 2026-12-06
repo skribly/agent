@@ -3702,6 +3702,8 @@
   "Tylko gdy wpiszesz adres i model, raz na czat, po pierwszej odpowiedzi agenta.": "Jen když zadáte adresu a model, jednou na chat, po první odpovědi agenta.",
   "Żeby nadać czatowi tytuł bez zużywania na to drogiego agenta.": "Aby chat dostal název bez plýtvání drahým agentem.",
   "tylko adres na tym komputerze, który wpiszesz w Ustawieniach → Agenci (na przykład lokalna Ollama albo LM Studio)": "jen adresa na tomto počítači, kterou zadáš v Nastavení → Agenti (například místní Ollama nebo LM Studio)",
+  "Sesja załatwiona. Polecenie sprzątania z repozytorium zadziałało.": "Relace vyřízena. Úklidový příkaz z repozitáře proběhl.",
+  "Polecenie sprzątania z repozytorium nie powiodło się: {0}": "Úklidový příkaz z repozitáře selhal: {0}",
   "Statystyki": "Statistiky",
   "Widok Zasoby czyta pamięć, procesor i porty procesów w drzewach paneli aplikacji oraz wolną pamięć i swap komputera, narzędziami samego systemu, bez sieci. Niczego nie zapisuje i niczego nie wysyła. Zatrzymuje jeden proces z drzewa panelu tylko po Twoim potwierdzeniu. Czyta też wolne miejsce dysku z folderem domowym.": "Zobrazení Zdroje čte paměť, podíl procesoru a porty procesů ve stromech panelů aplikace a volnou paměť a swap počítače, nástroji samotného systému, bez sítě. Nic nezapisuje a nic neposílá. Zastaví jeden proces ze stromu panelu jen po vašem potvrzení. Čte také volné místo na disku s domovskou složkou.",
   "Wolne miejsce na dysku": "Volné místo na disku",

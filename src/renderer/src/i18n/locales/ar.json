@@ -3702,6 +3702,8 @@
   "Tylko gdy wpiszesz adres i model, raz na czat, po pierwszej odpowiedzi agenta.": "فقط عند إدخال عنوان ونموذج، مرة لكل محادثة، بعد أول إجابة للوكيل.",
   "Żeby nadać czatowi tytuł bez zużywania na to drogiego agenta.": "لمنح المحادثة عنوانًا دون إنفاق وكيل مكلف على ذلك.",
   "tylko adres na tym komputerze, który wpiszesz w Ustawieniach → Agenci (na przykład lokalna Ollama albo LM Studio)": "فقط عنوان على هذا الحاسوب تُدخله في الإعدادات ← الوكلاء (مثل Ollama محلي أو LM Studio)",
+  "Sesja załatwiona. Polecenie sprzątania z repozytorium zadziałało.": "تمت تسوية الجلسة. نُفّذ أمر التنظيف من المستودع.",
+  "Polecenie sprzątania z repozytorium nie powiodło się: {0}": "فشل أمر التنظيف من المستودع: {0}",
   "Statystyki": "إحصائيات",
   "Widok Zasoby czyta pamięć, procesor i porty procesów w drzewach paneli aplikacji oraz wolną pamięć i swap komputera, narzędziami samego systemu, bez sieci. Niczego nie zapisuje i niczego nie wysyła. Zatrzymuje jeden proces z drzewa panelu tylko po Twoim potwierdzeniu. Czyta też wolne miejsce dysku z folderem domowym.": "يقرأ عرض الموارد الذاكرة والمعالج ومنافذ العمليات في أشجار لوحات التطبيق، والذاكرة الحرة وswap للكمبيوتر، بأدوات النظام نفسه ودون شبكة. ولا يكتب شيئًا ولا يرسل شيئًا. ولا يوقف عملية واحدة من شجرة اللوحة إلا بعد تأكيدك. كما يقرأ المساحة الحرة على القرص الذي يحتوي على المجلد الرئيسي.",
   "Wolne miejsce na dysku": "المساحة الحرة على القرص",

@@ -125,6 +125,7 @@ import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
 import type { HistoryConsent } from './history-consent'
 import type { TranscriptMessage } from './history-import'
+import type { SettleRun } from './project-actions'
 import type { AgentPolicy, PolicySnapshot } from './agent-policy'
 import type { Preferences } from './preferences'
 import type { DiffNote } from './diff-notes'
@@ -1275,6 +1276,7 @@ export interface Api {
   attentionList(): Promise<AttentionSnapshot>
   sessionParks(): Promise<SessionParks>
   sessionPark(id: string, patch: SessionParkPatch): Promise<SessionParks>
+  sessionSettleActions(id: string): Promise<SettleRun>
   termExplain(id: string): Promise<DetectionExplain>
   termRead(id: string, lines?: number): Promise<string>
   termRename(id: string, title: string): Promise<TerminalInfo>
