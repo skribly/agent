@@ -7,7 +7,9 @@
  * the edge saves it when the drag ends, and Settings → Layout and shortcuts sets or resets it. Picking another agent
  * keeps the same thread and hands it the transcript of what was said; it does not start a new chat. Without a
  * project, **Czat bez projektu** opens a scratch chat in an empty folder under the app data folder
- * (src/shared/scratch-chat.ts); the composer can attach it to a project later.
+ * (src/shared/scratch-chat.ts); the composer can attach it to a project later. Scratch chats stay in the panel's
+ * history menu next to the project's own chats, so one started without a project can be attached once a project is
+ * open.
  */
 import { Check, ChevronDown, History, PanelRightClose, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
@@ -83,6 +85,7 @@ function HistoryMenu({ chats, current, onPick }: { chats: Chat[]; current?: stri
                 <button type="button" className="tb-row" onClick={() => (onPick(c.id), hide())}>
                   <AgentAvatar id={c.agent} size={16} />
                   <span className="grow ellipsis">{c.title}</span>
+                  {c.scratch && <span className="tiny muted">bez projektu</span>}
                 </button>
                 <button
                   type="button"
@@ -109,14 +112,15 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
   const loaded = useChats((s) => s.loaded)
   const { open, load } = useChats()
   const project = projects.find((p) => p.id === projectId)
-  const mine = useMemo(
-    () => chats.filter((c) => c.dock && (projectId ? c.projectId === projectId : c.scratch === true)),
+  const own = useMemo(
+    () => (projectId ? chats.filter((c) => c.dock && c.projectId === projectId) : []),
     [chats, projectId]
   )
+  const mine = useMemo(() => [...own, ...chats.filter((c) => c.dock && c.scratch === true)], [chats, own])
   const [selected, setSelected] = useState<string>()
   const focusId = useChats((s) => s.focusId)
   const clearFocus = useChats((s) => s.clearFocus)
-  const chat = mine.find((c) => c.id === selected) || mine[mine.length - 1]
+  const chat = mine.find((c) => c.id === selected) || own.at(-1) || mine.at(-1)
   const firstAgent = agents.find((a) => a.installed)?.id
 
   const focusPending = Boolean(focusId && mine.some((c) => c.id === focusId))
@@ -132,7 +136,7 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
       agent,
       cwd: project.path,
       projectId: project.id,
-      title: `${AGENT_NAMES[agent]} ${mine.filter((c) => c.agent === agent).length + 1}`,
+      title: `${AGENT_NAMES[agent]} ${own.filter((c) => c.agent === agent).length + 1}`,
       allowEdits: true,
       permissionMode: project.config.defaultPermissionMode,
       dock: true
@@ -152,7 +156,7 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
       const id = open({
         agent,
         cwd,
-        title: scratchTitle(mine.length + 1),
+        title: scratchTitle(mine.filter((c) => c.scratch).length + 1),
         allowEdits: true,
         dock: true,
         scratch: true
@@ -163,8 +167,8 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
   const startFirst = useEffectEvent((agent: AgentId) => void openChat(agent))
   const hasProject = Boolean(project)
   useEffect(() => {
-    if (loaded && hasProject && !mine.length && firstAgent) startFirst(firstAgent)
-  }, [loaded, hasProject, mine.length, firstAgent])
+    if (loaded && hasProject && !own.length && firstAgent) startFirst(firstAgent)
+  }, [loaded, hasProject, own.length, firstAgent])
 
   const changeAgent = (agent: AgentId) => {
     if (!chat) return start(agent)
