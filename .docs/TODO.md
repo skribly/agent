@@ -49,6 +49,10 @@ The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two 
 
 - [ ] **Skill report next to the diff.** Show the audit or review report of a skill beside the diff in the review view, with its rules and lines, once agent-skills writes a findings file with a fixed format (path, rule, file, line); today no skill writes one, so the Agent would have to invent a second format.
 
+### Plugin sandbox
+
+- [ ] **OS sandbox on Windows.** Plugin code runs (the approved test and node runs of a build, the review page's tests) get the macOS profile or bubblewrap, but Windows has no built-in equivalent, so they still only ask and run with the person's rights; try an AppContainer (low-box token with only the plugin folder granted) or Windows Sandbox (`.wsb` with the folder mapped, Pro and Enterprise only) and keep "ask" with the warning wherever neither is there.
+
 ### Moved into the release package
 
 The "Extend the Agent" items and the requests of 2026-11-15 (language select in the built app, sidebar fold button, label colour picker, everything configurable) are tasks of the public release package now; see "Next".

@@ -77,6 +77,15 @@
   padding: 6px 10px;
   background: var(--hover);
 }
+.ext-sandbox {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin: 8px 0;
+}
+.ext-sandbox p {
+  margin: 0;
+}
 .ext-diff {
   max-height: 420px;
   overflow: auto;
