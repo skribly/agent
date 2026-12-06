@@ -7,7 +7,6 @@ export interface DetectedSandbox {
   reason?: NoSandboxReason
   tool?: string
   prlimit?: string
-  pasta?: string
 }
 export interface RunPlan {
   file: string
@@ -52,14 +51,12 @@ export function macProfile(options: {
   read?: string[]
   exec?: string[]
   execDirs?: string[]
-  network?: boolean
 }): string
 export function bwrapArgs(options: {
   folder: string
   temp: string
   cwd: string
   read?: string[]
-  routed?: boolean
   exists?: (p: string) => boolean
 }): string[]
 export function sandboxEnv(options: {
@@ -81,7 +78,6 @@ export function planRun(options: {
   cwd?: string
   program: string
   args?: string[]
-  network?: boolean
   platform?: NodeJS.Platform
   env?: Record<string, string | undefined>
   node?: string
@@ -105,7 +101,6 @@ export function runSandboxed(options: {
   cwd?: string
   program: string
   args?: string[]
-  network?: boolean
   sandbox?: DetectedSandbox
   timeoutMs?: number
   stdio?: 'pipe' | 'inherit'
@@ -115,12 +110,9 @@ export function runSandboxed(options: {
   onChild?: (child: ChildProcess) => void
   home?: string
 }): Promise<SandboxRunResult>
-export const PASTA_ARGS: string[]
-export const PASTA_DNS: string
-export const NO_ROUTE: string
-export function withoutScripts(program: string, args: string[]): string[]
 export function checkReadRoots(roots: string[], home?: string): string[]
 export function chooseSandbox(
   promised: { kind: SandboxKind; reason?: NoSandboxReason } | undefined,
   fresh: DetectedSandbox
 ): { sandbox?: DetectedSandbox; refuse?: string }
+export const INSTALL_REFUSED: string

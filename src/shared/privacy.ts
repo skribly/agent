@@ -471,7 +471,11 @@ export const FOLDER_USES = [
     title: 'Folder uruchomienia kodu wtyczki',
     paths: 'nowy folder tymczasowy systemu (skribly-plugin-run-…)',
     access: 'read-write',
-    files: ['resources/hooks/plugin-sandbox.mjs', 'src/main/services/plugin-git.ts'],
+    files: [
+      'resources/hooks/plugin-sandbox.mjs',
+      'resources/hooks/plugin-install.mjs',
+      'src/main/services/plugin-git.ts'
+    ],
     what: 'Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.',
     when: 'Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.',
     why: 'Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.'

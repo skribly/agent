@@ -5,8 +5,8 @@
  * switch that allows package installs) and the build pane: the agent's terminal with, beside it, the time left, the
  * cost against the budget (or why only the time limit applies), the steps committed so far, the protection the
  * plugin's code gets when the person lets the agent run it (SandboxNote: the macOS sandbox profile, bubblewrap, or no
- * sandbox on this system and why; the review page shows the same note before and after its test run) and the stop
- * button. The same form changes an existing plugin: the name is fixed and the wish is the change.
+ * sandbox on this system and why, always offline; the review page shows the same note before and after its test run),
+ * that an allowed install is run by the app registry-only and without scripts, and the stop button. The same form changes an existing plugin: the name is fixed and the wish is the change.
  */
 import { Hammer, Square } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -188,7 +188,7 @@ export function SandboxNote({ sandbox }: { sandbox: SandboxInfo }) {
       <p className={sandbox.kind === 'none' ? 'ext-note' : 'muted'} role={sandbox.kind === 'none' ? 'note' : undefined}>
         {sandbox.kind === 'none'
           ? NO_SANDBOX[sandbox.reason ?? 'unsupported']
-          : 'Kod wtyczki może pisać tylko w jej folderze i w folderze tymczasowym tego uruchomienia, nie czyta Twojego folderu domowego i nie ma sieci (poza instalacją pakietów, na którą pozwolisz).'}
+          : 'Kod wtyczki działa w piaskownicy bez sieci: może pisać tylko w swoim folderze i w folderze tymczasowym tego uruchomienia i nie czyta Twojego folderu domowego.'}
       </p>
     </div>
   )
@@ -249,6 +249,12 @@ export function BuildPane({ build }: { build: BuildState }) {
           <SandboxNote sandbox={build.sandbox} />
         ) : (
           <p className="muted">Codex uruchamia kod we własnej piaskownicy (workspace-write).</p>
+        )}
+        {build.network && (
+          <p className="muted">
+            Instalacje pakietów uruchamia aplikacja poza piaskownicą: tylko z rejestru npm i bez skryptów
+            instalacyjnych.
+          </p>
         )}
         <Button
           variant="outline"

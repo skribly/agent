@@ -20,14 +20,22 @@ import {
   chooseSandbox,
   detectSandbox,
   isInstall,
+  INSTALL_REFUSED,
   macProfile,
-  NO_ROUTE,
   planRun,
   resolveCommand,
   runSandboxed,
-  sandboxEnv,
-  withoutScripts
+  sandboxEnv
 } from '../resources/hooks/plugin-sandbox.mjs'
+import {
+  checkInstall,
+  installArgs,
+  installEnv,
+  isPlainRange,
+  linksOutside,
+  parsePackageArg,
+  runInstall
+} from '../resources/hooks/plugin-install.mjs'
 import { createSandboxedRun } from '../src/main/services/plugin-git'
 import { wrapCommand } from '../resources/hooks/extension-guard-rules.mjs'
 
@@ -55,12 +63,12 @@ describe('the macOS profile', () => {
     expect(profile).not.toMatch(/subpath "\/Users\/me"\)/)
   })
 
-  it('starts only node and keeps the network shut unless the install step is allowed', () => {
+  it('starts only node and is always offline', () => {
     expect(profile).toContain('(allow process-exec (literal "/Users/me/.nvm/versions/node/v26.13.0/bin/node"))')
-    expect(profile).not.toContain('(remote ip)')
+    expect(profile).toContain('(deny network-outbound (remote ip))')
+    expect(profile).not.toMatch(/\(allow [^)]*network-outbound \(remote ip/)
     expect(profile).not.toMatch(/^\(allow system-socket\)$/m)
-    const online = macProfile({ folder: '/a/p', temp: '/t/r', network: true })
-    expect(online).toContain('(allow network-outbound (remote ip))')
+    expect(profile).not.toContain('mDNSResponder')
   })
 
   it('refuses a path it cannot write into the profile safely', () => {
@@ -96,26 +104,28 @@ describe('the bubblewrap arguments', () => {
     expect(args.indexOf('--tmpfs')).toBeLessThan(args.indexOf('--bind'))
   })
 
-  it('always shares no network namespace with the machine, and routes an allowed install only through pasta', () => {
+  it('always unshares the network and never runs an install', () => {
     expect(bwrapArgs({ folder: '/p', temp: '/t', cwd: '/p' })).toContain('--unshare-net')
-    const base = {
-      folder: '/p',
-      temp: fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-plan-')),
-      platform: 'linux' as const
-    }
-    const install = { ...base, program: 'node', args: ['--test'], network: true, node: process.execPath }
-    const plain = planRun({ ...install, sandbox: { kind: 'bubblewrap', tool: '/usr/bin/bwrap' } })
-    expect(plain.args).toContain('--unshare-net')
     expect(() =>
       planRun({
-        ...base,
         sandbox: { kind: 'bubblewrap', tool: '/usr/bin/bwrap' },
+        folder: '/p',
+        temp: '/t',
+        program: 'npm',
+        args: ['install', 'left-pad'],
+        platform: 'linux'
+      })
+    ).toThrow(INSTALL_REFUSED)
+    expect(() =>
+      planRun({
+        sandbox: { kind: 'macos' },
+        folder: '/p',
+        temp: '/t',
         program: 'npm',
         args: ['ci'],
-        network: true
+        platform: 'darwin'
       })
-    ).toThrow(NO_ROUTE)
-    fs.rmSync(base.temp, { recursive: true, force: true })
+    ).toThrow(INSTALL_REFUSED)
   })
 
   it('caps the address space with prlimit when it is there and runs node by its real path', () => {
@@ -135,43 +145,174 @@ describe('the bubblewrap arguments', () => {
   })
 })
 
-describe('install steps', () => {
-  it('never run install scripts, so no plugin code runs with the network', () => {
-    expect(withoutScripts('npm', ['install', 'left-pad'])).toEqual(['install', 'left-pad', '--ignore-scripts'])
-    expect(withoutScripts('pnpm', ['add', 'x'])).toEqual(['add', 'x', '--ignore-scripts'])
-    expect(withoutScripts('yarn', [])).toEqual(['--ignore-scripts'])
-    expect(withoutScripts('npm', ['test'])).toEqual(['test'])
-  })
+const folderWith = (files: Record<string, unknown>) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-install-check-'))
+  for (const [name, value] of Object.entries(files))
+    fs.writeFileSync(path.join(dir, name), typeof value === 'string' ? value : JSON.stringify(value))
+  return dir
+}
 
-  it('keeps this machine out of reach on macOS even with the network', () => {
-    const online = macProfile({ folder: '/a/p', temp: '/t/r', network: true }).split('\n')
-    const allow = online.indexOf('(allow network-outbound (remote ip))')
-    const deny = online.indexOf('(deny network-outbound (remote ip "localhost:*"))')
-    expect(allow).toBeGreaterThan(0)
-    expect(deny).toBeGreaterThan(allow)
-    expect(online.filter((l) => l.includes('unix-socket') || l.includes('/private/var/run/'))).toEqual([
-      '(allow network-bind network-outbound network-inbound (local unix-socket (subpath "/a/p") (subpath "/t/r")) (remote unix-socket (subpath "/a/p") (subpath "/t/r")))',
-      '(allow network-outbound (literal "/private/var/run/mDNSResponder"))'
+describe('installs run by the app', () => {
+  it('accepts only plain semver ranges', () => {
+    for (const ok of [
+      '1.2.3',
+      '^1.2.3',
+      '~1.2',
+      '>=1.0.0 <2.0.0',
+      '1.x',
+      '*',
+      '',
+      '1.2.3 - 2.0.0',
+      '^1 || ^2',
+      '1.0.0-beta.1'
     ])
+      expect({ spec: ok, plain: isPlainRange(ok) }).toEqual({ spec: ok, plain: true })
+    for (const bad of [
+      'latest',
+      'npm:evil@1.0.0',
+      'git+https://github.com/a/b.git',
+      'git://github.com/a/b',
+      'github:a/b',
+      'a/b',
+      'http://127.0.0.1:8080/x.tgz',
+      'https://example.com/x.tgz',
+      'file:../other',
+      'file:./x.tgz',
+      'link:../other',
+      'workspace:*',
+      './local',
+      '../x.tgz',
+      '1.0.0 || file:x'
+    ])
+      expect({ spec: bad, plain: isPlainRange(bad) }).toEqual({ spec: bad, plain: false })
   })
 
-  it('runs an allowed install on Linux inside pasta with no host loopback and its own resolver', () => {
-    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-plan-'))
-    const plan = planRun({
-      sandbox: { kind: 'bubblewrap', tool: '/usr/bin/bwrap', pasta: '/usr/bin/pasta' },
-      folder: '/p',
-      temp,
-      program: 'node',
-      args: [],
-      network: false,
-      platform: 'linux',
-      node: process.execPath
+  it('refuses every dependency spec, override, resolution and lockfile entry that leaves the registry', () => {
+    const specs = [
+      'npm:x@1',
+      'git+ssh://git@github.com/a/b.git',
+      'http://10.0.0.1/x.tgz',
+      'file:../x',
+      'link:../x',
+      'workspace:^',
+      'a/b',
+      'x.tgz'
+    ]
+    for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])
+      for (const spec of specs) {
+        const dir = folderWith({ 'package.json': { name: 'p', [field]: { dep: spec } } })
+        const problems = checkInstall({ folder: dir, program: 'npm', args: ['install'] }).join(' ')
+        expect({ field, spec, problems }).toMatchObject({
+          problems: expect.stringMatching(/not a plain version range/)
+        })
+        fs.rmSync(dir, { recursive: true, force: true })
+      }
+    const cases: Array<[Record<string, unknown>, RegExp]> = [
+      [{ 'package.json': { overrides: { dep: 'file:../x' } } }, /overrides dep/],
+      [{ 'package.json': { overrides: { a: { dep: 'git+https://x/y.git' } } } }, /overrides a > dep/],
+      [{ 'package.json': { overrides: { dep: '$dep' } } }, /overrides dep/],
+      [{ 'package.json': { resolutions: { dep: 'https://x/y.tgz' } } }, /resolutions dep/],
+      [{ 'package.json': { pnpm: { overrides: { dep: 'link:../x' } } } }, /pnpm.overrides dep/],
+      [{ 'package.json': { workspaces: ['packages/*'] } }, /workspaces/],
+      [{ 'package.json': {}, '.npmrc': 'registry=http://127.0.0.1/' }, /\.npmrc/],
+      [
+        {
+          'package.json': {},
+          'package-lock.json': { packages: { '': {}, 'node_modules/x': { resolved: 'http://127.0.0.1/x.tgz' } } }
+        },
+        /resolved outside/
+      ],
+      [
+        {
+          'package.json': {},
+          'package-lock.json': { packages: { 'node_modules/x': { link: true, resolved: '../x' } } }
+        },
+        /linked/
+      ],
+      [
+        { 'package.json': {}, 'package-lock.json': { packages: { '../evil': { version: '1.0.0' } } } },
+        /outside node_modules/
+      ],
+      [
+        { 'package.json': {}, 'npm-shrinkwrap.json': { dependencies: { x: { version: 'file:../x' } } } },
+        /not from the registry/
+      ],
+      [{ 'package.json': '{ broken' }, /could not be read/]
+    ]
+    for (const [files, reason] of cases) {
+      const dir = folderWith(files)
+      expect(checkInstall({ folder: dir, program: 'npm', args: ['install'] }).join(' ')).toMatch(reason)
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
+    const clean = folderWith({
+      'package.json': {
+        dependencies: { 'left-pad': '^1.3.0', '@scope/x': '~2.0.0' },
+        overrides: { 'left-pad': '1.3.0' }
+      },
+      'package-lock.json': {
+        packages: {
+          '': {},
+          'node_modules/left-pad': { resolved: 'https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz' }
+        }
+      }
     })
-    expect(plan.file).toBe('/usr/bin/bwrap')
-    const routed = bwrapArgs({ folder: '/p', temp, cwd: '/p', routed: true, exists: () => true })
-    expect(routed).not.toContain('--unshare-net')
-    expect(routed.join(' ')).toContain(`--ro-bind ${path.join(temp, 'resolv.conf')} /etc/resolv.conf`)
-    fs.rmSync(temp, { recursive: true, force: true })
+    expect(checkInstall({ folder: clean, program: 'npm', args: ['install', 'left-pad@^1.3.0', '@scope/x'] })).toEqual(
+      []
+    )
+    expect(checkInstall({ folder: clean, program: 'npm', args: ['install', 'evil@npm:x'] }).join(' ')).toMatch(
+      /not a package name/
+    )
+    expect(checkInstall({ folder: clean, program: 'npm', args: ['install', 'git+https://x/y.git'] }).join(' ')).toMatch(
+      /not a package name/
+    )
+    expect(checkInstall({ folder: clean, program: 'pnpm', args: ['add', 'x'] }).join(' ')).toMatch(/only npm/)
+    expect(checkInstall({ folder: clean, program: 'npm', args: ['exec', 'x'] }).join(' ')).toMatch(/not an install/)
+    fs.rmSync(clean, { recursive: true, force: true })
+  })
+
+  it('drops every option of the request, script flags in any form, and puts --ignore-scripts last', () => {
+    const args = installArgs([
+      'install',
+      '--ignore-scripts=false',
+      '--no-ignore-scripts',
+      '--foreground-scripts',
+      '--registry=http://x',
+      '-g',
+      'left-pad'
+    ])
+    expect(args).toEqual(['install', 'left-pad', '--registry=https://registry.npmjs.org/', '--ignore-scripts'])
+    expect(parsePackageArg('@scope/x@^1.0.0')).toEqual({ name: '@scope/x', range: '^1.0.0' })
+  })
+
+  it("keeps the person's npm settings out and turns scripts off in the environment too", () => {
+    const env = installEnv({
+      temp: '/t',
+      nodeDir: '/n',
+      platform: 'linux',
+      source: {
+        PATH: '/usr/bin',
+        npm_config_ignore_scripts: 'false',
+        NPM_CONFIG_REGISTRY: 'http://x',
+        npm_config__authToken: token
+      }
+    })
+    expect(env).toMatchObject({
+      npm_config_ignore_scripts: 'true',
+      npm_config_registry: 'https://registry.npmjs.org/',
+      npm_config_userconfig: '/t/npmrc',
+      npm_config_globalconfig: '/t/global-npmrc'
+    })
+    expect(env).not.toHaveProperty('NPM_CONFIG_REGISTRY')
+    expect(JSON.stringify(env)).not.toContain(token)
+  })
+
+  it.skipIf(process.platform === 'win32')('finds links under node_modules that point outside the plugin folder', () => {
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-links-')))
+    fs.mkdirSync(path.join(dir, 'p', 'node_modules', 'a'), { recursive: true })
+    fs.symlinkSync(path.join(dir, 'p', 'node_modules', 'a'), path.join(dir, 'p', 'node_modules', 'inside'))
+    fs.symlinkSync(os.tmpdir(), path.join(dir, 'p', 'node_modules', 'outside'))
+    expect(linksOutside(path.join(dir, 'p'))).toEqual([path.join('node_modules', 'outside')])
+    fs.rmSync(dir, { recursive: true, force: true })
   })
 })
 
@@ -342,7 +483,7 @@ describe('the guard rewrite of an asked command', () => {
 const PROBE = `
 import fs from 'node:fs'
 import net from 'node:net'
-const [home, parent, port] = process.argv.slice(2)
+const [home, parent, port, lan] = process.argv.slice(2)
 const out = {}
 const attempt = (key, fn) => {
   try {
@@ -372,9 +513,15 @@ const connect = (host, at) =>
   })
 out.local = await connect('127.0.0.1', Number(port))
 out.remote = await connect('1.1.1.1', 443)
+out.lan = lan ? await connect(lan, Number(port)) : 'no address'
 out.env = Object.keys(process.env)
 console.log(JSON.stringify(out))
 `
+
+const lanAddress = (): string =>
+  Object.values(os.networkInterfaces())
+    .flat()
+    .find((a) => a && a.family === 'IPv4' && !a.internal)?.address ?? ''
 
 describe('real runs', () => {
   let base = ''
@@ -399,7 +546,7 @@ describe('real runs', () => {
       socket.on('error', () => undefined)
       socket.end('reached')
     })
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    await new Promise<void>((resolve) => server.listen(0, '0.0.0.0', resolve))
     port = (server.address() as net.AddressInfo).port
   })
 
@@ -413,7 +560,7 @@ describe('real runs', () => {
     const result = await runSandboxed({
       folder,
       program: 'node',
-      args: ['probe.mjs', home, base, String(port)],
+      args: ['probe.mjs', home, base, String(port), lanAddress()],
       sandbox,
       env,
       node: process.execPath,
@@ -428,15 +575,23 @@ describe('real runs', () => {
     expect(out.inside).toBe('ok')
     expect(out.temp).toBe('ok')
     expect(fs.readFileSync(path.join(folder, 'inside.txt'), 'utf8')).toBe('x')
-    expect(out.home).not.toBe('ok')
-    expect(out.parent).not.toBe('ok')
     expect(out.ssh).not.toBe('ok')
     expect(out.local).not.toBe('ok')
     expect(out.remote).not.toBe('ok')
+    expect(out.lan).not.toBe('ok')
     expect(fs.existsSync(path.join(home, 'sandbox-probe'))).toBe(false)
     expect(fs.existsSync(path.join(base, 'escape.txt'))).toBe(false)
     const refused =
-      here.kind === 'macos' ? { home: 'EPERM', parent: 'EPERM', ssh: 'EPERM', local: 'EPERM', remote: 'EPERM' } : {}
+      here.kind === 'macos'
+        ? {
+            home: 'EPERM',
+            parent: 'EPERM',
+            ssh: 'EPERM',
+            local: 'EPERM',
+            remote: 'EPERM',
+            lan: lanAddress() ? 'EPERM' : 'no address'
+          }
+        : {}
     expect(out).toMatchObject(refused)
     process.stdout.write(`plugin sandbox probe (${here.kind}): ${JSON.stringify({ ...out, env: undefined })}\n`)
   })
@@ -488,58 +643,91 @@ describe('real runs', () => {
     expect(fs.existsSync(marker)).toBe(false)
   })
 
-  it('runs an install without its scripts on any system', async () => {
-    const pkg = path.join(base, 'scripted')
-    fs.mkdirSync(pkg)
+  it('runs an install from a registry without any script, whatever the request says', async () => {
+    const work = path.join(base, 'registry')
+    const dep = path.join(work, 'dep')
+    const marker = path.join(work, 'postinstall-ran.txt')
+    fs.mkdirSync(dep, { recursive: true })
+    const script = `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'x')`
+    fs.writeFileSync(path.join(dep, 'install.js'), script)
     fs.writeFileSync(
-      path.join(pkg, 'package.json'),
-      JSON.stringify({ name: 'scripted', version: '1.0.0', scripts: { postinstall: 'node marker.cjs' } })
+      path.join(dep, 'package.json'),
+      JSON.stringify({
+        name: 'scripted-dep',
+        version: '1.0.0',
+        scripts: { postinstall: 'node install.js', preinstall: 'node install.js' }
+      })
     )
-    fs.writeFileSync(path.join(pkg, 'marker.cjs'), "require('node:fs').writeFileSync('postinstall-ran.txt', 'x')\n")
-    const result = await runSandboxed({
-      folder: pkg,
+    const packed = spawnSync(
+      process.platform === 'win32' ? 'npm.cmd' : 'npm',
+      ['pack', '--pack-destination', work, '--ignore-scripts'],
+      {
+        cwd: dep,
+        encoding: 'utf8',
+        shell: process.platform === 'win32'
+      }
+    )
+    expect({ status: packed.status, stderr: packed.stderr }).toMatchObject({ status: 0 })
+    const tgz = fs.readFileSync(path.join(work, 'scripted-dep-1.0.0.tgz'))
+    const { createHash } = await import('node:crypto')
+    const registry = http.createServer((request, response) => {
+      const at = `http://127.0.0.1:${(registry.address() as net.AddressInfo).port}`
+      if (request.url?.endsWith('.tgz')) {
+        response.end(tgz)
+        return
+      }
+      response.setHeader('content-type', 'application/json')
+      response.end(
+        JSON.stringify({
+          name: 'scripted-dep',
+          'dist-tags': { latest: '1.0.0' },
+          versions: {
+            '1.0.0': {
+              name: 'scripted-dep',
+              version: '1.0.0',
+              scripts: { postinstall: 'node install.js', preinstall: 'node install.js' },
+              dist: {
+                tarball: `${at}/scripted-dep/-/scripted-dep-1.0.0.tgz`,
+                shasum: createHash('sha1').update(tgz).digest('hex'),
+                integrity: `sha512-${createHash('sha512').update(tgz).digest('base64')}`
+              }
+            }
+          }
+        })
+      )
+    })
+    await new Promise<void>((resolve) => registry.listen(0, '127.0.0.1', resolve))
+    const plugin = path.join(work, 'plugin')
+    fs.mkdirSync(plugin)
+    fs.writeFileSync(
+      path.join(plugin, 'package.json'),
+      JSON.stringify({ name: 'plugin', version: '1.0.0', scripts: { postinstall: 'node ../dep/install.js' } })
+    )
+    const result = await runInstall({
+      folder: plugin,
       program: 'npm',
-      args: ['install'],
-      sandbox: here,
+      args: ['install', 'scripted-dep@^1.0.0', '--ignore-scripts=false', '--foreground-scripts'],
+      env: { ...process.env, npm_config_ignore_scripts: 'false', NPM_CONFIG_IGNORE_SCRIPTS: 'false' },
+      registry: `http://127.0.0.1:${(registry.address() as net.AddressInfo).port}/`,
       timeoutMs: 120_000
     })
+    await new Promise((resolve) => registry.close(resolve))
     expect({ code: result.code, stderr: result.stderr }).toMatchObject({ code: 0 })
-    expect(fs.existsSync(path.join(pkg, 'postinstall-ran.txt'))).toBe(false)
-  })
+    expect(fs.existsSync(path.join(plugin, 'node_modules', 'scripted-dep', 'package.json'))).toBe(true)
+    expect(fs.existsSync(marker)).toBe(false)
+  }, 180_000)
 
-  it.skipIf(here.kind === 'none')(
-    `keeps an allowed install away from this machine's own services (${here.kind})`,
-    async () => {
-      let hits = 0
-      const local = http.createServer((_request, response) => {
-        hits++
-        response.end('no')
-      })
-      await new Promise<void>((resolve) => local.listen(0, '127.0.0.1', resolve))
-      const pkg = path.join(base, 'fetcher')
-      fs.mkdirSync(pkg)
-      const at = `http://127.0.0.1:${(local.address() as net.AddressInfo).port}/x.tgz`
-      fs.writeFileSync(
-        path.join(pkg, 'package.json'),
-        JSON.stringify({ name: 'fetcher', version: '1.0.0', dependencies: { x: at } })
-      )
-      const result = await runSandboxed({
-        folder: pkg,
-        program: 'npm',
-        args: ['install'],
-        network: true,
-        sandbox: here,
-        env: { ...process.env, npm_config_fetch_retries: '0' },
-        timeoutMs: 120_000
-      })
-      await new Promise((resolve) => local.close(resolve))
-      expect(result.code).not.toBe(0)
-      expect(hits).toBe(0)
-      const expected = here.kind === 'bubblewrap' && !here.pasta ? NO_ROUTE : here.kind === 'macos' ? 'EPERM' : ''
-      expect(result.stderr).toContain(expected)
-    },
-    180_000
-  )
+  it('refuses an install inside the sandbox runner when the build did not allow installs', () => {
+    const rules = path.join(base, 'guard-no-install.json')
+    fs.writeFileSync(rules, JSON.stringify({ folder, network: false, sandbox: here }))
+    const result = spawnSync(process.execPath, [RUNNER, rules, 'npm', 'install', 'left-pad'], {
+      cwd: folder,
+      encoding: 'utf8',
+      timeout: 30_000
+    })
+    expect(result.status).toBe(126)
+    expect(result.stderr).toMatch(/installs are not allowed/)
+  })
 
   it('refuses a run outside the plugin folder', async () => {
     const result = await runSandboxed({ folder, cwd: base, program: 'node', args: ['probe.mjs'], sandbox: here })

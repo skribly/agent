@@ -7,7 +7,8 @@
  * person answers in Claude Code's own prompt), deny with the reason for everything else (extension-guard-rules.mjs).
  * An asked shell command comes back rewritten so that every part that runs the plugin's code goes through the sandbox
  * runner (plugin-sandbox-run.mjs) with this build's rules file, and the reason tells the person which protection the
- * run gets: the macOS profile, bubblewrap, or no sandbox on this system.
+ * run gets: the macOS profile, bubblewrap, or no sandbox on this system (always offline), and that an allowed npm
+ * install is run by the app, registry-only and without scripts.
  * Paths are judged by their real location (links and other spellings resolved up to the deepest existing folder).
  * Unreadable input, a missing rules file or any error denies, because this guard fails closed.
  */
@@ -20,10 +21,8 @@ const RUNNER = fileURLToPath(new URL('./plugin-sandbox-run.mjs', import.meta.url
 const slash = (p) => (process.platform === 'win32' ? p.replace(/\\/g, '/') : p)
 
 const PROTECTION = {
-  macos:
-    'It runs in the macOS sandbox profile: it may write only inside the plugin folder and has no network (an allowed install gets it without this machine, with install scripts off).',
-  bubblewrap:
-    'It runs in bubblewrap: it may write only inside the plugin folder and has no network (an allowed install gets it through pasta, with install scripts off).',
+  macos: 'Code runs in the macOS sandbox profile, offline: it may write only inside the plugin folder.',
+  bubblewrap: 'Code runs in bubblewrap, offline: it may write only inside the plugin folder.',
   none: {
     windows: 'There is no OS sandbox on Windows, so it runs with your rights.',
     missing: 'No OS sandbox is available on this system (bubblewrap is not installed), so it runs with your rights.',
