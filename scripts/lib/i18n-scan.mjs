@@ -8,7 +8,8 @@
  * skipped except the language picker, which is ordinary translated interface.
  *
  * Main process and shared code: collects the literal passed to mt('...') and the Polish literal
- * passed to new Error('...'). These are the strings that never reach the DOM translator on their own.
+ * passed to new Error('...'), also as the fallback of `new Error(x || '...')` and as a template literal (its values
+ * become {0}, {1}). These are the strings that never reach the DOM translator on their own.
  *
  * en.json keys are the Polish sentences themselves, so a string found here must exist there.
  */
@@ -186,6 +187,16 @@ export function scanMain(root) {
     for (const m of code.matchAll(/\bmt\(\s*(?:'((?:[^'\\\n]|\\.)*)'|"([^"\n]*)"|`([^`$]*)`)/g))
       add(m[1] ?? m[2] ?? m[3], file)
     for (const m of code.matchAll(/new Error\(\s*'((?:[^'\\\n]|\\.)*)'/g)) if (POLISH_LETTER.test(m[1])) add(m[1], file)
+    for (const m of code.matchAll(/new Error\([^'`\n()]*(?:\([^()\n]*\)[^'`\n()]*)*\|\|\s*'((?:[^'\\\n]|\\.)*)'\s*\)/g))
+      if (POLISH_LETTER.test(m[1])) add(m[1], file)
+    for (const m of code.matchAll(/new Error\(\s*`((?:[^`\\]|\\.)*)`\s*\)/g)) {
+      let n = 0
+      if (POLISH_LETTER.test(m[1]))
+        add(
+          m[1].replace(/\$\{[^}]*\}/g, () => `{${n++}}`),
+          file
+        )
+    }
   }
   return { files: files.length, found }
 }
