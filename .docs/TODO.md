@@ -115,3 +115,15 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 - [ ] **Remote control while the app is open.** A phone or browser on the local network (or a tunnel the person already hosts) can view a session, send and approve, only while the desktop app stays awake; no Skribly cloud relay and no T3 Connect.
 - [ ] **Share a thread with a guest, locally.** A link on the local network lets a teammate follow one session in their browser and propose a message; you send or dismiss each one. The share lasts only while the app is open.
 - [ ] **A quiet activity view.** A single log of tool calls, and a switch that hides the work log so only the conversation stays on screen.
+
+### Hardening of the features from T3 Code (2026-12-06)
+
+- [ ] **Every main-process error in every language.** The i18n check also reads the fallback of `new Error(x || '…')` and Polish template literals, and the 24 messages it finds get entries in all locales. In review: #68.
+- [ ] **Unit tests for the new main services.** `session-park`, `chat-stash`, `agent-policy`, `concurrency-pools`, `pr-watch`, `forge-pr` and `merge-request` have no test of their own yet; cover their file handling and edge cases on a made-up data folder. In review: #70 and #72 (they also fix a pool place left taken by a cancelled run and two pull request watches sharing an id).
+- [ ] **End-to-end checks on a machine without a screen.** Document `xvfb-run -a npm run test:e2e` for Linux, so the Playwright checks run on a headless box too. In review: #74.
+- [ ] **Keyboard for the mention list.** The `@`/`#` list in the composer moves with the arrows, takes a pick with Enter and closes with Escape, like the prompt suggestions. In review: in #53 (and #61 on top of it).
+- [x] **A CHANGELOG that matches the merged pull requests.** Check `[1.2.0]` and `[Unreleased]` against what landed, and fix wrong or missing lines. Checked on 2026-12-06: every merged pull request has its line, and the numbers in the 1.1.0 lines (compaction, disk warnings, stash, paste, folder attach, end-to-end screenshots, policy files) match the code.
+- [ ] **Dead code.** Remove exports that nothing imports, after a check of each one. In review: #76.
+- [ ] **Tighter types.** Replace loose casts (`as unknown as`, `as any`) in the new code with types or guards where it is cheap. In review: #78.
+- [ ] **README features.** Name the session, chat and pull request features from this round in the README once they are on `develop`. In review: #80 (the 1.1.0 ones; the rest follow their merges).
+- [ ] **A how-to page for the session tools.** Pin and snooze, stash, rewind, goals, compaction, the usage-limit badge, pull request watching, pools and the policy in one page of `.docs/how-to`, and the same on docs.skribly.pl. In review: #82 and skribly/docs#78.
