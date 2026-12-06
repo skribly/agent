@@ -273,3 +273,11 @@ The **History** tab draws a graph of the last 300 commits from all branches, loc
 | Commit language                                          | commit suggestion                                                              |
 | Dev URL                                                  | preview browser and WCAG/SEO audits                                            |
 | Checks                                                   | records the project's conventions (lint, types, tests) for preview and editing |
+
+## Review tour for a pull request
+
+In the pull requests panel, open a pull request and press **Poproś agenta o trasę**. Your default agent (or the first
+installed one with a headless mode) reads the diff through `gh pr diff` without permission to edit and writes a short
+ordered list of spots to check, risky ones first, following the project's review guide when there is one. A stop that
+names a file the pull request does not touch is marked **poza tym pull requestem**. **Wklej do komentarza** puts the
+tour in the review comment; nothing is posted until you send it.

@@ -1,7 +1,8 @@
 /*
  * Integrates projects with the GitHub CLI and pull request and issue workflows, including a snapshot for watching
  * a PR. It detects GitHub repository information, lists and reads pull requests, publishes a local repository
- * after a confirmation, and performs authenticated repository, issue and PR operations.
+ * after a confirmation, and performs authenticated repository, issue and PR operations. It also reads the diff of a
+ * pull request for an agent-written review tour.
  */
 import type { GhInfo, PrResult, PrTextDraft } from '@shared/types'
 import {
@@ -176,6 +177,18 @@ export async function ghPrList(projectId: string): Promise<PullRequestSummary[]>
   })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się wczytać listy pull requestów.')
   return parsePrList(readJson(r.stdout) ?? [])
+}
+
+export async function ghPrDiff(projectId: string, number: number): Promise<string> {
+  const gh = ghBin()
+  guard('pull-requests')
+  const r = await run(gh, ['pr', 'diff', String(number)], {
+    cwd: getProject(projectId).path,
+    timeout: 60_000,
+    env: GH_ENV
+  })
+  if (r.code !== 0) throw new Error(r.stderr.trim() || 'Nie udało się pobrać zmian pull requesta.')
+  return r.stdout
 }
 
 export async function ghPrGet(projectId: string, number: number): Promise<PullRequestDetail> {
