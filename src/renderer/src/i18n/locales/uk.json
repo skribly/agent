@@ -2053,6 +2053,7 @@
   "Zapisany skill jest nowszy niż kopia w projekcie. Włącz go ponownie, żeby podmienić kopię.": "Збережений skill новіший за копію в проєкті. Ввімкніть його знову, щоб замінити копію.",
   "Treść zmieniła się poza aplikacją, więc dodatek jest wyłączony. Przeczytaj go i włącz ponownie.": "Вміст змінився поза застосунком, тому доповнення вимкнено. Прочитайте його й ввімкніть знову.",
   "Odmowa: ścieżka w folderze dodatków prowadzi przez dowiązanie symboliczne albo poza ten folder.": "Відмова: шлях у теці доповнень веде через символічне посилання або за межі цієї теки.",
+  "Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.": "Відмовлено: файл налаштувань у проєкті веде через символічне посилання.",
   "Plik w folderze dodatków jest za duży.": "Файл у теці доповнень завеликий.",
   "Odmowa: skill w folderze dodatków zawiera dowiązanie symboliczne albo plik specjalny.": "Відмова: skill у теці доповнень містить символічне посилання або спеціальний файл.",
   "Niepoprawny identyfikator dodatku.": "Некоректний ідентифікатор доповнення.",
