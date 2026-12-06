@@ -16,8 +16,6 @@ export const SOURCE_LANGUAGE = 'pl'
 
 export const SHIPPED_LANGUAGES = ['pl', 'en', 'de', 'es', 'fr', 'it', 'pt-BR', 'uk', 'cs', 'ja', 'zh-CN', 'ar'] as const
 
-export const MENU_LANGUAGES = [...SHIPPED_LANGUAGES, SYSTEM_LANGUAGE] as const
-
 const RTL = new Set(['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'yi', 'dv', 'ug', 'ckb', 'iw'])
 
 export const baseOf = (code: string): string => code.toLowerCase().split('-')[0]

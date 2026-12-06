@@ -40,8 +40,6 @@ export function normalizeAccessibility(raw: unknown): AccessibilitySettings {
   return parseSettings(JSON.stringify(raw)) ?? defaultSettings()
 }
 
-export const isColourMode = (option: string): boolean => (COLOUR_MODES as readonly string[]).includes(option)
-
 export function accessibilityClasses(a: AccessibilitySettings, systemReducedMotion: boolean): Record<string, boolean> {
   const on = new Set(settingsClasses(a))
   const known = [

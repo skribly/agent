@@ -631,8 +631,6 @@ const METHODS: Record<string, Method> = {
   }
 }
 
-export const controlMethods = (): string[] => Object.keys(METHODS)
-
 export async function callMethod(method: string, params: Params = {}, ctx: Partial<Ctx> = {}): Promise<unknown> {
   const fn = METHODS[method]
   if (!fn) throw new RpcError(`Nieznana metoda: ${method}`, -32601)
