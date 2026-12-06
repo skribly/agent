@@ -4,7 +4,8 @@
  *
  * - currentPrices is the shipped table with the user's overrides from Settings, rebuilt only when they change.
  * - costSummary prices the use of this calendar month (a reader of its own, at most 31 days, kept for a minute)
- *   per agent and in total, in USD. Nothing runs on its own: the dashboard asks for it, and the tray asks after one
+ *   per agent and in total, in USD. A call made while a scan for other prices runs waits for it and prices again, so
+ *   it never gets the answer for the old prices. Nothing runs on its own: the dashboard asks for it, and the tray asks after one
  *   of its own changes, only when a budget is set.
  * - checkBudgets raises one system notification per budget, threshold (80% and 100%, each switchable) and day or
  *   month; what was raised is remembered in budget-alerts.json so a restart does not repeat it. It never blocks.
@@ -56,7 +57,7 @@ export function currentPrices(settings: Settings = getSettings()): PricedModel[]
 
 const monthIndex = new UsageIndex()
 let summary: { at: number; key: string; value: CostSummary } | undefined
-let inflight: Promise<CostSummary> | undefined
+let inflight: { key: string; value: Promise<CostSummary> } | undefined
 let idle: NodeJS.Timeout | undefined
 
 const totals = (): CostTotals => ({ today: emptyCost(), month: emptyCost() })
@@ -66,7 +67,10 @@ export async function costSummary(now = Date.now()): Promise<CostSummary> {
   const table = currentPrices(settings)
   const key = `${pricesKey}|${requestUsd(settings.cost)}`
   if (summary && summary.key === key && now - summary.at < SUMMARY_TTL_MS) return summary.value
-  inflight ??= (async () => {
+  if (inflight?.key === key) return inflight.value
+  const previous = inflight?.value
+  const value = (async () => {
+    await previous?.catch(() => undefined)
     const day = localDay(now)
     const month = day.slice(0, 7)
     const report = await monthIndex.scan({ days: Number(day.slice(8, 10)), now, prices: table })
@@ -94,9 +98,10 @@ export async function costSummary(now = Date.now()): Promise<CostSummary> {
     idle.unref()
     return out
   })().finally(() => {
-    inflight = undefined
+    if (inflight?.value === value) inflight = undefined
   })
-  return inflight
+  inflight = { key, value }
+  return value
 }
 
 const ALERTS_FILE = 'budget-alerts'

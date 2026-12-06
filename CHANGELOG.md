@@ -30,6 +30,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - Schedules: a schedule saved or removed while a scheduled agent, pipeline or task stage was starting is no longer undone when that run finishes; the tick now saves only the last run and seen ids into the list as it is at that moment.
 - Pull request watch: a watch stopped while `gh` was still answering its poll no longer comes back to life with that answer (and no longer posts one more update into the chat).
 - Pull request watch: two watches started in the same millisecond (two pull requests linked at once) no longer share an id, so the second no longer replaces the first.
+- Costs: a summary asked for right after a change of prices or of the Copilot request price, while the previous summary was still being read, no longer shows the old amounts for a minute; it waits for that read and prices the use again.
 
 ### Security
 
