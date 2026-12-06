@@ -2,7 +2,7 @@
  * End-to-end check of `@` mentions in the agent panel composer of the built app, on a seeded project with two saved
  * chats, so no agent needs to be installed. Typing `@` lists the other chat that has turns (never the chat itself), a
  * click turns it into a chip and drops the `@` from the draft, the chip's button removes it again, and axe finds
- * nothing in the panel while the list is open.
+ * nothing in the panel while the list is open. When the agent lists models, a second `@model` chip replaces the first.
  * Run: npm run build, then npm run test:e2e -- composer-mentions
  */
 
@@ -65,8 +65,9 @@ test('@ lists the other session, a pick becomes a chip and the chip can be remov
   await composer(page).waitFor({ state: 'visible' })
   await composer(page).fill('Compare with @')
   const list = page.getByRole('list', { name: 'Mention' })
-  await expect(list.getByRole('button')).toHaveCount(1)
   await expect(list.getByRole('button', { name: '@Login fix' })).toBeVisible()
+  await expect(list.getByRole('button', { name: '@Current work' })).toHaveCount(0)
+  const models = list.getByRole('button', { name: /^@model:/ })
 
   const results = await new AxeBuilder({ page })
     .include('.dock')
@@ -82,4 +83,13 @@ test('@ lists the other session, a pick becomes a chip and the chip can be remov
   await expect(chip).toHaveText(/@Login fix/)
   await chip.getByRole('button', { name: 'Remove mention' }).click()
   await expect(chip).toHaveCount(0)
+
+  if ((await models.count()) < 2) return
+  const [first, second] = [await models.nth(0).innerText(), await models.nth(1).innerText()]
+  await composer(page).fill('Use @')
+  await list.getByRole('button', { name: first }).click()
+  await composer(page).fill('Use @')
+  await list.getByRole('button', { name: second }).click()
+  await expect(page.locator('.dock .chat-mention')).toHaveCount(1)
+  await expect(page.locator('.dock .chat-mention')).toHaveText(second)
 })
