@@ -3613,6 +3613,7 @@
   "Przestań odkładać": "Zurückstellung aufheben",
   "Odłożona": "Zurückgestellt",
   "Model do krótkich tekstów": "Modell für kurze Texte",
+  "Model do krótkich tekstów odpowiedział {0}.": "Das Modell für kurze Texte antwortete mit {0}.",
   "Adres modelu do krótkich tekstów": "Adresse des Modells für kurze Texte",
   "Nazwa modelu do krótkich tekstów": "Name des Modells für kurze Texte",
   "Adres musi wskazywać ten komputer (localhost, 127.0.0.1 albo [::1]), zaczynać się od http:// albo https:// i nie może zawierać hasła.": "Die Adresse muss auf diesen Computer zeigen (localhost, 127.0.0.1 oder [::1]), mit http:// oder https:// beginnen und darf kein Passwort enthalten.",

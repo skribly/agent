@@ -3613,6 +3613,7 @@
   "Przestań odkładać": "إلغاء التأجيل",
   "Odłożona": "مؤجلة",
   "Model do krótkich tekstów": "نموذج للنصوص القصيرة",
+  "Model do krótkich tekstów odpowiedział {0}.": "أجاب نموذج النصوص القصيرة بـ {0}.",
   "Adres modelu do krótkich tekstów": "عنوان نموذج النصوص القصيرة",
   "Nazwa modelu do krótkich tekstów": "اسم نموذج النصوص القصيرة",
   "Adres musi wskazywać ten komputer (localhost, 127.0.0.1 albo [::1]), zaczynać się od http:// albo https:// i nie może zawierać hasła.": "يجب أن يشير العنوان إلى هذا الحاسوب (localhost أو 127.0.0.1 أو [::1])، وأن يبدأ بـ http:// أو https://، ولا يجوز أن يحتوي على كلمة مرور.",

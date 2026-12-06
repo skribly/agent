@@ -3613,6 +3613,7 @@
   "Przestań odkładać": "Annulla il rinvio",
   "Odłożona": "Rinviata",
   "Model do krótkich tekstów": "Modello per testi brevi",
+  "Model do krótkich tekstów odpowiedział {0}.": "Il modello per i testi brevi ha risposto {0}.",
   "Adres modelu do krótkich tekstów": "Indirizzo del modello per testi brevi",
   "Nazwa modelu do krótkich tekstów": "Nome del modello per testi brevi",
   "Adres musi wskazywać ten komputer (localhost, 127.0.0.1 albo [::1]), zaczynać się od http:// albo https:// i nie może zawierać hasła.": "L’indirizzo deve puntare a questo computer (localhost, 127.0.0.1 o [::1]), iniziare con http:// o https:// e non deve contenere una password.",

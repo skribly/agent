@@ -3613,6 +3613,7 @@
   "Przestań odkładać": "Скасувати відкладання",
   "Odłożona": "Відкладена",
   "Model do krótkich tekstów": "Модель для коротких текстів",
+  "Model do krótkich tekstów odpowiedział {0}.": "Модель для коротких текстів відповіла {0}.",
   "Adres modelu do krótkich tekstów": "Адреса моделі для коротких текстів",
   "Nazwa modelu do krótkich tekstów": "Назва моделі для коротких текстів",
   "Adres musi wskazywać ten komputer (localhost, 127.0.0.1 albo [::1]), zaczynać się od http:// albo https:// i nie może zawierać hasła.": "Адреса має вказувати на цей комп’ютер (localhost, 127.0.0.1 або [::1]), починатися з http:// або https:// і не може містити пароль.",

@@ -3613,6 +3613,7 @@
   "Przestań odkładać": "Zrušit odložení",
   "Odłożona": "Odložená",
   "Model do krótkich tekstów": "Model pro krátké texty",
+  "Model do krótkich tekstów odpowiedział {0}.": "Model pro krátké texty odpověděl {0}.",
   "Adres modelu do krótkich tekstów": "Adresa modelu pro krátké texty",
   "Nazwa modelu do krótkich tekstów": "Název modelu pro krátké texty",
   "Adres musi wskazywać ten komputer (localhost, 127.0.0.1 albo [::1]), zaczynać się od http:// albo https:// i nie może zawierać hasła.": "Adresa musí ukazovat na tento počítač (localhost, 127.0.0.1 nebo [::1]), začínat http:// nebo https:// a nesmí obsahovat heslo.",

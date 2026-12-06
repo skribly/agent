@@ -3613,6 +3613,7 @@
   "Przestań odkładać": "Stop snoozing",
   "Odłożona": "Snoozed",
   "Model do krótkich tekstów": "Model for short text",
+  "Model do krótkich tekstów odpowiedział {0}.": "The model for short texts answered {0}.",
   "Adres modelu do krótkich tekstów": "Address of the short-text model",
   "Nazwa modelu do krótkich tekstów": "Name of the short-text model",
   "Adres musi wskazywać ten komputer (localhost, 127.0.0.1 albo [::1]), zaczynać się od http:// albo https:// i nie może zawierać hasła.": "The address must point to this computer (localhost, 127.0.0.1 or [::1]), start with http:// or https:// and must not contain a password.",
