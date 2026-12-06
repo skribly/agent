@@ -23,6 +23,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Attach a file when answering an approval.** The approval bar has a paperclip: pick screenshots or logs, then press a choice; after the answer is accepted the session gets a short message naming the files, so a yes or a no can come with evidence.
 
+- **Checked-in worktree setup and settle.** A repository can commit `.skribly/actions.json` with a `setup` command for new worktrees and a `settle` command that runs when a task's worktree is released. Neither runs until you trust those exact commands in the project settings, and a change in the file asks again.
+
 ### Changed
 
 - **Package installs for plugins removed.** A plugin is now self-contained: the build form no longer has "Let the agent install packages from the network", the build guard refuses `npm install`, `npm ci`, pnpm, yarn and bun installs and the web tools for every build, and a plugin whose `package.json` declares dependencies (other than the SDK `@skribly/agent-plugin`) or that has a `node_modules` folder is refused on the review page with "plugins can't install packages; copy the code into the plugin". Copy any third-party code into the plugin folder, where the review shows it. In 1.2.0 a build could install packages after asking.
