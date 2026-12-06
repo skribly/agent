@@ -51,6 +51,8 @@ describe('the macOS profile', () => {
       '(allow file-read* file-write* (subpath "/Users/me/data/extensions/counter") (subpath "/private/var/folders/xy/T/skribly-plugin-run-1"))'
     ])
     expect(profile).not.toMatch(/subpath "\/Users\/me"\)/)
+    expect(profile).toContain('(regex #"^/(opt/homebrew|usr/local)/etc/openssl[@0-9.]*(/|$)")')
+    expect(profile).not.toContain('(subpath "/opt/homebrew/etc")')
   })
 
   it('starts only node and is always offline', () => {

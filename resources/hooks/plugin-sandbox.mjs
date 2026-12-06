@@ -48,8 +48,6 @@ const MAC_SYSTEM_READ = [
   '/dev',
   '/opt/homebrew/Cellar',
   '/opt/homebrew/opt',
-  '/opt/homebrew/etc/openssl@3',
-  '/usr/local/etc/openssl@3',
   '/usr/local/Cellar',
   '/usr/local/opt',
   '/opt/local/lib'
@@ -232,6 +230,7 @@ export function macProfile({ folder, temp, read = [], exec = [], execDirs = [] }
     '(allow file-read-metadata)',
     `(allow file-read* ${subpaths(unique([...MAC_SYSTEM_READ, ...read]))})`,
     `(allow file-read* ${literals(MAC_SYSTEM_FILES)})`,
+    '(allow file-read* (regex #"^/(opt/homebrew|usr/local)/etc/openssl[@0-9.]*(/|$)"))',
     `(allow file-read* file-write* ${subpaths(unique([folder, temp]))})`,
     '(allow file-write-data (literal "/dev/null") (literal "/dev/zero") (literal "/dev/tty") (literal "/dev/dtracehelper"))',
     '(allow file-ioctl (literal "/dev/tty") (literal "/dev/dtracehelper"))',
