@@ -6,7 +6,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
-- Windows: an agent, an editor command or an MCP server that is a batch file (`claude.cmd`, `code.cmd`, an npm shim) no longer runs through `shell: true`, which joined the arguments unquoted, so `&`, `|`, `>` or `%` in a prompt, a path or a branch name ran as commands of cmd.exe. The arguments are now quoted and escaped for cmd.exe (`src/shared/win-cmd.ts`), and an argument with a line break is refused.
+- Windows: an agent, an editor command or an MCP server that is a batch file (`claude.cmd`, `code.cmd`, an npm shim) no longer runs through `shell: true`, which joined the arguments unquoted, so `&`, `|`, `>` or `%` in a prompt, a path or a branch name ran as commands of cmd.exe. An npm shim is now started as node with the script it names, so its arguments, a multi-line prompt too, arrive unchanged; any other batch file gets its arguments quoted and escaped for cmd.exe (`src/shared/win-cmd.ts`), and there an argument with a line break is refused.
 
 ### Security
 

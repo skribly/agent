@@ -7,8 +7,9 @@
  * differ and change, so lines are read defensively. Codex sends a command twice (item.started and item.completed), shown
  * once, at the start. Tracker accounts from the settings are offered to the agent's skills, preferring the one assigned to
  * the project the agent works in. A TodoWrite payload is kept whole so the session bar can read the agent's task list.
- * On Windows an agent that is a batch file (an npm shim) runs through an escaped cmd.exe line (windowsCommand in
- * env.ts), so a prompt with `&` or `|` stays text; a prompt with a line break is refused there.
+ * On Windows an agent installed by npm (a `.cmd` shim) is started as node with the shim's script (windowsCommand in
+ * env.ts), so a prompt with `&`, `|` or line breaks reaches it whole; another batch file runs through an escaped cmd.exe
+ * line, which refuses a prompt with a line break.
  */
 import { spawn } from 'node:child_process'
 import type { PermissionMode } from '@shared/permission-mode'

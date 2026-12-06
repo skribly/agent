@@ -5,6 +5,8 @@
  * cmdInvocation builds `cmd.exe /d /s /c "<line>"` with every metacharacter escaped by `^` and every argument quoted
  * the way the C runtime reads it (the rules of cross-spawn), to be spawned with windowsVerbatimArguments. An argument
  * with a line break is refused, since cmd.exe ends the command there whatever the quoting.
+ * npmShimScript reads the script an npm shim (made by cmd-shim) starts with node, so the caller can start node with
+ * that script directly: no cmd.exe at all, and an argument with a line break (a multi-line prompt) arrives whole.
  */
 
 const META = /([()\][%!^"`<>&|;, *?])/g
@@ -31,3 +33,7 @@ export function cmdInvocation(
   const line = [escapeCommand(file), ...args.map((a) => escapeArgument(a, shim))].join(' ')
   return { file: comspec, args: ['/d', '/s', '/c', `"${line}"`], windowsVerbatimArguments: true }
 }
+
+const SHIM_SCRIPT = /"%(?:~dp0|dp0%)\\([^"%\r\n]+?\.[cm]?js)"\s+%\*/i
+
+export const npmShimScript = (text: string): string | undefined => SHIM_SCRIPT.exec(text)?.[1]
