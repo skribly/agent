@@ -96,7 +96,7 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 - [ ] **A side chat on a session.** A short parallel chat beside the main thread, for a question that should not mix into the main history.
 - [ ] **Settle or archive a session.** Mark finished work as settled (it leaves the attention list) or archive it; this is distinct from a snooze, which comes back by itself.
 - [ ] **Suggest the next prompt after a turn, on request.** An optional suggestion in the empty composer, written by a cheap text model or the same agent, never sent by itself.
-- [ ] **Mention a session, a pull request or a model in the composer.** Type `@` or `#` to attach a chip for another thread, a pull request or a model to delegate to, so the agent can read them without leaving the draft.
+- [ ] **Mention a session, a pull request or a model in the composer.** Type `@` or `#` to attach a chip for another thread, a pull request or a model to delegate to, so the agent can read them without leaving the draft. Sessions and pull requests are done; a model to delegate to is not built yet.
 - [ ] **A portable hand-off when the agent changes.** When the model or agent is switched mid-thread, write a short summary the next agent can actually use, so the hand-off is more than a new empty session.
 
 ### Source control and the workspace, more ideas from T3 Code (2026-11-28)

@@ -21,7 +21,9 @@
  * checkpoint from before that message when no other chat uses the same folder. A message can also open a new
  * session that keeps the turns up to that point and leaves the original chat unchanged. A linked GitHub issue is
  * shown above the composer. A session can watch a pull request and stops on merge, close, or a quiet streak, only
- * while the app is open.
+ * while the app is open. Typing `@` lists the other chat sessions and `#` the open pull requests; a pick becomes a
+ * chip, and on send the chips add a short context block to the prompt (src/shared/chat-mentions.ts). The arrow keys
+ * move through the list, Enter or Tab picks, and Escape drops the trigger.
  */
 import {
   Archive,
@@ -41,12 +43,23 @@ import { modeWithinPolicy } from '@shared/agent-policy'
 import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
 import { latestChatStash, type ChatStash } from '@shared/chat-stash'
 import { pasteFileName, shouldPasteAsFile, textToBase64 } from '@shared/chat-paste'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { AgentCommand, TerminalInfo } from '@shared/types'
 import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/compact'
 import { todosFromMessages } from '@shared/agent-todos'
+import {
+  addMention,
+  dropTrigger,
+  mentionContext,
+  mentionKey,
+  mentionLabel,
+  mentionTrigger,
+  type Mention
+} from '@shared/chat-mentions'
+import type { PullRequestSummary } from '@shared/pull-request'
 import type { PrWatch } from '@shared/pr-watch'
 import { api, on } from '../lib/api'
+import { tr } from '../i18n'
 import { fitAbove } from '../lib/fit'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
@@ -374,6 +387,53 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const [goalEdit, setGoalEdit] = useState(false)
   const [goalDraft, setGoalDraft] = useState(chat.goal?.text || '')
   const hasDraft = Boolean(text.trim() || files.length)
+  const allChats = useChats((s) => s.chats)
+  const [mentions, setMentions] = useState<Mention[]>([])
+  const [prs, setPrs] = useState<PullRequestSummary[]>()
+  const trigger = mentionTrigger(text)
+  useEffect(() => {
+    if (trigger !== '#' || prs || !chat.projectId) return
+    let alive = true
+    void api
+      .ghPrList(chat.projectId)
+      .then((rows) => alive && setPrs(rows))
+      .catch(() => alive && setPrs([]))
+    return () => {
+      alive = false
+    }
+  }, [trigger, prs, chat.projectId])
+  const mentionItems: Mention[] =
+    trigger === '@'
+      ? allChats
+          .filter((c) => c.id !== chat.id && c.messages.length)
+          .slice(-8)
+          .map((c) => ({ kind: 'session', id: c.id, title: c.title }))
+      : trigger === '#'
+        ? (prs || []).slice(0, 8).map((p) => ({ kind: 'pr', number: p.number, title: p.title, url: p.url }))
+        : []
+  const [mentionActive, setMentionActive] = useState(0)
+  const [seenTrigger, setSeenTrigger] = useState(trigger)
+  if (seenTrigger !== trigger) {
+    setSeenTrigger(trigger)
+    setMentionActive(0)
+  }
+  const takeMention = (m: Mention) => {
+    setMentions((list) => addMention(list, m))
+    setText((t) => dropTrigger(t))
+    input.current?.focus()
+  }
+  const mentionKeyDown = (e: ReactKeyboardEvent): boolean => {
+    const count = mentionItems.length
+    if (!count) return false
+    const at = Math.min(mentionActive, count - 1)
+    if (e.key === 'ArrowDown') setMentionActive((at + 1) % count)
+    else if (e.key === 'ArrowUp') setMentionActive((at - 1 + count) % count)
+    else if (e.key === 'Enter' || e.key === 'Tab') takeMention(mentionItems[at])
+    else if (e.key === 'Escape') setText((t) => dropTrigger(t))
+    else return false
+    e.preventDefault()
+    return true
+  }
   const suggest = usePromptSuggest({
     text,
     setText,
@@ -474,9 +534,20 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     if (value === '/clear' || value === '/new') return (newConversation(), setText(''))
     const model = /^\/model\s+(\S+)$/.exec(value)?.[1]
     if (model) return (patch(chat.id, { model }), setText(''))
-    void send(chat.id, value, files)
+    const sessions = Object.fromEntries(
+      allChats.filter((c) => mentions.some((m) => m.kind === 'session' && m.id === c.id)).map((c) => [c.id, c.messages])
+    )
+    void send(
+      chat.id,
+      value,
+      files,
+      mentions.length
+        ? { context: mentionContext(mentions, sessions), note: mentions.map(mentionLabel).join(' ') }
+        : undefined
+    )
     setText('')
     setFiles([])
+    setMentions([])
   }
 
   const pick = (c: AgentCommand) => {
@@ -583,6 +654,40 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           })}
         </div>
       )}
+      {mentionItems.length > 0 && (
+        <div className="col chat-mention-list" role="listbox" aria-label={tr('Wspomnij')}>
+          {mentionItems.map((m, i) => (
+            <button
+              type="button"
+              role="option"
+              aria-selected={i === Math.min(mentionActive, mentionItems.length - 1)}
+              key={mentionKey(m)}
+              className={`toolbar-row ${i === Math.min(mentionActive, mentionItems.length - 1) ? 'on' : ''}`}
+              onMouseEnter={() => setMentionActive(i)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => takeMention(m)}
+            >
+              <span className="truncate small">{mentionLabel(m)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {mentions.length > 0 && (
+        <div className="row wrap" style={{ gap: 4, padding: '0 2px' }}>
+          {mentions.map((m) => (
+            <span key={mentionKey(m)} className="chat-mention" title={mentionLabel(m)}>
+              <span className="ellipsis">{mentionLabel(m)}</span>
+              <IconButton
+                label="Usuń odniesienie"
+                size="sm"
+                onPress={() => setMentions((list) => list.filter((x) => mentionKey(x) !== mentionKey(m)))}
+              >
+                <X size={11} />
+              </IconButton>
+            </span>
+          ))}
+        </div>
+      )}
       {(() => {
         const issue = chat.issue
         if (!issue) return null
@@ -608,6 +713,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         onPaste={paste}
         onKeyDown={(e) => {
           if (suggest.onKeyDown(e)) return
+          if (mentionKeyDown(e)) return
           if (oldMenu && matches.length) {
             if (e.key === 'ArrowDown') return (e.preventDefault(), setActive((i) => (i + 1) % matches.length))
             if (e.key === 'ArrowUp')
