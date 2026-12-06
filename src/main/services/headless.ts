@@ -7,6 +7,9 @@
  * differ and change, so lines are read defensively. Codex sends a command twice (item.started and item.completed), shown
  * once, at the start. Tracker accounts from the settings are offered to the agent's skills, preferring the one assigned to
  * the project the agent works in. A TodoWrite payload is kept whole so the session bar can read the agent's task list.
+ * On Windows an agent installed by npm (a `.cmd` shim) is started as node with the shim's script (windowsCommand in
+ * env.ts), so a prompt with `&`, `|` or line breaks reaches it whole; another batch file runs through an escaped cmd.exe
+ * line, which refuses a prompt with a line break.
  */
 import { spawn } from 'node:child_process'
 import type { PermissionMode } from '@shared/permission-mode'
@@ -19,6 +22,7 @@ import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
 import { listProjects } from './projects'
 import { trackerEnv } from './trackers/env'
+import { windowsCommand } from '../env'
 
 async function agentTrackerEnv(cwd: string): Promise<Record<string, string>> {
   try {
@@ -194,12 +198,13 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
   const mode = capPermissionMode(resolvePermissionMode(opts), policy.maxPermissionMode)
   const args = withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, mode), opts)
   const trackerVars = await agentTrackerEnv(opts.cwd)
+  const command = windowsCommand(file, args)
   return new Promise((resolve, reject) => {
-    const child = spawn(file, args, {
+    const child = spawn(command.file, command.args, {
       cwd: opts.cwd,
       env: { ...process.env, ...trackerVars, NO_COLOR: '1', FORCE_COLOR: '0' },
       windowsHide: true,
-      shell: process.platform === 'win32' && /\.(cmd|bat)$/i.test(file)
+      windowsVerbatimArguments: command.windowsVerbatimArguments
     })
     child.stdin.end()
     let text = ''

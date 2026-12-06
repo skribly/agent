@@ -4153,5 +4153,6 @@
   "nowy folder tymczasowy systemu (skribly-plugin-run-…)": "a new temporary folder of the system (skribly-plugin-run-…)",
   "Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.": "When you run a plugin's tests or let the agent run its code, the app creates a new temporary folder that serves that run in the sandbox as its home and temporary folder (with the npm cache), and deletes it as soon as the run ends.",
   "Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.": "Only when you run a plugin's tests or agree to run its code during a build.",
-  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "So the plugin's code cannot see your home folder and leaves no files outside its own folder."
+  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "So the plugin's code cannot see your home folder and leaves no files outside its own folder.",
+  "Argument polecenia nie może zawierać znaku nowej linii.": "A command argument cannot contain a line break."
 }
