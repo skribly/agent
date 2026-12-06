@@ -1,7 +1,10 @@
 /*
  * Watches pull requests from a session: polls GitHub through `gh` only while a
  * window is open, with no webhooks, and stops on merge, close, or a quiet streak.
+ * A poll applies its answer to the watch as it is when the answer comes, so a
+ * watch stopped while `gh` was still answering stays stopped.
  */
+import { randomUUID } from 'node:crypto'
 import { BrowserWindow, app } from 'electron'
 import { emit } from '../bus'
 import { isNetworkSwitchOn } from './network'
@@ -42,6 +45,9 @@ function emitUpdate(watch: PrWatch, snapshot: PrWatchSnapshot, notice: string): 
 async function tickOne(watch: PrWatch): Promise<void> {
   if (watch.stopped) return
   const snapshot = await ghPrSnapshot(watch.projectId, String(watch.number))
+  const current = watches.get(watch.id)
+  if (!current || current.stopped) return
+  watch = current
   const previous = prFingerprint(watch)
   const quiet = nextQuiet(previous, snapshot, watch.quiet)
   const stopped = prWatchStopReason(snapshot, quiet)
@@ -108,7 +114,7 @@ export async function prWatchStart(opts: { projectId: string; ref: string; chatI
   )
   if (existing) return existing
   const watch: PrWatch = {
-    id: `prw-${Date.now().toString(36)}`,
+    id: `prw-${randomUUID()}`,
     projectId: opts.projectId,
     number: snapshot.number,
     title: snapshot.title,

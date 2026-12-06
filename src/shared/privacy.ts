@@ -116,7 +116,7 @@ export const NETWORK_CALLS = [
     title: 'Pull requesty i merge requesty przez gh i glab',
     files: ['src/main/services/github.ts', 'src/main/services/gitlab.ts'],
     hosts: 'github.com (przez GitHub CLI) albo serwer GitLab (przez GitLab CLI)',
-    what: 'Uruchamia GitHub CLI: sprawdza logowanie, listuje otwarte i ostatnio zmergowane pull requesty, czyta jeden, wysyła recenzję, merguje, włącza lub wyłącza auto-merge, cofa merge, zmienia bazę, robi rebase, merguje albo robi rebase stosu, robi checkout gałęzi i tworzy pull request bieżącej gałęzi. Używa logowania, które ma gh; aplikacja nie przekazuje tokenu. Dopracowanie tytułu i opisu przez agenta, na żądanie, idzie bezpośrednio do wybranego agenta, tak jak dopracowanie wiadomości commita. Gdy nie ma jeszcze origin, po potwierdzeniu tworzy zdalne repozytorium na GitHubie i ustawia je jako origin. W projekcie z origin na GitLabie uruchamia zamiast tego GitLab CLI: sprawdza logowanie, szuka otwartego merge requesta bieżącej gałęzi i go tworzy, z logowaniem, które ma glab.',
+    what: 'Uruchamia GitHub CLI: sprawdza logowanie, listuje otwarte i ostatnio zmergowane pull requesty, czyta jeden, wysyła recenzję, merguje, włącza lub wyłącza auto-merge, cofa merge, zmienia bazę, robi rebase, merguje albo robi rebase stosu, robi checkout gałęzi i tworzy pull request bieżącej gałęzi. Używa logowania, które ma gh; aplikacja nie przekazuje tokenu. Dopracowanie tytułu i opisu przez agenta, na żądanie, idzie bezpośrednio do wybranego agenta, tak jak dopracowanie wiadomości commita. Gdy nie ma jeszcze origin, po potwierdzeniu tworzy zdalne repozytorium na GitHubie i ustawia je jako origin. W projekcie z origin na GitLabie uruchamia zamiast tego GitLab CLI: sprawdza logowanie, szuka otwartego merge requesta bieżącej gałęzi i go tworzy, z logowaniem, które ma glab. Pull request albo merge request może powstać jako szkic; otwartemu zmienia tytuł i opis i oznacza szkic jako gotowy do recenzji. Trasa recenzji, na żądanie, pobiera diff pull requesta przez gh i przekazuje go wybranemu agentowi bez prawa do zmian.',
     when: 'Gdy otwierasz zmiany albo listę pull requestów projektu, którego origin jest na GitHubie, i po kliknięciu utworzenia, otwarcia, recenzji, checkoutu, merga, auto-merge, cofnięcia, zmiany bazy, rebase albo merga stosu pull requestów.',
     why: 'Żeby przeglądać, recenzować, mergować, cofać, układać w stos i tworzyć pull requesty prosto z widoku kodu.',
     token: false
@@ -220,6 +220,17 @@ export const NETWORK_CALLS = [
     when: 'Tylko gdy w Ustawieniach → Koszt włączysz dzienny kurs EBC: najwyżej co 12 godzin, przy otwarciu kosztów.',
     why: 'Żeby pokazać szacowany koszt tokenów w Twojej walucie.',
     token: false
+  },
+  {
+    id: 'short-text',
+    title: 'Model do krótkich tekstów',
+    files: ['src/main/services/short-text.ts'],
+    hosts:
+      'tylko adres na tym komputerze, który wpiszesz w Ustawieniach → Agenci (na przykład lokalna Ollama albo LM Studio)',
+    what: 'Wysyła pierwsze pytanie i pierwszą odpowiedź czatu, każde skrócone do 600 znaków, do zgodnego z OpenAI punktu /chat/completions i odbiera krótki tytuł. Nie wysyła żadnego klucza.',
+    when: 'Tylko gdy wpiszesz adres i model, raz na czat, po pierwszej odpowiedzi agenta.',
+    why: 'Żeby nadać czatowi tytuł bez zużywania na to drogiego agenta.',
+    token: false
   }
 ] as const satisfies readonly NetworkCall[]
 
@@ -290,7 +301,7 @@ export const FOLDER_USES = [
       'src/main/services/native-sessions.ts',
       'src/main/services/session-history.ts'
     ],
-    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości. Pierwsza linia jest widoczna tylko w oknie historii i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia.',
+    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości. Pierwsza linia jest widoczna tylko w oknie historii i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia. Gdy w Ustawieniach → Prywatność i sieć włączysz „Wczytuj wcześniejsze wiadomości” (domyślnie wyłączone), przy otwarciu sesji z historii jako czat czyta też koniec tego jednego pliku i pokazuje ostatnie wiadomości w czacie; nie trafiają one do sieci ani do logów.',
     when: 'Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji i gdy wznawiasz sesję.',
     why: 'Żeby pokazać zużycie, listę dawnych sesji i wznawiać je bez własnej bazy.'
   },
@@ -465,6 +476,16 @@ export const FOLDER_USES = [
     what: 'Przy włączaniu wtyczki zapisuje przejrzaną wersję jej plików z historii wtyczki do nowego folderu tymczasowego, czyta z niej manifest i skrót plików, a potem od razu usuwa ten folder.',
     when: 'Tylko gdy włączasz wtyczkę na stronie Rozbuduj agenta.',
     why: 'Żeby włączyć dokładnie tę wersję, którą przejrzałeś, a nie pliki, które mogły się zmienić w międzyczasie.'
+  },
+  {
+    id: 'plugin-code-run',
+    title: 'Folder uruchomienia kodu wtyczki',
+    paths: 'nowy folder tymczasowy systemu (skribly-plugin-run-…)',
+    access: 'read-write',
+    files: ['resources/hooks/plugin-sandbox.mjs', 'src/main/services/plugin-git.ts'],
+    what: 'Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.',
+    when: 'Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.',
+    why: 'Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.'
   },
   {
     id: 'pane-start',

@@ -24,7 +24,10 @@ vi.mock('node:os', async (orig) => {
 vi.mock('electron', () => import('./helpers/electron'))
 vi.mock('../src/main/services/pty', () => ({ createTerminal: vi.fn<(...args: unknown[]) => unknown>() }))
 vi.mock('../src/main/services/agents', () => ({ resolveAgent: vi.fn<() => undefined>(() => undefined) }))
-vi.mock('../src/main/services/projects', () => ({ getProject: () => ({ path: project }) }))
+vi.mock('../src/main/services/projects', () => ({
+  getProject: () => ({ path: project }),
+  listProjects: () => [{ path: project }]
+}))
 
 const { mcpList } = await import('../src/main/services/integrations')
 const { mcpCopyApply, mcpCopyPreview, mcpPlan, mcpTest, parseCodexEntry } =

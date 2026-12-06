@@ -3,12 +3,14 @@
  *
  * Renderer: collects Polish interface text from JSX text, JSX attributes, object fields such as
  * label or hint, plural() and tr() words, toast and error messages, and any literal that contains
- * Polish letters. A plural() call also records its three forms joined with "|", the key of its ICU plural entry.
+ * Polish letters, and quoted sentences without them (a label with a colon after its first word too, but not product
+ * names made only of capitalised words). A plural() call also records its three forms joined with "|", the key of its ICU plural entry.
  * Templates with ${...} become dictionary keys with {0}, {1} placeholders. The i18n folder is
  * skipped except the language picker, which is ordinary translated interface.
  *
  * Main process and shared code: collects the literal passed to mt('...') and the Polish literal
- * passed to new Error('...'). These are the strings that never reach the DOM translator on their own.
+ * passed to new Error('...'), also as the fallback of `new Error(x || '...')` and as a template literal (its values
+ * become {0}, {1}). These are the strings that never reach the DOM translator on their own.
  *
  * en.json keys are the Polish sentences themselves, so a string found here must exist there.
  */
@@ -44,7 +46,12 @@ const capitalised = (t) => Boolean(t) && /^[A-ZĄĆĘŁŃÓŚŹŻ]/.test(t)
 const norm = (s) => s.replace(/\s+/g, ' ').trim()
 const looksPolish = (s) => {
   if (!/[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]/.test(s)) return false
-  if (/^[\w.\-/\\@:#~=]+$/.test(s) && !/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(s) && !/^[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+$/.test(s))
+  const word = s.replace(/[:.…]+$/, '')
+  if (
+    /^[\w.\-/\\@:#~=]+$/.test(word) &&
+    !/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(word) &&
+    !/^[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+$/.test(word)
+  )
     return false
   if (/[{}]|=>|\(\)|^\s*[.#]/.test(s) && !/[ąćęłńóśźż]/.test(s)) return false
   if (
@@ -154,10 +161,12 @@ export function scanRenderer(root) {
       /'([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+(?: [a-ząćęłńóśźż][\wąćęłńóśźż.,…-]*)+|\([a-ząćęłńóśźż]+(?: [a-ząćęłńóśźż]+)*\))'/g
     ))
       addWord(m[1], file)
+    for (const m of code.matchAll(/'([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]*:?(?: [\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ.,…:-]+)+)'/g))
+      if (/ [a-ząćęłńóśźż]|[.:]$/.test(m[1])) add(m[1], file)
     for (const m of code.matchAll(/`([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+ [^`\n]*\$\{[^`\n]*)`/g)) add(m[1], file)
     for (const m of code.matchAll(/`([^`\n]*[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ][^`\n]*)`/g)) if (m[1].includes('${')) add(m[1], file)
     for (const m of code.matchAll(
-      /(?:toast\([^,]+,\s*|attempt\([^)]*?,\s*|new Error\()(?:'((?:[^'\\]|\\.)*)'|`([^`]*)`)/g
+      /(?:toast\([^,]+,\s*|attempt\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*?,\s*|new Error\()(?:'((?:[^'\\]|\\.)*)'|`([^`]*)`)/g
     ))
       add(m[1] ?? m[2], file)
   }
@@ -186,6 +195,16 @@ export function scanMain(root) {
     for (const m of code.matchAll(/\bmt\(\s*(?:'((?:[^'\\\n]|\\.)*)'|"([^"\n]*)"|`([^`$]*)`)/g))
       add(m[1] ?? m[2] ?? m[3], file)
     for (const m of code.matchAll(/new Error\(\s*'((?:[^'\\\n]|\\.)*)'/g)) if (POLISH_LETTER.test(m[1])) add(m[1], file)
+    for (const m of code.matchAll(/new Error\([^'`\n()]*(?:\([^()\n]*\)[^'`\n()]*)*\|\|\s*'((?:[^'\\\n]|\\.)*)'\s*\)/g))
+      if (POLISH_LETTER.test(m[1])) add(m[1], file)
+    for (const m of code.matchAll(/new Error\(\s*`((?:[^`\\]|\\.)*)`\s*\)/g)) {
+      let n = 0
+      if (POLISH_LETTER.test(m[1]))
+        add(
+          m[1].replace(/\$\{[^}]*\}/g, () => `{${n++}}`),
+          file
+        )
+    }
   }
   return { files: files.length, found }
 }

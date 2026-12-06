@@ -219,11 +219,6 @@ export function groupByLabel<T>(labels: ProjectLabels, list: T[], keyOf: (item: 
   return [...groups, none].filter((g) => g.items.length)
 }
 
-export const labelNames = (labels: ProjectLabels, itemKey: string): string =>
-  labelsOf(labels, itemKey)
-    .map((d) => d.name)
-    .join(', ')
-
 export function migrateLegacyLabels(
   current: ProjectLabels | undefined,
   legacy: Record<string, string[]>

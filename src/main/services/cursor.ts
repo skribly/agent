@@ -3,15 +3,17 @@
  * It detects Cursor, resolves its command line tools, and manages Cursor rules for projects.
  * Cursor integration: app detection, the `cursor` and `cursor-agent` commands, project rules (.cursor/rules/*.mdc, markdown
  * with a YAML header of description, globs and alwaysApply) and opening a project. On first launch (no settings.json) with
- * Cursor present and no VS Code, Cursor becomes the default editor.
+ * Cursor present and no VS Code, Cursor becomes the default editor. Rules are read, written and removed only below a
+ * real `.cursor/rules` folder (contained.ts): a linked folder or rule file of a cloned repository is never followed.
  */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { CursorInfo, CursorRule, CursorRuleInput } from '@shared/types'
-import { run, which } from '../env'
+import { run, which, windowsCommand } from '../env'
 import { dataDir } from '../store'
+import { inside, replaceFile } from './contained'
 import { getSettings, setSettings } from './settings'
 import { getProject } from './projects'
 import { editorCli } from './themes'
@@ -62,7 +64,12 @@ export async function cursorOpenProject(projectId: string): Promise<void> {
   const dir = getProject(projectId).path
   const cli = editorCli('cursor')
   if (cli) {
-    spawn(cli, [dir], { detached: true, stdio: 'ignore', shell: process.platform === 'win32' }).unref()
+    const command = windowsCommand(cli, [dir])
+    spawn(command.file, command.args, {
+      detached: true,
+      stdio: 'ignore',
+      windowsVerbatimArguments: command.windowsVerbatimArguments
+    }).unref()
     return
   }
   if (process.platform === 'darwin' && cursorApp()) {
@@ -122,24 +129,31 @@ export const slugRule = (name: string) =>
 
 const rulesDir = (projectId: string) => path.join(getProject(projectId).path, '.cursor', 'rules')
 
-function safeFile(projectId: string, file: string): string {
+function safeFile(projectId: string, file: string): string[] {
+  const root = getProject(projectId).path
   const dir = rulesDir(projectId)
-  const full = path.resolve(getProject(projectId).path, file)
+  const full = path.resolve(root, file)
   if (!full.startsWith(dir + path.sep) || !full.endsWith('.mdc'))
     throw new Error('Reguła musi leżeć w .cursor/rules i mieć rozszerzenie .mdc.')
-  return full
+  return path.relative(root, full).split(path.sep)
 }
 
 export function cursorRules(projectId: string): CursorRule[] {
   const root = getProject(projectId).path
-  const dir = rulesDir(projectId)
+  let dir: string | undefined
+  try {
+    dir = inside(root, ['.cursor', 'rules'], 'dir')
+  } catch {
+    return []
+  }
   const out: CursorRule[] = []
+  if (!dir) return out
   const walk = (d: string, depth: number) => {
     if (depth > 3 || !fs.existsSync(d)) return
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const full = path.join(d, e.name)
       if (e.isDirectory()) walk(full, depth + 1)
-      else if (e.name.endsWith('.mdc')) {
+      else if (e.isFile() && e.name.endsWith('.mdc')) {
         try {
           out.push({
             file: path.relative(root, full).split(path.sep).join('/'),
@@ -163,15 +177,14 @@ export function cursorRuleSave(projectId: string, input: CursorRuleInput): Curso
     file = `.cursor/rules/${slug}.mdc`
     if (fs.existsSync(path.join(root, file))) throw new Error(`Reguła ${slug}.mdc już istnieje.`)
   }
-  const full = safeFile(projectId, file)
-  fs.mkdirSync(path.dirname(full), { recursive: true })
   const rule = { description: input.description, globs: input.globs, alwaysApply: input.alwaysApply, body: input.body }
-  fs.writeFileSync(full, serializeMdc(rule))
+  const full = replaceFile(root, safeFile(projectId, file), serializeMdc(rule))
   return { file: path.relative(root, full).split(path.sep).join('/'), name: path.basename(full, '.mdc'), ...rule }
 }
 
 export function cursorRuleRemove(projectId: string, file: string): void {
-  fs.rmSync(safeFile(projectId, file), { force: true })
+  const target = inside(getProject(projectId).path, safeFile(projectId, file), 'file')
+  if (target) fs.rmSync(target, { force: true })
 }
 
 export function autoEditorDefault(): void {

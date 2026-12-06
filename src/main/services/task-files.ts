@@ -7,7 +7,8 @@
  * The task folder may come from a cloned repository, so attachments.json is read as untrusted: an entry whose path is
  * not a plain file name inside attachments/ (or attachments/user/) is dropped, the attachment folders must not be
  * symbolic links, and a link found where a file is written is removed first, so nothing is written or deleted outside
- * the task's attachment folders.
+ * the task's attachment folders. The same holds for attachments.json itself (a link there is neither read nor written
+ * through) and for TASK.md, whose attachments section is not rewritten when TASK.md is a link.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -36,6 +37,7 @@ const USER = 'user'
 
 export function readTaskFiles(dir: string): TaskFile[] {
   try {
+    if (isLink(path.join(dir, LIST))) return []
     const raw = JSON.parse(fs.readFileSync(path.join(dir, LIST), 'utf8')) as unknown
     const list = (Array.isArray(raw) ? raw : []).map(sanitizeTaskFile).filter((f): f is TaskFile => !!f)
     for (const f of list) if (!f.error) f.path = path.join(dir, f.rel)
@@ -47,7 +49,7 @@ export function readTaskFiles(dir: string): TaskFile[] {
 
 function writeTaskFiles(dir: string, files: TaskFile[]): void {
   fs.mkdirSync(dir, { recursive: true })
-  fs.writeFileSync(
+  writeFresh(
     path.join(dir, LIST),
     JSON.stringify(
       files.map((f) => ({ ...f, path: undefined })),
@@ -73,7 +75,7 @@ function safeFolder(dir: string, folder: string): string {
   return path.join(dir, folder)
 }
 
-function writeFresh(file: string, body: Uint8Array | string): void {
+export function writeFresh(file: string, body: Uint8Array | string): void {
   fs.rmSync(file, { force: true })
   fs.writeFileSync(file, body, { flag: 'wx' })
 }
@@ -200,7 +202,7 @@ export function removeUserFile(dir: string, rel: string): TaskFile[] {
 
 export function refreshTaskMarkdown(dir: string, prefix: string): void {
   const file = path.join(dir, 'TASK.md')
-  if (!fs.existsSync(file)) return
+  if (!fs.existsSync(file) || isLink(file)) return
   const text = fs.readFileSync(file, 'utf8')
   const block = attachmentsMarkdown(readTaskFiles(dir), prefix)
   const eol = text.includes('\r\n') ? '\r\n' : '\n'

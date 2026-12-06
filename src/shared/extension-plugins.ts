@@ -3,9 +3,9 @@
  * the typed manifest or the problems that keep it from loading, whether the person enabled it, whether it changed
  * since then, what was granted, whether it runs now, its last error and its last log lines (its own lines and every
  * refusal of the broker); the review adds the git tree id of the state it shows (enabling sends it back), the change
- * since the last enabled commit, the folder's history and the run of the plugin's own tests; a page of a plugin is a
- * view or a settings section, placed by the rectangle of its area in CSS pixels. Types only, shared by both
- * processes.
+ * since the last enabled commit, the folder's history and the run of the plugin's own tests with the protection it ran
+ * under (the macOS sandbox profile, bubblewrap, or none and why); a page of a plugin is a view or a settings section,
+ * placed by the rectangle of its area in CSS pixels. Types only, shared by both processes.
  */
 import type { PluginManifest, PluginPermission } from './plugin-api'
 
@@ -40,10 +40,21 @@ export interface PluginPageRect {
   height: number
 }
 
+export type SandboxKind = 'macos' | 'bubblewrap' | 'none'
+
+export type NoSandboxReason = 'windows' | 'missing' | 'broken' | 'unsupported'
+
+export interface SandboxInfo {
+  kind: SandboxKind
+  reason?: NoSandboxReason
+}
+
 export interface ExtPluginTestRun {
   command: string
   code: number
   output: string
+  sandbox: SandboxInfo
+  timedOut?: boolean
 }
 
 export interface ExtPluginInfo {

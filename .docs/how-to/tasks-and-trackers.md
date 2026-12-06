@@ -298,7 +298,28 @@ The first time a worktree is made for a project, the dialog asks for:
   worktree does not have it yet, and never through a link.
 - **Nie czekaj**: the agent starts at once while the setup runs in the background.
 
-Both can be changed later in the project settings. Moving a task with its changes between folders, and swapping two
+Both can be changed later in the project settings.
+
+### Checked-in setup and settle
+
+So the setup is the same for everyone on the repository, commit a `.skribly/actions.json`:
+
+```json
+{ "setup": "npm ci", "settle": "git clean -fdX -- dist" }
+```
+
+- `setup` prepares a new worktree, like the setup command above. Your own setup command in the project settings wins.
+- `settle` runs in the task's worktree when you press **Zwolnij worktree**, before the check for unsaved changes, with
+  the same 15 minute limit. A failure does not stop the release.
+- `settle` also runs when you mark a session as settled (**Oznacz sesję jako załatwioną**) and that session works in a
+  linked worktree of the project. It runs in that worktree, never in the main checkout, and a message says whether it
+  worked. Settling a session never releases or removes its worktree.
+
+A repository can contain anything, so the project settings show both commands with **Zaufaj tym poleceniom**, and
+nothing from the file runs before you press it. The app remembers the exact commands; when the file changes, it asks
+again. **Cofnij zaufanie** turns them off.
+
+Moving a task with its changes between folders, and swapping two
 tasks, are not built yet.
 
 ## Tokens per task

@@ -255,10 +255,6 @@ export function mapGiteaHeatmap(list: Array<{ timestamp: number; contributions: 
   return out
 }
 
-export function repoLabel(url: string): string {
-  return url.replace(/\.git$/, '').replace(/^.*?[:/]{1,3}[^/:]+[:/]/, '')
-}
-
 export interface RepoLink {
   url: string
   name: string

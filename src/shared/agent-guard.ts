@@ -18,8 +18,6 @@ export type GuardAgent = 'claude' | 'codex' | 'opencode'
 export type GuardPreset = 'read' | 'edit' | 'git' | 'push' | 'build' | 'all'
 
 export const GUARD_AGENTS: GuardAgent[] = ['claude', 'codex', 'opencode']
-export const GUARD_PRESETS: GuardPreset[] = ['read', 'edit', 'git', 'push', 'build', 'all']
-
 export interface AgentGuardSettings {
   enabled: boolean
   agents: GuardAgent[]
@@ -232,10 +230,6 @@ export function dangerPrefixes(): string[][] {
         }
       }
   return out
-}
-
-export function dangerRuleCount(): number {
-  return dangerPrefixes().length
 }
 
 const unique = <T>(list: T[]): T[] => [...new Set(list)]

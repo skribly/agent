@@ -15,7 +15,6 @@ export const RELEASES_PAGE = `https://github.com/${RELEASE_HOME}/releases`
 export const LATEST_RELEASE = `${RELEASES_PAGE}/latest`
 
 export type UpdateChannel = 'stable' | 'beta'
-export const UPDATE_CHANNELS: readonly UpdateChannel[] = ['stable', 'beta']
 export const normalizeChannel = (value: unknown): UpdateChannel => (value === 'beta' ? 'beta' : 'stable')
 
 export const PUBLIC_FEED = {

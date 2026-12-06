@@ -97,6 +97,8 @@ npm run dev
         <li><b>Live states</b>: <i>working</i>, <i>waiting for a decision</i>, <i>done</i>, <i>ready</i>, with a "Why this state?" explanation and system notifications.</li>
         <li>Worktree per agent, SSH machines, resume after restart (<code>claude --resume</code>, <code>codex resume</code>), broadcast to selected panes, hand-off through <code>STATE.md</code>, and a chat mode.</li>
         <li><b>Agent panel on the right</b>, open over any view (<code>⌘⇧A</code>): pick the agent and model, use <code>/</code> commands, plugins and Remote Control, attach files, and see session time, subagents and context. Terminal sessions get the same tools in a bar under the pane.</li>
+        <li><b>Sessions that keep up</b>: pin or snooze a session, stash a half-written prompt (<code>⌘S</code>), rewind to a message, keep a goal on a session, compact a large context by hand or automatically, see when a usage limit resets, and watch a pull request until it merges.</li>
+        <li><b>Limits you set</b>: named concurrency pools cap how many runs of a kind work at once, and a managed policy file caps permission modes for every project on the machine or in a team.</li>
       </ul>
     </td>
   </tr>
@@ -326,7 +328,7 @@ The sites of the family: [skribly.pl](https://skribly.pl), [docs.skribly.pl](htt
 | `npm run lint`                               | oxlint, warnings denied                                                                     |
 | `npm run format` / `npm run format:check`    | Prettier, write / check                                                                     |
 | `npm test`                                   | Vitest                                                                                      |
-| `npm run test:e2e`                           | Playwright                                                                                  |
+| `npm run test:e2e`                           | Playwright, after a build; headless Linux: `xvfb-run -a npm run test:e2e`                   |
 | `npm run check`                              | every gate: types, lint, format, tests, build, header, comment, licence and standard checks |
 | `npm run icons`                              | regenerates `build/icon*`                                                                   |
 | `npm run screenshots` / `npm run recordings` | regenerates `.docs/screenshots` and `.docs/media` from demo mode                            |

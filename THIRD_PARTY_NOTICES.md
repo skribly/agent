@@ -47,11 +47,11 @@ The packages the source imports and the build bundles into the app code, with wh
 | Package | Version | Licence |
 | --- | --- | --- |
 | `@internationalized/date` | 3.12.4 | Apache-2.0 |
-| `@internationalized/number` | 3.6.9 | Apache-2.0 |
+| `@internationalized/number` | 3.6.10 | Apache-2.0 |
 | `@internationalized/string` | 3.2.10 | Apache-2.0 |
 | `@monaco-editor/loader` | 1.7.0 | MIT |
 | `@monaco-editor/react` | 4.7.0 | MIT |
-| `@react-types/shared` | 3.37.0 | Apache-2.0 |
+| `@react-types/shared` | 3.37.1 | Apache-2.0 |
 | `@reduxjs/toolkit` | 2.13.0 | MIT |
 | `@skribly/core` | 0.3.0 | MIT |
 | `@skribly/ui` | 0.1.0 | MIT |
@@ -90,22 +90,22 @@ The packages the source imports and the build bundles into the app code, with wh
 | `d3-zoom` | 3.0.0 | ISC |
 | `decimal.js-light` | 2.5.1 | MIT |
 | `dompurify` | 3.4.17 | (MPL-2.0 OR Apache-2.0) |
-| `dompurify` | 3.5.0 | (MPL-2.0 OR Apache-2.0) |
+| `dompurify` | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
 | `es-toolkit` | 1.53.0 | MIT |
 | `eventemitter3` | 5.0.4 | MIT |
 | `immer` | 11.2.9 | MIT |
 | `internmap` | 2.0.3 | ISC |
-| `lucide-react` | 1.83.0 | ISC |
+| `lucide-react` | 1.86.0 | ISC |
 | `marked` | 14.0.0 | MIT |
-| `marked` | 18.3.0 | MIT |
+| `marked` | 18.4.0 | MIT |
 | `monaco-editor` | 0.58.0 | MIT |
 | `react` | 19.3.1 | MIT |
-| `react-aria` | 3.53.1 | Apache-2.0 |
-| `react-aria-components` | 1.22.1 | Apache-2.0 |
+| `react-aria` | 3.54.0 | Apache-2.0 |
+| `react-aria-components` | 1.23.0 | Apache-2.0 |
 | `react-dom` | 19.3.1 | MIT |
 | `react-redux` | 9.3.1 | MIT |
-| `react-stately` | 3.51.0 | Apache-2.0 |
-| `recharts` | 3.11.2 | MIT |
+| `react-stately` | 3.52.0 | Apache-2.0 |
+| `recharts` | 3.11.3 | MIT |
 | `redux` | 5.0.1 | MIT |
 | `redux-thunk` | 3.1.0 | MIT |
 | `reselect` | 5.2.0 | MIT |
@@ -126,7 +126,7 @@ The packages the source imports and the build bundles into the app code, with wh
 ### (MPL-2.0 OR Apache-2.0)
 
 - dompurify@3.4.17
-- dompurify@3.5.0
+- dompurify@3.5.1
 
 ````text
 Apache License
@@ -354,12 +354,12 @@ PERFORMANCE OF THIS SOFTWARE.
 ### Apache-2.0
 
 - @internationalized/date@3.12.4
-- @internationalized/number@3.6.9
+- @internationalized/number@3.6.10
 - @internationalized/string@3.2.10
-- @react-types/shared@3.37.0
-- react-aria-components@1.22.1
-- react-aria@3.53.1
-- react-stately@3.51.0
+- @react-types/shared@3.37.1
+- react-aria-components@1.23.0
+- react-aria@3.54.0
+- react-stately@3.52.0
 
 ````text
 Apache License
@@ -1005,7 +1005,7 @@ THIS SOFTWARE.
 
 ### ISC
 
-- lucide-react@1.83.0
+- lucide-react@1.86.0
 
 ````text
 ISC License
@@ -1950,7 +1950,7 @@ terms above.
 ### MIT
 
 - marked@14.0.0
-- marked@18.3.0
+- marked@18.4.0
 
 ````text
 # License information
@@ -2118,7 +2118,7 @@ SOFTWARE.
 
 ### MIT
 
-- recharts@3.11.2
+- recharts@3.11.3
 
 ````text
 The MIT License (MIT)

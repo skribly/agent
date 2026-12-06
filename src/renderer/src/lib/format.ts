@@ -90,7 +90,7 @@ export const count = (n: number): string => {
   try {
     return new Intl.NumberFormat(numbersLocale(), {
       useGrouping: 'always'
-    } as unknown as Intl.NumberFormatOptions).format(n)
+    }).format(n)
   } catch {
     return String(n)
   }

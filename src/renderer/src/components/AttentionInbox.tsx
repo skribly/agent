@@ -12,7 +12,7 @@
 import { Inbox } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AttentionEntry, AttentionReason } from '@shared/attention'
-import { isSnoozed, type SessionParks } from '@shared/session-park'
+import { isAway, type SessionParks } from '@shared/session-park'
 import type { LocalTask, TerminalInfo, TrackerChange } from '@shared/types'
 import { waitingTasks, type WaitingReason } from '@shared/waiting-tasks'
 import { api, on } from '../lib/api'
@@ -50,7 +50,7 @@ export function inboxRows(
   const byId = new Map(terminals.map((t) => [t.id, t]))
   return entries.flatMap((entry) => {
     const terminal = byId.get(entry.id)
-    return terminal && !terminal.hidden && !isSnoozed(parks[entry.id], now) ? [{ entry, terminal }] : []
+    return terminal && !terminal.hidden && !isAway(parks[entry.id], now) ? [{ entry, terminal }] : []
   })
 }
 

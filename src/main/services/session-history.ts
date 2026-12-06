@@ -12,6 +12,10 @@
  *   isSessionId. The folder is the one found in the file at listing time and must still be a directory; nothing
  *   the renderer sends but the agent and the id is used.
  * - Token numbers come from the usage reader and cover its window of 14 days only.
+ * - historyTranscript reads the tail of one listed session file (TAIL_BYTES), and only while the opt-in setting
+ *   historyTranscript is on and the agent's consent is given at the time of the read, so a consent withdrawn after the
+ *   list was read still stops it. Its messages go to the renderer for display in a chat;
+ *   they are never logged and never sent anywhere.
  * - historyList asks once per agent before it first reads that agent's files, and skips an agent without consent.
  * Tests build their own roots on a made-up home folder and call listSessions, so they never hit that question.
  */
@@ -23,13 +27,17 @@ import { projectOf } from '@shared/usage'
 import { AGENTS, agentSpec } from './agents'
 import { listProjects } from './projects'
 import { createTerminal } from './pty'
-import { historyRootsFor, usageRootsFor, withheldAgents } from '@shared/history-consent'
-import { ensureHistoryConsent } from './history-consent'
+import { consentState, historyRootsFor, usageRootsFor, withheldAgents } from '@shared/history-consent'
+import type { HistoryConsent } from '@shared/history-consent'
+import { ensureHistoryConsent, getHistoryConsent } from './history-consent'
+import { parseTranscript, type TranscriptMessage } from '@shared/history-import'
+import { getSettings } from './settings'
 import { claudeRoots, codexRoots, copilotRoots, usageSessionTotals } from './usage'
 
 export const HEAD_BYTES = 256 * 1024
 export const WINDOW_DAYS = 90
 export const MAX_SESSIONS = 500
+export const TAIL_BYTES = 512 * 1024
 const MAX_LINES = 600
 const DAY_MS = 86_400_000
 
@@ -70,6 +78,24 @@ export function readHead(file: string): string[] {
     const lines = buf.toString('utf8', 0, n).split('\n')
     if (n === HEAD_BYTES) lines.pop()
     return lines.slice(0, MAX_LINES)
+  } catch {
+    return []
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd)
+  }
+}
+
+export function readTail(file: string, bytes = TAIL_BYTES): string[] {
+  let fd: number | undefined
+  try {
+    fd = fs.openSync(file, 'r')
+    const size = fs.fstatSync(fd).size
+    const start = Math.max(0, size - bytes)
+    const buf = Buffer.alloc(Math.min(bytes, size))
+    const n = fs.readSync(fd, buf, 0, buf.length, start)
+    const lines = buf.toString('utf8', 0, n).split('\n')
+    if (start > 0) lines.shift()
+    return lines
   } catch {
     return []
   } finally {
@@ -265,6 +291,7 @@ export interface ListOptions {
   now?: number
   projects?: Array<{ name: string; path: string }>
   tokens?: Map<string, UsageCounts>
+  files?: Map<string, string>
 }
 
 export function listSessions(options: ListOptions = {}): HistoryResult {
@@ -279,6 +306,7 @@ export function listSessions(options: ListOptions = {}): HistoryResult {
     const key = `${f.agent}:${f.id}`
     if (seen.has(key)) continue
     seen.add(key)
+    options.files?.set(key, f.file)
     const head = PARSERS[f.agent](readHead(f.file))
     const project = projectOf(head.cwd, projects)
     const session: HistorySession = {
@@ -304,14 +332,17 @@ export function listSessions(options: ListOptions = {}): HistoryResult {
 }
 
 let last: HistorySession[] = []
+let lastFiles = new Map<string, string>()
 
 export async function historyList(): Promise<HistoryResult> {
   const consent = await ensureHistoryConsent({ ask: true })
   const roots = historyRootsFor(consent, defaultRoots())
   const tokens = await usageSessionTotals(usageRootsFor(consent)).catch(() => undefined)
   const projects = listProjects().map((p) => ({ name: p.name, path: p.path }))
-  const result = listSessions({ projects, tokens, roots })
+  const files = new Map<string, string>()
+  const result = listSessions({ projects, tokens, roots, files })
   last = result.sessions
+  lastFiles = files
   return { ...result, withheld: withheldAgents(consent) }
 }
 
@@ -334,4 +365,25 @@ export async function historyResumeTask(agent: AgentId, id: string, taskKey: str
   if (!last.some((s) => s.agent === agent && s.id === id)) await historyList()
   const request = resumeRequest(last, agent, id)
   return createTerminal({ ...request, taskKey, title: `${taskKey} · ${agent}` })
+}
+
+export function transcriptOf(
+  files: ReadonlyMap<string, string>,
+  agent: unknown,
+  id: unknown,
+  enabled: boolean,
+  consent: HistoryConsent
+): TranscriptMessage[] {
+  if (!enabled) throw new Error('Wczytywanie wcześniejszych wiadomości jest wyłączone w ustawieniach.')
+  if (!isHistoryAgent(agent) || !isSessionId(id)) throw new Error('To nie jest sesja z listy.')
+  if (consentState(consent, agent) !== 'allowed')
+    throw new Error('Nie masz zgody na czytanie historii tego agenta. Zmień to w Ustawieniach → Prywatność i sieć.')
+  const file = files.get(`${agent}:${id}`)
+  if (!file) throw new Error('Tej sesji nie ma już na liście. Odśwież listę.')
+  return parseTranscript(agent, readTail(file))
+}
+
+export async function historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]> {
+  if (!lastFiles.has(`${agent}:${id}`)) await historyList()
+  return transcriptOf(lastFiles, agent, id, getSettings().historyTranscript === true, getHistoryConsent())
 }

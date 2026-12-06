@@ -9,6 +9,8 @@
  * and a note when the status changed, all of it quoted tracker data under a header that says it is data and not
  * instructions, with control characters removed, and moves the marker to the end. The file is removed when there is
  * nothing new. Tracker text never goes onto a command line: the prompt only points to the file. Every function takes the folder as an argument.
+ * The task folder may come from a cloned repository, so each file is written fresh (an existing file or link is removed
+ * and the file is created exclusively): tracker text never lands in a file a link points to outside the folder.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -21,9 +23,14 @@ const SEEN = 'seen.json'
 const MAX_COMMENTS = 5
 const MAX_BODY = 600
 
+function writeFresh(file: string, body: string): void {
+  fs.rmSync(file, { force: true })
+  fs.writeFileSync(file, body, { flag: 'wx' })
+}
+
 export function saveTicket(dir: string, task: Task): void {
   const { key, trackerId, trackerKind, title, status, url, updated, labels, description, comments } = task
-  fs.writeFileSync(
+  writeFresh(
     path.join(dir, TICKET),
     JSON.stringify({ key, trackerId, trackerKind, title, status, url, updated, labels, description, comments })
   )
@@ -51,7 +58,7 @@ export function readAgentMarker(dir: string): Marker | undefined {
 }
 
 function writeAgentMarker(dir: string, marker: Marker): void {
-  fs.writeFileSync(path.join(dir, SEEN), JSON.stringify({ agent: marker }))
+  writeFresh(path.join(dir, SEEN), JSON.stringify({ agent: marker }))
 }
 
 export const NEWS_FILE = 'NEWS.md'
@@ -94,7 +101,7 @@ const quote = (text: string): string =>
 function newsFile(dir: string, body: string | undefined): void {
   const file = path.join(dir, NEWS_FILE)
   if (body === undefined) fs.rmSync(file, { force: true })
-  else fs.writeFileSync(file, body)
+  else writeFresh(file, body)
 }
 
 export function takeAgentNews(dir: string, me: string[] = []): boolean {

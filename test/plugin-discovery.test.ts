@@ -82,6 +82,33 @@ describe('plugin discovery', () => {
     expect(sprint.ok && sprint.manifest.contributes.views).toEqual([{ id: 'sprint', title: 'Sprint' }])
   })
 
+  it("refuses a plugin that declares dependencies or carries node_modules: plugins can't install packages", () => {
+    const reason = "plugins can't install packages; copy the code into the plugin"
+    for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])
+      plant(`deps-${field.toLowerCase()}`, {
+        ...valid(`deps-${field.toLowerCase()}`),
+        'package.json': JSON.stringify({ name: 'x', [field]: { 'left-pad': '^1.3.0' } })
+      })
+    for (const field of ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])
+      expect(problemsOf(`deps-${field.toLowerCase()}`)).toEqual([`package.json ${field} (left-pad): ${reason}`])
+    plant('with-modules', { ...valid('with-modules'), 'node_modules/left-pad/index.js': 'module.exports = 1\n' })
+    plant('deep-modules', { ...valid('deep-modules'), 'vendor/lib/node_modules/x/index.js': '' })
+    expect(problemsOf('with-modules')).toEqual([`node_modules: ${reason}`])
+    expect(problemsOf('deep-modules')).toEqual([`vendor/lib/node_modules: ${reason}`])
+    plant('sdk-only', {
+      ...valid('sdk-only'),
+      'package.json': JSON.stringify({
+        type: 'module',
+        scripts: { test: 'node --test' },
+        devDependencies: { '@skribly/agent-plugin': '^1.0.0' }
+      }),
+      'vendor/tiny-lib.mjs': 'export const x = 1\n'
+    })
+    expect(discoverPlugins(base).find((p) => p.name === 'sdk-only')?.ok).toBe(true)
+    plant('bad-package', { ...valid('bad-package'), 'package.json': '{ nope' })
+    expect(problemsOf('bad-package')).toEqual(['package.json is not valid JSON'])
+  })
+
   it('refuses a broken or invalid manifest with every problem', () => {
     plant('broken', { 'skribly-plugin.json': '{ not json' })
     plant('invalid', { 'skribly-plugin.json': JSON.stringify({ name: 'invalid', apiVersion: '^2.0' }) })

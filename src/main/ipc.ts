@@ -11,7 +11,7 @@ import path from 'node:path'
 import type { Api, ApiMethod } from '@shared/types'
 import { PROJECT_DIR } from './legacy'
 import { isAppUrl } from './window-security'
-import { plugins, showPage } from './plugin-host/app'
+import { plugins, pluginSandbox, showPage } from './plugin-host/app'
 import { build } from './plugin-host/build'
 import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/page-view'
 import { afterReady } from './startup'
@@ -31,7 +31,7 @@ import { installHook, propose } from './services/commit'
 import { dashboard } from './services/dashboard'
 import { usageBoard, usageBoardExport } from './services/usage-board'
 import { costSummary, refreshEcbRates } from './services/cost'
-import { historyList, historyResume } from './services/session-history'
+import { historyList, historyResume, historyTranscript } from './services/session-history'
 import { docsGenerate } from './services/docs'
 import * as files from './services/files'
 import * as git from './services/git'
@@ -42,6 +42,9 @@ import { reviewScope } from '@shared/review'
 import { readSkillFindings } from './services/skill-findings'
 import { searchText } from './services/search'
 import { runHeadless } from './services/headless'
+import { canSuggest, nextPromptRequest, parseSuggestion } from '@shared/next-prompt'
+import { SCRATCH_DIR, scratchName, unusedScratch } from '@shared/scratch-chat'
+import { shortTextTitle } from './services/short-text'
 import { scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
 import {
   pipelineAnswer,
@@ -64,6 +67,7 @@ import {
   createTerminal,
   terminalPreviews,
   explainTerminal,
+  getTerminal,
   killTerminal,
   listTerminals,
   approveTerminal,
@@ -129,7 +133,13 @@ import { opencodeProvider } from './services/opencode-provider'
 import { terminalChanges } from './services/pane-changes'
 import { syncMergedTasks } from './services/task-merged'
 import { taskLifecycle } from './services/task-lifecycle'
-import { releaseTaskWorktree, taskBusy, worktreePool, worktreePoolClean } from './services/worktree-pool'
+import {
+  releaseTaskWorktree,
+  settleSessionWorktree,
+  taskBusy,
+  worktreePool,
+  worktreePoolClean
+} from './services/worktree-pool'
 import { taskTokens } from './services/task-tokens'
 import { addToQueue, clearQueue, queueState } from './services/start-queue'
 import { commentWithShots, listE2eShots } from './services/task-e2e-shots'
@@ -159,7 +169,8 @@ import { i18nCache, i18nClear, i18nOnline, i18nTranslate } from './services/i18n
 import { deleteUserLanguage, exportLanguageFile, saveUserLanguage, userLanguages } from './services/user-languages'
 import { cleanSuggestion, collectCommitContext, commitPrompt } from './services/commit-context'
 import { parsePrSuggestion, prPrompt } from './services/pr-text'
-import { which } from './env'
+import { which, windowsCommand } from './env'
+import { openTarget } from './open-target'
 import {
   additionCheck,
   additionCommandRun,
@@ -201,6 +212,7 @@ import {
   ghPrDraft,
   ghPrLog,
   ghPrGet,
+  ghPrDiff,
   ghPrList,
   ghPrListMerged,
   ghPrMerge,
@@ -218,9 +230,17 @@ import {
 } from './services/github'
 import { prViewDelete, prViewSave, prViewSelect, prViews } from './services/pr-views'
 import { reviewGuide } from './services/review-guide'
+import { parseTour, tourPrompt } from '@shared/review-tour'
 import { prWatchList, prWatchStart, prWatchStop } from './services/pr-watch'
 import { productionErrorDraft, productionErrorRange, productionErrorStart } from './services/production-error'
-import { forgePrCreate, forgePrInfo, forgePrView } from './services/forge-pr'
+import {
+  forgePrAmend,
+  forgePrCreate,
+  forgePrCurrent,
+  forgePrInfo,
+  forgePrReady,
+  forgePrView
+} from './services/forge-pr'
 import * as docker from './services/docker'
 import {
   guardApply,
@@ -323,8 +343,9 @@ const handlers: Api = {
   projectUpdate: async (id, patch) => updateProject(id, patch),
   projectRemove: async (id) => removeProject(id),
   projectDetectConfig: async (id) => detectConfig(getProject(id)),
-  openInEditor: async (target, editor) => {
+  openInEditor: async (raw, editor) => {
     const chosen = editor || getSettings().editor
+    const target = openTarget(raw, chosen === 'none')
     if (chosen === 'none') {
       await shell.openPath(target)
       return
@@ -335,7 +356,12 @@ const handlers: Api = {
         `Nie znaleziono edytora ${chosen}. Zainstaluj polecenie w PATH (w VS Code: „Shell Command: Install 'code' command”).`
       )
     const { spawn } = await import('node:child_process')
-    spawn(cli, [target], { detached: true, stdio: 'ignore', shell: process.platform === 'win32' }).unref()
+    const command = windowsCommand(cli, [target])
+    spawn(command.file, command.args, {
+      detached: true,
+      stdio: 'ignore',
+      windowsVerbatimArguments: command.windowsVerbatimArguments
+    }).unref()
   },
   openExternal: async (url) => {
     if (!/^https?:\/\//.test(url)) throw new Error('Tylko adresy http(s).')
@@ -364,6 +390,10 @@ const handlers: Api = {
   attentionList: async () => attentionSnapshot(),
   sessionParks: async () => listParks(),
   sessionPark: async (id, patch) => setPark(id, patch),
+  sessionSettleActions: async (id) => {
+    const info = getTerminal(id)
+    return info ? settleSessionWorktree(info.projectId, info.cwd) : { ran: false }
+  },
   termExplain: async (id) => explainTerminal(id),
   termRead: async (id, lines) => readTerminal(id, lines),
   termRename: async (id, title) => renameTerminal(id, title),
@@ -387,6 +417,51 @@ const handlers: Api = {
     void chatSend(opts)
   },
   chatStop: async (id) => chatStop(id),
+  chatNextPrompt: async (opts) => {
+    if (!opts || typeof opts.cwd !== 'string' || !Array.isArray(opts.messages)) throw new Error('Brak rozmowy.')
+    const messages = opts.messages
+      .filter((m) => m && typeof m.role === 'string' && typeof m.text === 'string')
+      .map((m) => ({ role: m.role, text: m.text }))
+    if (!canSuggest(messages)) throw new Error('Najpierw poczekaj na odpowiedź agenta.')
+    const goal = typeof opts.goal === 'string' ? opts.goal.slice(0, 500) : undefined
+    const result = await runHeadless({
+      agent: opts.agent,
+      cwd: opts.cwd,
+      prompt: nextPromptRequest(messages, goal),
+      allowEdits: false,
+      timeoutMs: 90_000
+    })
+    const suggestion = parseSuggestion(result.text)
+    if (!suggestion) throw new Error('Agent nie zaproponował wiadomości.')
+    return suggestion
+  },
+  scratchDir: async () => {
+    const dir = path.join(dataDir(), SCRATCH_DIR, scratchName(new Date(), Math.random().toString(36).slice(2)))
+    fs.mkdirSync(dir, { recursive: true })
+    return dir
+  },
+  chatTitle: async (question, answer) =>
+    typeof question === 'string' && typeof answer === 'string' ? shortTextTitle(question, answer) : null,
+  scratchClean: async (inUse) => {
+    const root = path.join(dataDir(), SCRATCH_DIR)
+    let names: string[] = []
+    try {
+      names = fs.readdirSync(root)
+    } catch {
+      return 0
+    }
+    const keep = Array.isArray(inUse) ? inUse.filter((p): p is string => typeof p === 'string') : []
+    let removed = 0
+    for (const name of unusedScratch(names, keep, root)) {
+      const dir = path.join(root, name)
+      try {
+        if (!fs.lstatSync(dir).isDirectory()) continue
+        fs.rmSync(dir, { recursive: true })
+        removed++
+      } catch {}
+    }
+    return removed
+  },
   chatSteerState: async (id) => chatSteerState(typeof id === 'string' ? id : ''),
   chatSteer: async (id, text) => chatSteer(typeof id === 'string' ? id : '', typeof text === 'string' ? text : ''),
   agentToolbox: async (agent, cwd, force) => agentToolbox(agent, cwd, force),
@@ -638,7 +713,8 @@ const handlers: Api = {
   extPluginPageClose: async () => closePluginPage(),
   extPluginReview: async (name) => plugins.review(name),
   extPluginRollback: async (name, sha) => plugins.rollback(name, sha),
-  extPluginTest: async (name) => plugins.test(name),
+  extPluginTest: async (name, shown) => plugins.test(name, shown),
+  extPluginSandbox: async () => pluginSandbox(),
   extBuildStart: async (request) => build.start(request),
   extBuildStop: async () => build.stop(),
   extBuildState: async () => build.current(),
@@ -661,6 +737,7 @@ const handlers: Api = {
   costRates: async (force) => refreshEcbRates(force === true),
   historyList: async () => historyList(),
   historyResume: async (agent, id) => historyResume(agent, id),
+  historyTranscript: async (agent, id) => historyTranscript(agent, id),
   shotSave: async (projectId, dataUrl) => {
     const base = projectId ? path.join(getProject(projectId).path, PROJECT_DIR, 'shots') : path.join(dataDir(), 'shots')
     fs.mkdirSync(base, { recursive: true })
@@ -733,11 +810,24 @@ const handlers: Api = {
   ghPrMergeStack: async (projectId, numbers, method, base) => ghPrMergeStack(projectId, numbers, method, base),
   ghPrRebaseStack: async (projectId, numbers) => ghPrRebaseStack(projectId, numbers),
   reviewGuide: async (projectId) => reviewGuide(projectId),
+  prTour: async (projectId, number, agent) => {
+    const project = getProject(projectId)
+    const [detail, diff] = await Promise.all([ghPrGet(projectId, number), ghPrDiff(projectId, number)])
+    const guide = reviewGuide(projectId)
+    const prompt = tourPrompt(detail, diff, guide.fallback ? undefined : guide.text)
+    const result = await runHeadless({ agent, cwd: project.path, prompt, allowEdits: false, timeoutMs: 180_000 })
+    const stops = parseTour(
+      result.text,
+      detail.files.map((f) => f.path)
+    )
+    if (!stops.length) throw new Error('Agent nie zwrócił trasy recenzji.')
+    return stops
+  },
   prViews: async (projectId) => prViews(projectId),
   prViewSelect: async (projectId, id) => prViewSelect(projectId, id),
   prViewSave: async (projectId, draft) => prViewSave(projectId, draft),
   prViewDelete: async (projectId, id) => prViewDelete(projectId, id),
-  ghPrCreate: async (projectId, title, body) => ghPrCreate(projectId, title, body),
+  ghPrCreate: async (projectId, title, body, draft) => ghPrCreate(projectId, title, body, draft),
   ghPrDraft: async (projectId) => ghPrDraft(projectId),
   prRefine: async (projectId, agent, draft) => {
     const project = getProject(projectId)
@@ -761,7 +851,10 @@ const handlers: Api = {
   prWatchList: async (chatId) => prWatchList(typeof chatId === 'string' ? chatId : undefined),
   forgePrInfo: async (projectId) => forgePrInfo(projectId),
   forgePrView: async (projectId) => forgePrView(projectId),
-  forgePrCreate: async (projectId) => forgePrCreate(projectId),
+  forgePrCreate: async (projectId, draft) => forgePrCreate(projectId, draft),
+  forgePrCurrent: async (projectId) => forgePrCurrent(projectId),
+  forgePrAmend: async (projectId, text) => forgePrAmend(projectId, text),
+  forgePrReady: async (projectId) => forgePrReady(projectId),
 
   opencodeProvider: async (action, input) => opencodeProvider(guardEnv(), action, input),
   agentGuardState: async () => guardState(guardEnv(), getSettings().agentGuard),
