@@ -136,6 +136,7 @@ import type { AgentTodo } from './agent-todos'
 import type { AgentCliUpdate } from './cli-update'
 import type { PrMergeMethod, PrReviewKind, PrSavedView, PullRequestDetail, PullRequestSummary } from './pull-request'
 import type { ReviewGuide } from './review-guide'
+import type { ShortTextModel } from './short-text'
 import type { ChatStash } from './chat-stash'
 import type {
   ArchiveApply,
@@ -1146,6 +1147,7 @@ export interface Settings extends Preferences {
   updateChannel: UpdateChannel
   networkOff: boolean
   historyConsent: HistoryConsent
+  shortText?: ShortTextModel
   trackerWatch: boolean
   systemCertificates: boolean
   restoreSessions: boolean
@@ -1303,6 +1305,7 @@ export interface Api {
   vcsCloneCancel(): Promise<void>
   cloneFolder(): Promise<string | undefined>
   chatStop(chatId: string): Promise<void>
+  chatTitle(question: string, answer: string): Promise<string | null>
   chatSteerState(chatId: string): Promise<{ busy: boolean; injectable: boolean }>
   chatSteer(chatId: string, text: string): Promise<{ ok: boolean; reason: SteerReason }>
 

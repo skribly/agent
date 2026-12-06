@@ -42,6 +42,7 @@ import { reviewScope } from '@shared/review'
 import { readSkillFindings } from './services/skill-findings'
 import { searchText } from './services/search'
 import { runHeadless } from './services/headless'
+import { shortTextTitle } from './services/short-text'
 import { scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
 import {
   pipelineAnswer,
@@ -387,6 +388,8 @@ const handlers: Api = {
     void chatSend(opts)
   },
   chatStop: async (id) => chatStop(id),
+  chatTitle: async (question, answer) =>
+    typeof question === 'string' && typeof answer === 'string' ? shortTextTitle(question, answer) : null,
   chatSteerState: async (id) => chatSteerState(typeof id === 'string' ? id : ''),
   chatSteer: async (id, text) => chatSteer(typeof id === 'string' ? id : '', typeof text === 'string' ? text : ''),
   agentToolbox: async (agent, cwd, force) => agentToolbox(agent, cwd, force),

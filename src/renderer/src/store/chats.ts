@@ -15,9 +15,11 @@
  * session stays attached to that ticket. A message sent while the agent answers waits in the chat's queue and goes
  * out, in order, when the turn ends (also after an error); Stop empties the queue, and the queue is not saved, so
  * a restart never sends a message the person no longer sees. A follow-up is injected into the current turn when
- * the agent accepts it; otherwise it waits on the queue, including when steer is off.
+ * the agent accepts it; otherwise it waits on the queue, including when steer is off. With a short-text model set in
+ * the settings, a chat gets a title once, after its first answer (src/shared/short-text.ts).
  */
 
+import { wantsTitle } from '@shared/short-text'
 import { create } from 'zustand'
 import { allowsEdits, resolvePermissionMode, type PermissionMode } from '@shared/permission-mode'
 import type { AgentId } from '@shared/types'
@@ -66,6 +68,7 @@ export interface Chat {
   issue?: IssueLink
   queue?: QueuedMessage[]
   steer?: boolean
+  titled?: boolean
 }
 
 export interface ChatStats {
@@ -367,4 +370,20 @@ on('chat:event', ({ chatId, event }) => {
     return { ...c, messages }
   })
   if (next) void useChats.getState().send(chatId, next.text, next.files)
+  if (event.t === 'done') autoTitle(chatId)
 })
+
+function autoTitle(chatId: string): void {
+  const chat = useChats.getState().chats.find((c) => c.id === chatId)
+  if (!chat || !wantsTitle(chat.messages, chat.titled)) return
+  useChats.getState().patch(chatId, { titled: true })
+  const question = chat.messages.find((m) => m.role === 'user')?.text || ''
+  const answer = chat.messages.find((m) => m.role === 'agent' && m.text.trim())?.text || ''
+  void api
+    .chatTitle(question, answer)
+    .then((title) => {
+      if (title) useChats.getState().patch(chatId, { title })
+      return undefined
+    })
+    .catch(() => undefined)
+}
