@@ -7,8 +7,8 @@
  * tracker account has a key, or the setting "Watch trackers for changes" is off. There is one timer at a time and it is
  * set again whenever a window or the screen lock changes, a check runs at once when the app is shown after a long
  * time. Snapshots live in tracker-watch.json in the data folder (no secrets, only hashes, times and short previews of
- * new comments). On a change the file of a started task is rewritten (TASK.md and ticket.json; STATE.md and the agent's
- * marker stay untouched), the renderer gets `tracker:changes`, and a system notification appears when the window has no
+ * new comments). On a change the file of a started task is rewritten fresh, never through a link (TASK.md and
+ * ticket.json; STATE.md and the agent's marker stay untouched), the renderer gets `tracker:changes`, and a system notification appears when the window has no
  * focus, notifications are on and a tracker change is not the person's own.
  */
 import fs from 'node:fs'
@@ -22,6 +22,7 @@ import { isNetworkOff, isNetworkSwitchOn } from './network'
 import { getSettings, onSettingsChange } from './settings'
 import { localTasks, taskMarkdown } from './tasks'
 import { saveTicket } from './ticket-seen'
+import { writeFresh } from './task-files'
 import { mt } from './ui-language'
 import {
   createWatcher,
@@ -55,7 +56,7 @@ function rewriteTaskFile(started: StartedTask, task: Task): void {
     if (at >= 0) rules = `\n\n${old.slice(at).trimEnd()}`
   } catch {}
   const body = taskMarkdown(task).trimEnd()
-  fs.writeFileSync(file, `${body}${rules}\n`)
+  writeFresh(file, `${body}${rules}\n`)
   saveTicket(started.dir, task)
 }
 

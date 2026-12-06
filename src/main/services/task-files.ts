@@ -75,7 +75,7 @@ function safeFolder(dir: string, folder: string): string {
   return path.join(dir, folder)
 }
 
-function writeFresh(file: string, body: Uint8Array | string): void {
+export function writeFresh(file: string, body: Uint8Array | string): void {
   fs.rmSync(file, { force: true })
   fs.writeFileSync(file, body, { flag: 'wx' })
 }

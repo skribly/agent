@@ -6,7 +6,9 @@
  * another agent or a new session takes over without the transcript. A task started before the rename stays in `.skryba`
  * (agents and links know that path), so task folders are listed from both places and the same key counts once. A task may
  * get its own worktree on the task branch: the main copy stays untouched and the task folder is linked, so the agent sees
- * `.skribly/tasks/<key>` at its side and the task list sees it in the project.
+ * `.skribly/tasks/<key>` at its side and the task list sees it in the project. TASK.md, STATE.md and meta.json are
+ * written fresh (writeFresh of task-files.ts removes a file or link first), so a link planted by a cloned repository
+ * never carries tracker text to a file outside the task folder.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -19,7 +21,14 @@ import { LEGACY_DOT_DIR, PROJECT_DIR } from '../legacy'
 import { getProject, listProjects } from './projects'
 import { excludeLocally, git, status } from './git'
 import { createTerminal } from './pty'
-import { addUserFiles, downloadAttachments, readTaskFiles, refreshTaskMarkdown, removeUserFile } from './task-files'
+import {
+  addUserFiles,
+  downloadAttachments,
+  readTaskFiles,
+  refreshTaskMarkdown,
+  removeUserFile,
+  writeFresh
+} from './task-files'
 import { agentNewsFor } from './task-news'
 import { readTaskText, writeTaskText } from './task-state-file'
 
@@ -149,7 +158,7 @@ export function readTaskMeta(dir: string): TaskMeta | undefined {
 
 export function writeTaskMeta(dir: string, patch: Partial<TaskMeta>): TaskMeta {
   const meta = { ...readTaskMeta(dir), ...patch } as TaskMeta
-  fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2))
+  writeFresh(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2))
   return meta
 }
 
@@ -164,10 +173,10 @@ export async function prepareTask(project: Project, task: Task, agent: AgentId):
       rules = (await import('./additions')).additionRulesFor(project.id, agent)
     } catch {}
     const attachments = await fetchTaskAttachments(task, dir, project.path)
-    fs.writeFileSync(taskFile, taskMarkdown(task, rules, attachments))
+    writeFresh(taskFile, taskMarkdown(task, rules, attachments))
   }
   const stateFile = path.join(dir, 'STATE.md')
-  if (!fs.existsSync(stateFile)) fs.writeFileSync(stateFile, STATE_TEMPLATE(task))
+  if (!fs.existsSync(stateFile)) writeFresh(stateFile, STATE_TEMPLATE(task))
   const known = readTaskMeta(dir)
   writeTaskMeta(
     dir,
@@ -307,7 +316,7 @@ export async function saveTaskNotes(opts: {
   fs.mkdirSync(dir, { recursive: true })
   await excludeLocally(project.path, `${PROJECT_DIR}/`)
   const current = exists ? fs.readFileSync(file, 'utf8') : STATE_TEMPLATE(opts)
-  fs.writeFileSync(file, writeNotes(current, opts.notes))
+  writeFresh(file, writeNotes(current, opts.notes))
 }
 
 const prefixOf = (projectPath: string, dir: string): string => path.relative(projectPath, dir).replace(/\\/g, '/')
