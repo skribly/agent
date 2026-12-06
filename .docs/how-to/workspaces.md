@@ -418,6 +418,18 @@ chips add a short block to the prompt: the last four user and agent turns of a m
 characters) and the number, title and link of a pull request. The thread shows your text with the chip names.
 Mentioning a model to delegate to is not built yet.
 
+### Chat titles from a small model
+
+In **Settings → Agenci**, **Model do krótkich tekstów** takes the address of an OpenAI-compatible endpoint (for example a
+local Ollama at `http://localhost:11434/v1` or LM Studio) and a model name. When both are set, a chat gets a title once,
+after its first answer: the first question and the first answer, each cut to 600 characters, go to
+`<address>/chat/completions` and the reply is trimmed to one line of at most 60 characters. The address must be on this
+machine (`localhost`, a `*.localhost` name, `127.x.x.x` or `[::1]`); any other address, or one with a user name or
+password, is refused (see the [privacy sheet](../reference/privacy.md)). Empty fields turn it off.
+
+There is no API key field on purpose: the app has no safe store for such a key yet, and a hosted endpoint would send
+chat text off this machine. A key-protected or remote model may come later together with a key store.
+
 ## Agent panel
 
 The panel on the right opens over any view, with the button next to the search box or `⌘⇧A` (`Ctrl+Shift+A`). Each

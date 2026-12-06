@@ -138,6 +138,7 @@ import type { AgentCliUpdate } from './cli-update'
 import type { PrMergeMethod, PrReviewKind, PrSavedView, PullRequestDetail, PullRequestSummary } from './pull-request'
 import type { ReviewGuide } from './review-guide'
 import type { TourStop } from './review-tour'
+import type { ShortTextModel } from './short-text'
 import type { ChatStash } from './chat-stash'
 import type {
   ArchiveApply,
@@ -1158,6 +1159,7 @@ export interface Settings extends Preferences {
   networkOff: boolean
   historyConsent: HistoryConsent
   historyTranscript: boolean
+  shortText?: ShortTextModel
   trackerWatch: boolean
   systemCertificates: boolean
   restoreSessions: boolean
@@ -1322,6 +1324,7 @@ export interface Api {
     goal?: string
   }): Promise<string>
   scratchDir(): Promise<string>
+  chatTitle(question: string, answer: string): Promise<string | null>
   chatSteerState(chatId: string): Promise<{ busy: boolean; injectable: boolean }>
   chatSteer(chatId: string, text: string): Promise<{ ok: boolean; reason: SteerReason }>
 

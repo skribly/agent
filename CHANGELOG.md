@@ -38,6 +38,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Mention a session or a pull request in the composer.** Type `@` to pick another chat session or `#` to pick an open pull request; the chip adds the end of that session or the pull request's number, title and link to the prompt. The list works from the keyboard (arrows, Enter or Tab, Escape).
 
+- **A cheap or local model for chat titles.** Settings → Agenci can name an OpenAI-compatible endpoint and model (for example a local Ollama); a chat then gets a short title after its first answer, without spending an agent on it. Only an address on this computer is accepted (`localhost`, `*.localhost`, `127.x.x.x`, `[::1]`) and there is no key field, since there is no safe key store yet.
+
 ### Changed
 
 - **Package installs for plugins removed.** A plugin is now self-contained: the build form no longer has "Let the agent install packages from the network", the build guard refuses `npm install`, `npm ci`, pnpm, yarn and bun installs and the web tools for every build, and a plugin whose `package.json` declares dependencies (other than the SDK `@skribly/agent-plugin`) or that has a `node_modules` folder is refused on the review page with "plugins can't install packages; copy the code into the plugin". Copy any third-party code into the plugin folder, where the review shows it. In 1.2.0 a build could install packages after asking.

@@ -7217,6 +7217,9 @@ export const mockApi: Api = {
     await tick()
     return `/demo/scratch/${Date.now().toString(36)}`
   },
+  async chatTitle() {
+    return null
+  },
   async chatStop(chatId) {
     chatTokens.set(chatId, (chatTokens.get(chatId) ?? 0) + 1)
   },

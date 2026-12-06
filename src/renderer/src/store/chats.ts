@@ -19,10 +19,12 @@
  * on screen above a marker and starts a new native session on the next send; a later hand-off or replay carries only
  * the messages after the last marker (src/shared/chat-fresh.ts). A side chat is a separate docked chat that keeps a
  * small read-only context of the main thread (src/shared/side-chat.ts) and sends it with its first message; the main
- * thread never sees the side chat.
+ * thread never sees the side chat. With a short-text model set in the settings, a chat gets a title once, after its
+ * first answer (src/shared/short-text.ts).
  */
 
 import { parseSide, sideContext, sideNote, sidePrompt, sideTitle, type SideOf } from '@shared/side-chat'
+import { wantsTitle } from '@shared/short-text'
 import { create } from 'zustand'
 import { allowsEdits, resolvePermissionMode, type PermissionMode } from '@shared/permission-mode'
 import type { AgentId } from '@shared/types'
@@ -75,6 +77,7 @@ export interface Chat {
   steer?: boolean
   side?: SideOf
   scratch?: boolean
+  titled?: boolean
 }
 
 export interface ChatStats {
@@ -426,4 +429,20 @@ on('chat:event', ({ chatId, event }) => {
     return { ...c, messages }
   })
   if (next) void useChats.getState().send(chatId, next.text, next.files)
+  if (event.t === 'done') autoTitle(chatId)
 })
+
+function autoTitle(chatId: string): void {
+  const chat = useChats.getState().chats.find((c) => c.id === chatId)
+  if (!chat || !wantsTitle(chat.messages, chat.titled)) return
+  useChats.getState().patch(chatId, { titled: true })
+  const question = chat.messages.find((m) => m.role === 'user')?.text || ''
+  const answer = chat.messages.find((m) => m.role === 'agent' && m.text.trim())?.text || ''
+  void api
+    .chatTitle(question, answer)
+    .then((title) => {
+      if (title) useChats.getState().patch(chatId, { title })
+      return undefined
+    })
+    .catch(() => undefined)
+}
