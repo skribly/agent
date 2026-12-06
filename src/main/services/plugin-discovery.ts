@@ -13,7 +13,10 @@
  * sandbox (plugin-git.ts keeps the history in the app's own repository), and so is a folder holding an agent or package
  * manager configuration file (.claude/, .mcp.json, CLAUDE.md, AGENTS.md, .npmrc and the rest of the build guard's
  * list), because a coding agent started in that folder later would read it; the whole tree is walked (links are not
- * followed) and a folder that cannot be read refuses the plugin too. A plugin is either ready, with its typed manifest, or refused, with every problem at once, so the
+ * followed) and a folder that cannot be read refuses the plugin too. A plugin is self-contained: a package.json that
+ * declares dependencies of any kind (the SDK `@skribly/agent-plugin`, which needs no install, excepted) or a
+ * node_modules folder anywhere refuses it with the plain reason that plugins can't install packages and the code
+ * belongs in the plugin, where the review shows it. A plugin is either ready, with its typed manifest, or refused, with every problem at once, so the
  * review page can show them; a plugin built for another plugin API is refused with the plain reason as its first
  * problem and marked incompatible, so the review page offers to update it. Nothing here runs plugin code, grants a permission or writes a file; the module takes its
  * folder as an argument and has no Electron import, so it is tested on temporary folders.
@@ -83,6 +86,47 @@ const flatTexts = (value: unknown): boolean =>
   Object.values(value).every((text) => typeof text === 'string')
 
 export const CONFIG_REPORT_LIMIT = 20
+export const NO_PACKAGES = "plugins can't install packages; copy the code into the plugin"
+export const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
+export const SDK_PACKAGE = '@skribly/agent-plugin'
+
+export function nodeModulesIn(folder: string): string[] {
+  const found: string[] = []
+  const queue = ['']
+  while (queue.length) {
+    const rel = queue.pop() as string
+    let entries: fs.Dirent[] = []
+    try {
+      entries = fs.readdirSync(path.join(folder, rel), { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      const at = rel ? `${rel}/${entry.name}` : entry.name
+      if (entry.name.toLowerCase() === 'node_modules') found.push(at)
+      else if (entry.isDirectory() && entry.name.toLowerCase() !== '.git') queue.push(at)
+    }
+  }
+  return found.toSorted()
+}
+
+export function packageProblems(base: string, name: string): string[] {
+  const problems = nodeModulesIn(path.join(base, name)).map((at) => `${at}: ${NO_PACKAGES}`)
+  const read = readJson(base, [name, 'package.json'], MANIFEST_LIMIT)
+  if (read.problem === 'missing') return problems
+  if (read.problem) return [...problems, `package.json is ${read.problem}`]
+  const pkg = read.value
+  if (typeof pkg !== 'object' || pkg === null || Array.isArray(pkg))
+    return [...problems, 'package.json is not an object']
+  for (const field of DEPENDENCY_FIELDS) {
+    const deps = (pkg as Record<string, unknown>)[field]
+    if (deps === undefined) continue
+    const names = typeof deps === 'object' && deps !== null && !Array.isArray(deps) ? Object.keys(deps) : ['?']
+    const others = names.filter((dep) => dep !== SDK_PACKAGE)
+    if (others.length) problems.push(`package.json ${field} (${others.join(', ')}): ${NO_PACKAGES}`)
+  }
+  return problems
+}
 
 export function configEntriesIn(folder: string): { found: string[]; unreadable: boolean } {
   const found: string[] = []
@@ -121,6 +165,7 @@ function checkFiles(base: string, name: string, manifest: PluginManifest): strin
     problems.push(`${config.found.length - CONFIG_REPORT_LIMIT} more agent or package manager configuration files`)
   if (config.unreadable)
     problems.push('a folder of the plugin could not be read, so it could not be checked for agent configuration')
+  problems.push(...packageProblems(base, name))
   if (manifest.name !== name) problems.push(`the folder is "${name}" but the manifest names "${manifest.name}"`)
   const main = fileThere(base, name, manifest.main)
   if (main === 'linked') problems.push(`main ${manifest.main}: ${LINKED}`)
