@@ -4,7 +4,7 @@
  * after a confirmation, and performs authenticated repository, issue and PR operations. A pull request number must be a
  * positive whole number and a new base a plain branch name (prNumber, baseBranch), checked before gh runs, so a stray
  * value from the window never reaches the command line as a flag; a stack is checked whole before its first merge. It
- * also reads the diff of a pull request for an agent-written review tour.
+ * also reads the diff of a pull request for an agent-written review tour, with the same number check.
  */
 import type { GhInfo, PrResult, PrTextDraft } from '@shared/types'
 import {
@@ -195,9 +195,10 @@ export async function ghPrList(projectId: string): Promise<PullRequestSummary[]>
 }
 
 export async function ghPrDiff(projectId: string, number: number): Promise<string> {
+  const n = prNumber(number)
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'diff', String(number)], {
+  const r = await run(gh, ['pr', 'diff', n], {
     cwd: getProject(projectId).path,
     timeout: 60_000,
     env: GH_ENV

@@ -8,6 +8,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The review tour checks the pull request number before `gh pr diff` runs, like the other pull request commands.
 - Pull request commands check the number and the new base branch before GitHub CLI runs, and a stack with a bad number is refused before its first merge.
 
 ### Security
