@@ -115,3 +115,14 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 - [ ] **Remote control while the app is open.** A phone or browser on the local network (or a tunnel the person already hosts) can view a session, send and approve, only while the desktop app stays awake; no Skribly cloud relay and no T3 Connect.
 - [ ] **Share a thread with a guest, locally.** A link on the local network lets a teammate follow one session in their browser and propose a message; you send or dismiss each one. The share lasts only while the app is open.
 - [ ] **A quiet activity view.** A single log of tool calls, and a switch that hides the work log so only the conversation stays on screen.
+
+### Hardening of the features from T3 Code (2026-12-06)
+
+- [ ] **Every main-process error in every language.** The i18n check also reads the fallback of `new Error(x || '…')` and Polish template literals, and the 24 messages it finds get entries in all locales.
+- [ ] **Unit tests for the new main services.** `session-park`, `chat-stash`, `agent-policy`, `concurrency-pools`, `pr-watch`, `forge-pr` and `merge-request` have no test of their own yet; cover their file handling and edge cases on a made-up data folder.
+- [ ] **End-to-end checks on a machine without a screen.** Document `xvfb-run -a npm run test:e2e` for Linux, so the Playwright checks run on a headless box too.
+- [ ] **Keyboard for the mention list.** The `@`/`#` list in the composer moves with the arrows, takes a pick with Enter and closes with Escape, like the prompt suggestions.
+- [ ] **A CHANGELOG that matches the merged pull requests.** Check `[1.2.0]` and `[Unreleased]` against what landed, and fix wrong or missing lines.
+- [ ] **Dead code.** Remove exports that nothing imports, after a check of each one.
+- [ ] **Tighter types.** Replace loose casts (`as unknown as`, `as any`) in the new code with types or guards where it is cheap.
+- [ ] **README features.** Name the session, chat and pull request features from this round in the README once they are on `develop`.
