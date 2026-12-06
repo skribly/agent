@@ -55,7 +55,7 @@ import { quietRows, toolLog, type ActivityRow } from '@shared/chat-activity'
 import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
 import { latestChatStash, type ChatStash } from '@shared/chat-stash'
 import { pasteFileName, shouldPasteAsFile, textToBase64 } from '@shared/chat-paste'
-import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { Fragment, memo, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import type { AgentCommand, AgentId, TerminalInfo } from '@shared/types'
 import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/compact'
 import { todosFromMessages } from '@shared/agent-todos'
@@ -79,7 +79,7 @@ import { tr } from '../i18n'
 import { fitAbove } from '../lib/fit'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
-import { otherChatUsesTree, userTurnIndex } from '@shared/chat-rewind'
+import { otherChatUsesTree, userTurns } from '@shared/chat-rewind'
 import { useLayout } from '../store/layout'
 import { useChats, type Chat, type ChatMessage } from '../store/chats'
 import { plural } from '../lib/format'
@@ -169,6 +169,85 @@ function AnswerTables({ text }: { text: string }) {
   )
 }
 
+interface MessageRowProps {
+  chatId: string
+  dock: boolean
+  message: ChatMessage
+  index: number
+  streaming: boolean
+  turn: number | undefined
+  restoreHead: string | undefined
+}
+
+const forkFrom = (chatId: string, index: number, dock: boolean): void => {
+  const id = useChats.getState().fork(chatId, index)
+  if (!id) return
+  if (dock) return
+  const tab = useLayout.getState().locate(chatId)
+  if (!tab) return
+  useLayout.getState().place({ type: 'chat', id }, tab.workspace, {
+    tabId: tab.id,
+    target: chatId,
+    dir: 'row'
+  })
+  useLayout.getState().focus(tab.id, id)
+  useChats.getState().clearFocus()
+}
+
+const MessageRow = memo(function MessageRow({
+  chatId,
+  dock,
+  message: m,
+  index: i,
+  streaming,
+  turn,
+  restoreHead
+}: MessageRowProps) {
+  const rewind = (files?: boolean) => void useChats.getState().rewind(chatId, i, files)
+  return m.fresh ? (
+    <div className="tool-line chat-fresh">{m.text}</div>
+  ) : m.role === 'tool' ? (
+    <div className="tool-line">▸ {m.text}</div>
+  ) : m.role === 'error' ? (
+    <div className="tool-line" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
+      {m.text}
+    </div>
+  ) : (
+    <div className={`bubble ${m.role}`}>
+      {m.text || (streaming ? '…' : '')}
+      {m.role === 'agent' && !streaming && <AnswerTables text={m.text} />}
+      {m.role === 'agent' && m.text ? <HtmlMessagePreview text={m.text} /> : null}
+      {turn !== undefined && (m.role === 'user' || m.text.trim()) ? (
+        <div className="toolbar-row" style={{ marginTop: 8 }}>
+          <Button size="sm" variant="outline" onPress={() => rewind()}>
+            Cofnij do tego miejsca
+          </Button>
+          {restoreHead ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onPress={() => {
+                if (
+                  !window.confirm(
+                    'Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.'
+                  )
+                )
+                  return
+                rewind(true)
+              }}
+            >
+              Cofnij i przywróć pliki
+            </Button>
+          ) : null}
+          <Button size="sm" variant="outline" onPress={() => forkFrom(chatId, i, dock)}>
+            Rozwidl sesję
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  )
+})
+
 const QUIET_KEY = 'skribly.chat.quiet'
 const loadQuiet = (): boolean => {
   try {
@@ -182,8 +261,6 @@ export function ChatThread({ chat }: { chat: Chat }) {
   const unqueue = useChats((s) => s.unqueue)
   const end = useRef<HTMLDivElement>(null)
   const quoteInto = useChats((s) => s.quoteInto)
-  const rewind = useChats((s) => s.rewind)
-  const fork = useChats((s) => s.fork)
   const chats = useChats((s) => s.chats)
   const [span, setSpan] = useState<string>()
   const [quiet, setQuiet] = useState(loadQuiet)
@@ -221,75 +298,23 @@ export function ChatThread({ chat }: { chat: Chat }) {
     return () => document.removeEventListener('mouseup', onUp)
   }, [])
 
-  const renderMessage = (m: ChatMessage, i: number) =>
-    m.fresh ? (
-      <div key={i} className="tool-line chat-fresh">
-        {m.text}
-      </div>
-    ) : m.role === 'tool' ? (
-      <div key={i} className="tool-line">
-        ▸ {m.text}
-      </div>
-    ) : m.role === 'error' ? (
-      <div key={i} className="tool-line" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
-        {m.text}
-      </div>
-    ) : (
-      <div key={i} className={`bubble ${m.role}`}>
-        {m.text || (chat.busy && i === chat.messages.length - 1 ? '…' : '')}
-        {m.role === 'agent' && !(chat.busy && i === chat.messages.length - 1) && <AnswerTables text={m.text} />}
-        {m.role === 'agent' && m.text ? <HtmlMessagePreview text={m.text} /> : null}
-        {userTurnIndex(chat.messages, i) !== undefined && (m.role === 'user' || m.text.trim()) ? (
-          <div className="toolbar-row" style={{ marginTop: 8 }}>
-            <Button size="sm" variant="outline" onPress={() => void rewind(chat.id, i)}>
-              Cofnij do tego miejsca
-            </Button>
-            {(() => {
-              const at = userTurnIndex(chat.messages, i)
-              const head = at !== undefined ? chat.messages[at]?.head : undefined
-              if (!head || otherChatUsesTree(chats, chat.id, chat.cwd)) return null
-              return (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onPress={() => {
-                    if (
-                      !window.confirm(
-                        'Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.'
-                      )
-                    )
-                      return
-                    void rewind(chat.id, i, true)
-                  }}
-                >
-                  Cofnij i przywróć pliki
-                </Button>
-              )
-            })()}
-            <Button
-              size="sm"
-              variant="outline"
-              onPress={() => {
-                const id = fork(chat.id, i)
-                if (!id) return
-                if (chat.dock) return
-                const tab = useLayout.getState().locate(chat.id)
-                if (!tab) return
-                useLayout.getState().place({ type: 'chat', id }, tab.workspace, {
-                  tabId: tab.id,
-                  target: chat.id,
-                  dir: 'row'
-                })
-                useLayout.getState().focus(tab.id, id)
-                useChats.getState().clearFocus()
-              }}
-            >
-              Rozwidl sesję
-            </Button>
-          </div>
-        ) : null}
-      </div>
+  const turns = useMemo(() => userTurns(chat.messages), [chat.messages])
+  const sharedTree = otherChatUsesTree(chats, chat.id, chat.cwd)
+  const last = chat.messages.length - 1
+  const renderMessage = (m: ChatMessage, i: number) => {
+    const turn = turns[i]
+    return (
+      <MessageRow
+        chatId={chat.id}
+        dock={chat.dock === true}
+        message={m}
+        index={i}
+        streaming={chat.busy && i === last}
+        turn={turn}
+        restoreHead={turn === undefined || sharedTree ? undefined : chat.messages[turn]?.head}
+      />
     )
+  }
 
   return (
     <div className="chat">
