@@ -1299,6 +1299,7 @@ export interface Api {
   vcsCloneCancel(): Promise<void>
   cloneFolder(): Promise<string | undefined>
   chatStop(chatId: string): Promise<void>
+  scratchDir(): Promise<string>
   chatSteerState(chatId: string): Promise<{ busy: boolean; injectable: boolean }>
   chatSteer(chatId: string, text: string): Promise<{ ok: boolean; reason: SteerReason }>
 

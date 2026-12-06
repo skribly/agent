@@ -5,12 +5,15 @@
  * The right-hand agent panel, open over any view like a chat in an editor. Each project keeps its own
  * conversations, and they survive a restart with the other chats. Its width is a setting (panels.dockWidth): dragging
  * the edge saves it when the drag ends, and Settings → Layout and shortcuts sets or resets it. Picking another agent
- * keeps the same thread and hands it the transcript of what was said; it does not start a new chat.
+ * keeps the same thread and hands it the transcript of what was said; it does not start a new chat. Without a
+ * project, **Czat bez projektu** opens a scratch chat in an empty folder under the app data folder
+ * (src/shared/scratch-chat.ts); the composer can attach it to a project later.
  */
 import { Check, ChevronDown, History, PanelRightClose, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import type { AgentId } from '@shared/types'
 import { DEFAULT_PREFERENCES, DOCK_WIDTH } from '@shared/preferences'
+import { scratchTitle } from '@shared/scratch-chat'
 import { attempt, useApp } from '../store/app'
 import { useChats, type Chat } from '../store/chats'
 import { ChatApproval, ChatComposer, ChatThread } from './AgentChat'
@@ -106,7 +109,10 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
   const loaded = useChats((s) => s.loaded)
   const { open, load } = useChats()
   const project = projects.find((p) => p.id === projectId)
-  const mine = useMemo(() => chats.filter((c) => c.dock && c.projectId === projectId), [chats, projectId])
+  const mine = useMemo(
+    () => chats.filter((c) => c.dock && (projectId ? c.projectId === projectId : c.scratch === true)),
+    [chats, projectId]
+  )
   const [selected, setSelected] = useState<string>()
   const focusId = useChats((s) => s.focusId)
   const clearFocus = useChats((s) => s.clearFocus)
@@ -134,9 +140,25 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
   }
 
   const start = (agent: AgentId) => {
+    if (!project) return void startScratch(agent)
     const id = openChat(agent)
     if (id) setSelected(id)
   }
+
+  const startScratch = (agent: AgentId | undefined) =>
+    attempt(async () => {
+      if (!agent) throw new Error('Zainstaluj agenta w widoku Agenci, a tu pojawi się rozmowa.')
+      const cwd = await api.scratchDir()
+      const id = open({
+        agent,
+        cwd,
+        title: scratchTitle(mine.length + 1),
+        allowEdits: true,
+        dock: true,
+        scratch: true
+      })
+      setSelected(id)
+    })
 
   const startFirst = useEffectEvent((agent: AgentId) => void openChat(agent))
   const hasProject = Boolean(project)
@@ -195,12 +217,15 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
           <PanelRightClose size={14} />
         </IconButton>
       </div>
-      {!project ? (
+      {!project && !chat ? (
         <Empty
           icon={<Plus />}
           title="Wybierz projekt"
-          text="Agent pracuje w katalogu projektu. Dodaj go albo sklonuj z linku."
+          text="Agent pracuje w katalogu projektu. Dodaj go albo sklonuj z linku — albo zacznij czat bez projektu i przypnij go później."
         >
+          <Button isDisabled={!firstAgent} onPress={() => void startScratch(firstAgent)}>
+            Czat bez projektu
+          </Button>
           <Button onPress={() => useApp.getState().set({ cloneOpen: true })}>Sklonuj z linku…</Button>
           <Button
             variant="outline"

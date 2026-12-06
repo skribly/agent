@@ -411,6 +411,14 @@ Agent terminals have the same tools in a bar under the pane. They type into the 
 a question, because text sent then would answer it. Subagents and context in terminals come from the Claude Code
 transcript, so other agents show only the time.
 
+### Chat without a project
+
+With no project open, the agent panel offers **Czat bez projektu**: a scratch chat that runs in an empty folder under
+the app data folder (`scratch/<date-time-id>`). Its composer shows **Przypnij do projektu**; picking a project moves
+the chat to that project's folder and opens the project. The agent's own session belonged to the scratch folder, so
+the next message starts a new session in the project and carries the earlier turns, like a rewound chat. Scratch
+folders are not removed automatically.
+
 ## Herdr panel
 
 If you also use [Herdr](https://herdr.dev), the **Herdr** button in the tab bar of the Agents view shows its

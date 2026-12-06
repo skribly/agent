@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Chat without a project.** With no project open, the agent panel can start a scratch chat in an empty folder under the app data folder; **Przypnij do projektu** moves it to a project later and carries the earlier turns into the new session.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added

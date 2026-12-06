@@ -21,7 +21,8 @@
  * checkpoint from before that message when no other chat uses the same folder. A message can also open a new
  * session that keeps the turns up to that point and leaves the original chat unchanged. A linked GitHub issue is
  * shown above the composer. A session can watch a pull request and stops on merge, close, or a quiet streak, only
- * while the app is open.
+ * while the app is open. A scratch chat (no project) shows a picker that attaches it to a project; the next message
+ * then carries the earlier turns into the project folder.
  */
 import {
   Archive,
@@ -45,6 +46,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AgentCommand, TerminalInfo } from '@shared/types'
 import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/compact'
 import { todosFromMessages } from '@shared/agent-todos'
+import { attachPatch } from '@shared/scratch-chat'
+import { Select } from '@skribly/ui/forms'
+import { tr } from '../i18n'
 import type { PrWatch } from '@shared/pr-watch'
 import { api, on } from '../lib/api'
 import { fitAbove } from '../lib/fit'
@@ -282,6 +286,31 @@ export function ChatApproval({ chat }: { chat: Chat }) {
       t.agentSession === chat.sessionId
   )
   return pane ? <ApprovalBar t={pane} /> : null
+}
+
+function ScratchAttach({ chat }: { chat: Chat }) {
+  const projects = useApp((s) => s.projects)
+  const patch = useChats((s) => s.patch)
+  if (!projects.length) return null
+  return (
+    <div className="toolbar-row" style={{ padding: '0 2px', gap: 8 }}>
+      <span className="small muted grow">Czat bez projektu.</span>
+      <Select
+        label="Przypnij do projektu"
+        placeholder="Przypnij do projektu…"
+        items={projects.map((p) => ({ id: p.id, label: p.name }))}
+        selectedKey={null}
+        isDisabled={chat.busy}
+        onSelectionChange={(key) => {
+          const project = projects.find((p) => p.id === key)
+          if (!project) return
+          patch(chat.id, attachPatch(project))
+          useApp.getState().setProject(project.id)
+          useApp.getState().toast('ok', tr('Przypięto czat do projektu {0}.').replace('{0}', project.name))
+        }}
+      />
+    </div>
+  )
 }
 
 function ChatPrWatch({ chat }: { chat: Chat }) {
@@ -583,6 +612,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           })}
         </div>
       )}
+      {chat.scratch && <ScratchAttach chat={chat} />}
       {(() => {
         const issue = chat.issue
         if (!issue) return null
