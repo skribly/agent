@@ -26,7 +26,8 @@
  * answered (src/shared/chat-activity.ts); the switch is remembered on this computer. **Nowy kontekst** in the composer
  * toolbar keeps the thread on screen above a divider and starts a new agent session on the next send. On request, the
  * lightbulb asks a read-only one-shot agent for the next message; the suggestion shows above the empty composer with
- * Wstaw and is never sent by itself.
+ * Wstaw and is never sent by itself. A side chat opens in the agent panel with the last turns as read-only context, for
+ * a question that should not mix into the main history.
  */
 import {
   Archive,
@@ -36,6 +37,7 @@ import {
   Clock,
   GitPullRequest,
   Lightbulb,
+  MessagesSquare,
   RotateCcw,
   Send,
   Slash,
@@ -785,6 +787,25 @@ export function ChatComposer({ chat }: { chat: Chat }) {
             <Lightbulb size={13} />
           </IconButton>
         </Tooltip>
+        {!chat.side && (
+          <Tooltip content="Krótka rozmowa obok tej sesji; nic z niej nie trafia do głównej historii">
+            <IconButton
+              label="Czat poboczny"
+              tooltip={false}
+              size="sm"
+              isDisabled={!chat.projectId}
+              onPress={() => {
+                if (!useChats.getState().openSide(chat.id)) return
+                try {
+                  localStorage.setItem('skribly.dock.open', '1')
+                } catch {}
+                useApp.getState().set({ dockOpen: true })
+              }}
+            >
+              <MessagesSquare size={13} />
+            </IconButton>
+          </Tooltip>
+        )}
         <Tooltip content="Wstrzykuj wiadomość w trwającą turę, gdy agent to obsługuje; w przeciwnym razie czeka w kolejce">
           <ToggleButton
             size="sm"

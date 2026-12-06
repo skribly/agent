@@ -400,6 +400,14 @@ Kimi CLI works in the terminal only.
 Claude, Codex and Cursor report a session ID, so subsequent messages continue it (`--resume`, `exec resume`).
 The same headless mode powers [pipelines](pipelines.md) and the **Agent** button for commits.
 
+### Side chat
+
+**Czat poboczny** in the composer toolbar opens a short chat in the agent panel next to the session, for a question
+that should not mix into the main history. It starts in the supervised permission mode, keeps the last six user and
+agent turns of the main thread (each cut to 1200 characters) as read-only context, and sends that context with its
+first message (with every message for an agent that cannot resume a session). Nothing from the side chat is written
+into the main thread.
+
 ## Agent panel
 
 The panel on the right opens over any view, with the button next to the search box or `⌘⇧A` (`Ctrl+Shift+A`). Each

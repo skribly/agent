@@ -32,6 +32,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - Opt-in **Load earlier messages** (Settings → Privacy and network, off by default): a history session opened as a chat also shows its last 40 user and agent messages, read from the end of that one session file; they never reach the network or the logs.
 - **Open a past agent session as a chat.** The session history has **Otwórz w: Terminal / Czat**; a Claude Code, Codex or Copilot CLI session opened as a chat continues through the agent's own resume, and the app still reads only the head of the session file.
 
+- **A side chat on a session.** **Czat poboczny** in the composer toolbar opens a short chat in the agent panel with the last turns of the main thread as read-only context; nothing from it goes into the main history.
+
 ### Changed
 
 - **Package installs for plugins removed.** A plugin is now self-contained: the build form no longer has "Let the agent install packages from the network", the build guard refuses `npm install`, `npm ci`, pnpm, yarn and bun installs and the web tools for every build, and a plugin whose `package.json` declares dependencies (other than the SDK `@skribly/agent-plugin`) or that has a `node_modules` folder is refused on the review page with "plugins can't install packages; copy the code into the plugin". Copy any third-party code into the plugin folder, where the review shows it. In 1.2.0 a build could install packages after asking.

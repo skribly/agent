@@ -95,6 +95,8 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 - [ ] **Scratch sessions without a project.** Start a thread that is not tied to a folder, then attach a project later if the work needs one.
 - [ ] **A side chat on a session.** A short parallel chat beside the main thread, for a question that should not mix into the main history.
 - [x] **Settle or archive a session.** Mark finished work as settled (it leaves the attention list) or archive it; this is distinct from a snooze, which comes back by itself. Settled with its own badge; archiving stays closing the session, whose history the agent keeps.
+- [x] **A side chat on a session.** A short parallel chat beside the main thread, for a question that should not mix into the main history.
+- [ ] **Settle or archive a session.** Mark finished work as settled (it leaves the attention list) or archive it; this is distinct from a snooze, which comes back by itself.
 - [ ] **Suggest the next prompt after a turn, on request.** An optional suggestion in the empty composer, written by a cheap text model or the same agent, never sent by itself.
 - [ ] **Settle or archive a session.** Mark finished work as settled (it leaves the attention list) or archive it; this is distinct from a snooze, which comes back by itself.
 - [x] **Suggest the next prompt after a turn, on request.** An optional suggestion in the empty composer, written by a cheap text model or the same agent, never sent by itself.
