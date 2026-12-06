@@ -410,6 +410,10 @@ Every notable change is recorded in [CHANGELOG.md](CHANGELOG.md).
 </tr>
 </table>
 
+## Support
+
+If Skribly Agent saves you time and you want to support its development, pick whichever suits you: [GitHub Sponsors](https://github.com/sponsors/dawidolko) or [Buy Coffee](https://buycoffee.to/dawidolko).
+
 ## Licence
 
 [MIT](LICENSE) © Dawid Olko, Piotr Smoła, Konrad Pluta, Michał Pilecki and Mateusz Olko
