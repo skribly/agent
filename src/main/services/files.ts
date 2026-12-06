@@ -1,8 +1,10 @@
 /*
  * Provides project file browsing and file content operations for the renderer.
  * It builds file trees, reads and writes project files, and derives language information from Git helpers.
- * Project file paths are resolved so that anything leaving the project folder (../, absolute paths) is rejected. The
- * interface polls the modification time and size of the open file to reload it after the agent changed it.
+ * Project file paths are resolved so that anything leaving the project folder (../, absolute paths) is rejected, and so
+ * is a path whose real location leaves it through a symbolic link (a link to another folder, a dangling link); a link
+ * that stays inside the project and a name that only starts with two dots are fine. The interface polls the
+ * modification time and size of the open file to reload it after the agent changed it.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -28,10 +30,44 @@ const SKIP = new Set([
 const MAX_FILES = 20_000
 const MAX_READ = 2 * 1024 * 1024
 
+const outside = (): never => {
+  throw new Error('Ścieżka poza katalogiem projektu.')
+}
+
+const within = (real: string, root: string): boolean =>
+  real === root || real.startsWith(root.endsWith(path.sep) ? root : root + path.sep)
+
+const exists = (p: string): boolean => {
+  try {
+    fs.lstatSync(p)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function realOf(full: string): string {
+  const rest: string[] = []
+  let at = full
+  while (!exists(at)) {
+    const up = path.dirname(at)
+    if (up === at) break
+    rest.unshift(path.basename(at))
+    at = up
+  }
+  try {
+    return path.join(fs.realpathSync(at), ...rest)
+  } catch {
+    return outside()
+  }
+}
+
 export function inside(root: string, rel: string): string {
   const full = path.resolve(root, rel)
   const relative = path.relative(root, full)
-  if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Ścieżka poza katalogiem projektu.')
+  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) outside()
+  if (!exists(root)) return full
+  if (!within(realOf(full), fs.realpathSync(root))) outside()
   return full
 }
 
