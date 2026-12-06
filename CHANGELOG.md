@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - Twenty-two interface texts without Polish letters showed in Polish in every other language, among them five shortcut rows in Help, the empty plugin category, the Cursor editor messages and the API key and token labels; the string check now finds such texts.
 - The file editor no longer reads or writes outside the project through a symbolic link (a link to another folder or file, or a dangling link); a link that stays inside the project still works, and a name like `..notes` is no longer refused.
 - A new saved view of the pull requests panel is stored with its known filters only, so it looks the same before and after a restart.
+- Chat messages are no longer run through the interface translation: in English or a machine-translated language a prompt, an answer or a tool line that happened to match an interface text was shown translated ("Usuń" as "Delete"), and a message up to 1500 characters could be sent to the machine translator as a missing interface text; the buttons in a message are still translated. With 2000 messages the agent panel also opens faster (about 0.9–1.3 s down to 0.65 s) and the slowest streamed updates drop from about 0.5 s to 0.27 s.
 
 ### Security
 

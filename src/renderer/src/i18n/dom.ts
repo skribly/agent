@@ -2,7 +2,10 @@
  * Translates eligible DOM text nodes and human-readable attributes in place.
  * It is used by the localization layer to update rendered interface text without changing React structure.
  * A text that code already translated (tr(), plural()) is traced back to its Polish original through originOf, so a
- * switch from one foreign language to another, or back to Polish, reaches it too.
+ * switch from one foreign language to another, or back to Polish, reaches it too. The text of a chat message (a
+ * prompt, an answer, a tool line: the direct text of `.chat > .bubble` and `.chat > .tool-line`, MESSAGE_TEXT) is
+ * never translated and never reported as missing, so it is neither changed on screen nor sent to a machine
+ * translator; the buttons inside a message are still translated.
  */
 
 import { normalizeKey, shouldTranslate } from '@shared/i18n'
@@ -24,6 +27,8 @@ export const SKIP_SELECTOR = [
   '[data-no-i18n]',
   '[translate="no"]'
 ].join(',')
+
+export const MESSAGE_TEXT = '.chat > .bubble, .chat > .tool-line'
 
 export const ATTRS = ['title', 'placeholder', 'aria-label', 'data-tip'] as const
 
@@ -141,7 +146,7 @@ export class DomTranslator {
   }
 
   private text(node: Text, missing: Set<string>): void {
-    if (node.parentElement?.tagName === 'TEXTAREA') return
+    if (node.parentElement?.tagName === 'TEXTAREA' || node.parentElement?.matches(MESSAGE_TEXT)) return
     const value = node.nodeValue ?? ''
     const rec = this.texts.get(node)
     const traced = rec ? undefined : this.origin(value.trim())
