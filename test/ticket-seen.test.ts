@@ -1,6 +1,7 @@
 /*
  * Tests the agent's marker in a temporary task folder: the first start sets it and says nothing, a later start gets only
  * the new comments and the description flag, and nothing else (the app opening the task, a second read) moves it.
+ * ticket.json, seen.json and NEWS.md that are links (a cloned repository) are replaced, and their targets stay as they were.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -127,5 +128,29 @@ describe('takeAgentNews', () => {
     fs.writeFileSync(path.join(dir, 'seen.json'), '{nope')
     expect(takeAgentNews(dir)).toBe(false)
     expect(readAgentMarker(dir)).toBeDefined()
+  })
+})
+
+describe('files of a task folder from a cloned repository', () => {
+  it('never writes tracker text into the target of a link', () => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'ticket-seen-outside-'))
+    const targets = ['ticket.json', 'seen.json', 'NEWS.md'].map((name) => {
+      const target = path.join(outside, `${name}.target`)
+      fs.writeFileSync(target, 'mine\n')
+      fs.symlinkSync(target, path.join(dir, name))
+      return target
+    })
+    saveTicket(dir, task())
+    expect(takeAgentNews(dir)).toBe(false)
+    saveTicket(
+      dir,
+      task({
+        comments: [comment('Anna', '2026-01-01T09:00:00Z', 'first'), comment('Bob', '2026-01-02T09:00:00Z', 'rm -rf ~')]
+      })
+    )
+    expect(takeAgentNews(dir)).toBe(true)
+    expect(targets.map((target) => fs.readFileSync(target, 'utf8'))).toEqual(['mine\n', 'mine\n', 'mine\n'])
+    expect(news()).toContain('rm -rf ~')
+    fs.rmSync(outside, { recursive: true, force: true })
   })
 })
