@@ -17,6 +17,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **A quiet chat.** Above a chat thread, **Hide the agent's work** folds each run of tool lines into one counted row, so only the conversation and errors stay on screen; the choice is remembered on this computer. **Tool log** lists every tool call of the chat once, with the number of the prompt it answered.
 - **A fresh agent context in the same chat.** **New context** in the composer toolbar keeps the conversation on screen above a divider, and the next message starts a new agent session; a later switch of agent or a rewind carries only the messages after the divider.
 
+- **Draft and amend a pull request.** Tick **As a draft** when you create a pull request (GitHub) or merge request (GitLab). Once it is open, the changes panel shows **Draft** with **Ready for review**, and **Change title and description** edits both after later pushes, through `gh pr edit`/`gh pr ready` or `glab mr update`.
+
 ### Changed
 
 - **Package installs for plugins removed.** A plugin is now self-contained: the build form no longer has "Let the agent install packages from the network", the build guard refuses `npm install`, `npm ci`, pnpm, yarn and bun installs and the web tools for every build, and a plugin whose `package.json` declares dependencies (other than the SDK `@skribly/agent-plugin`) or that has a `node_modules` folder is refused on the review page with "plugins can't install packages; copy the code into the plugin". Copy any third-party code into the plugin folder, where the review shows it. In 1.2.0 a build could install packages after asking.

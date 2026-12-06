@@ -1113,6 +1113,13 @@ export interface PrResult {
   created: boolean
 }
 
+export interface PrCurrent {
+  url: string
+  title: string
+  body: string
+  draft: boolean
+}
+
 export interface PrTextDraft {
   title: string
   body: string
@@ -1587,7 +1594,7 @@ export interface Api {
     draft: Omit<PrSavedView, 'id' | 'builtin'>
   ): Promise<{ selected: string; views: PrSavedView[] }>
   prViewDelete(projectId: string, id: string): Promise<{ selected: string; views: PrSavedView[] }>
-  ghPrCreate(projectId: string, title?: string, body?: string): Promise<PrResult>
+  ghPrCreate(projectId: string, title?: string, body?: string, draft?: boolean): Promise<PrResult>
   ghPrDraft(projectId: string): Promise<PrTextDraft>
   prRefine(projectId: string, agent: AgentId, draft: PrTextDraft): Promise<PrTextDraft>
   ghRepoPublish(
@@ -1602,7 +1609,10 @@ export interface Api {
   prWatchList(chatId?: string): Promise<PrWatch[]>
   forgePrInfo(projectId?: string): Promise<ForgePrInfo>
   forgePrView(projectId: string): Promise<string | null>
-  forgePrCreate(projectId: string): Promise<PrResult>
+  forgePrCreate(projectId: string, draft?: boolean): Promise<PrResult>
+  forgePrCurrent(projectId: string): Promise<PrCurrent | null>
+  forgePrAmend(projectId: string, text: { title: string; body: string }): Promise<void>
+  forgePrReady(projectId: string): Promise<void>
 
   installPlan(id: string): Promise<InstallPlan>
   installTool(id: string): Promise<InstallStart>

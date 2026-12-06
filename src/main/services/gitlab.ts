@@ -1,10 +1,11 @@
 /*
  * Integrates projects with the GitLab CLI (glab) for merge requests. It detects a GitLab origin remote and, when
  * glab is installed and logged in, views or creates a merge request titled from the last commit, without agent
- * footers. Credentials never go through this file; glab uses its own login.
+ * footers, also as a draft; it reads the open merge request of the branch, changes its title and description, and
+ * marks a draft ready. Credentials never go through this file; glab uses its own login.
  */
 import { forgeOf, mrUrl, parseRemote } from '@shared/merge-request'
-import type { GhInfo, PrResult } from '@shared/types'
+import type { GhInfo, PrCurrent, PrResult } from '@shared/types'
 import { run, which } from '../env'
 import { stripTrailers } from './commit'
 import { guard } from './network'
@@ -43,7 +44,7 @@ export async function glabMrView(projectId: string): Promise<string | null> {
   return result.code === 0 ? mrUrl(`${result.stdout}\n${result.stderr}`, 'gitlab') || null : null
 }
 
-export async function glabMrCreate(projectId: string): Promise<PrResult> {
+export async function glabMrCreate(projectId: string, draft?: boolean): Promise<PrResult> {
   const glab = which('glab')
   if (!glab)
     throw new Error('Brak GitLab CLI. Zainstaluj z https://gitlab.com/gitlab-org/cli, potem `glab auth login`.')
@@ -55,6 +56,7 @@ export async function glabMrCreate(projectId: string): Promise<PrResult> {
   const [title, ...rest] = stripTrailers(log.stdout).split('\n')
   const body = rest.join('\n').trim()
   const args = ['mr', 'create', '--yes', '--title', title.trim(), '--description', body || title.trim()]
+  if (draft) args.push('--draft')
   if (project.config.baseBranch) args.push('--target-branch', project.config.baseBranch)
   const result = await run(glab, args, { cwd, timeout: 60_000, env: GLAB_ENV })
   const out = `${result.stdout}\n${result.stderr}`
@@ -64,4 +66,58 @@ export async function glabMrCreate(projectId: string): Promise<PrResult> {
   if (/auth login|not logged|no token/i.test(out))
     throw new Error('GitLab CLI nie jest zalogowany. Uruchom w terminalu: glab auth login')
   throw new Error(result.stderr.trim() || result.stdout.trim() || 'Nie udało się utworzyć merge requesta.')
+}
+
+const glabBin = (): string => {
+  const glab = which('glab')
+  if (!glab)
+    throw new Error('Brak GitLab CLI. Zainstaluj z https://gitlab.com/gitlab-org/cli, potem `glab auth login`.')
+  return glab
+}
+
+export async function glabMrCurrent(projectId: string): Promise<PrCurrent | null> {
+  const glab = which('glab')
+  if (!glab) return null
+  guard('pull-requests')
+  const result = await run(glab, ['mr', 'view', '--output', 'json'], {
+    cwd: getProject(projectId).path,
+    timeout: 20_000,
+    env: GLAB_ENV
+  })
+  if (result.code !== 0) return null
+  let data: { web_url?: unknown; state?: unknown; title?: unknown; description?: unknown; draft?: unknown }
+  try {
+    data = JSON.parse(result.stdout) as typeof data
+  } catch {
+    return null
+  }
+  if (data.state !== 'opened' || typeof data.web_url !== 'string') return null
+  return {
+    url: data.web_url,
+    title: typeof data.title === 'string' ? data.title : '',
+    body: typeof data.description === 'string' ? data.description : '',
+    draft: data.draft === true
+  }
+}
+
+export async function glabMrAmend(projectId: string, text: { title: string; body: string }): Promise<void> {
+  const title = text.title.trim()
+  if (!title) throw new Error('Brak tytułu merge requesta.')
+  guard('pull-requests')
+  const result = await run(
+    glabBin(),
+    ['mr', 'update', '--yes', '--title', title, '--description', text.body.trim() || title],
+    { cwd: getProject(projectId).path, timeout: 60_000, env: GLAB_ENV }
+  )
+  if (result.code !== 0) throw new Error(result.stderr.trim() || 'Nie udało się zmienić merge requesta.')
+}
+
+export async function glabMrReady(projectId: string): Promise<void> {
+  guard('pull-requests')
+  const result = await run(glabBin(), ['mr', 'update', '--yes', '--ready'], {
+    cwd: getProject(projectId).path,
+    timeout: 60_000,
+    env: GLAB_ENV
+  })
+  if (result.code !== 0) throw new Error(result.stderr.trim() || 'Nie udało się oznaczyć merge requesta jako gotowego.')
 }

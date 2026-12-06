@@ -5,11 +5,12 @@
  * Pull request or merge request after a push: through gh on GitHub or glab on GitLab, titled from the last commit and
  * without agent footers. On GitHub the person can also ask an agent to improve the title and body. A local repository
  * without origin can be published to GitHub after a confirmation. Without the CLI or without a login there is a button
- * that handles it.
+ * that handles it. A new pull request or merge request can be opened as a draft; an open one can get a new title and
+ * description from the same bar after later pushes, and a draft can be marked ready for review.
  */
 import { ExternalLink, GitPullRequest, Globe, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { AgentId, ForgePrInfo, GitStatus } from '@shared/types'
+import type { AgentId, ForgePrInfo, GitStatus, PrCurrent } from '@shared/types'
 import { mrNumber } from '@shared/merge-request'
 import { api } from '../../lib/api'
 import { attempt, useApp } from '../../store/app'
@@ -30,6 +31,9 @@ export function PullRequest({ projectId, status, pushed }: { projectId: string; 
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [formOpen, setFormOpen] = useState(false)
+  const [asDraft, setAsDraft] = useState(false)
+  const [current, setCurrent] = useState<PrCurrent | null>(null)
+  const [editing, setEditing] = useState(false)
   const [seen, setSeen] = useState('')
   const draftKey = `${projectId}:${status.branch}:${pushed}`
   if (seen !== draftKey) {
@@ -67,6 +71,18 @@ export function PullRequest({ projectId, status, pushed }: { projectId: string; 
       alive = false
     }
   }, [gh?.authenticated, projectId, status.branch, status.upstream, pushed])
+
+  useEffect(() => {
+    if (!url) return setCurrent(null)
+    let alive = true
+    void api
+      .forgePrCurrent(projectId)
+      .then((c) => alive && setCurrent(c))
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [url, projectId, pushed, nonce])
 
   if (!gh || gh.remote === false) return null
   const base = project?.config.baseBranch
@@ -200,37 +216,109 @@ export function PullRequest({ projectId, status, pushed }: { projectId: string; 
       </div>
     )
   }
-  if (url)
-    return (
-      <div className="pr-bar">
-        <GitPullRequest size={14} color="var(--ok)" />
-        <span className="grow small ellipsis">
-          {nounCap}:{' '}
-          <a href={url} onClick={(e) => (e.preventDefault(), void api.openExternal(url))}>
-            #{mrNumber(url) || url.split('/').pop()}
-          </a>
-        </span>
-        <Tooltip content={gitlab ? 'Otwórz merge request w przeglądarce' : 'Otwórz pull request w przeglądarce'}>
-          <IconButton
-            label={gitlab ? 'Otwórz merge request' : 'Otwórz pull request'}
-            tooltip={false}
-            size="sm"
-
-            onPress={() => void api.openExternal(url)}
-          >
-            <ExternalLink />
-          </IconButton>
-        </Tooltip>
-      </div>
-    )
-  if (!status.upstream || status.ahead > 0 || onBase) return null
-
   const fillFromCommit = () =>
     attempt(async () => {
       const draft = await api.ghPrDraft(projectId)
       setTitle(draft.title)
       setBody(draft.body)
     })
+
+  const amend = () =>
+    attempt(async () => {
+      setBusy(true)
+      try {
+        await api.forgePrAmend(projectId, { title, body })
+        setEditing(false)
+        setNonce((n) => n + 1)
+      } finally {
+        setBusy(false)
+      }
+    }, tr('Zapisano tytuł i opis.'))
+
+  const markReady = () =>
+    attempt(async () => {
+      setBusy(true)
+      try {
+        await api.forgePrReady(projectId)
+        setNonce((n) => n + 1)
+      } finally {
+        setBusy(false)
+      }
+    }, tr('Oznaczono jako gotowy do recenzji.'))
+
+  if (url)
+    return (
+      <div className="col" style={{ gap: 8 }}>
+        <div className="pr-bar">
+          <GitPullRequest size={14} color="var(--ok)" />
+          <span className="grow small ellipsis">
+            {nounCap}:{' '}
+            <a href={url} onClick={(e) => (e.preventDefault(), void api.openExternal(url))}>
+              #{mrNumber(url) || url.split('/').pop()}
+            </a>
+          </span>
+          <Tooltip content={gitlab ? 'Otwórz merge request w przeglądarce' : 'Otwórz pull request w przeglądarce'}>
+            <IconButton
+              label={gitlab ? 'Otwórz merge request' : 'Otwórz pull request'}
+              tooltip={false}
+              size="sm"
+
+              onPress={() => void api.openExternal(url)}
+            >
+              <ExternalLink />
+            </IconButton>
+          </Tooltip>
+          {current?.draft ? <span className="tiny muted">{tr('Szkic')}</span> : null}
+          {current?.draft ? (
+            <Button size="sm" variant="outline" isDisabled={busy} onPress={() => void markReady()}>
+              {tr('Gotowy do recenzji')}
+            </Button>
+          ) : null}
+          {current ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              isDisabled={busy}
+              onPress={() => {
+                if (!editing) {
+                  setTitle(current.title)
+                  setBody(current.body)
+                }
+                setEditing((v) => !v)
+              }}
+            >
+              {editing ? tr('Anuluj') : tr('Zmień tytuł i opis')}
+            </Button>
+          ) : null}
+        </div>
+        {editing && (
+          <div className="card col" style={{ gap: 8, padding: 10 }}>
+            <input
+              className="sk-input"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              aria-label={tr('Tytuł pull requesta')}
+            />
+            <textarea
+              className="sk-input"
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              aria-label={tr('Opis (opcjonalny)')}
+              rows={5}
+            />
+            <div className="row wrap" style={{ gap: 8 }}>
+              <Button size="sm" variant="outline" isDisabled={busy} onPress={() => void fillFromCommit()}>
+                {tr('Z commita')}
+              </Button>
+              <Button size="sm" isDisabled={busy || !title.trim()} onPress={() => void amend()}>
+                {busy ? <Spinner /> : null} {tr('Zapisz tytuł i opis')}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  if (!status.upstream || status.ahead > 0 || onBase) return null
 
   const openForm = () => {
     setFormOpen(true)
@@ -262,7 +350,9 @@ export function PullRequest({ projectId, status, pushed }: { projectId: string; 
     attempt(async () => {
       setBusy(true)
       try {
-        const r = gitlab ? await api.forgePrCreate(projectId) : await api.ghPrCreate(projectId, title, body)
+        const r = gitlab
+          ? await api.forgePrCreate(projectId, asDraft)
+          : await api.ghPrCreate(projectId, title, body, asDraft)
         setUrl(r.url)
         useApp
           .getState()
@@ -286,6 +376,10 @@ export function PullRequest({ projectId, status, pushed }: { projectId: string; 
       <div className="pr-bar">
         <GitPullRequest size={14} />{' '}
         <span className="grow small muted ellipsis">Gałąź wypchnięta{base ? ` — MR do ${base}` : ''}.</span>
+        <label className="row small" style={{ gap: 6 }}>
+          <input type="checkbox" checked={asDraft} onChange={(e) => setAsDraft(e.target.checked)} />
+          {tr('Jako szkic')}
+        </label>
         <Tooltip content="glab mr create — tytuł i opis z ostatniego commita, bez stopek Co-Authored-By">
           <Button size="sm" isDisabled={busy} onPress={() => void create()}>
             {busy ? <Spinner /> : <GitPullRequest />} Utwórz MR
@@ -335,6 +429,10 @@ export function PullRequest({ projectId, status, pushed }: { projectId: string; 
             aria-label={tr('Opis (opcjonalny)')}
             rows={4}
           />
+          <label className="row small" style={{ gap: 6 }}>
+            <input type="checkbox" checked={asDraft} onChange={(e) => setAsDraft(e.target.checked)} />
+            {tr('Jako szkic')}
+          </label>
           <div className="row wrap" style={{ gap: 8 }}>
             <Button size="sm" variant="outline" isDisabled={busy} onPress={() => void fillFromCommit()}>
               {tr('Z commita')}
