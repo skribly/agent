@@ -21,6 +21,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Send a session for review in one step.** The rocket button in the session toolbar reads the git status, proposes a commit message and lists the steps (commit all changes, push the branch, open a pull or merge request). Nothing runs until you confirm, and base branches, conflicts, a branch behind its remote or a missing gh/glab login stop it.
 
+- **Attach a file when answering an approval.** The approval bar has a paperclip: pick screenshots or logs, then press a choice; after the answer is accepted the session gets a short message naming the files, so a yes or a no can come with evidence.
+
 ### Changed
 
 - **Package installs for plugins removed.** A plugin is now self-contained: the build form no longer has "Let the agent install packages from the network", the build guard refuses `npm install`, `npm ci`, pnpm, yarn and bun installs and the web tools for every build, and a plugin whose `package.json` declares dependencies (other than the SDK `@skribly/agent-plugin`) or that has a `node_modules` folder is refused on the review page with "plugins can't install packages; copy the code into the plugin". Copy any third-party code into the plugin folder, where the review shows it. In 1.2.0 a build could install packages after asking.
