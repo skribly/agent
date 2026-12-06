@@ -1300,6 +1300,7 @@ export interface Api {
   cloneFolder(): Promise<string | undefined>
   chatStop(chatId: string): Promise<void>
   scratchDir(): Promise<string>
+  scratchClean(inUse: string[]): Promise<number>
   chatSteerState(chatId: string): Promise<{ busy: boolean; injectable: boolean }>
   chatSteer(chatId: string, text: string): Promise<{ ok: boolean; reason: SteerReason }>
 

@@ -417,7 +417,8 @@ With no project open, the agent panel offers **Czat bez projektu**: a scratch ch
 the app data folder (`scratch/<date-time-id>`). Its composer shows **Przypnij do projektu**; picking a project moves
 the chat to that project's folder and opens the project. The agent's own session belonged to the scratch folder, so
 the next message starts a new session in the project and carries the earlier turns, like a rewound chat. Scratch
-folders are not removed automatically.
+folders are not removed automatically; **Usuń nieużywane foldery szkiców** in the same empty panel removes, after a
+confirmation, the ones no chat points at any more.
 
 ## Herdr panel
 

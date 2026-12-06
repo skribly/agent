@@ -7,7 +7,8 @@
  * the edge saves it when the drag ends, and Settings → Layout and shortcuts sets or resets it. Picking another agent
  * keeps the same thread and hands it the transcript of what was said; it does not start a new chat. Without a
  * project, **Czat bez projektu** opens a scratch chat in an empty folder under the app data folder
- * (src/shared/scratch-chat.ts); the composer can attach it to a project later.
+ * (src/shared/scratch-chat.ts); the composer can attach it to a project later. After a confirmation, the scratch
+ * folders no chat uses any more can be removed.
  */
 import { Check, ChevronDown, History, PanelRightClose, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
@@ -21,6 +22,8 @@ import { Popover } from './AgentToolbar'
 import { InstallButton } from './Install'
 import { AgentAvatar, AGENT_NAMES, Empty, Spinner } from './ui'
 import { api } from '../lib/api'
+import { tr } from '../i18n'
+import { Confirm } from './code/Confirm'
 import { Button, IconButton } from '@skribly/ui/actions'
 
 export const dockWidth = (): number =>
@@ -114,6 +117,13 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
     [chats, projectId]
   )
   const [selected, setSelected] = useState<string>()
+  const [cleanOpen, setCleanOpen] = useState(false)
+  const cleanScratch = () =>
+    attempt(async () => {
+      const inUse = chats.filter((c) => c.scratch).map((c) => c.cwd)
+      const n = await api.scratchClean(inUse)
+      useApp.getState().toast('ok', tr('Usunięto foldery szkiców: {0}.').replace('{0}', String(n)))
+    })
   const focusId = useChats((s) => s.focusId)
   const clearFocus = useChats((s) => s.clearFocus)
   const chat = mine.find((c) => c.id === selected) || mine[mine.length - 1]
@@ -226,6 +236,9 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
           <Button isDisabled={!firstAgent} onPress={() => void startScratch(firstAgent)}>
             Czat bez projektu
           </Button>
+          <Button variant="outline" onPress={() => setCleanOpen(true)}>
+            Usuń nieużywane foldery szkiców
+          </Button>
           <Button onPress={() => useApp.getState().set({ cloneOpen: true })}>Sklonuj z linku…</Button>
           <Button
             variant="outline"
@@ -258,6 +271,18 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
           <ChatApproval chat={chat} />
           <ChatComposer key={chat.id} chat={chat} />
         </>
+      )}
+      {cleanOpen && (
+        <Confirm
+          spec={{
+            title: 'Usuń nieużywane foldery szkiców',
+            text: 'Usuwa foldery czatów bez projektu z folderu danych aplikacji, których nie używa już żaden czat, razem z plikami, które zapisał w nich agent.',
+            action: 'Usuń',
+            danger: true,
+            run: () => void cleanScratch()
+          }}
+          onClose={() => setCleanOpen(false)}
+        />
       )}
     </aside>
   )
