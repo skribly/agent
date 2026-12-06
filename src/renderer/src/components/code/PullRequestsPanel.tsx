@@ -1,6 +1,6 @@
 /*
  * The pull requests side panel of the Code view: the open pull requests of the project, recently merged ones, saved
- * filter views, stacked pull requests, a review guide and the detail of one (title, body, branches, checks and files).
+ * filter views, stacked pull requests, a review guide, an agent-written review tour on request and the detail of one (title, body, branches, checks and files).
  * Review, merge, auto-merge, revert, merge or rebase of a stack and checkout run through GitHub CLI, after a
  * confirmation for merge, revert and stack actions. Without gh or a login the panel offers to install or sign in, like
  * the bar on the changes panel.
@@ -9,6 +9,8 @@ import { ArrowLeft, ExternalLink, GitPullRequest, RefreshCw } from 'lucide-react
 import { useState } from 'react'
 import type { GhInfo } from '@shared/types'
 import type { ReviewGuide } from '@shared/review-guide'
+import { tourText, type TourStop } from '@shared/review-tour'
+import type { AgentId } from '@shared/types'
 import type {
   PrMergeMethod,
   PrReviewKind,
@@ -54,6 +56,10 @@ export function PullRequestsPanel({ projectId }: { projectId: string }) {
   const [open, setOpen] = useState<number>()
   const [detail, setDetail] = useState<PullRequestDetail>()
   const [guide, setGuide] = useState<ReviewGuide>()
+  const [tour, setTour] = useState<TourStop[]>()
+  const [touring, setTouring] = useState(false)
+  const agents = useApp((s) => s.agents)
+  const defaultAgent = useApp((s) => s.settings?.defaultAgent)
   const [snap, setSnap] = useState<Snapshot>({ key: '' })
   const key = `${projectId}:${nonce}`
   if (snap.key !== key) {
@@ -85,6 +91,7 @@ export function PullRequestsPanel({ projectId }: { projectId: string }) {
   const openPr = (number: number) => {
     setOpen(number)
     setDetail(undefined)
+    setTour(undefined)
     setConfirm(undefined)
     setConfirmRevert(false)
     setConfirmStack(undefined)
@@ -379,6 +386,69 @@ export function PullRequestsPanel({ projectId }: { projectId: string }) {
               ))}
             </ul>
 
+            <div className="card col" style={{ gap: 8, padding: 10 }}>
+              <div className="row" style={{ gap: 8 }}>
+                <strong className="small grow">{tr('Trasa recenzji')}</strong>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  isDisabled={touring || busy}
+                  onPress={() => {
+                    const agent = (
+                      agents.find((a) => a.installed && a.headless && a.id === defaultAgent) ||
+                      agents.find((a) => a.installed && a.headless)
+                    )?.id as AgentId | undefined
+                    if (!agent)
+                      return toast(
+                        'error',
+                        tr('Brak agenta z trybem bez interfejsu (Claude Code, Codex, Cursor, Gemini…).')
+                      )
+                    if (!open) return
+                    setTouring(true)
+                    void api
+                      .prTour(projectId, open, agent)
+                      .then(setTour)
+                      .catch((err: unknown) =>
+                        toast('error', err instanceof Error ? err.message : tr('Agent nie zwrócił trasy recenzji.'))
+                      )
+                      .finally(() => setTouring(false))
+                  }}
+                >
+                  {touring ? tr('Agent czyta zmiany…') : tour ? tr('Napisz od nowa') : tr('Poproś agenta o trasę')}
+                </Button>
+              </div>
+              {tour ? (
+                <>
+                  <ol className="col" style={{ gap: 4, paddingLeft: 18, margin: 0 }}>
+                    {tour.map((stop) => (
+                      <li key={`${stop.file || ''}:${stop.line || ''}:${stop.note}`} className="small">
+                        {stop.file && (
+                          <>
+                            <code>
+                              {stop.file}
+                              {stop.line ? `:${stop.line}` : ''}
+                            </code>
+                            {!stop.known && <span className="muted"> ({tr('poza tym pull requestem')})</span>} —{' '}
+                          </>
+                        )}
+                        {stop.note}
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="row wrap" style={{ gap: 8 }}>
+                    <Button size="sm" variant="outline" isDisabled={busy} onPress={() => setBody(tourText(tour))}>
+                      {tr('Wklej do komentarza')}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <p className="tiny muted">
+                  {tr(
+                    'Agent czyta diff bez prawa do zmian i pisze krótką listę miejsc do sprawdzenia. Nic nie jest wysyłane, dopóki sam nie wyślesz komentarza.'
+                  )}
+                </p>
+              )}
+            </div>
             {guide && (
               <div className="card col" style={{ gap: 8, padding: 10 }}>
                 <strong className="small">{tr('Przewodnik recenzji')}</strong>

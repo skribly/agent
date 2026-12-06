@@ -136,6 +136,7 @@ import type { AgentTodo } from './agent-todos'
 import type { AgentCliUpdate } from './cli-update'
 import type { PrMergeMethod, PrReviewKind, PrSavedView, PullRequestDetail, PullRequestSummary } from './pull-request'
 import type { ReviewGuide } from './review-guide'
+import type { TourStop } from './review-tour'
 import type { ChatStash } from './chat-stash'
 import type {
   ArchiveApply,
@@ -1580,6 +1581,7 @@ export interface Api {
   ghPrMergeStack(projectId: string, numbers: number[], method: PrMergeMethod, base: string): Promise<void>
   ghPrRebaseStack(projectId: string, numbers: number[]): Promise<void>
   reviewGuide(projectId: string): Promise<ReviewGuide>
+  prTour(projectId: string, number: number, agent: AgentId): Promise<TourStop[]>
   prViews(projectId: string): Promise<{ selected: string; views: PrSavedView[] }>
   prViewSelect(projectId: string, id: string): Promise<{ selected: string; views: PrSavedView[] }>
   prViewSave(

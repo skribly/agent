@@ -1,10 +1,10 @@
 /*
  * Integrates projects with the GitHub CLI and pull request and issue workflows, including a snapshot for watching
  * a PR. It detects GitHub repository information, lists and reads pull requests, publishes a local repository
- * after a confirmation, and performs authenticated repository, issue and PR operations. A pull request number must be
- * a positive whole number and a new base a plain branch name (prNumber, baseBranch), checked before gh runs, so a
- * stray value from the window never reaches the command line as a flag; a stack is checked whole before its first
- * merge.
+ * after a confirmation, and performs authenticated repository, issue and PR operations. A pull request number must be a
+ * positive whole number and a new base a plain branch name (prNumber, baseBranch), checked before gh runs, so a stray
+ * value from the window never reaches the command line as a flag; a stack is checked whole before its first merge. It
+ * also reads the diff of a pull request for an agent-written review tour, with the same number check.
  */
 import type { GhInfo, PrResult, PrTextDraft } from '@shared/types'
 import {
@@ -192,6 +192,19 @@ export async function ghPrList(projectId: string): Promise<PullRequestSummary[]>
   })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się wczytać listy pull requestów.')
   return parsePrList(readJson(r.stdout) ?? [])
+}
+
+export async function ghPrDiff(projectId: string, number: number): Promise<string> {
+  const n = prNumber(number)
+  const gh = ghBin()
+  guard('pull-requests')
+  const r = await run(gh, ['pr', 'diff', n], {
+    cwd: getProject(projectId).path,
+    timeout: 60_000,
+    env: GH_ENV
+  })
+  if (r.code !== 0) throw new Error(r.stderr.trim() || 'Nie udało się pobrać zmian pull requesta.')
+  return r.stdout
 }
 
 export async function ghPrGet(projectId: string, number: number): Promise<PullRequestDetail> {

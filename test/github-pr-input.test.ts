@@ -1,7 +1,7 @@
 /*
  * Tests the input checks of the GitHub pull request commands with a fake gh: a pull request number must be a
  * positive whole number and a new base a plain branch name, a bad value stops before gh runs, and a stack with one
- * bad number is refused before its first merge.
+ * bad number is refused before its first merge. The diff read for a review tour checks its number the same way.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -42,6 +42,14 @@ describe('pull request input', () => {
     expect(run).not.toHaveBeenCalled()
     await github.ghPrSetBase('p', 3, 'main')
     expect(run.mock.calls[0]?.[1]).toEqual(['pr', 'edit', '3', '--base', 'main'])
+  })
+
+  it('checks the number of the diff a review tour reads', async () => {
+    await expect(github.ghPrDiff('p', Number.NaN)).rejects.toThrow('Niepoprawny numer pull requesta.')
+    await expect(github.ghPrDiff('p', -4)).rejects.toThrow('Niepoprawny numer pull requesta.')
+    expect(run).not.toHaveBeenCalled()
+    await github.ghPrDiff('p', 12)
+    expect(run.mock.calls[0]?.[1]).toEqual(['pr', 'diff', '12'])
   })
 
   it('refuses a stack with one bad number before the first merge', async () => {

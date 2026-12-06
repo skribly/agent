@@ -201,6 +201,7 @@ import {
   ghPrDraft,
   ghPrLog,
   ghPrGet,
+  ghPrDiff,
   ghPrList,
   ghPrListMerged,
   ghPrMerge,
@@ -218,6 +219,7 @@ import {
 } from './services/github'
 import { prViewDelete, prViewSave, prViewSelect, prViews } from './services/pr-views'
 import { reviewGuide } from './services/review-guide'
+import { parseTour, tourPrompt } from '@shared/review-tour'
 import { prWatchList, prWatchStart, prWatchStop } from './services/pr-watch'
 import { productionErrorDraft, productionErrorRange, productionErrorStart } from './services/production-error'
 import { forgePrCreate, forgePrInfo, forgePrView } from './services/forge-pr'
@@ -734,6 +736,19 @@ const handlers: Api = {
   ghPrMergeStack: async (projectId, numbers, method, base) => ghPrMergeStack(projectId, numbers, method, base),
   ghPrRebaseStack: async (projectId, numbers) => ghPrRebaseStack(projectId, numbers),
   reviewGuide: async (projectId) => reviewGuide(projectId),
+  prTour: async (projectId, number, agent) => {
+    const project = getProject(projectId)
+    const [detail, diff] = await Promise.all([ghPrGet(projectId, number), ghPrDiff(projectId, number)])
+    const guide = reviewGuide(projectId)
+    const prompt = tourPrompt(detail, diff, guide.fallback ? undefined : guide.text)
+    const result = await runHeadless({ agent, cwd: project.path, prompt, allowEdits: false, timeoutMs: 180_000 })
+    const stops = parseTour(
+      result.text,
+      detail.files.map((f) => f.path)
+    )
+    if (!stops.length) throw new Error('Agent nie zwrócił trasy recenzji.')
+    return stops
+  },
   prViews: async (projectId) => prViews(projectId),
   prViewSelect: async (projectId, id) => prViewSelect(projectId, id),
   prViewSave: async (projectId, draft) => prViewSave(projectId, draft),
