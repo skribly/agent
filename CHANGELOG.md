@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Security
+
+- **Plugin code runs in an operating-system sandbox where the system has one.** The tests and `node <file>` runs you allow while an agent builds a plugin, **Run the plugin's tests** on the review page and an allowed package install now go through one sandbox runner. On macOS it is `sandbox-exec` with a profile written for the run: the code may read the system and node, write only inside the plugin folder and a temporary folder of the run, start only node (and the shell for `npm test`), and has no network (an allowed install step gets it for that step only). On Linux it is bubblewrap when installed: the system read-only, the plugin folder writable, new pid and network namespaces, dying with the app. Every run gets a clean environment (no tokens, `GIT_*`, SSH agent or your `NODE_OPTIONS`; home, temporary folder and npm cache point at the run folder), a node heap limit, the existing time limit, and the whole process group is killed on a timeout. The build pane, Claude Code's question and the review page say which protection applied: "Sandbox: macOS profile", "Sandbox: bubblewrap" or "No sandbox on this system" (all 12 languages). **Windows has no OS sandbox yet**, and neither has a Linux without a working bwrap: there the runs keep asking, with that warning, and run with your rights. A build whose sandbox disappears refuses to run instead of running without it. Guide: `.docs/how-to/plugins.md` (The sandbox around code runs); decision: ADR 0005, amendment of 2026-12-06.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added

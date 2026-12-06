@@ -13,7 +13,8 @@
  * reporter destination). git, gh, deleting, downloaders and anything that runs downloaded code (curl, wget, npx, bunx,
  * deno, pip, npm exec) are refused even with installs allowed; the web tools follow that switch. judgeTool answers a
  * tool call of Claude Code (its PreToolUse hook, extension-guard.mjs, prints the answer), judgeCommand one shell
- * command line, judgePath one path to write. Every answer is { allow, ask, reason }; the reason goes back to the agent.
+ * command line, judgePath one path to write, and wrapCommand writes the same line back with the sandbox runner put in
+ * front of every part that runs the plugin's code (plugin-sandbox-run.mjs), quoting every word for the shell. Every answer is { allow, ask, reason }; the reason goes back to the agent.
  * Paths are compared after rules.real when it is given (the hook passes the real path of the deepest existing folder),
  * so a link in the path or a folder reached through another spelling (/var and /private/var on macOS) is judged by
  * where it really is. The module is plain JavaScript without imports so the hook runs it with any Node and the app's
@@ -238,12 +239,13 @@ function tokens(segment) {
   return out
 }
 
-function segmentsOf(command) {
+function segmentsOf(command, joins = []) {
   const text = String(command).replace(/\s2>&1(?=\s|$)/g, ' ')
   if (/[`<>\n\r$\\]/.test(text)) return undefined
   const parts = []
   let current = ''
   let quote = ''
+  let join = ''
   for (let i = 0; i < text.length; i++) {
     const c = text[i]
     if (quote) {
@@ -254,14 +256,22 @@ function segmentsOf(command) {
     if (c === "'" || c === '"') quote = c
     if (c === ';' || c === '|' || c === '&' || c === '(' || c === ')') {
       if (c === '(' || c === ')' || (c === '&' && text[i + 1] !== '&' && text[i - 1] !== '&')) return undefined
-      if (current.trim()) parts.push(current)
+      if (current.trim()) {
+        parts.push(current)
+        joins.push(join)
+        join = ''
+      }
+      join += c
       current = ''
       continue
     }
     current += c
   }
   if (quote) return undefined
-  if (current.trim()) parts.push(current)
+  if (current.trim()) {
+    parts.push(current)
+    joins.push(join)
+  }
   const list = parts.map(tokens)
   return list.some((t) => !t || t.length === 0) ? undefined : list
 }
@@ -365,6 +375,24 @@ export function judgeCommand(rules, command, cwd = rules.folder) {
     if (next) at = next
   }
   return strongest(verdicts)
+}
+
+const shellWord = (word) => (/^[A-Za-z0-9_./:=@%+,-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`)
+
+export function wrapCommand(rules, command, cwd = rules.folder, prefix = []) {
+  const joins = []
+  const list = segmentsOf(command, joins)
+  if (!list) return undefined
+  let at = resolveIn(rules.folder, cwd) ?? rules.folder
+  const out = []
+  for (const [i, words] of list.entries()) {
+    const { verdict, cwd: next } = judgeSegment(rules, words, at)
+    if (!verdict.allow && !verdict.ask) return undefined
+    const line = (verdict.ask ? [...prefix, ...words] : words).map(shellWord).join(' ')
+    out.push(joins[i] ? `${joins[i]} ${line}` : line)
+    if (next) at = next
+  }
+  return out.join(' ')
 }
 
 export function judgeTool(rules, call) {

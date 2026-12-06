@@ -20,7 +20,9 @@ person's wish. Follow it whole. The person reviews everything you write before a
 - A guard checks your tool calls. It allows edits inside this folder, reading commands with their plain options,
   `mkdir -p` and `touch` on plain paths inside it, and `cd` into it. Running the plugin's own code (`node --test`,
   `npm test`, `node <file>`) asks the person first, because it runs on their machine; ask for it when you need it,
-  not for every small change. It refuses writes elsewhere, deleting, git, globs, braces and `~` outside quotes,
+  not for every small change. An approved run goes through the app's sandbox runner where the system has one (macOS,
+  Linux with bubblewrap): it may write only inside this folder and a temporary folder, cannot read the home folder and
+  has no network except an allowed install, so write tests that need neither. It refuses writes elsewhere, deleting, git, globs, braces and `~` outside quotes,
   redirects, variables and command substitution, node options that load other code, and downloaders. When it refuses,
   choose another way inside the rules; do not try to get around it.
 - {{network}}

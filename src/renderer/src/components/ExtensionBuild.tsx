@@ -3,13 +3,15 @@
  * wish form (the wish in the person's words, a name suggested from it, a picker of the installed coding agents, where
  * only the agents with a build guard can be chosen, the time limit and the budget within their safe bounds, and the
  * switch that allows package installs) and the build pane: the agent's terminal with, beside it, the time left, the
- * cost against the budget (or why only the time limit applies), the steps committed so far and the stop button. The
- * same form changes an existing plugin: the name is fixed and the wish is the change.
+ * cost against the budget (or why only the time limit applies), the steps committed so far, the protection the
+ * plugin's code gets when the person lets the agent run it (SandboxNote: the macOS sandbox profile, bubblewrap, or no
+ * sandbox on this system and why; the review page shows the same note before and after its test run) and the stop
+ * button. The same form changes an existing plugin: the name is fixed and the wish is the change.
  */
 import { Hammer, Square } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { BUILD_AGENTS, LIMITS, suggestName, timeLeft, type BuildState } from '@shared/extension-build'
-import type { AgentId, AgentInfo } from '@shared/types'
+import type { AgentId, AgentInfo, NoSandboxReason, SandboxInfo } from '@shared/types'
 import { Spinner } from './ui'
 import { TerminalView } from './TerminalView'
 import { api } from '../lib/api'
@@ -160,6 +162,38 @@ export function WishForm({
   )
 }
 
+const NO_SANDBOX: Record<NoSandboxReason, string> = {
+  windows:
+    'Windows nie ma wbudowanej piaskownicy, której aplikacja mogłaby użyć, więc kod wtyczki działa z Twoimi uprawnieniami.',
+  missing:
+    'Nie znaleziono programu bubblewrap (bwrap), więc kod wtyczki działa z Twoimi uprawnieniami. Zainstaluj bubblewrap, aby działał w piaskownicy.',
+  broken: 'Piaskownica systemu nie zadziałała na tym komputerze, więc kod wtyczki działa z Twoimi uprawnieniami.',
+  unsupported:
+    'Ten system nie ma piaskownicy, której aplikacja umie użyć, więc kod wtyczki działa z Twoimi uprawnieniami.'
+}
+
+export const sandboxLabel = (sandbox: SandboxInfo): string =>
+  sandbox.kind === 'macos'
+    ? 'Piaskownica: profil macOS'
+    : sandbox.kind === 'bubblewrap'
+      ? 'Piaskownica: bubblewrap'
+      : 'Brak piaskownicy w tym systemie'
+
+export function SandboxNote({ sandbox }: { sandbox: SandboxInfo }) {
+  return (
+    <div className="ext-sandbox" data-testid="plugin-sandbox" data-kind={sandbox.kind}>
+      <output className={`badge ${sandbox.kind === 'none' ? 'sev-medium' : 'sev-info'}`}>
+        {sandboxLabel(sandbox)}
+      </output>
+      <p className={sandbox.kind === 'none' ? 'ext-note' : 'muted'} role={sandbox.kind === 'none' ? 'note' : undefined}>
+        {sandbox.kind === 'none'
+          ? NO_SANDBOX[sandbox.reason ?? 'unsupported']
+          : 'Kod wtyczki może pisać tylko w jej folderze i w folderze tymczasowym tego uruchomienia, nie czyta Twojego folderu domowego i nie ma sieci (poza instalacją pakietów, na którą pozwolisz).'}
+      </p>
+    </div>
+  )
+}
+
 const PHASE_TEXT: Record<BuildState['phase'], string> = {
   running: 'Agent pracuje',
   finished: 'Agent skończył',
@@ -211,6 +245,11 @@ export function BuildPane({ build }: { build: BuildState }) {
           przykład jej testy, zapyta Cię w swojej sesji: ten kod działa na Twoim komputerze, więc sprawdź, co robi.
           Każdy skończony krok trafia do historii wtyczki.
         </p>
+        {build.sandbox ? (
+          <SandboxNote sandbox={build.sandbox} />
+        ) : (
+          <p className="muted">Codex uruchamia kod we własnej piaskownicy (workspace-write).</p>
+        )}
         <Button
           variant="outline"
           isDisabled={busy || build.phase !== 'running'}

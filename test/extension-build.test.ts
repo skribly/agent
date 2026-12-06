@@ -36,9 +36,12 @@ const hook = (rulesFile: string, input: string) => {
   return JSON.parse(result.stdout).hookSpecificOutput as {
     permissionDecision: string
     permissionDecisionReason: string
+    updatedInput?: { command: string; description?: string }
   }
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
+const slash = (p: string) => (process.platform === 'win32' ? p.replace(/\\/g, '/') : p)
+const quoted = (p: string) => (/^[A-Za-z0-9_./:=@%+,-]+$/.test(p) ? p : `'${p}'`)
 
 describe('wish helpers', () => {
   it('suggests a plugin name from the wish and avoids taken names', () => {
@@ -404,6 +407,38 @@ describe('the pre-tool hook of a build', () => {
     fs.writeFileSync(rules, JSON.stringify({ folder, network: false }))
     const run = hook(rules, JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'node --test' }, cwd: folder }))
     expect(run.permissionDecision).toBe('ask')
+    expect(run.permissionDecisionReason).toMatch(/runs the plugin code/)
+  })
+
+  it('sends an asked run through the sandbox runner and names the protection', () => {
+    const folder = path.join(dir, 'counter')
+    fs.mkdirSync(folder)
+    const rules = path.join(dir, 'guard.json')
+    const runner = path.join(ROOT, 'resources/hooks/plugin-sandbox-run.mjs')
+    const prefix = `node ${quoted(slash(runner))} ${quoted(slash(rules))}`
+    const ask = (command: string) =>
+      hook(rules, JSON.stringify({ tool_name: 'Bash', tool_input: { command, description: 'd' }, cwd: folder }))
+
+    fs.writeFileSync(rules, JSON.stringify({ folder, network: false, sandbox: { kind: 'macos' } }))
+    const mac = ask('ls && node --test')
+    expect(mac.permissionDecision).toBe('ask')
+    expect(mac.updatedInput).toEqual({ command: `ls && ${prefix} node --test`, description: 'd' })
+    expect(mac.permissionDecisionReason).toMatch(/macOS sandbox profile/)
+
+    fs.writeFileSync(rules, JSON.stringify({ folder, network: true, sandbox: { kind: 'bubblewrap' } }))
+    expect(ask('npm install left-pad').updatedInput?.command).toBe(`${prefix} npm install left-pad`)
+    expect(ask('npm test').permissionDecisionReason).toMatch(/bubblewrap/)
+
+    fs.writeFileSync(rules, JSON.stringify({ folder, network: false, sandbox: { kind: 'none', reason: 'windows' } }))
+    expect(ask('node --test').permissionDecisionReason).toMatch(/no OS sandbox on Windows, so it runs with your rights/)
+    fs.writeFileSync(rules, JSON.stringify({ folder, network: false, sandbox: { kind: 'none', reason: 'missing' } }))
+    expect(ask('node --test').permissionDecisionReason).toMatch(/bubblewrap is not installed/)
+    fs.writeFileSync(rules, JSON.stringify({ folder, network: false }))
+    expect(ask('node --test').permissionDecisionReason).toMatch(/runs with your rights/)
+
+    const allowed = ask('ls -la')
+    expect(allowed.permissionDecision).toBe('allow')
+    expect(allowed.updatedInput).toBeUndefined()
   })
 
   it('fails closed on unreadable input or a missing rules file', () => {
@@ -446,6 +481,7 @@ describe('the build service', () => {
       readCost: async () => cost,
       costKnown: () => consent,
       nodeAvailable: () => true,
+      sandbox: () => ({ kind: 'bubblewrap' }),
       publish: (state) => void published.push(state),
       now: () => clock,
       every: (fn) => {
@@ -504,14 +540,17 @@ describe('the build service', () => {
     expect(settings.permissions.deny).toEqual(['WebFetch', 'WebSearch'])
     expect(JSON.parse(fs.readFileSync(path.join(dir, 'extension-builds', 'counter', 'guard.json'), 'utf8'))).toEqual({
       folder,
-      network: false
+      network: false,
+      sandbox: { kind: 'bubblewrap' }
     })
+    expect(state.sandbox).toEqual({ kind: 'bubblewrap' })
     expect(fs.existsSync(path.join(folder, 'guard.json'))).toBe(false)
     await expect(service.start({ ...request, name: 'other' })).rejects.toThrow(/Już trwa/)
   })
 
   it('runs Codex in its sandbox without network', async () => {
-    await make().start({ ...request, agent: 'codex' })
+    const state = await make().start({ ...request, agent: 'codex' })
+    expect(state.sandbox).toBeUndefined()
     expect(started[0].args).toEqual(codexArgs(false))
     expect(started[0].args).toContain('sandbox_workspace_write.network_access=false')
   })

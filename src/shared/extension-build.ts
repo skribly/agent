@@ -3,9 +3,11 @@
  * build under a guard (Claude Code with the app's pre-tool hook, Codex in its workspace sandbox), the safe bounds of the
  * time limit and the cost budget, the plugin name suggested from the wish, the brief written from the versioned template
  * resources/extension-brief.md, and the clock of a running build: tick says whether the build goes on or stops because
- * the time or the budget is spent. Imports nothing from Node or Electron.
+ * the time or the budget is spent; a Claude Code build also names the sandbox its approved code runs get. Imports nothing
+ * from Node or Electron.
  */
 import type { AgentId } from './types'
+import type { SandboxInfo } from './extension-plugins'
 
 export const BUILD_AGENTS: AgentId[] = ['claude', 'codex']
 
@@ -15,7 +17,7 @@ export const LIMITS = {
 } as const
 
 export const BRIEF_FILE = 'BRIEF.md'
-export const BRIEF_VERSION = 1
+export const BRIEF_VERSION = 2
 export const NAME_PATTERN = /^[a-z][a-z0-9-]{1,49}$/
 
 export const PERMISSION_RULES = [
@@ -55,6 +57,7 @@ export interface BuildState {
   steps: number
   endedAt?: number
   error?: string
+  sandbox?: SandboxInfo
 }
 
 const clamp = (value: number, min: number, max: number, fallback: number): number =>
