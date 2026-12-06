@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **A side chat on a session.** **Czat poboczny** in the composer toolbar opens a short chat in the agent panel with the last turns of the main thread as read-only context; nothing from it goes into the main history.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added

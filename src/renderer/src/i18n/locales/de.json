@@ -3612,6 +3612,8 @@
   "Na stałe": "Dauerhaft",
   "Przestań odkładać": "Zurückstellung aufheben",
   "Odłożona": "Zurückgestellt",
+  "Czat poboczny": "Nebenchat",
+  "Krótka rozmowa obok tej sesji; nic z niej nie trafia do głównej historii": "Ein kurzer Chat neben dieser Sitzung; nichts daraus gelangt in den Hauptverlauf",
   "Statystyki": "Statistiken",
   "Widok Zasoby czyta pamięć, procesor i porty procesów w drzewach paneli aplikacji oraz wolną pamięć i swap komputera, narzędziami samego systemu, bez sieci. Niczego nie zapisuje i niczego nie wysyła. Zatrzymuje jeden proces z drzewa panelu tylko po Twoim potwierdzeniu. Czyta też wolne miejsce dysku z folderem domowym.": "Die Ansicht Ressourcen liest Speicher, Prozessoranteil und Ports der Prozesse in den Bäumen der App-Bereiche sowie den freien Speicher und Swap des Computers mit den eigenen Werkzeugen des Systems, ohne Netzwerk. Sie schreibt nichts und sendet nichts. Sie stoppt einen Prozess aus dem Baum eines Bereichs nur nach deiner Bestätigung. Sie liest auch den freien Speicherplatz der Festplatte mit dem Home-Ordner.",
   "Wolne miejsce na dysku": "Freier Speicherplatz",

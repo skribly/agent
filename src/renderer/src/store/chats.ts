@@ -15,9 +15,12 @@
  * session stays attached to that ticket. A message sent while the agent answers waits in the chat's queue and goes
  * out, in order, when the turn ends (also after an error); Stop empties the queue, and the queue is not saved, so
  * a restart never sends a message the person no longer sees. A follow-up is injected into the current turn when
- * the agent accepts it; otherwise it waits on the queue, including when steer is off.
+ * the agent accepts it; otherwise it waits on the queue, including when steer is off. A side chat is a separate
+ * docked chat that keeps a small read-only context of the main thread (src/shared/side-chat.ts) and sends it with
+ * its first message; the main thread never sees the side chat.
  */
 
+import { parseSide, sideContext, sideNote, sidePrompt, sideTitle, type SideOf } from '@shared/side-chat'
 import { create } from 'zustand'
 import { allowsEdits, resolvePermissionMode, type PermissionMode } from '@shared/permission-mode'
 import type { AgentId } from '@shared/types'
@@ -66,6 +69,7 @@ export interface Chat {
   issue?: IssueLink
   queue?: QueuedMessage[]
   steer?: boolean
+  side?: SideOf
 }
 
 export interface ChatStats {
@@ -93,6 +97,7 @@ interface ChatState {
   clearComposerInsert: () => void
   rewind: (id: string, index: number, restoreTree?: boolean) => Promise<void>
   fork: (id: string, index: number) => string | undefined
+  openSide: (id: string) => string | undefined
   focusId?: string
   clearFocus: () => void
 }
@@ -143,7 +148,9 @@ export const useChats = create<ChatState>((set, get) => ({
           messages: chat.messages,
           next: prompt
         })
-      : withRewindHistory(prompt, chat.messages, replay)
+      : chat.side && !chat.sessionId
+        ? sidePrompt(chat.side, prompt)
+        : withRewindHistory(prompt, chat.messages, replay)
     update(id, (c) => ({
       ...c,
       busy: true,
@@ -254,6 +261,28 @@ export const useChats = create<ChatState>((set, get) => ({
     set({ chats: [...get().chats, next], focusId: forkId })
     return forkId
   },
+  openSide: (id) => {
+    const main = get().chats.find((c) => c.id === id)
+    if (!main || main.side) return undefined
+    const sideId = `chat-${Date.now().toString(36)}`
+    const permissionMode = 'supervised' as const
+    const next: Chat = {
+      id: sideId,
+      agent: main.agent,
+      cwd: main.cwd,
+      projectId: main.projectId,
+      title: sideTitle(main.title),
+      busy: false,
+      dock: true,
+      permissionMode,
+      allowEdits: allowsEdits(permissionMode),
+      startedAt: Date.now(),
+      side: { of: main.id, title: main.title, context: sideContext(main.messages) },
+      messages: [{ role: 'tool', text: sideNote(main.title) }]
+    }
+    set({ chats: [...get().chats, next], focusId: sideId })
+    return sideId
+  },
   clearFocus: () => set({ focusId: undefined })
 }))
 
@@ -302,6 +331,9 @@ export const restoreChats = (saved: Chat[]): Chat[] =>
         const issue = parseIssueLink(c.issue)
         if (issue) next.issue = issue
         else delete next.issue
+        const side = parseSide(c.side)
+        if (side) next.side = side
+        else delete next.side
         return next
       })
     : []

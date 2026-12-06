@@ -21,7 +21,8 @@
  * checkpoint from before that message when no other chat uses the same folder. A message can also open a new
  * session that keeps the turns up to that point and leaves the original chat unchanged. A linked GitHub issue is
  * shown above the composer. A session can watch a pull request and stops on merge, close, or a quiet streak, only
- * while the app is open.
+ * while the app is open. A side chat opens in the agent panel with the last turns as read-only context, for a
+ * question that should not mix into the main history.
  */
 import {
   Archive,
@@ -30,6 +31,7 @@ import {
   BookmarkPlus,
   Clock,
   GitPullRequest,
+  MessagesSquare,
   Send,
   Slash,
   Square,
@@ -646,6 +648,25 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </IconButton>
         </Tooltip>
         <ChatPrWatch chat={chat} />
+        {!chat.side && (
+          <Tooltip content="Krótka rozmowa obok tej sesji; nic z niej nie trafia do głównej historii">
+            <IconButton
+              label="Czat poboczny"
+              tooltip={false}
+              size="sm"
+              isDisabled={!chat.projectId}
+              onPress={() => {
+                if (!useChats.getState().openSide(chat.id)) return
+                try {
+                  localStorage.setItem('skribly.dock.open', '1')
+                } catch {}
+                useApp.getState().set({ dockOpen: true })
+              }}
+            >
+              <MessagesSquare size={13} />
+            </IconButton>
+          </Tooltip>
+        )}
         <Tooltip content="Wstrzykuj wiadomość w trwającą turę, gdy agent to obsługuje; w przeciwnym razie czeka w kolejce">
           <ToggleButton
             size="sm"
