@@ -4,11 +4,14 @@
  *
  * On send, the chips become a short context block after the person's message: the end of a mentioned session and the
  * number, title and link of a mentioned pull request, so the agent can read them without the person pasting anything.
- * The message shown in the thread stays the person's own text with the chip names.
+ * The message shown in the thread stays the person's own text with the chip names. A model chip (`@` lists the agent's
+ * models after the sessions) sends that one message with the chosen model, leaving the chat's own model unchanged.
  */
 
 export type Mention =
-  { kind: 'session'; id: string; title: string } | { kind: 'pr'; number: number; title: string; url: string }
+  | { kind: 'session'; id: string; title: string }
+  | { kind: 'pr'; number: number; title: string; url: string }
+  | { kind: 'model'; id: string; title: string }
 
 export interface MentionTurn {
   role: string
@@ -29,16 +32,17 @@ export function dropTrigger(text: string): string {
 }
 
 export function mentionKey(m: Mention): string {
-  return m.kind === 'session' ? `s:${m.id}` : `pr:${m.number}`
+  return m.kind === 'session' ? `s:${m.id}` : m.kind === 'model' ? 'model' : `pr:${m.number}`
 }
 
 export function addMention(list: Mention[], m: Mention): Mention[] {
+  if (m.kind === 'model') return [...list.filter((x) => x.kind !== 'model'), m]
   if (list.some((x) => mentionKey(x) === mentionKey(m)) || list.length >= MAX_MENTIONS) return list
   return [...list, m]
 }
 
 export function mentionLabel(m: Mention): string {
-  return m.kind === 'session' ? `@${m.title}` : `#${m.number} ${m.title}`
+  return m.kind === 'session' ? `@${m.title}` : m.kind === 'model' ? `@model:${m.title}` : `#${m.number} ${m.title}`
 }
 
 const turns = (messages: MentionTurn[]): string =>
@@ -51,9 +55,15 @@ const turns = (messages: MentionTurn[]): string =>
     })
     .join('\n')
 
+export function mentionModel(mentions: Mention[]): string | undefined {
+  const m = mentions.find((x) => x.kind === 'model')
+  return m?.kind === 'model' ? m.id : undefined
+}
+
 export function mentionContext(mentions: Mention[], sessions: Record<string, MentionTurn[]>): string {
-  if (!mentions.length) return ''
-  const parts = mentions.map((m) =>
+  const refs = mentions.filter((m): m is Exclude<Mention, { kind: 'model' }> => m.kind !== 'model')
+  if (!refs.length) return ''
+  const parts = refs.map((m) =>
     m.kind === 'session'
       ? `Sesja „${m.title}” (koniec rozmowy):\n${turns(sessions[m.id] || []) || '(pusta)'}`
       : `Pull request #${m.number} „${m.title}”: ${m.url} (szczegóły: gh pr view ${m.number})`

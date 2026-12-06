@@ -53,3 +53,17 @@ describe('chat mentions', () => {
     expect(shownWithMentions('Look', [])).toBe('Look')
   })
 })
+
+describe('model mention', () => {
+  it('keeps one model chip, outside the context block', async () => {
+    const { mentionModel } = await import('../src/shared/chat-mentions')
+    const a: Mention = { kind: 'model', id: 'opus', title: 'Opus' }
+    const b: Mention = { kind: 'model', id: 'haiku', title: 'Haiku' }
+    const list = addMention(addMention([pr], a), b)
+    expect(list).toEqual([pr, b])
+    expect(mentionModel(list)).toBe('haiku')
+    expect(mentionLabel(b)).toBe('@model:Haiku')
+    expect(mentionContext([b], {})).toBe('')
+    expect(mentionContext(list, {})).toContain('#7')
+  })
+})

@@ -68,6 +68,7 @@ import {
   mentionContext,
   mentionKey,
   mentionLabel,
+  mentionModel,
   mentionTrigger,
   type Mention
 } from '@shared/chat-mentions'
@@ -529,10 +530,15 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   }, [trigger, prs, chat.projectId])
   const mentionItems: Mention[] =
     trigger === '@'
-      ? allChats
-          .filter((c) => c.id !== chat.id && c.messages.length)
-          .slice(-8)
-          .map((c) => ({ kind: 'session', id: c.id, title: c.title }))
+      ? [
+          ...allChats
+            .filter((c) => c.id !== chat.id && c.messages.length)
+            .slice(-8)
+            .map((c): Mention => ({ kind: 'session', id: c.id, title: c.title })),
+          ...(toolbox?.canPickModel ? toolbox.models : [])
+            .slice(0, 8)
+            .map((m): Mention => ({ kind: 'model', id: m.id, title: m.label }))
+        ]
       : trigger === '#'
         ? (prs || []).slice(0, 8).map((p) => ({ kind: 'pr', number: p.number, title: p.title, url: p.url }))
         : []
@@ -667,7 +673,11 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       value,
       files,
       mentions.length
-        ? { context: mentionContext(mentions, sessions), note: mentions.map(mentionLabel).join(' ') }
+        ? {
+            context: mentionContext(mentions, sessions),
+            note: mentions.map(mentionLabel).join(' '),
+            model: mentionModel(mentions)
+          }
         : undefined
     )
     setText('')

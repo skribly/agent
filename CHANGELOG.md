@@ -37,6 +37,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Remove unused scratch folders.** The agent panel without a project can remove, after a confirmation, the scratch chat folders no chat points at any more.
 - **Chat without a project.** With no project open, the agent panel can start a scratch chat in an empty folder under the app data folder; **Przypnij do projektu** moves it to a project later and carries the earlier turns into the new session.
 
+- **Mention a model in the composer.** `@` also lists the agent's models; a model chip sends that one message with the chosen model and keeps the chat's own model.
 - **Mention a session or a pull request in the composer.** Type `@` to pick another chat session or `#` to pick an open pull request; the chip adds the end of that session or the pull request's number, title and link to the prompt. The list works from the keyboard (arrows, Enter or Tab, Escape).
 
 - **A cheap or local model for chat titles.** Settings → Agenci can name an OpenAI-compatible endpoint and model (for example a local Ollama); a chat then gets a short title after its first answer, without spending an agent on it. Only an address on this computer is accepted (`localhost`, `*.localhost`, `127.x.x.x`, `[::1]`) and there is no key field, since there is no safe key store yet.
