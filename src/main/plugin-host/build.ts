@@ -5,7 +5,8 @@
  * repository's own files in a development build), a name counts as taken once its folder has a manifest (a build stopped before writing one can start again under the
  * same name, its history goes on), the pane is a terminal of pty.ts, the steps commit into the app's
  * plugin repository, and the cost of a Claude Code build is the usage of its own session id priced like the usage board,
- * read only with the person's history consent for Claude Code. The agent is typed into the pane by its full path, found
+ * read only with the person's history consent for Claude Code, and the sandbox of the approved code runs is the one the
+ * app found on this machine (pluginSandbox of app.ts). The agent is typed into the pane by its full path, found
  * the way the main process finds programs; a development build (the end-to-end checks) may name a stand-in agent in
  * SKRIBLY_E2E_AGENT_PROGRAM, which an installed app ignores. Every change of the build goes to the renderer as the
  * event `ext:build`.
@@ -26,7 +27,7 @@ import { agentSpec, resolveAgent } from '../services/agents'
 import { which } from '../env'
 import { usageSessionDetails } from '../services/usage'
 import type { TerminalInfo } from '@shared/types'
-import { extensionsDir, pluginGit, plugins } from './app'
+import { extensionsDir, pluginGit, plugins, pluginSandbox } from './app'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -87,6 +88,7 @@ export const build = createBuildService({
     )
   },
   nodeAvailable: () => nodeOnPath(process.env),
+  sandbox: () => pluginSandbox(),
   publish: (state) => {
     emit('ext:build', state)
     if (state.phase !== 'running') void plugins.list().catch(() => undefined)

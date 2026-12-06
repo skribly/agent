@@ -64,12 +64,14 @@ jobs:
           SKRIBLY_WINDOWS_HOOK_PROBE: '1'
         run: npx vitest run --reporter=verbose test/plugin-git-windows.test.ts
       - run: npm run build
-      - name: xvfb and gnome-keyring
+      - name: xvfb, gnome-keyring and bubblewrap
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q xvfb gnome-keyring dbus-x11
+          sudo apt-get install -y -q xvfb gnome-keyring dbus-x11 bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Plugin code runs in the OS sandbox
+        run: npx vitest run --reporter=verbose test/plugin-sandbox.test.ts
       - name: End-to-end specs
         if: runner.os != 'Linux'
         run: npm run test:e2e

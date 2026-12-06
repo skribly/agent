@@ -1,6 +1,5 @@
 export interface BuildRules {
   folder: string
-  network: boolean
   real?: (p: string) => string
 }
 export interface Verdict {
@@ -16,3 +15,4 @@ export function isConfigPath(folder: string, target: string): boolean
 export function judgePath(rules: BuildRules, target: string, cwd?: string): Verdict
 export function judgeCommand(rules: BuildRules, command: string, cwd?: string): Verdict
 export function judgeTool(rules: BuildRules, call: unknown): Verdict
+export function wrapCommand(rules: BuildRules, command: string, cwd?: string, prefix?: string[]): string | undefined
