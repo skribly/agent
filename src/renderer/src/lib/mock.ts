@@ -7215,6 +7215,10 @@ export const mockApi: Api = {
   async chatStop(chatId) {
     chatTokens.set(chatId, (chatTokens.get(chatId) ?? 0) + 1)
   },
+  async chatNextPrompt() {
+    await tick()
+    return 'Demo: add a test for this change and run it.'
+  },
   async chatSteerState(_chatId) {
     return { busy: false, injectable: false }
   },

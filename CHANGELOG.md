@@ -27,6 +27,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Agent-written review tour.** In the pull requests panel, **Poproś agenta o trasę** has a read-only agent read the diff and write a short ordered list of spots to check, with file and line; stops outside the pull request are flagged, and the tour can be pasted into the review comment.
 
+- **Suggest the next message, on request.** After an agent answers, the lightbulb in the chat composer asks a read-only one-shot agent for one next message; it shows above the empty composer with **Wstaw** and is never sent by itself.
+
 ### Changed
 
 - **Package installs for plugins removed.** A plugin is now self-contained: the build form no longer has "Let the agent install packages from the network", the build guard refuses `npm install`, `npm ci`, pnpm, yarn and bun installs and the web tools for every build, and a plugin whose `package.json` declares dependencies (other than the SDK `@skribly/agent-plugin`) or that has a `node_modules` folder is refused on the review page with "plugins can't install packages; copy the code into the plugin". Copy any third-party code into the plugin folder, where the review shows it. In 1.2.0 a build could install packages after asking.

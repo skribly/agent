@@ -22,9 +22,11 @@
  * session that keeps the turns up to that point and leaves the original chat unchanged. A linked GitHub issue is
  * shown above the composer. A session can watch a pull request and stops on merge, close, or a quiet streak, only
  * while the app is open. The quiet switch above the thread folds each run of tool lines into one counted row, so only
- * the conversation and the errors stay on screen, and the tool log lists every tool call of the chat with the prompt
- * it answered (src/shared/chat-activity.ts); the switch is remembered on this computer. **Nowy kontekst** in the
- * composer toolbar keeps the thread on screen above a divider and starts a new agent session on the next send.
+ * the conversation and the errors stay on screen, and the tool log lists every tool call of the chat with the prompt it
+ * answered (src/shared/chat-activity.ts); the switch is remembered on this computer. **Nowy kontekst** in the composer
+ * toolbar keeps the thread on screen above a divider and starts a new agent session on the next send. On request, the
+ * lightbulb asks a read-only one-shot agent for the next message; the suggestion shows above the empty composer with
+ * Wstaw and is never sent by itself.
  */
 import {
   Archive,
@@ -33,6 +35,7 @@ import {
   BookmarkPlus,
   Clock,
   GitPullRequest,
+  Lightbulb,
   RotateCcw,
   Send,
   Slash,
@@ -47,9 +50,10 @@ import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/
 import { latestChatStash, type ChatStash } from '@shared/chat-stash'
 import { pasteFileName, shouldPasteAsFile, textToBase64 } from '@shared/chat-paste'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import type { AgentCommand, TerminalInfo } from '@shared/types'
+import type { AgentCommand, AgentId, TerminalInfo } from '@shared/types'
 import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/compact'
 import { todosFromMessages } from '@shared/agent-todos'
+import { canSuggest } from '@shared/next-prompt'
 import type { PrWatch } from '@shared/pr-watch'
 import { api, on } from '../lib/api'
 import { fitAbove } from '../lib/fit'
@@ -438,6 +442,32 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const [goalEdit, setGoalEdit] = useState(false)
   const [goalDraft, setGoalDraft] = useState(chat.goal?.text || '')
   const hasDraft = Boolean(text.trim() || files.length)
+  const agents = useApp((s) => s.agents)
+  const defaultAgent = useApp((s) => s.settings?.defaultAgent)
+  const [idea, setIdea] = useState<{ chatId: string; text: string }>()
+  const [thinking, setThinking] = useState(false)
+  const shownIdea = idea?.chatId === chat.id && !hasDraft && !chat.busy ? idea.text : undefined
+  const suggestNext = () =>
+    attempt(async () => {
+      const agent = (
+        agents.find((a) => a.installed && a.headless && a.id === chat.agent) ||
+        agents.find((a) => a.installed && a.headless && a.id === defaultAgent) ||
+        agents.find((a) => a.installed && a.headless)
+      )?.id as AgentId | undefined
+      if (!agent) throw new Error('Brak agenta z trybem bez interfejsu (Claude Code, Codex, Cursor, Gemini…).')
+      setThinking(true)
+      try {
+        const next = await api.chatNextPrompt({
+          cwd: chat.cwd,
+          agent,
+          messages: chat.messages.map((m) => ({ role: m.role, text: m.text })),
+          ...(chat.goal?.text ? { goal: chat.goal.text } : {})
+        })
+        setIdea({ chatId: chat.id, text: next })
+      } finally {
+        setThinking(false)
+      }
+    })
   const suggest = usePromptSuggest({
     text,
     setText,
@@ -661,6 +691,28 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </div>
         )
       })()}
+      {shownIdea && (
+        <div className="toolbar-row chat-idea" style={{ padding: '0 2px' }}>
+          <span className="small muted">Propozycja:</span>
+          <span className="small grow ellipsis" title={shownIdea}>
+            {shownIdea}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            onPress={() => {
+              setText(shownIdea)
+              setIdea(undefined)
+              input.current?.focus()
+            }}
+          >
+            Wstaw
+          </Button>
+          <IconButton label="Odrzuć propozycję" size="sm" onPress={() => setIdea(undefined)}>
+            <X size={12} />
+          </IconButton>
+        </div>
+      )}
       <textarea
         ref={input}
         className="sk-textarea"
@@ -722,6 +774,17 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         </Tooltip>
         <ChatPrWatch chat={chat} />
         <ShipSession projectId={chat.projectId} disabled={chat.busy} />
+        <Tooltip content="Zaproponuj następną wiadomość — tylko propozycja, nic nie zostanie wysłane samo">
+          <IconButton
+            label="Podpowiedz następną wiadomość"
+            tooltip={false}
+            size="sm"
+            isDisabled={chat.busy || thinking || hasDraft || !canSuggest(chat.messages)}
+            onPress={() => void suggestNext()}
+          >
+            <Lightbulb size={13} />
+          </IconButton>
+        </Tooltip>
         <Tooltip content="Wstrzykuj wiadomość w trwającą turę, gdy agent to obsługuje; w przeciwnym razie czeka w kolejce">
           <ToggleButton
             size="sm"
