@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Suggest the next message, on request.** After an agent answers, the lightbulb in the chat composer asks a read-only one-shot agent for one next message; it shows above the empty composer with **Wstaw** and is never sent by itself.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
