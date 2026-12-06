@@ -5,6 +5,8 @@
  * `schedules.json` in the data folder. An event schedule first records the issues or pull requests that exist (its
  * baseline, also when there are none) and fires on one that appears later; a tick whose list could not be read (no
  * `gh`, the network switch, a failed or unreadable answer) changes nothing, so a later answer is not taken for news.
+ * A tick saves only what it changed (the last run and the seen ids) into the list as it is when the tick ends, so a
+ * schedule saved or removed while an action ran is neither lost nor brought back.
  */
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow, Notification, powerMonitor } from 'electron'
@@ -132,6 +134,21 @@ async function fire(schedule: AppSchedule): Promise<void> {
   await runTaskStage({ projectId: project.id, task, agent: agent as AgentId, stage })
 }
 
+function mergeTick(before: AppSchedule[], after: AppSchedule[]): AppSchedule[] {
+  const ticked = new Map<string, Pick<AppSchedule, 'lastRunAt' | 'seenIds'>>()
+  for (const [index, schedule] of after.entries()) {
+    const old = before[index]
+    const changes: Pick<AppSchedule, 'lastRunAt' | 'seenIds'> = {}
+    if (schedule.lastRunAt !== old?.lastRunAt) changes.lastRunAt = schedule.lastRunAt
+    if (schedule.seenIds !== old?.seenIds) changes.seenIds = schedule.seenIds
+    if (Object.keys(changes).length) ticked.set(schedule.id, changes)
+  }
+  return load().map((schedule) => {
+    const changes = ticked.get(schedule.id)
+    return changes ? Object.assign({}, schedule, changes) : schedule
+  })
+}
+
 async function runDue(): Promise<void> {
   if (ticking || locked || !windowOpen()) return
   ticking = true
@@ -175,7 +192,7 @@ async function runDue(): Promise<void> {
         }
       })
     )
-    save(next)
+    save(mergeTick(list, next))
   } finally {
     ticking = false
   }
