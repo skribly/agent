@@ -4306,5 +4306,6 @@
   "nowy folder tymczasowy systemu (skribly-plugin-run-…)": "ein neuer temporärer Ordner des Systems (skribly-plugin-run-…)",
   "Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.": "Wenn du die Tests eines Plugins startest oder dem Agenten erlaubst, seinen Code auszuführen, legt die App einen neuen temporären Ordner an, der diesem Lauf in der Sandbox als Benutzer- und temporärer Ordner dient (mit dem npm-Cache), und löscht ihn sofort nach dem Lauf.",
   "Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.": "Nur wenn du die Tests eines Plugins startest oder beim Erstellen zustimmst, seinen Code auszuführen.",
-  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "Damit der Code des Plugins deinen Benutzerordner nicht sieht und keine Dateien außerhalb seines Ordners hinterlässt."
+  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "Damit der Code des Plugins deinen Benutzerordner nicht sieht und keine Dateien außerhalb seines Ordners hinterlässt.",
+  "Argument polecenia nie może zawierać znaku nowej linii.": "Ein Befehlsargument darf keinen Zeilenumbruch enthalten."
 }

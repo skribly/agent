@@ -10,7 +10,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { CursorInfo, CursorRule, CursorRuleInput } from '@shared/types'
-import { run, which } from '../env'
+import { run, which, windowsCommand } from '../env'
 import { dataDir } from '../store'
 import { getSettings, setSettings } from './settings'
 import { getProject } from './projects'
@@ -62,7 +62,12 @@ export async function cursorOpenProject(projectId: string): Promise<void> {
   const dir = getProject(projectId).path
   const cli = editorCli('cursor')
   if (cli) {
-    spawn(cli, [dir], { detached: true, stdio: 'ignore', shell: process.platform === 'win32' }).unref()
+    const command = windowsCommand(cli, [dir])
+    spawn(command.file, command.args, {
+      detached: true,
+      stdio: 'ignore',
+      windowsVerbatimArguments: command.windowsVerbatimArguments
+    }).unref()
     return
   }
   if (process.platform === 'darwin' && cursorApp()) {

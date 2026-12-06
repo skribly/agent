@@ -4306,5 +4306,6 @@
   "nowy folder tymczasowy systemu (skribly-plugin-run-…)": "システムの新しい一時フォルダー (skribly-plugin-run-…)",
   "Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.": "プラグインのテストを実行するか、エージェントにそのコードの実行を許可すると、アプリは新しい一時フォルダーを作ります。このフォルダーはサンドボックス内でその実行のホームフォルダーと一時フォルダー(npm のキャッシュを含む)になり、実行が終わるとすぐに削除されます。",
   "Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.": "プラグインのテストを実行するとき、またはビルド中にそのコードの実行に同意したときだけ。",
-  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "プラグインのコードがホームフォルダーを見られず、自分のフォルダーの外にファイルを残さないようにするため。"
+  "Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.": "プラグインのコードがホームフォルダーを見られず、自分のフォルダーの外にファイルを残さないようにするため。",
+  "Argument polecenia nie może zawierać znaku nowej linii.": "コマンドの引数に改行を含めることはできません。"
 }
