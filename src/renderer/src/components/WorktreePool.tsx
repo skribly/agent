@@ -3,6 +3,9 @@
  * start dialog with "Pracuj równolegle", the first-worktree questions (setup command, local files to copy, "Nie czekaj"),
  * the project settings for them, and the "Usuń wolne worktree" button. Each reads from the main process when shown and
  * after an action; nothing is polled.
+ *
+ * When the repository checks in `.skribly/actions.json`, the settings show its setup and settle commands with a button
+ * to trust exactly those commands; nothing from the file runs before that.
  */
 
 import { GitBranch, Trash2 } from 'lucide-react'
@@ -17,7 +20,9 @@ import {
 import { cleanCopyList } from '@shared/worktree-pool'
 import { Button } from '@skribly/ui/actions'
 import { Checkbox, Input, Select } from '@skribly/ui/forms'
+import { ACTIONS_FILE } from '@shared/project-actions'
 import { api } from '../lib/api'
+import { tr } from '../i18n'
 import { attempt, useApp } from '../store/app'
 
 export function useBusy(projectId: string, key: string): TaskBusy | undefined {
@@ -191,6 +196,43 @@ export function ProjectWorktreeSettings({
           </div>
         </div>
       </div>
+      {pool?.actions && (
+        <div className="field">
+          <span>{tr('Akcje z repozytorium ({0})').replace('{0}', ACTIONS_FILE)}</span>
+          <div className="col tiny" style={{ gap: 4 }}>
+            {pool.actions.setup && (
+              <span>
+                {tr('Przygotowanie')}: <code>{pool.actions.setup}</code>
+                {config.worktreeSetup ? ` — ${tr('Twoje polecenie wyżej ma pierwszeństwo')}` : ''}
+              </span>
+            )}
+            {pool.actions.settle && (
+              <span>
+                {tr('Sprzątanie przy zwolnieniu')}: <code>{pool.actions.settle}</code>
+              </span>
+            )}
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            {config.actionsTrusted === pool.actions.key ? (
+              <>
+                <span className="small grow">{tr('Ufasz tym poleceniom.')}</span>
+                <Button variant="outline" size="sm" onPress={() => patch({ actionsTrusted: undefined })}>
+                  Cofnij zaufanie
+                </Button>
+              </>
+            ) : (
+              <>
+                <span className="small grow">
+                  {tr('Nie uruchomią się, dopóki im nie zaufasz. Zmiana pliku wymaga ponownej zgody.')}
+                </span>
+                <Button size="sm" onPress={() => patch({ actionsTrusted: pool.actions?.key })}>
+                  Zaufaj tym poleceniom
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       <div className="tiny muted">
         Worktree wolne to takie bez gałęzi, bez zmian i bez zadania; wraca do puli, gdy zadanie jest gotowe i zwolnisz
         je na zadaniu. Polecenie przygotowania uruchamia się w folderze worktree, powtórnie dopiero po zmianie pliku

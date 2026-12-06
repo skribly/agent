@@ -15,9 +15,16 @@
  * session stays attached to that ticket. A message sent while the agent answers waits in the chat's queue and goes
  * out, in order, when the turn ends (also after an error); Stop empties the queue, and the queue is not saved, so
  * a restart never sends a message the person no longer sees. A follow-up is injected into the current turn when
- * the agent accepts it; otherwise it waits on the queue, including when steer is off.
+ * the agent accepts it; otherwise it waits on the queue, including when steer is off. A fresh context keeps the thread
+ * on screen above a marker and starts a new native session on the next send; a later hand-off or replay carries only
+ * the messages after the last marker (src/shared/chat-fresh.ts). A side chat is a separate docked chat that keeps a
+ * small read-only context of the main thread (src/shared/side-chat.ts) and sends it with its first message; the main
+ * thread never sees the side chat. With a short-text model set in the settings, a chat gets a title once, after its
+ * first answer (src/shared/short-text.ts).
  */
 
+import { parseSide, sideContext, sideNote, sidePrompt, sideTitle, type SideOf } from '@shared/side-chat'
+import { wantsTitle } from '@shared/short-text'
 import { create } from 'zustand'
 import { allowsEdits, resolvePermissionMode, type PermissionMode } from '@shared/permission-mode'
 import type { AgentId } from '@shared/types'
@@ -30,11 +37,13 @@ import { parseChatGoal, withGoal, type ChatGoal } from '@shared/chat-goal'
 import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@shared/chat-rewind'
 import { forkMessages, forkTitle } from '@shared/chat-fork'
 import { decideSteer, steerQueueHint } from '@shared/chat-steer'
+import { FRESH_TEXT, isFresh, sinceFresh, startFresh } from '@shared/chat-fresh'
 
 export interface ChatMessage {
   role: 'user' | 'agent' | 'tool' | 'error'
   text: string
   head?: string
+  fresh?: boolean
 }
 
 export interface QueuedMessage {
@@ -66,6 +75,9 @@ export interface Chat {
   issue?: IssueLink
   queue?: QueuedMessage[]
   steer?: boolean
+  side?: SideOf
+  scratch?: boolean
+  titled?: boolean
 }
 
 export interface ChatStats {
@@ -89,6 +101,7 @@ interface ChatState {
     extra?: { context: string; note: string; model?: string }
   ) => Promise<void>
   switchAgent: (id: string, agent: AgentId) => boolean
+  freshContext: (id: string) => boolean
   patch: (id: string, patch: Partial<Chat>) => void
   stop: (id: string) => void
   unqueue: (id: string, index: number) => void
@@ -98,6 +111,7 @@ interface ChatState {
   clearComposerInsert: () => void
   rewind: (id: string, index: number, restoreTree?: boolean) => Promise<void>
   fork: (id: string, index: number) => string | undefined
+  openSide: (id: string) => string | undefined
   focusId?: string
   clearFocus: () => void
 }
@@ -148,10 +162,13 @@ export const useChats = create<ChatState>((set, get) => ({
       ? handoffPrompt({
           from: agentLabel(chat.handoffFrom),
           to: agentLabel(chat.agent),
-          messages: chat.messages,
-          next: prompt
+          messages: sinceFresh(chat.messages),
+          next: prompt,
+          context: { goal: chat.goal, todos: chat.stats?.todos }
         })
-      : withRewindHistory(prompt, chat.messages, replay)
+      : chat.side && !chat.sessionId
+        ? sidePrompt(chat.side, prompt)
+        : withRewindHistory(prompt, sinceFresh(chat.messages), replay)
     update(id, (c) => ({
       ...c,
       busy: true,
@@ -177,7 +194,7 @@ export const useChats = create<ChatState>((set, get) => ({
   switchAgent: (id, agent) => {
     const chat = get().chats.find((c) => c.id === id)
     if (!chat || chat.agent === agent || chat.busy) return false
-    const passing = hasTranscript(chat.messages)
+    const passing = hasTranscript(sinceFresh(chat.messages))
     update(id, (c) => ({
       ...c,
       agent,
@@ -195,6 +212,21 @@ export const useChats = create<ChatState>((set, get) => ({
             }
           ]
         : c.messages
+    }))
+    return true
+  },
+  freshContext: (id) => {
+    const chat = get().chats.find((c) => c.id === id)
+    if (!chat || chat.busy || !chat.messages.length || isFresh(chat.messages.at(-1))) return false
+    update(id, (c) => ({
+      ...c,
+      sessionId: undefined,
+      stats: undefined,
+      startedAt: undefined,
+      rewound: false,
+      forked: false,
+      handoffFrom: undefined,
+      messages: startFresh(c.messages, { role: 'tool', text: FRESH_TEXT, fresh: true })
     }))
     return true
   },
@@ -262,6 +294,28 @@ export const useChats = create<ChatState>((set, get) => ({
     set({ chats: [...get().chats, next], focusId: forkId })
     return forkId
   },
+  openSide: (id) => {
+    const main = get().chats.find((c) => c.id === id)
+    if (!main || main.side) return undefined
+    const sideId = `chat-${Date.now().toString(36)}`
+    const permissionMode = 'supervised' as const
+    const next: Chat = {
+      id: sideId,
+      agent: main.agent,
+      cwd: main.cwd,
+      projectId: main.projectId,
+      title: sideTitle(main.title),
+      busy: false,
+      dock: true,
+      permissionMode,
+      allowEdits: allowsEdits(permissionMode),
+      startedAt: Date.now(),
+      side: { of: main.id, title: main.title, context: sideContext(main.messages) },
+      messages: [{ role: 'tool', text: sideNote(main.title) }]
+    }
+    set({ chats: [...get().chats, next], focusId: sideId })
+    return sideId
+  },
   clearFocus: () => set({ focusId: undefined })
 }))
 
@@ -271,7 +325,7 @@ const SUBAGENT_TOOLS = new Set(['Task', 'Agent'])
 function restoreMessage(m: ChatMessage): ChatMessage | undefined {
   if (!m || !m.text) return undefined
   const head = parseHead(m.head)
-  return { role: m.role, text: m.text, ...(head ? { head } : {}) }
+  return { role: m.role, text: m.text, ...(head ? { head } : {}), ...(m.fresh === true ? { fresh: true } : {}) }
 }
 
 export const chatsToSave = (chats: Chat[]): Chat[] =>
@@ -307,9 +361,14 @@ export const restoreChats = (saved: Chat[]): Chat[] =>
         next.goal = parseChatGoal(c.goal)
         next.rewound = c.rewound === true
         next.forked = c.forked === true
+        if (c.scratch === true) next.scratch = true
+        else delete next.scratch
         const issue = parseIssueLink(c.issue)
         if (issue) next.issue = issue
         else delete next.issue
+        const side = parseSide(c.side)
+        if (side) next.side = side
+        else delete next.side
         return next
       })
     : []
@@ -375,4 +434,20 @@ on('chat:event', ({ chatId, event }) => {
     return { ...c, messages }
   })
   if (next) void useChats.getState().send(chatId, next.text, next.files)
+  if (event.t === 'done') autoTitle(chatId)
 })
+
+function autoTitle(chatId: string): void {
+  const chat = useChats.getState().chats.find((c) => c.id === chatId)
+  if (!chat || !wantsTitle(chat.messages, chat.titled)) return
+  useChats.getState().patch(chatId, { titled: true })
+  const question = chat.messages.find((m) => m.role === 'user')?.text || ''
+  const answer = chat.messages.find((m) => m.role === 'agent' && m.text.trim())?.text || ''
+  void api
+    .chatTitle(question, answer)
+    .then((title) => {
+      if (title) useChats.getState().patch(chatId, { title })
+      return undefined
+    })
+    .catch(() => undefined)
+}

@@ -3,8 +3,9 @@
  *
  * A pinned session stays at the top of its list. A snoozed session is hidden from the attention inbox and from
  * "waiting for you" until a time (milliseconds since the epoch) or for good, and is sorted last in the full list so
- * parked work leaves the sessions that need the person. Stored records that are not well formed are dropped, so a
- * damaged file cannot break the lists. An empty record is removed. Nothing here reads the clock except the helpers
+ * parked work leaves the sessions that need the person. A settled session is finished work: it leaves the same lists
+ * as a snoozed one, but for good and with its own mark, until the person reopens it; a snooze comes back by itself.
+ * Stored records that are not well formed are dropped, so a damaged file cannot break the lists. An empty record is removed. Nothing here reads the clock except the helpers
  * that take `now` as an argument.
  */
 
@@ -13,6 +14,7 @@ export type SnoozeUntil = number | 'forever'
 export interface SessionPark {
   pinned?: boolean
   snoozeUntil?: SnoozeUntil
+  settledAt?: number
 }
 
 export type SessionParks = Record<string, SessionPark>
@@ -20,6 +22,7 @@ export type SessionParks = Record<string, SessionPark>
 export interface SessionParkPatch {
   pinned?: boolean
   snoozeUntil?: SnoozeUntil | null
+  settledAt?: number | null
 }
 
 export const isPinned = (park: SessionPark | undefined): boolean => Boolean(park?.pinned)
@@ -30,18 +33,24 @@ export function isSnoozed(park: SessionPark | undefined, now: number): boolean {
   return typeof until === 'number' && Number.isFinite(until) && until > now
 }
 
+const validTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
+
+export const isSettled = (park: SessionPark | undefined): boolean => validTime(park?.settledAt)
+
+export const isAway = (park: SessionPark | undefined, now: number): boolean => isSettled(park) || isSnoozed(park, now)
+
 export function hideSnoozed<T extends { id: string; seen: boolean }>(
   snapshot: { entries: T[]; count: number },
   parks: SessionParks,
   now: number
 ): { entries: T[]; count: number } {
-  const entries = snapshot.entries.filter((entry) => !isSnoozed(parks[entry.id], now))
+  const entries = snapshot.entries.filter((entry) => !isAway(parks[entry.id], now))
   return { entries, count: entries.filter((entry) => !entry.seen).length }
 }
 
 export function compareParked<T extends { id: string }>(a: T, b: T, parks: SessionParks, now: number): number {
-  const as = isSnoozed(parks[a.id], now) ? 1 : 0
-  const bs = isSnoozed(parks[b.id], now) ? 1 : 0
+  const as = isAway(parks[a.id], now) ? 1 : 0
+  const bs = isAway(parks[b.id], now) ? 1 : 0
   if (as !== bs) return as - bs
   const ap = isPinned(parks[a.id]) ? 0 : 1
   const bp = isPinned(parks[b.id]) ? 0 : 1
@@ -63,7 +72,8 @@ export function compactPark(park: SessionPark): SessionPark | undefined {
   if (park.snoozeUntil === 'forever') next.snoozeUntil = 'forever'
   else if (typeof park.snoozeUntil === 'number' && Number.isFinite(park.snoozeUntil))
     next.snoozeUntil = park.snoozeUntil
-  return next.pinned || next.snoozeUntil !== undefined ? next : undefined
+  if (validTime(park.settledAt)) next.settledAt = park.settledAt
+  return next.pinned || next.snoozeUntil !== undefined || next.settledAt !== undefined ? next : undefined
 }
 
 export function patchPark(parks: SessionParks, id: string, patch: SessionParkPatch): SessionParks {
@@ -73,6 +83,8 @@ export function patchPark(parks: SessionParks, id: string, patch: SessionParkPat
   else if (patch.pinned === false) delete merged.pinned
   if (patch.snoozeUntil === null) delete merged.snoozeUntil
   else if (patch.snoozeUntil !== undefined) merged.snoozeUntil = patch.snoozeUntil
+  if (patch.settledAt === null) delete merged.settledAt
+  else if (patch.settledAt !== undefined) merged.settledAt = patch.settledAt
   const next = compactPark(merged)
   const out = { ...parks }
   if (next) out[id] = next
@@ -93,7 +105,8 @@ export function sanitizeParks(raw: unknown): SessionParks {
           ? 'forever'
           : typeof rec.snoozeUntil === 'number' && Number.isFinite(rec.snoozeUntil)
             ? rec.snoozeUntil
-            : undefined
+            : undefined,
+      settledAt: validTime(rec.settledAt) ? rec.settledAt : undefined
     })
     if (park) out[id] = park
   }

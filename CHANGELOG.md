@@ -6,8 +6,42 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+### Changed
+
+- Performance: each chat message is a memoized row, and the turn of every message is found in one pass (`userTurns` in `src/shared/chat-rewind.ts`), so a streamed answer re-renders only its own row. With a saved chat of 2000 messages, the median time of one streamed update fell from about 248 ms to about 34 ms.
+- When you switch the agent in a chat, the next agent first gets a short summary before the transcript: the goal, your last request, the last answer, the files the earlier agent changed, its open tasks and its last shell commands, built from what the chat already holds.
+- **Package installs for plugins removed.** A plugin is now self-contained: the build form no longer has "Let the agent install packages from the network", the build guard refuses `npm install`, `npm ci`, pnpm, yarn and bun installs and the web tools for every build, and a plugin whose `package.json` declares dependencies (other than the SDK `@skribly/agent-plugin`) or that has a `node_modules` folder is refused on the review page with "plugins can't install packages; copy the code into the plugin". Copy any third-party code into the plugin folder, where the review shows it. In 1.2.0 a build could install packages after asking.
+
+### Security
+
+- **Settle a session.** The check-mark button beside pin and snooze marks finished work as settled: the session leaves the attention inbox and "waiting for you" for good, sorts last and carries a **Settled** badge, until you reopen it with the same button. A snooze still comes back by itself.
+- **A quiet chat.** Above a chat thread, **Hide the agent's work** folds each run of tool lines into one counted row, so only the conversation and errors stay on screen; the choice is remembered on this computer. **Tool log** lists every tool call of the chat once, with the number of the prompt it answered.
+- **A fresh agent context in the same chat.** **New context** in the composer toolbar keeps the conversation on screen above a divider, and the next message starts a new agent session; a later switch of agent or a rewind carries only the messages after the divider.
+
+- **Draft and amend a pull request.** Tick **As a draft** when you create a pull request (GitHub) or merge request (GitLab). Once it is open, the changes panel shows **Draft** with **Ready for review**, and **Change title and description** edits both after later pushes, through `gh pr edit`/`gh pr ready` or `glab mr update`.
+
+- **Send a session for review in one step.** The rocket button in the session toolbar reads the git status, proposes a commit message and lists the steps (commit all changes, push the branch, open a pull or merge request). Nothing runs until you confirm, and base branches, conflicts, a branch behind its remote or a missing gh/glab login stop it.
+
+- **Attach a file when answering an approval.** The approval bar has a paperclip: pick screenshots or logs, then press a choice; after the answer is accepted the session gets a short message naming the files, so a yes or a no can come with evidence.
+
+- **Checked-in worktree setup and settle.** A repository can commit `.skribly/actions.json` with a `setup` command for new worktrees and a `settle` command that runs when a task's worktree is released. Neither runs until you trust those exact commands in the project settings, and a change in the file asks again.
+
+- **Agent-written review tour.** In the pull requests panel, **Poproś agenta o trasę** has a read-only agent read the diff and write a short ordered list of spots to check, with file and line; stops outside the pull request are flagged, and the tour can be pasted into the review comment.
+
+- **Suggest the next message, on request.** After an agent answers, the lightbulb in the chat composer asks a read-only one-shot agent for one next message; it shows above the empty composer with **Wstaw** and is never sent by itself.
+
+- Opt-in **Load earlier messages** (Settings → Privacy and network, off by default): a history session opened as a chat also shows its last 40 user and agent messages, read from the end of that one session file; they never reach the network or the logs.
+- **Open a past agent session as a chat.** The session history has **Otwórz w: Terminal / Czat**; a Claude Code, Codex or Copilot CLI session opened as a chat continues through the agent's own resume, and the app still reads only the head of the session file.
+
+- **A side chat on a session.** **Czat poboczny** in the composer toolbar opens a short chat in the agent panel with the last turns of the main thread as read-only context; nothing from it goes into the main history.
+
+- **Remove unused scratch folders.** The agent panel without a project can remove, after a confirmation, the scratch chat folders no chat points at any more.
+- **Chat without a project.** With no project open, the agent panel can start a scratch chat in an empty folder under the app data folder; **Przypnij do projektu** moves it to a project later and carries the earlier turns into the new session.
+
 - **Mention a model in the composer.** `@` also lists the agent's models; a model chip sends that one message with the chosen model and keeps the chat's own model.
 - **Mention a session or a pull request in the composer.** Type `@` to pick another chat session or `#` to pick an open pull request; the chip adds the end of that session or the pull request's number, title and link to the prompt. The list works from the keyboard (arrows, Enter or Tab, Escape).
+
+- **A cheap or local model for chat titles.** Settings → Agenci can name an OpenAI-compatible endpoint and model (for example a local Ollama); a chat then gets a short title after its first answer, without spending an agent on it. Only an address on this computer is accepted (`localhost`, `*.localhost`, `127.x.x.x`, `[::1]`) and there is no key field, since there is no safe key store yet.
 
 ### Changed
 

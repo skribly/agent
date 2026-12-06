@@ -1,9 +1,10 @@
 /*
  * Integrates projects with the GitHub CLI and pull request and issue workflows, including a snapshot for watching
  * a PR. It detects GitHub repository information, lists and reads pull requests, publishes a local repository
- * after a confirmation, and performs authenticated repository, issue and PR operations.
+ * after a confirmation, and performs authenticated repository, issue and PR operations. It also reads the diff of a
+ * pull request for an agent-written review tour.
  */
-import type { GhInfo, PrResult, PrTextDraft } from '@shared/types'
+import type { GhInfo, PrCurrent, PrResult, PrTextDraft } from '@shared/types'
 import {
   mergeFlag,
   parsePrDetail,
@@ -127,15 +128,16 @@ export async function ghPrLog(projectId: string): Promise<{ branch: string; base
   return { branch, base, log }
 }
 
-export async function ghPrCreate(projectId: string, title?: string, body?: string): Promise<PrResult> {
+export async function ghPrCreate(projectId: string, title?: string, body?: string, draft?: boolean): Promise<PrResult> {
   const gh = which('gh')
   if (!gh) throw new Error('Brak GitHub CLI. Zainstaluj z https://cli.github.com, potem `gh auth login`.')
   guard('pull-requests')
   const project = getProject(projectId)
   const cwd = project.path
-  const draft = title && title.trim() ? { title: title.trim(), body: (body ?? '').trim() } : await ghPrDraft(projectId)
-  if (!draft.title) throw new Error('Brak tytułu pull requesta.')
-  const args = ['pr', 'create', '--title', draft.title, '--body', draft.body || draft.title]
+  const text = title && title.trim() ? { title: title.trim(), body: (body ?? '').trim() } : await ghPrDraft(projectId)
+  if (!text.title) throw new Error('Brak tytułu pull requesta.')
+  const args = ['pr', 'create', '--title', text.title, '--body', text.body || text.title]
+  if (draft) args.push('--draft')
   if (project.config.baseBranch) args.push('--base', project.config.baseBranch)
   const r = await run(gh, args, { cwd, timeout: 60_000, env: GH_ENV })
   const out = `${r.stdout}
@@ -146,6 +148,45 @@ ${r.stderr}`
   if (/auth login|not logged/i.test(out))
     throw new Error('GitHub CLI nie jest zalogowany. Uruchom w terminalu: gh auth login')
   throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się utworzyć pull requesta.')
+}
+
+export async function ghPrCurrent(projectId: string): Promise<PrCurrent | null> {
+  const gh = which('gh')
+  if (!gh) return null
+  guard('pull-requests')
+  const r = await run(gh, ['pr', 'view', '--json', 'url,state,title,body,isDraft'], {
+    cwd: getProject(projectId).path,
+    timeout: 20_000,
+    env: GH_ENV
+  })
+  if (r.code !== 0) return null
+  const data = readJson(r.stdout) as
+    { url?: unknown; state?: unknown; title?: unknown; body?: unknown; isDraft?: unknown } | undefined
+  if (!data || data.state !== 'OPEN' || typeof data.url !== 'string' || !URL_RE.test(data.url)) return null
+  return {
+    url: data.url,
+    title: typeof data.title === 'string' ? data.title : '',
+    body: typeof data.body === 'string' ? data.body : '',
+    draft: data.isDraft === true
+  }
+}
+
+export async function ghPrAmend(projectId: string, text: { title: string; body: string }): Promise<void> {
+  const title = text.title.trim()
+  if (!title) throw new Error('Brak tytułu pull requesta.')
+  guard('pull-requests')
+  const r = await run(ghBin(), ['pr', 'edit', '--title', title, '--body', text.body.trim() || title], {
+    cwd: getProject(projectId).path,
+    timeout: 60_000,
+    env: GH_ENV
+  })
+  if (r.code !== 0) throw new Error(r.stderr.trim() || 'Nie udało się zmienić pull requesta.')
+}
+
+export async function ghPrReady(projectId: string): Promise<void> {
+  guard('pull-requests')
+  const r = await run(ghBin(), ['pr', 'ready'], { cwd: getProject(projectId).path, timeout: 60_000, env: GH_ENV })
+  if (r.code !== 0) throw new Error(r.stderr.trim() || 'Nie udało się oznaczyć pull requesta jako gotowego.')
 }
 
 const LIST_FIELDS =
@@ -176,6 +217,18 @@ export async function ghPrList(projectId: string): Promise<PullRequestSummary[]>
   })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się wczytać listy pull requestów.')
   return parsePrList(readJson(r.stdout) ?? [])
+}
+
+export async function ghPrDiff(projectId: string, number: number): Promise<string> {
+  const gh = ghBin()
+  guard('pull-requests')
+  const r = await run(gh, ['pr', 'diff', String(number)], {
+    cwd: getProject(projectId).path,
+    timeout: 60_000,
+    env: GH_ENV
+  })
+  if (r.code !== 0) throw new Error(r.stderr.trim() || 'Nie udało się pobrać zmian pull requesta.')
+  return r.stdout
 }
 
 export async function ghPrGet(projectId: string, number: number): Promise<PullRequestDetail> {
