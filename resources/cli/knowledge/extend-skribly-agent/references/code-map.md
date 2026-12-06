@@ -233,6 +233,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `github-issues.ts`: Pure helpers for GitHub issues returned by the GitHub CLI: a list or a single issue with comments, used by the issues panel in the code view.
 - `hash.ts`: A short hash of a piece of text, to tell two versions of it apart: the diff of a file in the review page and the approval question that is on a pane's screen.
 - `history-consent.ts`: Per-agent consent before the app reads an agent's history files, shared by the main process, the renderer and the tests.
+- `history-import.ts`: Opens a past agent session from the session history as an in-app chat instead of a terminal pane.
 - `history.ts`: Rules of the session history, shared by the main process, the renderer and the demo.
 - `html-preview.ts`: Which HTML files of the Code view open as a sandboxed preview, and helpers for a preview of HTML an agent wrote in a chat answer.
 - `i18n-check.ts`: Checks a language file against the source and reads and writes the files a translator exchanges.

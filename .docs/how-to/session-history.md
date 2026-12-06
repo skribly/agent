@@ -39,6 +39,11 @@ Choosing a session opens a new pane in the session's own folder and runs the age
 | Codex       | `codex resume <id>`                 |
 | Copilot CLI | `copilot --resume=<id>`             |
 
+- **Otwórz w → Czat** opens Claude Code, Codex and Copilot CLI sessions as an in-app chat instead of a pane. The chat
+  keeps the session id, so your next message continues that session through the agent's headless resume, without edit
+  rights until you allow them. The app still reads only the head of the file: the chat starts with a short note, not
+  the earlier messages, and its title is the agent and the first eight characters of the id, never the first line. The
+  choice is remembered.
 - A session whose **folder no longer exists** is greyed out and says so. Nothing is started.
 - An agent **without a resume command** says so, and `Enter` opens a new session of that agent in the folder instead.
   Today all three listed agents have one; the other agents the app knows have no list yet (the window names them), because

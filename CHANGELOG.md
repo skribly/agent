@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Open a past agent session as a chat.** The session history has **Otwórz w: Terminal / Czat**; a Claude Code, Codex or Copilot CLI session opened as a chat continues through the agent's own resume, and the app still reads only the head of the session file.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
