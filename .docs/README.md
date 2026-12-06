@@ -11,6 +11,7 @@ This is the full documentation for Skribly Agent, a desktop IDE built around AI 
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Getting started](how-to/getting-started.md)           | Installing on macOS, Windows and Linux, the tour, your first project, tracker, agent and commit.                                                      |
 | [Agents and workspaces](how-to/workspaces.md)          | Workspaces, tabs, splits, `Ctrl+B` shortcuts, agent states, notifications, resuming, SSH, broadcast, handoff and chat.                                |
+| [Session tools](how-to/session-tools.md)               | Pin and snooze, draft stash, rewind, goals, compaction, usage-limit badge, pull request watch, concurrency pools and the permission policy.           |
 | [CLI and MCP](reference/cli-and-mcp.md)                | The `skribly` command and the `skribly mcp` server, which let agents launch other agents and wait for them.                                           |
 | [Tasks and trackers](how-to/tasks-and-trackers.md)     | Jira, Redmine, GitHub, GitLab and Linear: URLs, tokens, permissions, "Start with an agent", `TASK.md` and `STATE.md`.                                 |
 | [Code and git](how-to/code-and-git.md)                 | Editor, changes, branches, history graph, the commit suggestion algorithm and the hook that strips AI trailers.                                       |
