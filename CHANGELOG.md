@@ -8,6 +8,14 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Mention a session or a pull request in the composer.** Type `@` to pick another chat session or `#` to pick an open pull request; the chip adds the end of that session or the pull request's number, title and link to the prompt. The list works from the keyboard (arrows, Enter or Tab, Escape).
 
+### Changed
+
+- **Package installs for plugins removed.** A plugin is now self-contained: the build form no longer has "Let the agent install packages from the network", the build guard refuses `npm install`, `npm ci`, pnpm, yarn and bun installs and the web tools for every build, and a plugin whose `package.json` declares dependencies (other than the SDK `@skribly/agent-plugin`) or that has a `node_modules` folder is refused on the review page with "plugins can't install packages; copy the code into the plugin". Copy any third-party code into the plugin folder, where the review shows it. In 1.2.0 a build could install packages after asking.
+
+### Security
+
+- **Plugin code runs in an operating-system sandbox, offline.** The tests and `node <file>` runs you allow while an agent builds a plugin, and **Run the plugin's tests** on the review page, now go through one sandbox runner. On macOS it is `sandbox-exec` with a profile written for the run: the code may read the system and node, write only inside the plugin folder and a temporary folder of the run, start only node (and the shell for `npm test`), and has no network to any address. On Linux it is bubblewrap when installed: the system read-only, the plugin folder writable, always new pid and network namespaces, dying with the app. Every run gets a clean environment (no tokens, `GIT_*`, `npm_config_*`, SSH agent or your `NODE_OPTIONS`; home, temporary folder and npm cache point at the run folder), a node heap limit, the existing time limit, and the whole process group is killed on a timeout. A run reads only the node binary and the package manager's own folder besides the system, and is refused if it could reach the root or your home folder. The build pane, Claude Code's question and the review page say which protection applied: "Sandbox: macOS profile", "Sandbox: bubblewrap" or "No sandbox on this system" (all 12 languages). **Windows has no OS sandbox yet**, and neither has a Linux without a working bwrap: there the runs keep asking, with that warning, and run with your rights. A build or a review page test run whose sandbox disappears is refused instead of running without it. Guide: `.docs/how-to/plugins.md` (The sandbox around code runs); decision: ADR 0005, amendment of 2026-12-06.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
