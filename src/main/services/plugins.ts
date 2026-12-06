@@ -24,7 +24,7 @@ import { PLUGIN_API_VERSION, type PluginManifest, type PluginPermission } from '
 import type { HandlerKind } from '@shared/plugin-host-protocol'
 import { checkGrants } from '@shared/plugin-grants'
 import { writablePaths } from '@shared/plugin-permissions'
-import type { ExtPluginInfo, ExtPluginLog, ExtPluginReview, ExtPluginTestRun } from '@shared/types'
+import type { ExtPluginInfo, ExtPluginLog, ExtPluginReview, ExtPluginTestRun, SandboxInfo } from '@shared/types'
 import { createPluginBroker, type BrokerRequest, type BrokerRun } from '../plugin-host/broker'
 import type { ConnectOptions, PluginConnection } from '../plugin-host/connection'
 import { readInside } from './contained'
@@ -308,10 +308,10 @@ export function createPluginService(options: PluginServiceOptions) {
       return list()
     },
 
-    async test(name: string): Promise<ExtPluginTestRun> {
+    async test(name: string, shown?: SandboxInfo): Promise<ExtPluginTestRun> {
       const plugin = found().find((p) => p.name === name)
       if (!plugin) throw new Error('Nie ma takiej wtyczki w folderze rozszerzeń.')
-      return options.git.test(plugin.folder)
+      return options.git.test(plugin.folder, shown)
     },
 
     async invoke(name: string, kind: HandlerKind, key: string, input: unknown = null): Promise<unknown> {
