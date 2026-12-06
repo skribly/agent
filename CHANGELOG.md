@@ -18,6 +18,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - 24 error messages of the main process were shown in Polish in every language: the fallback text of `new Error(x || '…')` and Polish template literals now get entries in all locales, and the i18n coverage check finds both shapes.
 - Stopping a pipeline run that held the last place of a concurrency pool now lets the next waiting run in; before, that run waited until the app restarted.
 - Watching the same pull request from two chats in the same moment no longer makes one watch replace the other.
+- Started from a terminal, the app keeps the folders of that terminal's PATH after the login shell's own, so an agent found only through them (a version manager, a project tool folder) is still detected.
 
 ### Security
 
