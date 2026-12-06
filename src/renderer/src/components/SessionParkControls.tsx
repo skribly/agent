@@ -4,12 +4,15 @@
  * Pin keeps the session at the top of its list. Snooze hides it from the attention inbox until an hour has
  * passed, until tomorrow morning, or for good; the person can clear the snooze from the same menu. The queue of
  * waiting work then leaves the list of sessions that need the person. Settle marks finished work: the session leaves
- * the same lists for good, with its own badge, until the person reopens it from the same menu.
+ * the same lists for good, with its own badge, until the person reopens it from the same menu. When the session works
+ * in a linked worktree of a project whose `.skribly/actions.json` settle command is trusted, settling also runs that
+ * command there and says how it went.
  */
 import { CheckCheck, Clock, Pin, PinOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { hourFromNow, isPinned, isSettled, isSnoozed, tomorrowMorning } from '@shared/session-park'
 import { api } from '../lib/api'
+import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
 import { IconButton } from '@skribly/ui/actions'
 import { Popover } from './AgentToolbar'
@@ -36,6 +39,16 @@ export function SessionParkControls({ id }: { id: string }) {
       useApp.getState().set({ parks: await api.sessionPark(id, patch) })
     })
 
+  const settle = () =>
+    attempt(async () => {
+      useApp.getState().set({ parks: await api.sessionPark(id, { settledAt: Date.now() }) })
+      const result = await api.sessionSettleActions(id)
+      if (!result.ran) return
+      if (result.ok)
+        useApp.getState().toast('ok', tr('Sesja załatwiona. Polecenie sprzątania z repozytorium zadziałało.'))
+      else throw new Error(tr(`Polecenie sprzątania z repozytorium nie powiodło się: ${result.message}`))
+    })
+
   return (
     <span className="session-park">
       <IconButton
@@ -50,7 +63,7 @@ export function SessionParkControls({ id }: { id: string }) {
         label={settled ? 'Otwórz sesję ponownie' : 'Oznacz sesję jako załatwioną'}
         size="sm"
         className={settled ? undefined : 'hover-only'}
-        onPress={() => void apply({ settledAt: settled ? null : Date.now() })}
+        onPress={() => void (settled ? apply({ settledAt: null }) : settle())}
       >
         <CheckCheck size={13} />
       </IconButton>

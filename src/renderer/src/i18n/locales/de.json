@@ -3623,6 +3623,8 @@
   "Załatwiona": "Erledigt",
   "Otwórz sesję ponownie": "Sitzung wieder öffnen",
   "Oznacz sesję jako załatwioną": "Sitzung als erledigt markieren",
+  "Sesja załatwiona. Polecenie sprzątania z repozytorium zadziałało.": "Sitzung erledigt. Der Aufräumbefehl aus dem Repository ist gelaufen.",
+  "Polecenie sprzątania z repozytorium nie powiodło się: {0}": "Der Aufräumbefehl aus dem Repository ist fehlgeschlagen: {0}",
   "Statystyki": "Statistiken",
   "Widok Zasoby czyta pamięć, procesor i porty procesów w drzewach paneli aplikacji oraz wolną pamięć i swap komputera, narzędziami samego systemu, bez sieci. Niczego nie zapisuje i niczego nie wysyła. Zatrzymuje jeden proces z drzewa panelu tylko po Twoim potwierdzeniu. Czyta też wolne miejsce dysku z folderem domowym.": "Die Ansicht Ressourcen liest Speicher, Prozessoranteil und Ports der Prozesse in den Bäumen der App-Bereiche sowie den freien Speicher und Swap des Computers mit den eigenen Werkzeugen des Systems, ohne Netzwerk. Sie schreibt nichts und sendet nichts. Sie stoppt einen Prozess aus dem Baum eines Bereichs nur nach deiner Bestätigung. Sie liest auch den freien Speicherplatz der Festplatte mit dem Home-Ordner.",
   "Wolne miejsce na dysku": "Freier Speicherplatz",

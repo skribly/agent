@@ -250,6 +250,8 @@ The buttons beside a session in the Agents view and its overview offer three way
   that time, then it comes back by itself.
 - **Oznacz sesję jako załatwioną** (settle) marks finished work. The session leaves the same lists for good and shows a
   **Załatwiona** badge until you press **Otwórz sesję ponownie**. Settling does not stop the agent or close the pane.
+  When the session works in a linked worktree and the project trusts a `settle` command from `.skribly/actions.json`,
+  settling runs it there (see [checked-in setup and settle](tasks-and-trackers.md#checked-in-setup-and-settle)).
 
 There is no separate archive. To archive a session, settle it and close its pane: the agent keeps its own history, and
 the [session history](session-history.md) can open it again later.

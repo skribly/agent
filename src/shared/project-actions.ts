@@ -6,6 +6,9 @@
  * A repository can carry any text, so its commands never run until the person trusts them in the project settings.
  * Trust is kept as the exact commands; any later change in the file needs a new confirmation. The person's own
  * setup command in the project settings always wins over the checked-in one.
+ *
+ * settleTree picks the linked worktree a settled session works in, so the settle command can tidy it then too; the
+ * main checkout is never a target.
  */
 import { cleanSetup } from './worktree-pool'
 import type { ProjectConfig } from './types'
@@ -49,4 +52,17 @@ export function effectiveSetup(config: ProjectConfig, a: ProjectActions | undefi
 
 export function effectiveSettle(config: ProjectConfig, a: ProjectActions | undefined): string | undefined {
   return actionsTrusted(config, a) ? a?.settle : undefined
+}
+
+export type SettleRun = { ran: false } | { ran: true; ok: boolean; worktree: string; message: string }
+
+const inside = (dir: string, root: string): boolean => {
+  const r = root.replace(/[\\/]+$/, '')
+  return dir === r || dir.startsWith(`${r}/`) || dir.startsWith(`${r}\\`)
+}
+
+export function settleTree(trees: readonly { path: string; main?: boolean }[], cwd: string): string | undefined {
+  if (!cwd) return undefined
+  const linked = trees.filter((t) => !t.main && t.path && inside(cwd, t.path))
+  return linked.toSorted((a, b) => b.path.length - a.path.length)[0]?.path
 }
