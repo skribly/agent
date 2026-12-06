@@ -158,7 +158,9 @@ import type {
   ExtPluginReview,
   ExtPluginTestRun,
   PluginPageKind,
-  PluginPageRect
+  PluginPageRect,
+  NoSandboxReason,
+  SandboxInfo
 } from './extension-plugins'
 import type { PluginPermission } from './plugin-api'
 import type { HandlerKind } from './plugin-host-protocol'
@@ -169,7 +171,9 @@ export type {
   ExtPluginReview,
   ExtPluginTestRun,
   PluginPageKind,
-  PluginPageRect
+  PluginPageRect,
+  NoSandboxReason,
+  SandboxInfo
 }
 import type { AgentGuardDraft, AgentGuardPreview, AgentGuardSettings, AgentGuardState, GuardAgent } from './agent-guard'
 import type { RecentWork, ResumeWhere } from './recent-work'
@@ -1484,7 +1488,8 @@ export interface Api {
   extPluginPageClose(): Promise<void>
   extPluginReview(name: string): Promise<ExtPluginReview>
   extPluginRollback(name: string, sha: string): Promise<ExtPluginInfo[]>
-  extPluginTest(name: string): Promise<ExtPluginTestRun>
+  extPluginTest(name: string, shown?: SandboxInfo): Promise<ExtPluginTestRun>
+  extPluginSandbox(): Promise<SandboxInfo>
   extBuildStart(request: BuildRequest): Promise<BuildState>
   extBuildStop(): Promise<BuildState | undefined>
   extBuildState(): Promise<BuildState | undefined>
