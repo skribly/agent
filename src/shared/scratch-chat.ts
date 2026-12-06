@@ -34,3 +34,11 @@ export function attachPatch(project: AttachTarget): {
 } {
   return { projectId: project.id, cwd: project.path, scratch: false, sessionId: undefined, forked: true }
 }
+
+export const SCRATCH_NAME = /^\d{8}-\d{6}-[a-z0-9]{1,6}$/i
+
+export function unusedScratch(names: string[], inUse: string[], root: string): string[] {
+  const used = new Set(inUse.map((p) => p.replace(/[\\/]+$/, '')))
+  const sep = root.includes('\\') && !root.includes('/') ? '\\' : '/'
+  return names.filter((n) => SCRATCH_NAME.test(n) && !used.has(`${root.replace(/[\\/]+$/, '')}${sep}${n}`))
+}

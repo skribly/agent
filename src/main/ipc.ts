@@ -42,7 +42,7 @@ import { reviewScope } from '@shared/review'
 import { readSkillFindings } from './services/skill-findings'
 import { searchText } from './services/search'
 import { runHeadless } from './services/headless'
-import { SCRATCH_DIR, scratchName } from '@shared/scratch-chat'
+import { SCRATCH_DIR, scratchName, unusedScratch } from '@shared/scratch-chat'
 import { scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
 import {
   pipelineAnswer,
@@ -392,6 +392,26 @@ const handlers: Api = {
     const dir = path.join(dataDir(), SCRATCH_DIR, scratchName(new Date(), Math.random().toString(36).slice(2)))
     fs.mkdirSync(dir, { recursive: true })
     return dir
+  },
+  scratchClean: async (inUse) => {
+    const root = path.join(dataDir(), SCRATCH_DIR)
+    let names: string[] = []
+    try {
+      names = fs.readdirSync(root)
+    } catch {
+      return 0
+    }
+    const keep = Array.isArray(inUse) ? inUse.filter((p): p is string => typeof p === 'string') : []
+    let removed = 0
+    for (const name of unusedScratch(names, keep, root)) {
+      const dir = path.join(root, name)
+      try {
+        if (!fs.lstatSync(dir).isDirectory()) continue
+        fs.rmSync(dir, { recursive: true })
+        removed++
+      } catch {}
+    }
+    return removed
   },
   chatSteerState: async (id) => chatSteerState(typeof id === 'string' ? id : ''),
   chatSteer: async (id, text) => chatSteer(typeof id === 'string' ? id : '', typeof text === 'string' ? text : ''),

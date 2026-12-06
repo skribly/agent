@@ -7212,6 +7212,10 @@ export const mockApi: Api = {
       cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined
     })
   },
+  async scratchClean() {
+    await tick()
+    return 0
+  },
   async scratchDir() {
     await tick()
     return `/demo/scratch/${Date.now().toString(36)}`

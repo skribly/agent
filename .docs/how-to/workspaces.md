@@ -418,7 +418,8 @@ the app data folder (`scratch/<date-time-id>`). Its composer shows **Przypnij do
 the chat to that project's folder and opens the project. The agent's own session belonged to the scratch folder, so
 the next message starts a new session in the project and carries the earlier turns, like a rewound chat. Scratch
 chats stay in the panel's conversation menu, marked _bez projektu_, also while a project is open, so one started
-before you added a project can still be attached. Scratch folders are not removed automatically.
+before you added a project can still be attached. Scratch folders are not removed automatically; **Usuń nieużywane
+foldery szkiców** in the same empty panel removes, after a confirmation, the ones no chat points at any more.
 
 ## Herdr panel
 

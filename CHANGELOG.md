@@ -6,6 +6,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- **Remove unused scratch folders.** The agent panel without a project can remove, after a confirmation, the scratch chat folders no chat points at any more.
 - **Chat without a project.** With no project open, the agent panel can start a scratch chat in an empty folder under the app data folder; **Przypnij do projektu** moves it to a project later and carries the earlier turns into the new session.
 
 ### Changed
