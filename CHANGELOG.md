@@ -17,6 +17,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Package installs for plugins removed.** A plugin is now self-contained: the build form no longer has "Let the agent install packages from the network", the build guard refuses `npm install`, `npm ci`, pnpm, yarn and bun installs and the web tools for every build, and a plugin whose `package.json` declares dependencies (other than the SDK `@skribly/agent-plugin`) or that has a `node_modules` folder is refused on the review page with "plugins can't install packages; copy the code into the plugin". Copy any third-party code into the plugin folder, where the review shows it. In 1.2.0 a build could install packages after asking.
 - 24 error messages of the main process were shown in Polish in every language: the fallback text of `new Error(x || '…')` and Polish template literals now get entries in all locales, and the i18n coverage check finds both shapes.
 - Stopping a pipeline run that held the last place of a concurrency pool now lets the next waiting run in; before, that run waited until the app restarted.
+- Watching the same pull request from two chats in the same moment no longer makes one watch replace the other.
 
 ### Security
 

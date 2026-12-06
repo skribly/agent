@@ -22,6 +22,7 @@ const watches = new Map<string, PrWatch>()
 let timer: NodeJS.Timeout | undefined
 let ticking = false
 let wired = false
+let serial = 0
 
 function windowsOpen(): boolean {
   return appHasOpenWindow(
@@ -108,7 +109,7 @@ export async function prWatchStart(opts: { projectId: string; ref: string; chatI
   )
   if (existing) return existing
   const watch: PrWatch = {
-    id: `prw-${Date.now().toString(36)}`,
+    id: `prw-${Date.now().toString(36)}-${(serial += 1).toString(36)}`,
     projectId: opts.projectId,
     number: snapshot.number,
     title: snapshot.title,
