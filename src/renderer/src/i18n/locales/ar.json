@@ -3694,6 +3694,7 @@
   "Wznowiona sesja z historii agenta. Wcześniejsze wiadomości zna agent; aplikacja ich nie wczytała.": "استُؤنفت جلسة من سجل الوكيل. يعرف الوكيل الرسائل السابقة؛ ولم يحمّلها التطبيق.",
   "Gdy otwierasz sesję z historii jako czat, aplikacja czyta koniec jej pliku i pokazuje ostatnie wiadomości Twoje i agenta. Wiadomości zostają w oknie czatu: nie trafiają do sieci ani do logów. Bez tej opcji aplikacja czyta tylko początek pliku. Domyślnie wyłączone.": "عند فتح جلسة من السجل كمحادثة، يقرأ التطبيق نهاية ملفها ويعرض آخر رسائلك ورسائل الوكيل. تبقى في نافذة المحادثة: لا تصل أبدًا إلى الشبكة أو السجلات. بدون هذا الخيار يقرأ التطبيق بداية الملف فقط. معطّل افتراضيًا.",
   "Wczytywanie wcześniejszych wiadomości jest wyłączone w ustawieniach.": "تحميل الرسائل السابقة معطّل في الإعدادات.",
+  "Nie masz zgody na czytanie historii tego agenta. Zmień to w Ustawieniach → Prywatność i sieć.": "لا توجد موافقة على قراءة سجل هذا الوكيل. غيّر ذلك من الإعدادات ← الخصوصية والشبكة.",
   "Zanim tablica użycia, szacunek kosztu albo lista sesji pierwszy raz przeczyta pliki historii agenta, aplikacja pyta raz o zgodę. Odpowiedź jest zapisana tutaj; możesz ją zmienić.": "قبل أن تقرأ لوحة الاستخدام أو تقدير التكلفة أو قائمة الجلسات ملفات سجل الوكيل لأول مرة، يطلب التطبيق الموافقة مرة واحدة. تُحفظ الإجابة هنا ويمكنك تغييرها.",
   "Zgoda dana": "تم منح الموافقة",
   "Zgoda odmówiona": "رُفضت الموافقة",

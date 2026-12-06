@@ -13,7 +13,8 @@
  *   the renderer sends but the agent and the id is used.
  * - Token numbers come from the usage reader and cover its window of 14 days only.
  * - historyTranscript reads the tail of one listed session file (TAIL_BYTES), and only while the opt-in setting
- *   historyTranscript is on and the agent's consent is given. Its messages go to the renderer for display in a chat;
+ *   historyTranscript is on and the agent's consent is given at the time of the read, so a consent withdrawn after the
+ *   list was read still stops it. Its messages go to the renderer for display in a chat;
  *   they are never logged and never sent anywhere.
  * - historyList asks once per agent before it first reads that agent's files, and skips an agent without consent.
  * Tests build their own roots on a made-up home folder and call listSessions, so they never hit that question.
@@ -26,8 +27,9 @@ import { projectOf } from '@shared/usage'
 import { AGENTS, agentSpec } from './agents'
 import { listProjects } from './projects'
 import { createTerminal } from './pty'
-import { historyRootsFor, usageRootsFor, withheldAgents } from '@shared/history-consent'
-import { ensureHistoryConsent } from './history-consent'
+import { consentState, historyRootsFor, usageRootsFor, withheldAgents } from '@shared/history-consent'
+import type { HistoryConsent } from '@shared/history-consent'
+import { ensureHistoryConsent, getHistoryConsent } from './history-consent'
 import { parseTranscript, type TranscriptMessage } from '@shared/history-import'
 import { getSettings } from './settings'
 import { claudeRoots, codexRoots, copilotRoots, usageSessionTotals } from './usage'
@@ -369,10 +371,13 @@ export function transcriptOf(
   files: ReadonlyMap<string, string>,
   agent: unknown,
   id: unknown,
-  enabled: boolean
+  enabled: boolean,
+  consent: HistoryConsent
 ): TranscriptMessage[] {
   if (!enabled) throw new Error('Wczytywanie wcześniejszych wiadomości jest wyłączone w ustawieniach.')
   if (!isHistoryAgent(agent) || !isSessionId(id)) throw new Error('To nie jest sesja z listy.')
+  if (consentState(consent, agent) !== 'allowed')
+    throw new Error('Nie masz zgody na czytanie historii tego agenta. Zmień to w Ustawieniach → Prywatność i sieć.')
   const file = files.get(`${agent}:${id}`)
   if (!file) throw new Error('Tej sesji nie ma już na liście. Odśwież listę.')
   return parseTranscript(agent, readTail(file))
@@ -380,5 +385,5 @@ export function transcriptOf(
 
 export async function historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]> {
   if (!lastFiles.has(`${agent}:${id}`)) await historyList()
-  return transcriptOf(lastFiles, agent, id, getSettings().historyTranscript === true)
+  return transcriptOf(lastFiles, agent, id, getSettings().historyTranscript === true, getHistoryConsent())
 }

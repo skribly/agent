@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening a history session as a chat no longer reads its file after the history consent for that agent was withdrawn; the consent is checked at the time of the read.
+
 ### Added
 
 - Opt-in **Load earlier messages** (Settings → Privacy and network, off by default): a history session opened as a chat also shows its last 40 user and agent messages, read from the end of that one session file; they never reach the network or the logs.
