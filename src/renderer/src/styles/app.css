@@ -4380,3 +4380,29 @@ html.sk-a11y-font body {
 .ship-steps li.active {
   font-weight: 600;
 }
+
+.chat-mention-list {
+  gap: 2px;
+  margin: 0;
+  list-style: none;
+  max-height: 180px;
+  overflow: auto;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.chat-mention-list .toolbar-row.on {
+  background: var(--hover);
+}
+
+.chat-mention {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 24ch;
+  padding-left: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+}

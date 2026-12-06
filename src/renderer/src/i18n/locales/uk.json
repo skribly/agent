@@ -3687,6 +3687,8 @@
   "Przypięto czat do projektu {0}.": "Чат прив’язано до проєкту {0}.",
   "Czat bez projektu": "Чат без проєкту",
   "Agent pracuje w katalogu projektu. Dodaj go albo sklonuj z linku — albo zacznij czat bez projektu i przypnij go później.": "Агент працює в папці проєкту. Додайте її або клонуйте з посилання — або почніть чат без проєкту й прив’яжіть його пізніше.",
+  "Usuń odniesienie": "Видалити згадку",
+  "Wspomnij": "Згадати",
   "Statystyki": "Статистика",
   "Widok Zasoby czyta pamięć, procesor i porty procesów w drzewach paneli aplikacji oraz wolną pamięć i swap komputera, narzędziami samego systemu, bez sieci. Niczego nie zapisuje i niczego nie wysyła. Zatrzymuje jeden proces z drzewa panelu tylko po Twoim potwierdzeniu. Czyta też wolne miejsce dysku z folderem domowym.": "Вигляд «Ресурси» читає пам’ять, процесор і порти процесів у деревах панелей застосунку, а також вільну пам’ять і swap комп’ютера засобами самої системи, без мережі. Нічого не записує й нічого не надсилає. Зупиняє один процес з дерева панелі лише після вашого підтвердження. Також читає вільне місце на диску з домашньою текою.",
   "Wolne miejsce na dysku": "Вільне місце на диску",

@@ -91,7 +91,7 @@ interface ChatState {
   loaded: boolean
   load: () => Promise<void>
   open: (c: Omit<Chat, 'busy' | 'messages' | 'id'>) => string
-  send: (id: string, text: string, files?: string[]) => Promise<void>
+  send: (id: string, text: string, files?: string[], extra?: { context: string; note: string }) => Promise<void>
   switchAgent: (id: string, agent: AgentId) => boolean
   freshContext: (id: string) => boolean
   patch: (id: string, patch: Partial<Chat>) => void
@@ -127,9 +127,11 @@ export const useChats = create<ChatState>((set, get) => ({
     })
     return id
   },
-  send: async (id, text, files = []) => {
+  send: async (id, plain, files = [], extra) => {
     const chat = get().chats.find((c) => c.id === id)
-    if (!chat || (!text.trim() && !files.length)) return
+    if (!chat || (!plain.trim() && !files.length)) return
+    let text = plain
+    if (chat.busy && extra?.context) text = `${plain}${extra.context}`
     if (chat.busy) {
       const state = await api.chatSteerState(id).catch(() => ({ busy: true, injectable: false }))
       const decision = decideSteer({ busy: true, steer: chat.steer, injectable: state.injectable })
@@ -141,12 +143,13 @@ export const useChats = create<ChatState>((set, get) => ({
       const item: QueuedMessage = { text, files, ...(hint ? { hint } : {}) }
       return update(id, (c) => ({ ...c, queue: [...(c.queue || []), item] }))
     }
+    const label = extra?.note ? `${text}\n${extra.note}`.trim() : text
     const shown = files.length
-      ? `${text}\n\n${files.map((f) => `📎 ${f.split(/[\\/]/).pop()}`).join('\n')}`.trim()
-      : text
+      ? `${label}\n\n${files.map((f) => `📎 ${f.split(/[\\/]/).pop()}`).join('\n')}`.trim()
+      : label
     const head = parseHead(await api.gitHead(chat.cwd).catch(() => undefined))
     const replay = chat.rewound === true || chat.forked === true
-    const prompt = withGoal(text.trim() || 'Przeczytaj załączone pliki.', chat.goal)
+    const prompt = withGoal(`${text.trim() || 'Przeczytaj załączone pliki.'}${extra?.context || ''}`, chat.goal)
     const outgoing = chat.handoffFrom
       ? handoffPrompt({
           from: agentLabel(chat.handoffFrom),

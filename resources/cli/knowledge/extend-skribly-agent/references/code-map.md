@@ -218,6 +218,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `chat-fork.ts`: Pure helpers for forking a chat from a chosen message: a new session keeps the earlier turns, including that message, and the original chat is unchanged.
 - `chat-fresh.ts`: A fresh agent context inside the same chat thread, as pure helpers shared by the renderer and the tests.
 - `chat-goal.ts`: Pure helpers for a goal that stays on a chat until it is met, paused or cleared, so each turn can keep the same target without repeating it.
+- `chat-mentions.ts`: Mentions in the chat composer: typing `@` lists the other chat sessions and `#` lists the open pull requests, and a pick becomes a chip on the draft.
 - `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
 - `chat-quote.ts`: Pure helpers for quoting a span of an agent answer in the next prompt.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.

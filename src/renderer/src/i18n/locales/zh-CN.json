@@ -3687,6 +3687,8 @@
   "Przypięto czat do projektu {0}.": "已将聊天关联到项目 {0}。",
   "Czat bez projektu": "无项目聊天",
   "Agent pracuje w katalogu projektu. Dodaj go albo sklonuj z linku — albo zacznij czat bez projektu i przypnij go później.": "代理在项目文件夹中工作。添加或从链接克隆一个 — 或者先开始无项目聊天，稍后再关联。",
+  "Usuń odniesienie": "移除提及",
+  "Wspomnij": "提及",
   "Statystyki": "统计",
   "Widok Zasoby czyta pamięć, procesor i porty procesów w drzewach paneli aplikacji oraz wolną pamięć i swap komputera, narzędziami samego systemu, bez sieci. Niczego nie zapisuje i niczego nie wysyła. Zatrzymuje jeden proces z drzewa panelu tylko po Twoim potwierdzeniu. Czyta też wolne miejsce dysku z folderem domowym.": "“资源”视图使用系统自带的工具读取应用窗格进程树中各进程的内存、处理器占用和端口，以及本机的可用内存和 swap，不使用网络。它不写入任何内容，也不发送任何内容。只有在你确认之后，才会停止窗格进程树中的某一个进程。 它还会读取主文件夹所在磁盘的可用空间。",
   "Wolne miejsce na dysku": "磁盘可用空间",
