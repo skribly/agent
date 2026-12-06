@@ -281,7 +281,7 @@ function kindOf(value: unknown, fallback: SessionKind): SessionKind {
   )
 }
 
-const isAgentPane = (t: TerminalInfo): boolean => Boolean(t.agent) || t.kind !== 'shell'
+const isAgentPane = (t: Pick<TerminalInfo, 'agent' | 'kind'>): boolean => Boolean(t.agent) || t.kind !== 'shell'
 
 const timeoutMs = (value: unknown, fallback: number): number => {
   const sec = Number(value ?? fallback)
@@ -468,9 +468,7 @@ const METHODS: Record<string, Method> = {
             }
           })
           .toSorted((a, b) => Number(b.main) - Number(a.main))
-        const states = worktrees.flatMap((w) =>
-          w.panes.filter((x) => isAgentPane(x as unknown as TerminalInfo)).map((x) => x.status)
-        )
+        const states = worktrees.flatMap((w) => w.panes.filter(isAgentPane).map((x) => x.status))
         return { id: project.id, name: project.name, path: project.path, state: rollup(states), worktrees }
       })
     )
