@@ -42,6 +42,7 @@ import { reviewScope } from '@shared/review'
 import { readSkillFindings } from './services/skill-findings'
 import { searchText } from './services/search'
 import { runHeadless } from './services/headless'
+import { canSuggest, nextPromptRequest, parseSuggestion } from '@shared/next-prompt'
 import { scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
 import {
   pipelineAnswer,
@@ -387,6 +388,24 @@ const handlers: Api = {
     void chatSend(opts)
   },
   chatStop: async (id) => chatStop(id),
+  chatNextPrompt: async (opts) => {
+    if (!opts || typeof opts.cwd !== 'string' || !Array.isArray(opts.messages)) throw new Error('Brak rozmowy.')
+    const messages = opts.messages
+      .filter((m) => m && typeof m.role === 'string' && typeof m.text === 'string')
+      .map((m) => ({ role: m.role, text: m.text }))
+    if (!canSuggest(messages)) throw new Error('Najpierw poczekaj na odpowiedź agenta.')
+    const goal = typeof opts.goal === 'string' ? opts.goal.slice(0, 500) : undefined
+    const result = await runHeadless({
+      agent: opts.agent,
+      cwd: opts.cwd,
+      prompt: nextPromptRequest(messages, goal),
+      allowEdits: false,
+      timeoutMs: 90_000
+    })
+    const suggestion = parseSuggestion(result.text)
+    if (!suggestion) throw new Error('Agent nie zaproponował wiadomości.')
+    return suggestion
+  },
   chatSteerState: async (id) => chatSteerState(typeof id === 'string' ? id : ''),
   chatSteer: async (id, text) => chatSteer(typeof id === 'string' ? id : '', typeof text === 'string' ? text : ''),
   agentToolbox: async (agent, cwd, force) => agentToolbox(agent, cwd, force),
