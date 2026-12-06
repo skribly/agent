@@ -36,9 +36,12 @@ const hook = (rulesFile: string, input: string) => {
   return JSON.parse(result.stdout).hookSpecificOutput as {
     permissionDecision: string
     permissionDecisionReason: string
+    updatedInput?: { command: string; description?: string }
   }
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
+const slash = (p: string) => (process.platform === 'win32' ? p.replace(/\\/g, '/') : p)
+const quoted = (p: string) => (/^[A-Za-z0-9_./:=@%+,-]+$/.test(p) ? p : `'${p}'`)
 
 describe('wish helpers', () => {
   it('suggests a plugin name from the wish and avoids taken names', () => {
@@ -63,8 +66,7 @@ describe('wish helpers', () => {
       name: 'counter',
       agent: 'claude',
       minutes: 30,
-      budget: 2,
-      network: false
+      budget: 2
     }
     expect(checkRequest(base, [])).toBeUndefined()
     expect(checkRequest({ ...base, wish: ' ' }, [])).toMatch(/Opisz/)
@@ -81,7 +83,6 @@ describe('wish helpers', () => {
       name: 'counter',
       folder: '/data/extensions/counter',
       change: false,
-      network: false,
       sdk: '/res/agent-plugin/dist',
       guide: '/res/agent-plugin/plugins.md',
       knowledge: '/res/knowledge/SKILL.md',
@@ -97,7 +98,8 @@ describe('wish helpers', () => {
       'PLAN.md',
       'README.md',
       'node --test',
-      'No network',
+      'cannot install packages',
+      'vendor/',
       'Never touch the Skribly Agent app',
       'Never run git',
       'Nothing you wrote is enabled automatically'
@@ -108,14 +110,13 @@ describe('wish helpers', () => {
       name: 'n',
       folder: 'f',
       change: true,
-      network: true,
       sdk: 's',
       guide: 'g',
       knowledge: 'k',
       permissions: ''
     })
     expect(change).toContain('This is a change to the existing plugin')
-    expect(change).toContain('allowed package installs')
+    expect(change).not.toContain('allowed package installs')
   })
 
   it('stops at the time limit and, when the cost is known, at the budget', () => {
@@ -137,7 +138,7 @@ describe('wish helpers', () => {
 
 describe('build guard rules', () => {
   const folder = '/data/extensions/counter'
-  const rules = { folder, network: false }
+  const rules = { folder }
 
   it('allows writes only inside the plugin folder and never into .git', () => {
     expect(judgePath(rules, 'index.mjs').allow).toBe(true)
@@ -148,9 +149,7 @@ describe('build guard rules', () => {
     expect(judgePath(rules, '~/.bashrc').allow).toBe(false)
     expect(judgePath(rules, '.git/config').allow).toBe(false)
     expect(judgePath(rules, 'a/.GIT/hooks/x').allow).toBe(false)
-    expect(
-      judgePath({ folder: 'C:\\Data\\extensions\\counter', network: false }, 'c:/data/EXTENSIONS/counter/a.mjs').allow
-    ).toBe(true)
+    expect(judgePath({ folder: 'C:\\Data\\extensions\\counter' }, 'c:/data/EXTENSIONS/counter/a.mjs').allow).toBe(true)
   })
 
   it('allows reading commands with their plain options, mkdir -p, touch and cd inside the folder', () => {
@@ -186,7 +185,6 @@ describe('build guard rules', () => {
       `cd ${folder} && node --test`
     ])
       expect(`${command} => ${JSON.stringify(judgeCommand(rules, command))}`).toMatch(/"ask":true/)
-    expect(judgeCommand({ folder, network: true }, 'npm install left-pad').ask).toBe(true)
     for (const [command, reason] of [
       ['node -e "1"', /load or run/],
       ['node --eval=1', /load or run/],
@@ -205,10 +203,9 @@ describe('build guard rules', () => {
       ['NODE_OPTIONS=--require=./x node --test', /globs, braces/],
       ['node ../other/index.mjs', /outside/],
       ['npm test --prefix ..', /allowlist/],
-      ['npm install -g left-pad', /network installs/]
+      ['npm install -g left-pad', /can't install packages/]
     ] as const)
       expect(`${command} => ${judgeCommand(rules, command).reason}`).toMatch(reason)
-    expect(judgeCommand({ folder, network: true }, 'npm install -g left-pad').reason).toMatch(/allowlist/)
   })
 
   it('refuses every write or run escape of the reading commands', () => {
@@ -267,8 +264,8 @@ describe('build guard rules', () => {
     expect(judgeCommand(rules, "find . -name '*.mjs'").allow).toBe(true)
   })
 
-  it('refuses git, deleting, downloaders and code runners even with installs allowed', () => {
-    const open = { folder, network: true }
+  it('refuses git, deleting, downloaders and code runners', () => {
+    const open = { folder }
     for (const [command, reason] of [
       ['git status', /git/],
       ['gh pr list', /git/],
@@ -285,8 +282,21 @@ describe('build guard rules', () => {
       ['npm run build', /only reading/]
     ] as const)
       expect(`${command} => ${judgeCommand(open, command).reason}`).toMatch(reason)
-    expect(judgeCommand(rules, 'npm install left-pad').reason).toMatch(/network installs/)
-    expect(judgeCommand({ folder, network: true }, `cd ${folder}/.. && npm install x`).reason).toMatch(/outside/)
+    for (const command of [
+      'npm install left-pad',
+      'npm i',
+      'npm ci',
+      'npm add x',
+      'pnpm add x',
+      'pnpm install',
+      'yarn',
+      'yarn add x',
+      'bun add x',
+      'bun install'
+    ])
+      expect(`${command} => ${judgeCommand(rules, command).reason}`).toMatch(
+        /can't install packages; copy the code into the plugin/
+      )
   })
 
   it('refuses writes to agent and package manager configuration inside the folder', () => {
@@ -322,7 +332,7 @@ describe('build guard rules', () => {
     expect(judgeTool(rules, call('Write', { file_path: `${folder}/.claude/settings.json` })).allow).toBe(false)
     expect(judgeTool(rules, call('Bash', { command: 'git log' })).allow).toBe(false)
     expect(judgeTool(rules, call('WebFetch', { url: 'https://x' })).allow).toBe(false)
-    expect(judgeTool({ folder, network: true }, call('WebFetch', { url: 'https://x' })).allow).toBe(true)
+    expect(judgeTool(rules, call('WebSearch', { query: 'x' })).allow).toBe(false)
     expect(judgeTool(rules, call('mcp__server__tool', {})).allow).toBe(false)
     expect(judgeTool(rules, null).allow).toBe(false)
     expect(judgeTool(rules, call('Write', {})).allow).toBe(false)
@@ -339,7 +349,7 @@ describe('the pre-tool hook of a build', () => {
   it('allows an edit in the folder and denies one outside, with the reason', () => {
     const folder = path.join(dir, 'counter')
     const rules = path.join(dir, 'guard.json')
-    fs.writeFileSync(rules, JSON.stringify({ folder, network: false }))
+    fs.writeFileSync(rules, JSON.stringify({ folder }))
     const inside = hook(
       rules,
       JSON.stringify({ tool_name: 'Write', tool_input: { file_path: path.join(folder, 'a.mjs') }, cwd: folder })
@@ -360,7 +370,7 @@ describe('the pre-tool hook of a build', () => {
     fs.symlinkSync(real, path.join(dir, 'alias'))
     fs.symlinkSync(dir, path.join(folder, 'up'))
     const rules = path.join(dir, 'guard.json')
-    fs.writeFileSync(rules, JSON.stringify({ folder: path.join(dir, 'alias', 'counter'), network: false }))
+    fs.writeFileSync(rules, JSON.stringify({ folder: path.join(dir, 'alias', 'counter') }))
     const call = (file: string) => JSON.stringify({ tool_name: 'Write', tool_input: { file_path: file }, cwd: folder })
     expect(hook(rules, call(path.join(folder, 'new', 'a.mjs'))).permissionDecision).toBe('allow')
     expect(hook(rules, call(path.join(folder, 'up', 'x.txt'))).permissionDecision).toBe('deny')
@@ -401,9 +411,42 @@ describe('the pre-tool hook of a build', () => {
     const folder = path.join(dir, 'counter')
     fs.mkdirSync(folder)
     const rules = path.join(dir, 'guard.json')
-    fs.writeFileSync(rules, JSON.stringify({ folder, network: false }))
+    fs.writeFileSync(rules, JSON.stringify({ folder }))
     const run = hook(rules, JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'node --test' }, cwd: folder }))
     expect(run.permissionDecision).toBe('ask')
+    expect(run.permissionDecisionReason).toMatch(/runs the plugin code/)
+  })
+
+  it('sends an asked run through the sandbox runner and names the protection', () => {
+    const folder = path.join(dir, 'counter')
+    fs.mkdirSync(folder)
+    const rules = path.join(dir, 'guard.json')
+    const runner = path.join(ROOT, 'resources/hooks/plugin-sandbox-run.mjs')
+    const prefix = `node ${quoted(slash(runner))} ${quoted(slash(rules))}`
+    const ask = (command: string) =>
+      hook(rules, JSON.stringify({ tool_name: 'Bash', tool_input: { command, description: 'd' }, cwd: folder }))
+
+    fs.writeFileSync(rules, JSON.stringify({ folder, sandbox: { kind: 'macos' } }))
+    const mac = ask('ls && node --test')
+    expect(mac.permissionDecision).toBe('ask')
+    expect(mac.updatedInput).toEqual({ command: `ls && ${prefix} node --test`, description: 'd' })
+    expect(mac.permissionDecisionReason).toMatch(/macOS sandbox profile/)
+
+    fs.writeFileSync(rules, JSON.stringify({ folder, sandbox: { kind: 'bubblewrap' } }))
+    expect(ask('npm install left-pad').permissionDecision).toBe('deny')
+    expect(ask('npm test').updatedInput?.command).toBe(`${prefix} npm test`)
+    expect(ask('npm test').permissionDecisionReason).toMatch(/bubblewrap/)
+
+    fs.writeFileSync(rules, JSON.stringify({ folder, sandbox: { kind: 'none', reason: 'windows' } }))
+    expect(ask('node --test').permissionDecisionReason).toMatch(/no OS sandbox on Windows, so it runs with your rights/)
+    fs.writeFileSync(rules, JSON.stringify({ folder, sandbox: { kind: 'none', reason: 'missing' } }))
+    expect(ask('node --test').permissionDecisionReason).toMatch(/bubblewrap is not installed/)
+    fs.writeFileSync(rules, JSON.stringify({ folder }))
+    expect(ask('node --test').permissionDecisionReason).toMatch(/runs with your rights/)
+
+    const allowed = ask('ls -la')
+    expect(allowed.permissionDecision).toBe('allow')
+    expect(allowed.updatedInput).toBeUndefined()
   })
 
   it('fails closed on unreadable input or a missing rules file', () => {
@@ -446,6 +489,7 @@ describe('the build service', () => {
       readCost: async () => cost,
       costKnown: () => consent,
       nodeAvailable: () => true,
+      sandbox: () => ({ kind: 'bubblewrap' }),
       publish: (state) => void published.push(state),
       now: () => clock,
       every: (fn) => {
@@ -460,8 +504,7 @@ describe('the build service', () => {
     name: 'counter',
     agent: 'claude',
     minutes: 30,
-    budget: 2,
-    network: false
+    budget: 2
   }
   const send = (event: TerminalEvent) => listeners.forEach((l) => l(event))
 
@@ -497,22 +540,23 @@ describe('the build service', () => {
     const settings = JSON.parse(fs.readFileSync(args[args.indexOf('--settings') + 1], 'utf8'))
     expect(settings).toEqual(
       claudeSettings(
-        `node "/hooks/extension-guard.mjs" "${path.join(dir, 'extension-builds', 'counter', 'guard.json')}"`,
-        false
+        `node "/hooks/extension-guard.mjs" "${path.join(dir, 'extension-builds', 'counter', 'guard.json')}"`
       )
     )
     expect(settings.permissions.deny).toEqual(['WebFetch', 'WebSearch'])
     expect(JSON.parse(fs.readFileSync(path.join(dir, 'extension-builds', 'counter', 'guard.json'), 'utf8'))).toEqual({
       folder,
-      network: false
+      sandbox: { kind: 'bubblewrap' }
     })
+    expect(state.sandbox).toEqual({ kind: 'bubblewrap' })
     expect(fs.existsSync(path.join(folder, 'guard.json'))).toBe(false)
     await expect(service.start({ ...request, name: 'other' })).rejects.toThrow(/Już trwa/)
   })
 
   it('runs Codex in its sandbox without network', async () => {
-    await make().start({ ...request, agent: 'codex' })
-    expect(started[0].args).toEqual(codexArgs(false))
+    const state = await make().start({ ...request, agent: 'codex' })
+    expect(state.sandbox).toBeUndefined()
+    expect(started[0].args).toEqual(codexArgs())
     expect(started[0].args).toContain('sandbox_workspace_write.network_access=false')
   })
 

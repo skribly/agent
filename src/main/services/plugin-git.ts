@@ -21,13 +21,48 @@
  * The git commands of one repository run one after another, so a build's step commit and a review never meet on
  * the index lock. Only local git commands run, through the runner handed in (run() of env.ts in the app: an argument list, no shell),
  * with a fixed author. The tests of a plugin run only on the person's request, with a time limit, because they are the
- * plugin's code outside the sandbox.
+ * plugin's code outside the plugin window: they go through the OS sandbox runner handed in (runSandboxed of
+ * resources/hooks/plugin-sandbox.mjs in the app) with the sandbox the person was shown as a promise; when that sandbox
+ * is gone at the moment of the run, the run is refused rather than started without it, and the result names the
+ * protection it ran under.
  */
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { foldPart } from '@shared/plugin-api'
 import type { BrokerRun } from '../plugin-host/broker'
+import type { SandboxInfo } from '@shared/extension-plugins'
+import { chooseSandbox, detectSandbox, runSandboxed } from '../../../resources/hooks/plugin-sandbox.mjs'
+
+export type CodeRun = (options: {
+  folder: string
+  program: string
+  args: string[]
+  timeoutMs: number
+  promised: SandboxInfo
+}) => Promise<{ code: number; stdout: string; stderr: string; timedOut: boolean; sandbox: SandboxInfo }>
+
+let detected: SandboxInfo | undefined
+
+const infoOf = (found: { kind: SandboxInfo['kind']; reason?: SandboxInfo['reason'] }): SandboxInfo =>
+  found.kind === 'none' ? { kind: 'none', reason: found.reason } : { kind: found.kind }
+
+export const pluginSandbox = (): SandboxInfo => {
+  detected ??= infoOf(detectSandbox())
+  return detected
+}
+
+export function createSandboxedRun(detect: typeof detectSandbox = detectSandbox): CodeRun {
+  return async ({ promised, ...options }) => {
+    const chosen = chooseSandbox(promised, detect())
+    if (!chosen.sandbox)
+      return { code: 126, stdout: '', stderr: chosen.refuse ?? '', timedOut: false, sandbox: promised }
+    const result = await runSandboxed({ ...options, sandbox: chosen.sandbox })
+    return { ...result, sandbox: infoOf(result.sandbox) }
+  }
+}
+
+export const sandboxedRun: CodeRun = createSandboxedRun()
 
 export const ENABLED_TAG = 'skribly-enabled'
 export const DIFF_LIMIT = 512 * 1024
@@ -121,6 +156,8 @@ export interface PluginTestRun {
   command: string
   code: number
   output: string
+  sandbox: SandboxInfo
+  timedOut?: boolean
 }
 
 export function gitEntryIn(folder: string): string | undefined {
@@ -162,7 +199,7 @@ function refuseOwnGit(folder: string): void {
     )
 }
 
-export function createPluginGit(run: BrokerRun, repos: string, timeoutMs = 30_000) {
+export function createPluginGit(run: BrokerRun, repos: string, timeoutMs = 30_000, codeRun: CodeRun = sandboxedRun) {
   const repoOf = (folder: string): string => {
     const name = path.basename(folder)
     if (!NAME.test(name)) throw new Error('Nie ma takiej wtyczki w folderze rozszerzeń.')
@@ -324,7 +361,7 @@ export function createPluginGit(run: BrokerRun, repos: string, timeoutMs = 30_00
       return commitAll(folder, `roll back to ${sha.slice(0, 12)}`)
     },
 
-    async test(folder: string): Promise<PluginTestRun> {
+    async test(folder: string, shown?: SandboxInfo): Promise<PluginTestRun> {
       let npm = false
       try {
         const pkg = JSON.parse(fs.readFileSync(path.join(folder, 'package.json'), 'utf8')) as {
@@ -335,11 +372,14 @@ export function createPluginGit(run: BrokerRun, repos: string, timeoutMs = 30_00
         npm = false
       }
       const [program, args] = npm ? ['npm', ['test']] : ['node', ['--test']]
-      const result = await run(program, args, { cwd: folder, timeoutMs: TEST_TIMEOUT_MS })
+      const promised = shown && shown.kind !== 'none' ? shown : pluginSandbox()
+      const result = await codeRun({ folder, program, args, timeoutMs: TEST_TIMEOUT_MS, promised })
       return {
         command: `${program} ${args.join(' ')}`,
         code: result.code,
-        output: `${result.stdout}${result.stderr}`.slice(-DIFF_LIMIT)
+        output: `${result.stdout}${result.stderr}`.slice(-DIFF_LIMIT),
+        sandbox: result.sandbox,
+        ...(result.timedOut ? { timedOut: true } : {})
       }
     }
   }

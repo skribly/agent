@@ -139,12 +139,70 @@ plugin it shows what needs fixing, what it adds, each declared permission in pla
 change since the last enable (or all its files before the first one), the history with **Restore** on every commit
 and the plugin's log. **Enable with the selected ones** grants only what is ticked; an enabled plugin offers its
 commands, status items and pages under **Use the plugin**. **Run the plugin's tests** asks first, because the tests
-are the plugin's code running outside the sandbox.
+are the plugin's code running outside its window; the question and the result name the protection the run gets (see
+[The sandbox around code runs](#the-sandbox-around-code-runs)).
 
 - A plugin starts on its first use and stops when it is disabled, removed or changed and when the app quits. At most
   eight run at once. Starting has 15 s and each call 30 s.
 - A request of a plugin is a network call of the app: the switch "no network calls by the app" (Settings → Privacy
   and network) stops it, and the privacy sheet lists it as "Plugins from extensions".
+
+## The sandbox around code runs
+
+In short: **code runs are sandboxed and offline, and plugins cannot install packages.**
+
+The plugin's own code runs outside its window in two cases, each only after you agree: the tests and `node <file>`
+runs you allow while an agent builds the plugin, and **Run the plugin's tests** on the review page. Both go through one
+runner (`resources/hooks/plugin-sandbox.mjs`), which puts an operating-system sandbox around the run where the system
+has one and says which protection applied: in Claude Code's question during a build, beside the build pane, in the
+review page's question and above the test result. The sandbox is always offline; there is no network-allowed variant.
+
+| System                        | Protection                                                        | Shown as                  |
+| ----------------------------- | ----------------------------------------------------------------- | ------------------------- |
+| macOS                         | `sandbox-exec` with a profile written for the run                 | Sandbox: macOS profile    |
+| Linux with bubblewrap         | `bwrap` with the system read-only and new namespaces              | Sandbox: bubblewrap       |
+| Linux without a working bwrap | none: the run still asks, with a warning to install bubblewrap    | No sandbox on this system |
+| Windows                       | none: no ready equivalent yet, the run still asks, with a warning | No sandbox on this system |
+
+- **macOS.** The profile denies everything by default. It allows reading the system paths node needs, the library
+  trees of Homebrew and MacPorts, the node binary itself and the exact package folder of npm (or pnpm, yarn), reading
+  and writing only the plugin folder and a fresh temporary folder of the run, starting only node (for `npm test` also
+  the system shell, `/usr/bin/env` and the plugin's `node_modules/.bin`), and no network: no TCP or UDP to any address
+  (the internet, your LAN, this machine), and Unix sockets only inside those two folders. `sandbox-exec` is deprecated
+  by Apple but still ships; the app checks that a sandboxed probe run works before it promises it.
+- **Linux.** bubblewrap binds `/usr`, `/bin`, `/lib*` and the few files of `/etc` that name resolution and TLS need
+  read-only, the node binary and the package manager's folder read-only, and the plugin folder and the run folder
+  writable; `/tmp` is empty and private. The run always gets new pid, ipc, uts and network namespaces
+  (`--unshare-net`, so only a loopback of its own), a new session, and dies with its parent. When `prlimit` is
+  installed, the run's address space is capped at 16 GB. A Linux without `bwrap`, or where it does not work (for
+  example when unprivileged user namespaces are switched off), gets no sandbox and the warning says so:
+  `apt install bubblewrap`, `dnf install bubblewrap` or your distribution's package.
+- **Windows.** Windows has no ready command-line sandbox like `sandbox-exec` or `bwrap`: an AppContainer needs a
+  native helper the app does not ship yet, and Windows Sandbox exists only on the Pro and Enterprise editions. So the
+  runs keep the question, with "No sandbox on this system" beside it, and run with your rights (with the environment,
+  time and memory limits below). An AppContainer or Windows Sandbox runner is a planned follow-up.
+- **On every system.** The run starts with an allowlisted environment: the language and terminal variables, a `PATH`
+  of node's folder and the system folders, and on Windows the few variables a program needs to start. Tokens, keys,
+  `GIT_*`, `npm_config_*`, `SSH_AUTH_SOCK`, your `NODE_OPTIONS` and everything else are dropped. `HOME` and the
+  temporary folder point at the run folder, and so do the npm cache and config, so no `.npmrc` with a token is read.
+  Node gets a 2 GB heap limit. Tests stop after 2 minutes, and on a timeout the whole process group (on Windows the
+  whole process tree) is killed. The run folder is deleted afterwards.
+- **Never silently open.** When the build pane or the review page told you a run has a sandbox and the sandbox is
+  missing at the moment of the run, the run is refused. A path that cannot be written into the profile safely, or a
+  folder the run could read or write that is the file system root, your home folder or a folder above it, refuses the
+  run too.
+
+**Package installs** are not available for plugins. A plugin is self-contained: it uses Node built-ins and the
+`@skribly/agent-plugin` types, and any third-party code is copied as plain files into the plugin folder (for example
+`vendor/`, with its licence), where the review page shows every line of it. The build guard refuses `npm install`,
+`npm ci`, `npm add`, pnpm, yarn and bun installs, the runner refuses them too, and discovery refuses a plugin whose
+`package.json` declares `dependencies`, `devDependencies`, `optionalDependencies` or `peerDependencies` (except
+`@skribly/agent-plugin`, which needs no install) or that has a `node_modules` folder anywhere, with the reason
+"plugins can't install packages; copy the code into the plugin". This changed after 1.2.0, where a build could install
+packages after asking.
+
+The sandbox covers what the code can reach on your machine; it does not make a test correct. Read what the agent
+wrote before you allow a run, as before.
 
 ## After an app update
 
@@ -173,14 +231,15 @@ You do not have to write a plugin yourself. In **Extend the agent**, press **Des
    suggested from the wish; change it if you like (2 to 50 lowercase letters, digits or dashes).
 2. Pick the coding agent that builds it. Only agents the app can guard may build: **Claude Code** and **Codex**. Other
    installed agents are listed but cannot be chosen yet.
-3. Check the time limit (30 minutes by default, 5 to 120) and the budget (2 USD by default, 0.25 to 10). Tick **Let the
-   agent install packages from the network** only when the plugin needs a dependency.
+3. Check the time limit (30 minutes by default, 5 to 120) and the budget (2 USD by default, 0.25 to 10). There is no
+   network for the build and no package install: the plugin is self-contained.
 4. Press **Build**.
 
 The app writes `BRIEF.md` into `extensions/<name>/` from the versioned template `resources/extension-brief.md`: your
 wish, where the `@skribly/agent-plugin` types and this guide are (both ship with the app), the manifest rules and the
 allowed permissions, what to deliver (`PLAN.md` first, then the code, tests run by `node --test` and a `README.md`), no
-network unless you allowed installs, never touching the app or another plugin, and how to run the tests. The brief is
+network and no package install (third-party code is copied into the folder), never touching the app or another plugin,
+and how to run the tests. The brief is
 committed as the first step, and the agent starts in a pane in that folder with "read BRIEF.md and follow it" as its
 first prompt.
 
@@ -193,23 +252,27 @@ first prompt.
     (`ls`, `cat`, `head`, `tail`, `wc`, `grep`, `rg`, `find` with tests only, `tree`, `file`, `diff` and a few more),
     `mkdir -p` and `touch` on plain paths inside the folder, `cd` into a plain path inside it;
   - asked: running the plugin's own code (`node --test` with a few test options, `npm test`, `node <file>` with no
-    option) and, when you allowed installs, a package install; you answer in Claude Code's own prompt in the pane;
+    option); you answer in Claude Code's own prompt in the pane. The command you are asked about is rewritten so that
+    each part that runs code goes through the sandbox runner (`node …/plugin-sandbox-run.mjs …/guard.json node --test`),
+    and the question names the protection it gets (see [The sandbox around code runs](#the-sandbox-around-code-runs));
   - refused: writes anywhere else, agent and package manager configuration inside the folder (`.claude/`, `.mcp.json`,
     `CLAUDE.md`, `AGENTS.md`, `.cursor/`, `.codex/`, `.gemini/`, `GEMINI.md`, `.npmrc`, `.yarnrc*`) and `.git`,
     deleting, git and `gh`, a program named by a path (`./sort`, `bin/node`), any option not on a command's allowlist (`sort -o`, `rg --pre`, `tree -o`, `file -C`, a
     `find` action), unquoted globs, braces, `~` and brackets, `$`, backticks, redirects and background jobs, node
     options that load other code in any spelling (`--require=`, `--import`, `--loader`, `-r`, `-e`, `-p` ...),
-    downloaders and tools that run downloaded code (`curl`, `wget`, `npx`, `bunx`, `deno`, `pip`, `npm exec`) and the
-    web tools unless you allowed installs.
+    every package install (`npm install`, `npm ci`, pnpm, yarn, bun), downloaders and tools that run downloaded code
+    (`curl`, `wget`, `npx`, `bunx`, `deno`, `pip`, `npm exec`) and the web tools.
     A path is judged by where it really is, through links. Each refusal goes back to the agent with its reason. The hook
     fails closed and needs `node` on the PATH.
-- **Codex** runs in its own `workspace-write` sandbox in the plugin folder with approvals on request, no network unless
-  you allowed installs and no `AGENTS.md` read from the folder.
+- **Codex** runs in its own `workspace-write` sandbox in the plugin folder with approvals on request, no network and no
+  `AGENTS.md` read from the folder.
 - The agent never runs in a full-access mode.
-- What remains: the guard reads command lines, it is not a sandbox of the operating system. The plugin's code (its
-  tests) runs with your rights once you allow it in the agent's prompt, like the test button of the review page, so
-  read what the agent wrote before you allow it. The review page refuses a plugin that carries agent or package
-  manager configuration. A sandbox of the operating system around the test runs is planned.
+- What remains: the guard reads command lines; the operating-system sandbox applies to the runs it sends through the
+  runner. On macOS and on Linux with bubblewrap an allowed run can write only inside the plugin folder and is offline;
+  on Windows, and on a Linux without a working bwrap, it runs with your rights after the question, and the pane and the
+  question say so. Codex runs its commands in its own
+  `workspace-write` sandbox; a command Codex asks to run outside it, and you approve, is not covered by the app's
+  runner. The review page refuses a plugin that carries agent or package manager configuration.
 
 ### The pane, the limits and the steps
 

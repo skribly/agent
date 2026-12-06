@@ -365,6 +365,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Why:** So that exactly the version you reviewed is enabled, not files that may have changed in the meantime.
 - **Code:** `src/main/services/plugin-git.ts`
 
+### Run folder of a plugin's code (`plugin-code-run`)
+
+- **Where:** a new temporary folder of the system (skribly-plugin-run-…)
+- **Access:** read and write
+- **What:** When you run a plugin's tests or let the agent run its code, the app creates a new temporary folder that serves that run in the sandbox as its home and temporary folder (with the npm cache), and deletes it as soon as the run ends.
+- **When:** Only when you run a plugin's tests or agree to run its code during a build.
+- **Why:** So the plugin's code cannot see your home folder and leaves no files outside its own folder.
+- **Code:** `resources/hooks/plugin-sandbox.mjs`, `src/main/services/plugin-git.ts`
+
 ### Pane start folder (`pane-start`)
 
 - **Where:** the project folder or your home folder
