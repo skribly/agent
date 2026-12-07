@@ -17,10 +17,10 @@ beforeEach(() => files.clear())
 
 describe('chat stash service', () => {
   it('saves a draft with an id and a time and lists it', () => {
-    const item = chatStashSave({ text: 'Check the cart totals', files: ['/p/a.ts'], chatId: 'c1' })
+    const item = chatStashSave({ text: 'Check the stop times', files: ['/p/a.ts'], chatId: 'c1' })
     expect(item.id).toMatch(/^[0-9a-f-]{36}$/)
     expect(Number.isNaN(Date.parse(item.savedAt))).toBe(false)
-    expect(chatStashList().map((s) => s.text)).toContain('Check the cart totals')
+    expect(chatStashList().map((s) => s.text)).toContain('Check the stop times')
     expect(chatStashList()[0]?.chatId).toBe('c1')
   })
 

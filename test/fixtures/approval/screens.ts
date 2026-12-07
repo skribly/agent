@@ -15,7 +15,7 @@ export const CLAUDE_BASH = `
 │                                                                              │
 │ Do you want to proceed?                                                      │
 │ ❯ 1. Yes                                                                     │
-│   2. Yes, and don't ask again for npm run build commands in /Users/me/shop   │
+│   2. Yes, and don't ask again for npm run build commands in /Users/me/board   │
 │   3. No, and tell Claude what to do differently (esc)                        │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
@@ -36,13 +36,13 @@ export const CLAUDE_EDIT = `
 ╭──────────────────────────────────────────────────────────────────────────────╮
 │ Edit file                                                                    │
 │ ╭──────────────────────────────────────────────────────────────────────────╮ │
-│ │ src/store/cart.ts                                                        │ │
+│ │ src/store/list.ts                                                        │ │
 │ │                                                                          │ │
 │ │   41   const total = items.reduce((sum, i) => sum + i.price, 0)          │ │
 │ │   42 - return total                                                      │ │
 │ │   42 + return Math.round(total * 100) / 100                              │ │
 │ ╰──────────────────────────────────────────────────────────────────────────╯ │
-│ Do you want to make this edit to cart.ts?                                    │
+│ Do you want to make this edit to list.ts?                                    │
 │ ❯ 1. Yes                                                                     │
 │   2. Yes, allow all edits during this session (shift+tab)                    │
 │   3. No, and tell Claude what to do differently (esc)                        │
@@ -64,7 +64,7 @@ export const CLAUDE_ANSWERED = `
 ╰──────────────────────────────────────────────────────────────────────────────╯
 
  ● Bash(npm run build)
-   ⎿  > shop@1.0.0 build
+   ⎿  > demo@1.0.0 build
       > tsc -p . && vite build
       vite v6.0.1 building for production...
       ✓ 142 modules transformed.
@@ -79,7 +79,7 @@ export const CLAUDE_ANSWERED = `
 export const CLAUDE_TRUST = `
  Do you trust the files in this folder?
 
- /Users/me/shop
+ /Users/me/board
 
  ❯ 1. Yes, proceed
    2. No, exit
@@ -88,7 +88,7 @@ export const CLAUDE_TRUST = `
 `
 
 export const CLAUDE_WORKING = `
- ● Reading the cart store.
+ ● Reading the list store.
 
  ✻ Thinking… (12s · ↑ 1.2k tokens · esc to interrupt)
 
@@ -155,7 +155,7 @@ export const NOT_NUMBERED_FROM_ONE = `
 `
 
 export const QUESTION_WITHOUT_MENU = `
- Do you want to add a test for the empty cart too?
+ Do you want to add a test for the empty list too?
 
  > 
 `
@@ -171,7 +171,7 @@ export const CLAUDE_SUBAGENT_BASH = `
 │                                                                              │
 │ Do you want to proceed?                                                      │
 │ ❯ 1. Yes                                                                     │
-│   2. Yes, and don't ask again for git status commands in /Users/me/shop      │
+│   2. Yes, and don't ask again for git status commands in /Users/me/board      │
 │   3. No, and tell Claude what to do differently (esc)                        │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯

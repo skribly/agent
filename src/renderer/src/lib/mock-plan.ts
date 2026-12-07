@@ -20,38 +20,38 @@ Short list of what is left before the 1.5 release.
 
 ## Release 1.5
 
-- [x] Move the cart to the new price helpers
-- [x] Show the discount code error under the field
-- [ ] Add a CSV export of the cart with the same filters as the orders table
+- [x] Move the favourites to the new time helpers
+- [x] Show the stop code error under the field
+- [ ] Add a CSV export of the delays with the same filters as the departures table
 - [ ] Write the release notes
 
 ## Later
 
 - [ ] Replace the date picker with the native input
-- [ ] Check the checkout form with a screen reader
+- [ ] Check the settings form with a screen reader
 `,
   '.docs/plan/STATUS.md': `# Plan status
 
 The plan is split into steps. Each step file lists its tasks; a task is done when its box is ticked.
 
-- [x] Step 1: checkout
+- [x] Step 1: favourites
 - [ ] Step 2: accounts
 - [ ] Step 3: search
 `,
-  '.docs/plan/step-1-checkout.md': `# Step 1: checkout
+  '.docs/plan/step-1-favorites.md': `# Step 1: favourites
 
-## Cart
+## Favourite stops
 
-- [x] Keep the cart in the store across reloads
-- [x] Recalculate the totals in cents
-  - [x] Round once, at the end
-  - [x] Test a cart with 50 items
+- [x] Keep the favourites in the store across reloads
+- [x] Count the minutes to a departure from UTC timestamps
+  - [x] Test the night the clocks change
+  - [x] Test a list with eight stops
 
-## Payment
+## Sync
 
-1. [x] Show the payment methods from the API
-2. [x] Disable the pay button while the request runs
-3. [ ] Show a clear message when the card is declined
+1. [x] Save the favourites with the API after signing in
+2. [x] Disable the add button while the lookup runs
+3. [ ] Show a clear message when a stop was removed
 
 \`\`\`md
 - [ ] this line is an example in a code block, not a task
@@ -67,20 +67,20 @@ The plan is split into steps. Each step file lists its tasks; a task is done whe
 
 ## Profile
 
-- [ ] Edit the delivery addresses
-  - [ ] Validate the postal code per country
-  - [ ] Mark one address as the default
+- [ ] Edit the home and work stops
+  - [ ] Validate the stop code per city
+  - [ ] Mark one stop as the default
 - [ ] Download my data as JSON
 `,
   '.docs/plan/step-3-search.md': `# Step 3: search
 
 ## Notes
 
-The search runs on the server; the client only keeps the last query.
+The search runs on the server; the browser only keeps the last query.
 
 ## Tasks
 
-- [ ] Search products by name and category
+- [ ] Search stops by name and line
 - [ ] Highlight the matched words in the results
 - [ ] Remember the last five queries on this device
 `

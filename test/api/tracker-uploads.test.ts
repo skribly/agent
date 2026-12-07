@@ -43,52 +43,52 @@ const account = (kind: TrackerAccount['kind'], extra: Partial<TrackerAccount> = 
   id: 'a1',
   kind,
   name: kind,
-  url: URLS[kind] || 'https://firma.atlassian.net',
+  url: URLS[kind] || 'https://example.atlassian.net',
   hasSecret: true,
   ...extra
 })
-const shot = { name: 'cart.png', type: 'image/png', data: new Uint8Array([137, 80, 78, 71]) }
+const shot = { name: 'list.png', type: 'image/png', data: new Uint8Array([137, 80, 78, 71]) }
 
 describe('tracker uploads', () => {
   it('GitLab: project uploads, their Markdown back', async () => {
-    reply = { markdown: '![cart.png](/uploads/abc/cart.png)' }
+    reply = { markdown: '![list.png](/uploads/abc/list.png)' }
     const client = gitlab({ account: account('gitlab'), secret: 's' })
-    await expect(client.upload?.('grupa/app#7', shot)).resolves.toBe('![cart.png](/uploads/abc/cart.png)')
+    await expect(client.upload?.('grupa/app#7', shot)).resolves.toBe('![list.png](/uploads/abc/list.png)')
     expect(sent[0]).toMatchObject({ url: 'https://gitlab.example/api/v4/projects/grupa%2Fapp/uploads', method: 'POST' })
     expect(sent[0].headers['PRIVATE-TOKEN']).toBe('s')
-    expect(sent[0].file?.name).toBe('cart.png')
+    expect(sent[0].file?.name).toBe('list.png')
     expect(sent[0].file?.size).toBe(4)
     reply = {}
     await expect(client.upload?.('grupa/app#7', shot)).rejects.toThrow('nie zwrócił')
   })
 
   it('Jira: an issue attachment, linked', async () => {
-    reply = [{ filename: 'cart.png', content: 'https://firma.atlassian.net/rest/api/3/attachment/content/10' }]
+    reply = [{ filename: 'list.png', content: 'https://example.atlassian.net/rest/api/3/attachment/content/10' }]
     const client = jira({ account: account('jira', { user: 'ja@firma.pl' }), secret: 's' })
-    await expect(client.upload?.('SKLEP-1', shot)).resolves.toBe(
-      '[cart.png](https://firma.atlassian.net/rest/api/3/attachment/content/10)'
+    await expect(client.upload?.('WEB-1', shot)).resolves.toBe(
+      '[list.png](https://example.atlassian.net/rest/api/3/attachment/content/10)'
     )
     expect(sent[0]).toMatchObject({
-      url: 'https://firma.atlassian.net/rest/api/3/issue/SKLEP-1/attachments',
+      url: 'https://example.atlassian.net/rest/api/3/issue/WEB-1/attachments',
       method: 'POST'
     })
     expect(sent[0].headers['X-Atlassian-Token']).toBe('no-check')
     reply = []
-    await expect(client.upload?.('SKLEP-1', shot)).rejects.toThrow('nie zwróciła')
+    await expect(client.upload?.('WEB-1', shot)).rejects.toThrow('nie zwróciła')
   })
 
   it('Redmine: raw upload, attached with its token, linked to the download', async () => {
     replies = [{ upload: { id: 42, token: '42.abc' } }, {}]
     const client = redmine({ account: account('redmine'), secret: 's' })
     await expect(client.upload?.('#7', shot)).resolves.toBe(
-      '[cart.png](https://redmine.example/attachments/download/42/cart.png)'
+      '[list.png](https://redmine.example/attachments/download/42/list.png)'
     )
-    expect(sent[0]).toMatchObject({ url: 'https://redmine.example/uploads.json?filename=cart.png', method: 'POST' })
+    expect(sent[0]).toMatchObject({ url: 'https://redmine.example/uploads.json?filename=list.png', method: 'POST' })
     expect(sent[0].headers).toMatchObject({ 'X-Redmine-API-Key': 's', 'Content-Type': 'application/octet-stream' })
     expect((sent[0].body as Uint8Array).length).toBe(4)
     expect(sent[1]).toMatchObject({ url: 'https://redmine.example/issues/7.json', method: 'PUT' })
     expect(JSON.parse(String(sent[1].body))).toEqual({
-      issue: { uploads: [{ token: '42.abc', filename: 'cart.png', content_type: 'image/png' }] }
+      issue: { uploads: [{ token: '42.abc', filename: 'list.png', content_type: 'image/png' }] }
     })
   })
 
@@ -100,12 +100,12 @@ describe('tracker uploads', () => {
         issue: {
           id: 7,
           subject: 'x',
-          attachments: [{ filename: 'cart.png', content_url: 'https://redmine.example/a/9' }]
+          attachments: [{ filename: 'list.png', content_url: 'https://redmine.example/a/9' }]
         }
       }
     ]
     const client = redmine({ account: account('redmine'), secret: 's' })
-    await expect(client.upload?.('7', shot)).resolves.toBe('[cart.png](https://redmine.example/a/9)')
+    await expect(client.upload?.('7', shot)).resolves.toBe('[list.png](https://redmine.example/a/9)')
     expect(sent[2].url).toBe('https://redmine.example/issues/7.json?include=attachments')
     replies = [{ upload: {} }]
     await expect(client.upload?.('7', shot)).rejects.toThrow('nie zwrócił tokenu')

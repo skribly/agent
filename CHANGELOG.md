@@ -28,6 +28,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Changed
 
+- Demo data: the demo mode, the screenshots in `.docs/screenshots` and the recordings in `.docs/media` now show one neutral open-source project, `transit-board` (a departures board with favourite stops, `WEB-*` tasks) beside `api-django` and `notes-api`. Test fixtures use the same neutral names.
 - Development: the vendored `@skribly/core` 0.3.0 and `@skribly/ui` 0.1.0 are packed again from the develop branches of the libraries (core `86ac32e`, ui `2260b5a`) with core's `pack-libs` for a public repository, as before. The Tracker client refuses an empty, dot or dot-dot id before sending; the kit gains `KeyValueEditor`, `RepeaterField`, `SortableList`, `SortableTree` and saved views in `DataTable`, keeps the Select option list inside its popover and adds the marks of Claude, Cursor and Gemini to the icon set. No code of the app changed.
 - Performance: each chat message is a memoized row, and the turn of every message is found in one pass (`userTurns` in `src/shared/chat-rewind.ts`), so a streamed answer re-renders only its own row. With a saved chat of 2000 messages, the median time of one streamed update fell from about 248 ms to about 34 ms.
 - When you switch the agent in a chat, the next agent first gets a short summary before the transcript: the goal, your last request, the last answer, the files the earlier agent changed, its open tasks and its last shell commands, built from what the chat already holds.
@@ -35,6 +36,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The archive preview in **Settings → Import and export** shows its states (new, the same, information, omitted) and the item counts in the interface language instead of Polish.
 - Below 900 px, picking a view closed the navigation drawer by updating the layout while the title bar was still rendering, which React reports as an error in the console. The drawer now closes after the view has changed, with the same result on screen.
 - The cost button in the bar of an agent session is at least 24 px high, so below 900 px, where the bar wraps onto a second row, it no longer sits too close to the buttons above it (axe `target-size`, WCAG 2.5.8).
 - 24 error messages of the main process were shown in Polish in every language: the fallback text of `new Error(x || '…')` and Polish template literals now get entries in all locales, and the i18n coverage check finds both shapes.

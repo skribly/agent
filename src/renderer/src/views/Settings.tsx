@@ -507,9 +507,7 @@ function TrackerForm({
             value={scope}
             onChange={(e) => setScope(e.target.value)}
             placeholder={
-              kind === 'github'
-                ? 'firma/sklep, firma/api albo sama organizacja: firma'
-                : 'grupa/projekt albo cała grupa: grupa'
+              kind === 'github' ? 'org/web, org/api albo sama organizacja: org' : 'grupa/projekt albo cała grupa: grupa'
             }
             spellCheck={false}
           />
@@ -1246,7 +1244,7 @@ function ProjectEditor({ project, onRemove }: { project: Project; onRemove: () =
             style={{ fontFamily: 'var(--mono)', fontSize: 12 }}
             list={`tracker-places-${project.id}`}
             disabled={!config.trackerId}
-            placeholder={config.trackerId ? 'np. SKLEP, firma/sklep, api-sklepu' : 'najpierw wybierz tracker'}
+            placeholder={config.trackerId ? 'np. WEB, org/web, api-odjazdow' : 'najpierw wybierz tracker'}
             value={config.trackerProject || ''}
             onChange={(e) => patch({ trackerProject: e.target.value })}
           />

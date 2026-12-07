@@ -1,5 +1,5 @@
 /*
- * Demo data of the task drafts and the background start queue: SKLEP-142 comes with an estimate and a merge request
+ * Demo data of the task drafts and the background start queue: WEB-142 comes with an estimate and a merge request
  * draft, saved drafts are kept in memory, and queued starts finish after a short pause, as the app's queue would.
  * It is attached to mockApi in ./mock.
  */
@@ -23,26 +23,26 @@ type DraftsApi = Pick<
 const ago = (m: number) => new Date(Date.now() - m * 60_000).toISOString()
 
 const drafts: Record<string, TaskDraft[]> = {
-  'SKLEP-142': [
+  'WEB-142': [
     {
       kind: 'estimate',
       updated: ago(35),
       text: [
-        '### Wycena: kod rabatowy w koszyku',
+        '### Szacunek: synchronizacja ulubionych przystanków',
         '',
-        '- Pole na kod i sprawdzenie kodu w koszyku: 3–5 h',
-        '- Przeliczenie sumy i pokazanie rabatu w podsumowaniu: 2–4 h',
-        '- Testy (kod ważny, wygasły, już użyty): 2–3 h',
+        '- Zapis ulubionych na serwerze i odczyt po zalogowaniu: 3–5 h',
+        '- Pole na kod przystanku i komunikat dla nieznanego kodu: 2–4 h',
+        '- Testy (łączenie linii, limit 8 przystanków, scalanie): 2–3 h',
         '',
-        '**Poza zakresem:** kody łączone, kody jednorazowe dla klienta.',
+        '**Poza zakresem:** kolejność przystanków, udostępnianie listy.',
         '',
-        '**Pytania, od których zależą godziny:** czy kod działa dla koszyka gościa?'
+        '**Pytania, od których zależą godziny:** czy ulubione gościa scalamy bez pytania?'
       ].join('\n')
     },
     {
       kind: 'mr',
       updated: ago(12),
-      text: 'feat(cart): kod rabatowy w koszyku\n\nDodaje pole kodu, sprawdzanie go po stronie serwera i rabat w podsumowaniu.\n\nJak przetestować: dodaj produkt, wpisz kod TEST10.'
+      text: 'feat(favorites): ulubione przystanki na wszystkich urządzeniach\n\nZapisuje ulubione na serwerze, scala je po zalogowaniu i dodaje przystanek po jego kodzie.\n\nJak przetestować: zaloguj się na dwóch urządzeniach, wpisz kod 1042.'
     }
   ]
 }
@@ -71,8 +71,8 @@ export function createDraftsMockApi(): DraftsApi {
     },
     async taskMergeRequest({ text }) {
       const link = mergeRequestLink({
-        remote: 'git@github.com:example/demo-shop.git',
-        branch: 'feature/SKLEP-142-koszyk',
+        remote: 'git@github.com:annanowak/transit-board.git',
+        branch: 'feature/WEB-142-ulubione',
         base: 'develop',
         draft: text
       })

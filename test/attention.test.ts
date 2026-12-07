@@ -141,7 +141,7 @@ describe('meaningLine', () => {
   it('takes the last line of text and skips frames and hints', () => {
     const screen = [
       '',
-      'Zrobione: koszyk zapisuje kody rabatowe.',
+      'Zrobione: ulubione zapisuje kody przystanków.',
       '',
       '╭────────────────╮',
       '│ > │',
@@ -149,12 +149,12 @@ describe('meaningLine', () => {
       '  ? for shortcuts',
       ''
     ]
-    expect(meaningLine(screen)).toBe('Zrobione: koszyk zapisuje kody rabatowe.')
+    expect(meaningLine(screen)).toBe('Zrobione: ulubione zapisuje kody przystanków.')
   })
 
   it('prefers the question for a blocked session', () => {
     const screen = [
-      'Edit src/cart.ts',
+      'Edit src/list.ts',
       ' Do you want to make this edit?',
       ' 1. Yes',
       ' 2. No, tell the agent what to do',
@@ -166,7 +166,7 @@ describe('meaningLine', () => {
   })
 
   it('drops the bullet an agent puts before a message', () => {
-    expect(meaningLine(['\u25cf Gotowe: koszyk zapisuje kody.'])).toBe('Gotowe: koszyk zapisuje kody.')
+    expect(meaningLine(['\u25cf Gotowe: ulubione zapisuje kody.'])).toBe('Gotowe: ulubione zapisuje kody.')
   })
 
   it('strips box drawing and cuts a long line', () => {

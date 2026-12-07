@@ -20,7 +20,7 @@ function lastWorkday(now: number): number {
   return t
 }
 
-const pick = (key: string): ResumeWhere => where[`demo-sklep:${key}`] || 'terminal'
+const pick = (key: string): ResumeWhere => where[`demo-web:${key}`] || 'terminal'
 
 function build(): RecentWork {
   const base = lastWorkday(Date.now())
@@ -28,46 +28,46 @@ function build(): RecentWork {
   const at = (hour: number) => new Date(`${day}T${String(hour).padStart(2, '0')}:00:00`).getTime()
   const tasks: RecentWork['tasks'] = [
     {
-      key: 'SKLEP-142',
-      projectId: 'demo-sklep',
-      projectName: 'sklep-react',
-      title: 'Kod rabatowy w koszyku',
-      rel: '.skribly/tasks/SKLEP-142',
+      key: 'WEB-142',
+      projectId: 'demo-web',
+      projectName: 'transit-board',
+      title: 'Synchronizacja ulubionych przystanków',
+      rel: '.skribly/tasks/WEB-142',
       sessions: 2,
       last: {
         agent: 'claude',
         id: 'a1b2c3d4-0000-4000-8000-000000000001',
         endedAt: at(17),
-        title: 'Zrób SKLEP-142: kod rabatowy',
+        title: 'Zrób WEB-142: synchronizacja ulubionych',
         tokens: 84_000,
         canResume: true
       },
       advice: 'last',
-      where: pick('SKLEP-142')
+      where: pick('WEB-142')
     },
     {
-      key: 'SKLEP-151',
-      projectId: 'demo-sklep',
-      projectName: 'sklep-react',
-      title: 'Przepisanie raportu sprzedaży',
-      rel: '.skribly/tasks/SKLEP-151',
+      key: 'WEB-151',
+      projectId: 'demo-web',
+      projectName: 'transit-board',
+      title: 'Zapamiętywanie filtrów linii',
+      rel: '.skribly/tasks/WEB-151',
       sessions: 1,
       last: {
         agent: 'claude',
         id: 'a1b2c3d4-0000-4000-8000-000000000002',
         endedAt: at(9),
-        title: 'SKLEP-151 raport sprzedaży',
+        title: 'WEB-151 filtry linii',
         tokens: 612_000,
         canResume: true
       },
       advice: 'fresh',
-      where: pick('SKLEP-151')
+      where: pick('WEB-151')
     },
     {
       key: '2047',
-      projectId: 'demo-sklep',
-      projectName: 'sklep-react',
-      title: 'Literówka w stopce maila',
+      projectId: 'demo-api',
+      projectName: 'api-django',
+      title: 'Eksport opóźnień do CSV',
       rel: '.skribly/tasks/2047',
       sessions: 1,
       last: {

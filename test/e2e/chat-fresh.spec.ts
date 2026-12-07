@@ -31,13 +31,13 @@ const seed = (dir: string): void => {
         agent: 'claude',
         cwd: project,
         projectId: 'p1',
-        title: 'Cart totals',
+        title: 'Stop times',
         allowEdits: true,
         busy: false,
         sessionId: 'old-session',
         messages: [
-          { role: 'user', text: 'Fix the cart totals' },
-          { role: 'agent', text: 'Fixed the rounding in the cart.' }
+          { role: 'user', text: 'Fix the stop times' },
+          { role: 'agent', text: 'Fixed the rounding in the list.' }
         ],
         dock: true
       }
@@ -65,6 +65,6 @@ test('a new context keeps the thread above a divider and cannot be repeated', as
   await button.click()
   await expect(dock(page).locator('.chat-fresh')).toHaveCount(1)
   await expect(dock(page).locator('.chat-fresh')).toContainText('New agent context')
-  await expect(dock(page).getByText('Fixed the rounding in the cart.')).toBeVisible()
+  await expect(dock(page).getByText('Fixed the rounding in the list.')).toBeVisible()
   await expect(button).toBeDisabled()
 })

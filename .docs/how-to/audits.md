@@ -139,10 +139,10 @@ An audit of a local dev server (`http://localhost…`) will always report `https
 The agent gets a concise list instead of the whole report (up to 40 items):
 
 ```text
-Security audit for shop found 3 problems. Fix them in the code, starting with the most severe:
+Security audit for transit-board found 3 problems. Fix them in the code, starting with the most severe:
 1. (critical) GitHub token [scripts/release.sh:12] — Found: ghp_••••Q9 Suggestion: Revoke the token…
-2. (high) SQL query built from strings [orders/reports.py:41] — cursor.execute(f"SELECT … Suggestion: Use parameterized queries or an ORM.
-3. (medium) HTML inserted without sanitization [src/components/ProductDescription.tsx:8] — …
+2. (high) SQL query built from strings [departures/reports.py:41] — cursor.execute(f"SELECT … Suggestion: Use parameterized queries or an ORM.
+3. (medium) HTML inserted without sanitization [src/components/StopNotice.tsx:8] — …
 For each fix, check that you don't break behavior. At the end, list what you fixed and what you didn't (and why). No commit.
 ```
 

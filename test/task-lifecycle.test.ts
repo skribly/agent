@@ -30,7 +30,7 @@ beforeEach(() => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-life-'))
   const dir = taskDir(root, 'ABC-1')
   fs.mkdirSync(path.join(dir, 'drafts'), { recursive: true })
-  fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify({ key: 'ABC-1', title: 'Koszyk' }))
+  fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify({ key: 'ABC-1', title: 'Ulubione' }))
   fs.writeFileSync(path.join(dir, 'STATE.md'), '# Stan\n\nEtap: weryfikacja\n')
   fs.writeFileSync(path.join(dir, 'SPEC.md'), 'spec')
   fs.writeFileSync(path.join(dir, 'drafts', 'comment.md'), 'x')
@@ -54,12 +54,12 @@ describe('task lifecycle', () => {
     const { writeNotes } = await import('../src/shared/task-notes')
     fs.writeFileSync(
       path.join(dir, 'STATE.md'),
-      writeNotes('# Stan\n\nEtap: weryfikacja\n\n## Notatki od osoby (wiążące)\n', 'zacznij od cart.ts')
+      writeNotes('# Stan\n\nEtap: weryfikacja\n\n## Notatki od osoby (wiążące)\n', 'zacznij od list.ts')
     )
     await run('reset')
     const state = fs.readFileSync(path.join(dir, 'STATE.md'), 'utf8')
     expect(state).toContain('Etap: analiza')
-    expect(state).toContain('zacznij od cart.ts')
+    expect(state).toContain('zacznij od list.ts')
     expect(fs.existsSync(path.join(dir, 'SPEC.md'))).toBe(false)
     expect(fs.existsSync(path.join(dir, 'drafts'))).toBe(false)
   })

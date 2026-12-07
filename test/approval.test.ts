@@ -65,8 +65,8 @@ describe('Claude Code', () => {
 
   it('reads a file edit with the path as the command', () => {
     const a = must(parseApproval(lines(CLAUDE_EDIT), 'claude'))
-    expect(a.question).toBe('Do you want to make this edit to cart.ts?')
-    expect(a.command).toBe('src/store/cart.ts')
+    expect(a.question).toBe('Do you want to make this edit to list.ts?')
+    expect(a.command).toBe('src/store/list.ts')
     expect(kinds(CLAUDE_EDIT, 'claude')).toEqual([
       ['yes', '1'],
       ['always', '2'],
@@ -254,7 +254,7 @@ describe('security of the answer', () => {
     const a = must(parseApproval(lines(CLAUDE_BASH), 'claude'))
     expect(a.options.map((o) => o.label)).toEqual([
       'Yes',
-      "Yes, and don't ask again for npm run build commands in /Users/me/shop",
+      "Yes, and don't ask again for npm run build commands in /Users/me/board",
       'No, and tell Claude what to do differently (esc)'
     ])
   })

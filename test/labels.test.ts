@@ -249,7 +249,7 @@ describe('what is stored or imported', () => {
 
 const project = (dir: string, labels: unknown) => ({
   id: 'p1',
-  name: 'billing',
+  name: 'timetable',
   path: dir,
   color: '#111111',
   addedAt: 'x',

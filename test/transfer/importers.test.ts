@@ -17,7 +17,7 @@ const block = (t: string) => ({ type: 'block', id: `p-${t}`, content: { terminal
 
 const herdrAppHome = (version: unknown = 30) => {
   const home = tmp('home')
-  const work = path.join(home, 'work', 'shop')
+  const work = path.join(home, 'work', 'demo')
   fs.mkdirSync(work, { recursive: true })
   const core = path.join(home, '.local', 'state', 'herdr-core', 'default')
   put(
@@ -29,7 +29,7 @@ const herdrAppHome = (version: unknown = 30) => {
           spaces: [
             {
               id: 'sp1',
-              name: 'Shop',
+              name: 'Demo',
               folder: work,
               tabs: [
                 {
@@ -106,7 +106,7 @@ describe('Herdr app importer', () => {
     expect(importer.detect({ home, sink }).found).toBe(true)
     const { items } = importer.preview({ home, sink })
     const byId = Object.fromEntries(items.map((i) => [i.id, i]))
-    expect(byId[`project:${work}`]).toMatchObject({ status: 'new', label: 'Shop' })
+    expect(byId[`project:${work}`]).toMatchObject({ status: 'new', label: 'Demo' })
     expect(byId['project:/Volumes/elsewhere/legacy'].status).toBe('blocked')
     expect(byId['preset:sp1'].detail).toContain('ui: checkout (claude)')
     expect(byId['preset:launcher-claude'].status).toBe('new')
@@ -121,7 +121,7 @@ describe('Herdr app importer', () => {
     ])
     expect(result).toMatchObject({ projects: 1, presets: 1 })
     expect(result.skipped).toHaveLength(2)
-    expect(added.projects).toEqual([[work, 'Shop']])
+    expect(added.projects).toEqual([[work, 'Demo']])
     expect(JSON.stringify(added.presets)).not.toContain('sk-ant')
     expect(added.presets[0].panes.map((p) => p.kind)).toEqual(['claude', 'shell', 'codex'])
   })

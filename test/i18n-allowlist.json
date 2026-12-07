@@ -4,7 +4,7 @@
     "keys": []
   },
   "unused": {
-    "count": 86,
+    "count": 84,
     "keys": [
       "… (Enter wysyła, Shift+Enter nowa linia)",
       "{0} (zmiany)",
@@ -42,8 +42,6 @@
       "Pokaż plik: ~/.codex/config.toml",
       "Pokaż plik: ~/.cursor/mcp.json",
       "Pokaż plik: ~/.gemini/settings.json",
-      "Pokaż plik: ~/Projekty/sklep-react/.gemini/settings.json",
-      "Pokaż plik: ~/Projekty/sklep-react/.mcp.json",
       "Pokaż: Wypróbuj ⌃B",
       "Połącz: Połącz tracker zadań",
       "Qwen Code — kliknij, aby zainstalować",
