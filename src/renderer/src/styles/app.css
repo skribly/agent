@@ -3116,6 +3116,10 @@ html.sk-a11y-font body {
 .term-bar .tb-stat {
   margin-inline-start: 8px;
 }
+.term-bar .tb-stat .cost-btn.cost-btn {
+  min-height: 24px;
+  margin-block: -4px;
+}
 .tb-item:focus-visible,
 .tb-efforts button:focus-visible {
   outline: 2px solid var(--accent);
