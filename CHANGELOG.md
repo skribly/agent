@@ -34,6 +34,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- Below 900 px, picking a view closed the navigation drawer by updating the layout while the title bar was still rendering, which React reports as an error in the console. The drawer now closes after the view has changed, with the same result on screen.
 - The cost button in the bar of an agent session is at least 24 px high, so below 900 px, where the bar wraps onto a second row, it no longer sits too close to the buttons above it (axe `target-size`, WCAG 2.5.8).
 - 24 error messages of the main process were shown in Polish in every language: the fallback text of `new Error(x || '…')` and Polish template literals now get entries in all locales, and the i18n coverage check finds both shapes.
 - Twenty-two interface texts without Polish letters showed in Polish in every other language, among them five shortcut rows in Help, the empty plugin category, the Cursor editor messages and the API key and token labels; the string check now finds such texts.

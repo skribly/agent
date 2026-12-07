@@ -27,7 +27,7 @@ import {
   Search,
   Sun
 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { forcedTheme } from '@shared/accessibility'
 import { isBuiltinThemeId, resolveTheme } from '@shared/themes'
 import { AgentDock, dockWidth } from './components/AgentDock'
@@ -264,11 +264,10 @@ function NavToggle() {
   const layout = useAppLayout()
   const view = useApp((s) => s.view)
   const setNavOpen = layout?.setNavOpen
-  const [seen, setSeen] = useState(view)
-  if (seen !== view) {
-    setSeen(view)
-    setNavOpen?.(false)
-  }
+  const closeNav = useEffectEvent(() => setNavOpen?.(false))
+  useEffect(() => {
+    if (view) closeNav()
+  }, [view])
   return (
     <ToggleButton
       variant="ghost"
