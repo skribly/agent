@@ -20,23 +20,23 @@ import type { HistorySession } from '../src/shared/types'
 const at = (iso: string) => new Date(iso).getTime()
 const TASKS: TaskRef[] = [
   {
-    key: 'SKLEP-142',
+    key: 'WEB-142',
     projectId: 'p1',
-    projectPath: '/code/shop',
-    title: 'Kod rabatowy',
-    branch: 'feature/SKLEP-142-kod'
+    projectPath: '/code/board',
+    title: 'Ulubione przystanki',
+    branch: 'feature/WEB-142-kod'
   },
-  { key: 'SKLEP-15', projectId: 'p1', projectPath: '/code/shop', title: 'Faktura' }
+  { key: 'WEB-15', projectId: 'p1', projectPath: '/code/board', title: 'Pogoda' }
 ]
 
 const session = (patch: Partial<HistorySession>): HistorySession => ({
   key: 'claude:s',
   agent: 'claude',
   id: 's',
-  cwd: '/code/shop',
+  cwd: '/code/board',
   exists: true,
-  project: '/code/shop',
-  projectName: 'shop',
+  project: '/code/board',
+  projectName: 'demo',
   branch: '',
   startedAt: 0,
   endedAt: at('2026-11-12T10:00:00'),
@@ -47,9 +47,9 @@ const session = (patch: Partial<HistorySession>): HistorySession => ({
 
 describe('mentionsKey', () => {
   it('matches the whole key only', () => {
-    expect(mentionsKey('Pracujemy nad SKLEP-142 teraz', 'SKLEP-142')).toBe(true)
-    expect(mentionsKey('SKLEP-1420', 'SKLEP-142')).toBe(false)
-    expect(mentionsKey('XSKLEP-142', 'SKLEP-142')).toBe(false)
+    expect(mentionsKey('Pracujemy nad WEB-142 teraz', 'WEB-142')).toBe(true)
+    expect(mentionsKey('WEB-1420', 'WEB-142')).toBe(false)
+    expect(mentionsKey('XWEB-142', 'WEB-142')).toBe(false)
     expect(mentionsKey('org/repo#5 fix', 'org/repo#5')).toBe(true)
   })
 })
@@ -57,17 +57,15 @@ describe('mentionsKey', () => {
 describe('linkSession', () => {
   it('prefers the ledger, then the branch, then the key in the first line', () => {
     const ledger: LedgerEntry[] = [
-      { terminalId: 't', taskKey: 'SKLEP-15', projectId: 'p1', agent: 'claude', startedAt: 1, sessionId: 's' }
+      { terminalId: 't', taskKey: 'WEB-15', projectId: 'p1', agent: 'claude', startedAt: 1, sessionId: 's' }
     ]
-    expect(linkSession(session({ branch: 'feature/SKLEP-142-kod', title: 'SKLEP-142' }), TASKS, ledger)?.key).toBe(
-      'SKLEP-15'
-    )
-    expect(linkSession(session({ branch: 'feature/SKLEP-142-kod' }), TASKS, [])?.key).toBe('SKLEP-142')
-    expect(linkSession(session({ title: 'Zrób SKLEP-15 proszę' }), TASKS, [])?.key).toBe('SKLEP-15')
+    expect(linkSession(session({ branch: 'feature/WEB-142-kod', title: 'WEB-142' }), TASKS, ledger)?.key).toBe('WEB-15')
+    expect(linkSession(session({ branch: 'feature/WEB-142-kod' }), TASKS, [])?.key).toBe('WEB-142')
+    expect(linkSession(session({ title: 'Zrób WEB-15 proszę' }), TASKS, [])?.key).toBe('WEB-15')
     expect(linkSession(session({ title: 'nic' }), TASKS, [])).toBeUndefined()
   })
   it('does not link a branch from another project', () => {
-    expect(linkSession(session({ branch: 'feature/SKLEP-142-kod', project: '/code/other' }), TASKS, [])).toBeUndefined()
+    expect(linkSession(session({ branch: 'feature/WEB-142-kod', project: '/code/other' }), TASKS, [])).toBeUndefined()
   })
 })
 
@@ -96,32 +94,32 @@ describe('adviseSession', () => {
 
 describe('buildRecentWork', () => {
   const now = at('2026-11-16T09:00:00')
-  const base = { tasks: TASKS, ledger: [], projectNames: { p1: 'Sklep' }, where: {}, now }
+  const base = { tasks: TASKS, ledger: [], projectNames: { p1: 'Tablica' }, where: {}, now }
   it('lists the tasks of the last working day with their newest session', () => {
     const sessions = [
-      session({ id: 'a', branch: 'feature/SKLEP-142-kod', endedAt: at('2026-11-13T09:00:00') }),
+      session({ id: 'a', branch: 'feature/WEB-142-kod', endedAt: at('2026-11-13T09:00:00') }),
       session({
         id: 'b',
-        branch: 'feature/SKLEP-142-kod',
+        branch: 'feature/WEB-142-kod',
         endedAt: at('2026-11-13T15:00:00'),
         tokens: { input: 400000, output: 0, cacheWrite: 0, cacheRead: 0 }
       }),
-      session({ id: 'c', title: 'SKLEP-15', endedAt: at('2026-11-12T15:00:00') })
+      session({ id: 'c', title: 'WEB-15', endedAt: at('2026-11-12T15:00:00') })
     ]
-    const work = buildRecentWork({ ...base, sessions, where: { 'p1:SKLEP-142': 'chat' } })
+    const work = buildRecentWork({ ...base, sessions, where: { 'p1:WEB-142': 'chat' } })
     expect(work.day).toBe('2026-11-13')
     expect(work.tasks).toHaveLength(1)
     expect(work.tasks[0]).toMatchObject({
-      key: 'SKLEP-142',
+      key: 'WEB-142',
       sessions: 2,
       advice: 'fresh',
       where: 'chat',
-      projectName: 'Sklep'
+      projectName: 'Tablica'
     })
     expect(work.tasks[0].last?.id).toBe('b')
   })
   it('marks the card dismissed only for the day that was dismissed', () => {
-    const sessions = [session({ branch: 'feature/SKLEP-142-kod', endedAt: at('2026-11-13T09:00:00') })]
+    const sessions = [session({ branch: 'feature/WEB-142-kod', endedAt: at('2026-11-13T09:00:00') })]
     expect(buildRecentWork({ ...base, sessions, dismissedDay: '2026-11-13' }).dismissed).toBe(true)
     expect(buildRecentWork({ ...base, sessions, dismissedDay: '2026-11-12' }).dismissed).toBe(false)
   })

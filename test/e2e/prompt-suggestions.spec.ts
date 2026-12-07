@@ -24,10 +24,7 @@ const seed = (dir: string): void => {
   project = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'skribly-prompts-'))
   const task = path.join(project, '.skribly', 'tasks', 'T-1')
   fs.mkdirSync(task, { recursive: true })
-  fs.writeFileSync(
-    path.join(task, 'meta.json'),
-    JSON.stringify({ key: 'T-1', title: 'Cart totals', worktree: project })
-  )
+  fs.writeFileSync(path.join(task, 'meta.json'), JSON.stringify({ key: 'T-1', title: 'Stop times', worktree: project }))
   fs.writeFileSync(path.join(task, 'STATE.md'), 'Etap: implementacja\n')
   const skill = path.join(project, '.claude', 'skills', 'review')
   fs.mkdirSync(skill, { recursive: true })

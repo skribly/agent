@@ -28,7 +28,7 @@ function source() {
   env.write('projects', [
     {
       id: 'p1',
-      name: 'billing',
+      name: 'timetable',
       path: proj,
       color: '#111111',
       addedAt: 'x',
@@ -215,7 +215,7 @@ describe('import', () => {
     const { file, proj } = full()
     fs.rmSync(path.join(proj, '.skribly'), { recursive: true })
     const env = makeEnv(tmp('dst-data'))
-    env.write('projects', [{ id: 'p', name: 'billing', path: proj, color: '#111', addedAt: 'x', config: {} }])
+    env.write('projects', [{ id: 'p', name: 'timetable', path: proj, color: '#111', addedAt: 'x', config: {} }])
     const id = `tasks:${proj}:T-1`
     expect(previewArchive(env, file).changes.find((c) => c.id === id)?.status).toBe('new')
     applyArchive(env, { file, take: [id], choices: {} })

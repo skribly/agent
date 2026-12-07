@@ -48,7 +48,7 @@ const AGENT_TREE: Record<string, Shape> = {
   codex: [
     ['/bin/zsh -l', -1, 6, 0],
     ['codex --model gpt-5.1-codex', 0, 220, 9],
-    ['python manage.py test orders', 1, 310, 41]
+    ['python manage.py test departures', 1, 310, 41]
   ],
   gemini: [
     ['/bin/zsh -l', -1, 6, 0],

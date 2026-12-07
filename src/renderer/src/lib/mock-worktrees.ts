@@ -30,28 +30,28 @@ type State = Partial<Omit<WorktreeRow, 'projectId' | 'projectName' | 'path' | 'b
 }
 
 const STATES: Record<string, State> = {
-  main: { subject: 'Scal SKLEP-139: kody rabatowe', age: 3 * HOUR, upstream: 'origin/main', ahead: 0, behind: 2 },
-  develop: { subject: 'Eksport zamówień do CSV (#2047)', age: 40 * MIN, upstream: 'origin/develop', ahead: 1 },
-  'fix/SKLEP-150-wcag-formularze': {
-    subject: 'Etykiety pól formularza adresu',
+  main: { subject: 'Scal WEB-139: zmiana czasu', age: 3 * HOUR, upstream: 'origin/main', ahead: 0, behind: 2 },
+  develop: { subject: 'Eksport opóźnień do CSV (#2047)', age: 40 * MIN, upstream: 'origin/develop', ahead: 1 },
+  'fix/WEB-150-wcag-formularze': {
+    subject: 'Etykiety pól formularza ustawień',
     age: 25 * MIN,
     changes: 3,
     aheadMain: 4,
     behindMain: 1
   },
-  'feature/SKLEP-147-galeria': {
+  'feature/WEB-147-galeria': {
     subject: 'Lightbox galerii z pułapką fokusu',
     age: 2 * HOUR,
-    upstream: 'origin/feature/SKLEP-147-galeria',
+    upstream: 'origin/feature/WEB-147-galeria',
     ahead: 0,
     behind: 0,
     aheadMain: 6,
     pushed: true
   },
-  'feature/SKLEP-139-kody-rabatowe': {
-    subject: 'Walidacja kodu rabatowego po stronie serwera',
+  'feature/WEB-139-zmiana-czasu': {
+    subject: 'Minuty do odjazdu liczone z UTC',
     age: 2 * DAY,
-    upstream: 'origin/feature/SKLEP-139-kody-rabatowe',
+    upstream: 'origin/feature/WEB-139-zmiana-czasu',
     ahead: 0,
     behind: 0,
     merged: true,
@@ -80,7 +80,7 @@ const STATES: Record<string, State> = {
 }
 
 const EXTRA: Record<string, Array<{ branch: string; locked?: boolean }>> = {
-  'demo-sklep': [{ branch: 'feature/SKLEP-139-kody-rabatowe' }, { branch: 'chore/aktualizacja-zaleznosci' }],
+  'demo-web': [{ branch: 'feature/WEB-139-zmiana-czasu' }, { branch: 'chore/aktualizacja-zaleznosci' }],
   'demo-api': [{ branch: 'feature/2051-limity-zapytan' }, { branch: '' }],
   'demo-notes': [{ branch: 'API-21-form-request' }]
 }

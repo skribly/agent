@@ -240,7 +240,7 @@ describe('vcs — adresy', () => {
 describe('vcs — proces główny', () => {
   it('token do klonowania tylko w zmiennych GIT_CONFIG_* procesu, zawężony do hosta', async () => {
     const { transientAuthEnv } = await import('../src/main/services/vcs')
-    const env = transientAuthEnv('https://github.com/firma/sklep.git', 'x-access-token', 'ghp_secret')
+    const env = transientAuthEnv('https://github.com/firma/tablica.git', 'x-access-token', 'ghp_secret')
     expect(env.GIT_CONFIG_COUNT).toBe('1')
     expect(env.GIT_CONFIG_KEY_0).toBe('http.https://github.com/.extraHeader')
     expect(env.GIT_CONFIG_VALUE_0).toBe(

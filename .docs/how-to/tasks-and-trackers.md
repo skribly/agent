@@ -93,8 +93,8 @@ What happens:
 3. `STATE.md` is created from a template only if it doesn't exist yet, so progress is not lost.
 4. `meta.json` stores the key, title, address and account.
 5. Branch: the project pattern (default `feature/{key}-{slug}`), where `{key}` is the key and `{slug}` is up to six
-   words of the title in lowercase, without Polish diacritics, joined with hyphens. Example: `SKLEP-142` "Koszyk: zapis
-   przy wylogowaniu" → `feature/SKLEP-142-koszyk-zapis-przy-wylogowaniu`. An existing branch is switched to
+   words of the title in lowercase, without Polish diacritics, joined with hyphens. Example: `WEB-142` "Ulubione: zapis
+   przy wylogowaniu" → `feature/WEB-142-ulubione-zapis-przy-wylogowaniu`. An existing branch is switched to
    (`git switch`), a new one is created (`git switch -c`). **If tracked files have changes, no branch is created** and
    the agent starts on the current one.
 6. Worktree: instead of switching the branch in your copy, Skribly creates a worktree of that branch and starts the
@@ -112,12 +112,12 @@ What happens:
 ## TASK.md
 
 ```markdown
-# SKLEP-142 — Koszyk: zapis przy wylogowaniu
+# WEB-142 — Ulubione: zapis przy wylogowaniu
 
-- Tracker: jira (https://company.atlassian.net/browse/SKLEP-142)
+- Tracker: jira (https://example.atlassian.net/browse/WEB-142)
 - Status: In Progress · priorytet: High
 - Przypisane: Anna Nowak
-- Etykiety: Story, koszyk
+- Etykiety: Story, ulubione
 - Pobrano: 2026-10-29T10:12:00.000Z
 
 ## Opis
@@ -168,7 +168,7 @@ never cut, and the tracker keeps its own text unchanged: only the copy for the a
 ## STATE.md
 
 ```markdown
-# Stan: SKLEP-142 — Koszyk: zapis przy wylogowaniu
+# Stan: WEB-142 — Ulubione: zapis przy wylogowaniu
 
 Etap: analiza
 Następny krok: przeczytać TASK.md i zaproponować plan

@@ -103,7 +103,10 @@ await tryClick(
 await shot('code-history')
 await open('pipelines')
 await page
-  .fill('[data-tour="pipeline-run"] input', 'Add a CSV export of the cart with the same filters as the orders table')
+  .fill(
+    '[data-tour="pipeline-run"] input',
+    'Add a CSV export of the delays with the same filters as the departures table'
+  )
   .catch(() => undefined)
 await tryClick('[data-tour="pipeline-run"] button.bg-accent', 4500)
 await shot('pipelines')
@@ -172,7 +175,7 @@ await page.keyboard.press('Escape')
 await pause(500)
 
 await open('worktrees')
-await tryClick('[data-row*="SKLEP-139"]', 700)
+await tryClick('[data-row*="WEB-139"]', 700)
 await shot('worktrees')
 await open('resources')
 await tryClick('[data-pane-row]', 900)

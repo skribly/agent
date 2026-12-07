@@ -199,8 +199,8 @@ describe('pomocnicze parsery', () => {
     expect(parseJsonLines('{"a":1}\nWARNING: x\n{"b":2}')).toEqual([{ a: 1 }, { b: 2 }])
   })
   it('nazwa projektu compose i wzorzec plików', () => {
-    expect(composeProjectName('services:\n  web: {}\n', '/home/u/Sklep React')).toBe('sklepreact')
-    expect(composeProjectName('name: "moj-sklep"\nservices: {}', '/x/y')).toBe('moj-sklep')
+    expect(composeProjectName('services:\n  web: {}\n', '/home/u/Tablica React')).toBe('tablicareact')
+    expect(composeProjectName('name: "moj-tablica"\nservices: {}', '/x/y')).toBe('moj-tablica')
     expect(
       [
         'docker-compose.yml',
@@ -238,7 +238,7 @@ const line = (action: string, attrs: Record<string, string> = {}, t = 1_700_000_
     Action: action,
     Actor: {
       ID: 'a1b2c3d4e5f6deadbeef',
-      Attributes: { name: 'web', image: 'node:20', 'com.docker.compose.project': 'sklep', ...attrs }
+      Attributes: { name: 'web', image: 'node:20', 'com.docker.compose.project': 'tablica', ...attrs }
     },
     scope: 'local',
     time: t,
@@ -253,7 +253,7 @@ describe('zdarzenia docker events', () => {
       name: 'web',
       image: 'node:20',
       exitCode: 2,
-      project: 'sklep',
+      project: 'tablica',
       time: 1_700_000_000_000
     })
     expect(parseEvent(line('health_status: unhealthy'))?.action).toBe('health_status: unhealthy')

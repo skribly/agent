@@ -122,7 +122,7 @@ const board = (index = new UsageIndex(), days = 14, projects: Array<{ name: stri
 describe('Copilot CLI files', () => {
   it('splits its input from the cache counts that the input contains', async () => {
     put(path.join(copilotDir, 's1', 'events.jsonl'), [
-      copilotStart('/work/shop'),
+      copilotStart('/work/board'),
       copilotRecord('r1', '2026-11-11T08:01:00.000Z', {
         inputTokens: 15525,
         outputTokens: 618,
@@ -141,7 +141,7 @@ describe('Copilot CLI files', () => {
     expect(data.rows[0]).toMatchObject({
       date: '2026-11-11',
       agent: 'copilot',
-      project: '/work/shop',
+      project: '/work/board',
       input: 15525 - 10110 - 5412 + (32059 - 15522 - 16534),
       output: 618 + 529,
       cacheWrite: 5412 + 16534,
@@ -152,7 +152,7 @@ describe('Copilot CLI files', () => {
 
   it('never lets a part of the input go below zero', async () => {
     put(path.join(copilotDir, 's1', 'events.jsonl'), [
-      copilotStart('/work/shop'),
+      copilotStart('/work/board'),
       copilotRecord('r1', '2026-11-11T08:01:00.000Z', {
         inputTokens: 10,
         outputTokens: 1,
@@ -184,7 +184,7 @@ describe('Copilot CLI files', () => {
 
   it('cuts days in the local time zone and drops use outside the period', async () => {
     put(path.join(copilotDir, 's1', 'events.jsonl'), [
-      copilotStart('/work/shop'),
+      copilotStart('/work/board'),
       copilotRecord('late', '2026-11-10T23:30:00.000Z', {
         inputTokens: 5,
         outputTokens: 1,
@@ -206,7 +206,7 @@ describe('Copilot CLI files', () => {
 describe('the project of a session', () => {
   it('is the folder recorded in Claude, Codex and Copilot files, and empty when a file does not say', async () => {
     put(path.join(claudeDir, 'p', 'a.jsonl'), [
-      claudeMsg('a', '2026-11-11T08:00:00Z', '/work/shop'),
+      claudeMsg('a', '2026-11-11T08:00:00Z', '/work/board'),
       claudeMsg('b', '2026-11-11T08:01:00Z', undefined)
     ])
     put(path.join(codexDir, 'r.jsonl'), [codexMeta('/work/api'), codexCount('2026-11-11T08:00:00Z', 100, 40, 10)])
@@ -221,7 +221,7 @@ describe('the project of a session', () => {
     ])
     const rows = (await board()).rows
     const by = (agent: string) => rows.filter((r) => r.agent === agent).map((r) => r.project)
-    expect(by('claude').toSorted()).toEqual(['', '/work/shop'])
+    expect(by('claude').toSorted()).toEqual(['', '/work/board'])
     expect(by('codex')).toEqual(['/work/api'])
     expect(by('copilot')).toEqual(['/work/site'])
     expect(must(rows.find((r) => r.project === '')).projectName).toBe('')
@@ -229,12 +229,12 @@ describe('the project of a session', () => {
 
   it('names a known project by the longest folder that contains the session folder', () => {
     const known = [
-      { name: 'shop', path: '/work/shop' },
-      { name: 'shop-admin', path: '/work/shop/admin' }
+      { name: 'board', path: '/work/board' },
+      { name: 'board-admin', path: '/work/board/admin' }
     ]
-    expect(projectOf('/work/shop/admin/src', known)).toEqual({ path: '/work/shop/admin', name: 'shop-admin' })
-    expect(projectOf('/work/shop/', known)).toEqual({ path: '/work/shop', name: 'shop' })
-    expect(projectOf('/work/shopping', known)).toEqual({ path: '/work/shopping', name: 'shopping' })
+    expect(projectOf('/work/board/admin/src', known)).toEqual({ path: '/work/board/admin', name: 'board-admin' })
+    expect(projectOf('/work/board/', known)).toEqual({ path: '/work/board', name: 'board' })
+    expect(projectOf('/work/boardgames', known)).toEqual({ path: '/work/boardgames', name: 'boardgames' })
     expect(projectOf('/elsewhere/tool', known)).toEqual({ path: '/elsewhere/tool', name: 'tool' })
     expect(projectOf('C:\\Users\\a\\proj\\sub', [{ name: 'proj', path: 'C:\\Users\\a\\proj' }]).name).toBe('proj')
     expect(projectOf('', known)).toEqual({ path: '', name: '' })
@@ -242,21 +242,21 @@ describe('the project of a session', () => {
 
   it('puts the sessions of one known project in one row per day and agent', async () => {
     put(path.join(claudeDir, 'p', 'a.jsonl'), [
-      claudeMsg('a', '2026-11-11T08:00:00Z', '/work/shop'),
-      claudeMsg('b', '2026-11-11T08:01:00Z', '/work/shop/admin')
+      claudeMsg('a', '2026-11-11T08:00:00Z', '/work/board'),
+      claudeMsg('b', '2026-11-11T08:01:00Z', '/work/board/admin')
     ])
-    const rows = (await board(new UsageIndex(), 14, [{ name: 'shop', path: '/work/shop' }])).rows
+    const rows = (await board(new UsageIndex(), 14, [{ name: 'board', path: '/work/board' }])).rows
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ projectName: 'shop', input: 2, output: 4, cacheWrite: 6, cacheRead: 8 })
+    expect(rows[0]).toMatchObject({ projectName: 'board', input: 2, output: 4, cacheWrite: 6, cacheRead: 8 })
   })
 })
 
 const file = () => path.join(claudeDir, 'p', 'a.jsonl')
 
 const lines = () => [
-  claudeMsg('today', '2026-11-11T08:00:00Z', '/work/shop', 1),
-  claudeMsg('week', '2026-11-03T08:00:00Z', '/work/shop', 10),
-  claudeMsg('month', '2026-10-20T08:00:00Z', '/work/shop', 100)
+  claudeMsg('today', '2026-11-11T08:00:00Z', '/work/board', 1),
+  claudeMsg('week', '2026-11-03T08:00:00Z', '/work/board', 10),
+  claudeMsg('month', '2026-10-20T08:00:00Z', '/work/board', 100)
 ]
 
 describe('the period', () => {
@@ -281,7 +281,7 @@ describe('the period', () => {
     put(file(), lines().slice(0, 1))
     const index = new UsageIndex()
     await board(index, 30)
-    fs.appendFileSync(file(), JSON.stringify(claudeMsg('later', '2026-11-11T09:00:00Z', '/work/shop', 1000)) + '\n')
+    fs.appendFileSync(file(), JSON.stringify(claudeMsg('later', '2026-11-11T09:00:00Z', '/work/board', 1000)) + '\n')
     fs.utimesSync(file(), new Date(NOW + 1000), new Date(NOW + 1000))
     const again = await board(index, 30)
     const fresh = await board(new UsageIndex(), 30)
@@ -294,7 +294,7 @@ const sum = (rows: UsageBoardRow[]) => rows.reduce((n, r) => n + r.input, 0)
 
 describe('what can be measured for each agent', () => {
   it('says "no data" for agents without a source and never gives them a row', async () => {
-    put(path.join(claudeDir, 'p', 'a.jsonl'), [claudeMsg('a', '2026-11-11T08:00:00Z', '/work/shop')])
+    put(path.join(claudeDir, 'p', 'a.jsonl'), [claudeMsg('a', '2026-11-11T08:00:00Z', '/work/board')])
     const data = await board()
     const coverage = buildCoverage(ALL_AGENTS, data)
     expect(coverage.map((c) => c.agent)).toEqual(ALL_AGENTS)

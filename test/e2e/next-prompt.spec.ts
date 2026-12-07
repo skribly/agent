@@ -31,12 +31,12 @@ const seed = (dir: string): void => {
         agent: 'claude',
         cwd: project,
         projectId: 'p1',
-        title: 'Cart totals',
+        title: 'Stop times',
         allowEdits: true,
         busy: false,
         messages: [
-          { role: 'user', text: 'Fix the cart totals' },
-          { role: 'agent', text: 'Fixed the rounding in the cart.' }
+          { role: 'user', text: 'Fix the stop times' },
+          { role: 'agent', text: 'Fixed the rounding in the list.' }
         ],
         dock: true
       }
@@ -68,7 +68,7 @@ test('the lightbulb follows the draft and never sends anything by itself', async
   await expect(bulb).toBeEnabled()
   await bulb.click()
   await expect(page.locator('.dock .chat-idea')).toHaveCount(0)
-  await expect(page.locator('.dock').getByText('Fixed the rounding in the cart.')).toBeVisible()
-  await expect(page.locator('.dock')).toContainText('Fix the cart totals')
+  await expect(page.locator('.dock').getByText('Fixed the rounding in the list.')).toBeVisible()
+  await expect(page.locator('.dock')).toContainText('Fix the stop times')
   await expect(composer(page)).toHaveValue('')
 })

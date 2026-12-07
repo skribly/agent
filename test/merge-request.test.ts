@@ -35,11 +35,11 @@ describe('forgeOf', () => {
 
 describe('splitDraft', () => {
   it('takes the first line as the title and the rest as the description', () => {
-    expect(splitDraft('# Fix the cart\n\nBody line.\n\n- one')).toEqual({
-      title: 'Fix the cart',
+    expect(splitDraft('# Fix the list\n\nBody line.\n\n- one')).toEqual({
+      title: 'Fix the list',
       description: 'Body line.\n\n- one'
     })
-    expect(splitDraft('Tytuł: Koszyk\nOpis')).toEqual({ title: 'Koszyk', description: 'Opis' })
+    expect(splitDraft('Tytuł: Ulubione\nOpis')).toEqual({ title: 'Ulubione', description: 'Opis' })
     expect(splitDraft('  \n')).toEqual({ title: '', description: '' })
   })
 })
@@ -47,10 +47,10 @@ describe('splitDraft', () => {
 describe('mergeRequestLink', () => {
   const remote = 'git@github.com:skribly/agent.git'
   it('builds a GitHub compare address with the title and the body', () => {
-    const link = mergeRequestLink({ remote, branch: 'feature/X-1-cart', base: 'develop', draft: '# A & B\n\nText' })
+    const link = mergeRequestLink({ remote, branch: 'feature/X-1-list', base: 'develop', draft: '# A & B\n\nText' })
     expect(link?.forge).toBe('github')
     expect(link?.url).toBe(
-      'https://github.com/skribly/agent/compare/develop...feature/X-1-cart?expand=1&title=A%20%26%20B&body=Text'
+      'https://github.com/skribly/agent/compare/develop...feature/X-1-list?expand=1&title=A%20%26%20B&body=Text'
     )
   })
   it('builds a GitLab new merge request address', () => {

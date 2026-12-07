@@ -44,7 +44,7 @@ beforeEach(() => {
   state.uploads = []
   state.comments = []
   state.canUpload = true
-  shotsDir = path.join(state.root, 'tasks', 'SKLEP-1', 'drafts', 'e2e')
+  shotsDir = path.join(state.root, 'tasks', 'WEB-1', 'drafts', 'e2e')
   fs.mkdirSync(shotsDir, { recursive: true })
 })
 afterEach(() => fs.rmSync(state.root, { recursive: true, force: true }))
@@ -58,42 +58,42 @@ describe('listE2eShots', () => {
     fs.mkdirSync(path.join(shotsDir, 'dir.png'))
     fs.writeFileSync(path.join(state.root, 'secret.png'), 'outside')
     fs.symlinkSync(path.join(state.root, 'secret.png'), path.join(shotsDir, 'link.png'))
-    expect(listE2eShots('p1', 'SKLEP-1')).toEqual([
+    expect(listE2eShots('p1', 'WEB-1')).toEqual([
       { name: 'a.JPG', size: 4 },
       { name: 'b.png', size: 3 }
     ])
     for (let i = 0; i < 12; i++) fs.writeFileSync(path.join(shotsDir, `s${String(i).padStart(2, '0')}.png`), 'x')
-    expect(listE2eShots('p1', 'SKLEP-1')).toHaveLength(10)
+    expect(listE2eShots('p1', 'WEB-1')).toHaveLength(10)
   })
 
   it('gives nothing without the folder', () => {
     fs.rmSync(shotsDir, { recursive: true })
-    expect(listE2eShots('p1', 'SKLEP-1')).toEqual([])
+    expect(listE2eShots('p1', 'WEB-1')).toEqual([])
   })
 })
 
 describe('commentWithShots', () => {
   it('uploads the listed files and shows them in the comment', async () => {
-    fs.writeFileSync(path.join(shotsDir, 'cart.png'), 'png!')
+    fs.writeFileSync(path.join(shotsDir, 'list.png'), 'png!')
     const r = await commentWithShots({
       trackerId: 't1',
       projectId: 'p1',
-      key: 'SKLEP-1',
+      key: 'WEB-1',
       markdown: 'Raport\n',
-      shots: ['cart.png']
+      shots: ['list.png']
     })
     expect(r).toEqual({ attached: 1 })
-    expect(state.uploads).toEqual(['cart.png:image/png:4'])
-    expect(state.comments).toEqual(['Raport\n\n**Zrzuty ekranu**\n\n- ![cart.png](/uploads/cart.png)\n'])
+    expect(state.uploads).toEqual(['list.png:image/png:4'])
+    expect(state.comments).toEqual(['Raport\n\n**Zrzuty ekranu**\n\n- ![list.png](/uploads/list.png)\n'])
   })
 
   it('refuses a name that was not listed, an empty text and a tracker without uploads, sending nothing', async () => {
-    fs.writeFileSync(path.join(shotsDir, 'cart.png'), 'png!')
-    const base = { trackerId: 't1', projectId: 'p1', key: 'SKLEP-1', markdown: 'Raport' }
+    fs.writeFileSync(path.join(shotsDir, 'list.png'), 'png!')
+    const base = { trackerId: 't1', projectId: 'p1', key: 'WEB-1', markdown: 'Raport' }
     await expect(commentWithShots({ ...base, shots: ['../secret.png'] })).rejects.toThrow('się zmieniła')
     await expect(commentWithShots({ ...base, markdown: ' ', shots: [] })).rejects.toThrow('pusty')
     state.canUpload = false
-    await expect(commentWithShots({ ...base, shots: ['cart.png'] })).rejects.toThrow('nie przyjmuje plików')
+    await expect(commentWithShots({ ...base, shots: ['list.png'] })).rejects.toThrow('nie przyjmuje plików')
     expect(state.uploads).toEqual([])
     expect(state.comments).toEqual([])
   })

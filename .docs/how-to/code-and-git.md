@@ -172,14 +172,14 @@ flowchart TD
 
 Skribly takes the last 80 subjects (excluding merges) and matches each against patterns:
 
-| Kind                    | Template                     | Example from history                        |
-| ----------------------- | ---------------------------- | ------------------------------------------- |
-| Conventional with scope | `{type}({scope}): {subject}` | `feat(cart): save cart on logout`           |
-| Conventional            | `{type}: {subject}`          | `fix: handle empty cart`                    |
-| Hash number             | `#{key} - {subject}`         | `#2047 - Popraw eksport`, `#12: Fix crash`  |
-| Key with colon          | `{key}: {subject}`           | `SKLEP-142: Zapis koszyka` (colon optional) |
-| Key in brackets         | `[{key}] {subject}`          | `[SKLEP-142] Zapis koszyka`                 |
-| Plain                   | `{subject}`                  | `Popraw sortowanie cen`                     |
+| Kind                    | Template                     | Example from history                         |
+| ----------------------- | ---------------------------- | -------------------------------------------- |
+| Conventional with scope | `{type}({scope}): {subject}` | `feat(favorites): save favorites on logout`  |
+| Conventional            | `{type}: {subject}`          | `fix: handle empty favorites`                |
+| Hash number             | `#{key} - {subject}`         | `#2047 - Popraw eksport`, `#12: Fix crash`   |
+| Key with colon          | `{key}: {subject}`           | `WEB-142: Zapis ulubionych` (colon optional) |
+| Key in brackets         | `[{key}] {subject}`          | `[WEB-142] Zapis ulubionych`                 |
+| Plain                   | `{subject}`                  | `Popraw sortowanie linii`                    |
 
 Both Conventional Commits variants count together against other styles. The scoped variant wins when it prevails or
 ties. Template source:
@@ -222,14 +222,14 @@ The first matching rule:
 - Key: from a started task whose key is in the branch name, or from the branch itself (`ABC-123` or a number with at
   least two digits, e.g. `feature/2047-eksport`). When the template requires a key and there is none, the reasons say so.
 - Subject: the task title, then words from the last segment of the branch (at least two, excluding `feature`, `fix`,
-  numbers), and as a last resort a description of the files ("zmiany w cart, api i 3 innych" / "update cart, api and
-  3 more").
+  numbers), and as a last resort a description of the files ("zmiany w favorites, api i 3 innych" / "update favorites,
+  api and 3 more").
 
 The alternatives are always the same subject in the formats `{type}({scope})`, `{type}` and `#{key}` (when there is a
 key) or plain.
 
-**Example.** Branch `feature/SKLEP-142-zapis-koszyka`, changed `src/cart/store.ts` and `src/cart/api.ts`, history in
-`feat(scope): …` style in Polish → `feat(cart): zapis koszyka`.
+**Example.** Branch `feature/WEB-142-zapis-ulubionych`, changed `src/favorites/store.ts` and `src/favorites/api.ts`, history
+in `feat(scope): …` style in Polish → `feat(favorites): zapis ulubionych`.
 
 ## Hook without AI trailers
 

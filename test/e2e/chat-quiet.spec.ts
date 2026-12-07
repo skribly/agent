@@ -31,16 +31,16 @@ const seed = (dir: string): void => {
         agent: 'claude',
         cwd: project,
         projectId: 'p1',
-        title: 'Cart totals',
+        title: 'Stop times',
         allowEdits: true,
         busy: false,
         messages: [
-          { role: 'user', text: 'Fix the cart totals' },
-          { role: 'tool', text: 'Read src/cart.ts' },
+          { role: 'user', text: 'Fix the stop times' },
+          { role: 'tool', text: 'Read src/list.ts' },
           { role: 'tool', text: 'Grep total' },
           { role: 'error', text: 'Test run failed once' },
-          { role: 'tool', text: 'Edit src/cart.ts' },
-          { role: 'agent', text: 'Fixed the rounding in the cart.' }
+          { role: 'tool', text: 'Edit src/list.ts' },
+          { role: 'agent', text: 'Fixed the rounding in the list.' }
         ],
         dock: true
       }
@@ -67,14 +67,14 @@ const openDock = async (page: Page): Promise<void> => {
 test('hiding the agent work folds tool runs and keeps errors and the conversation', async () => {
   const { page } = launched
   await openDock(page)
-  await expect(dock(page).getByText('Read src/cart.ts')).toBeVisible()
+  await expect(dock(page).getByText('Read src/list.ts')).toBeVisible()
   await dock(page).getByRole('button', { name: "Hide the agent's work" }).click()
-  await expect(dock(page).getByText('Read src/cart.ts')).toHaveCount(0)
+  await expect(dock(page).getByText('Read src/list.ts')).toHaveCount(0)
   await expect(dock(page).getByText('2 hidden tool steps')).toBeVisible()
   await expect(dock(page).getByText('1 hidden tool step', { exact: false })).toBeVisible()
   await expect(dock(page).getByText('Test run failed once')).toBeVisible()
-  await expect(dock(page).getByText('Fixed the rounding in the cart.')).toBeVisible()
-  await expect(dock(page)).toContainText('Fix the cart totals')
+  await expect(dock(page).getByText('Fixed the rounding in the list.')).toBeVisible()
+  await expect(dock(page)).toContainText('Fix the stop times')
 })
 
 test('the tool log lists every tool call with its turn', async () => {
@@ -83,7 +83,7 @@ test('the tool log lists every tool call with its turn', async () => {
   await dock(page).getByRole('button', { name: 'Tool log', exact: true }).click()
   const log = dock(page).getByRole('list', { name: 'Tool log' })
   await expect(log.getByRole('listitem')).toHaveCount(3)
-  await expect(log).toContainText('Edit src/cart.ts')
+  await expect(log).toContainText('Edit src/list.ts')
   await dock(page).getByRole('button', { name: 'Close the tool log' }).click()
   await expect(log).toHaveCount(0)
 })

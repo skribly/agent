@@ -121,7 +121,7 @@ Example `skribly agent list`:
     "kind": "claude",
     "agent": "claude",
     "title": "Claude Code",
-    "cwd": "/Users/me/shop",
+    "cwd": "/Users/me/transit-board",
     "status": "done",
     "seen": false
   }
@@ -330,9 +330,9 @@ skribly pane wait-output tests "Tests:.*(passed|failed)" --timeout 300 --new
 ### Visual check around a deploy
 
 ```bash
-skribly visual check --project shop --mode baseline   # before the release
+skribly visual check --project transit-board --mode baseline   # before the release
 ./deploy.sh
-skribly visual check --project shop || echo "pages changed, see Audits → Visual regression"
+skribly visual check --project transit-board || echo "pages changed, see Audits → Visual regression"
 ```
 
 The pages and widths come from the last run in **Audits → Visual regression** (else the project's dev address at 390,
