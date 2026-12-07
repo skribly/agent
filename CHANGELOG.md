@@ -33,6 +33,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The cost button in the bar of an agent session is at least 24 px high, so below 900 px, where the bar wraps onto a second row, it no longer sits too close to the buttons above it (axe `target-size`, WCAG 2.5.8).
 - 24 error messages of the main process were shown in Polish in every language: the fallback text of `new Error(x || '…')` and Polish template literals now get entries in all locales, and the i18n coverage check finds both shapes.
 - Twenty-two interface texts without Polish letters showed in Polish in every other language, among them five shortcut rows in Help, the empty plugin category, the Cursor editor messages and the API key and token labels; the string check now finds such texts.
 - Chat messages are no longer run through the interface translation: in English or a machine-translated language a prompt, an answer or a tool line that happened to match an interface text was shown translated ("Usuń" as "Delete"), and a message up to 1500 characters could be sent to the machine translator as a missing interface text; the buttons in a message are still translated. With 2000 messages the agent panel also opens faster (about 0.9–1.3 s down to 0.65 s) and the slowest streamed updates drop from about 0.5 s to 0.27 s.
