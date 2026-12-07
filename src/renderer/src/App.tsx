@@ -41,6 +41,7 @@ import { Palette } from './components/Palette'
 import { Toasts } from './components/Toasts'
 import { Tour } from './components/Tour'
 import { HelpMenu, ThemeToggle, THEME_MODES, useThemeMode } from './components/TitleActions'
+import { TitleLimits } from './components/PlanLimits'
 import { InstallHost } from './components/Install'
 import { formatShortcut } from './lib/shortcuts'
 import { Spinner } from './components/ui'
@@ -501,6 +502,7 @@ export function App() {
         <kbd>{formatShortcut(shortcuts.palette)}</kbd>
       </button>
       <span className="spacer" />
+      <TitleLimits />
       <div className="title-actions" data-tour="title-actions">
         <Tooltip content={`Panel agenta (${formatShortcut(shortcuts.dock)})`}>
           <ToggleButton

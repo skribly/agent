@@ -31,6 +31,9 @@ import { installHook, propose } from './services/commit'
 import { dashboard } from './services/dashboard'
 import { usageBoard, usageBoardExport } from './services/usage-board'
 import { costSummary, refreshEcbRates } from './services/cost'
+import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
+import { getHistoryConsent } from './services/history-consent'
+import { codexRoots } from './services/usage'
 import { historyList, historyResume, historyTranscript } from './services/session-history'
 import { docsGenerate } from './services/docs'
 import * as files from './services/files'
@@ -735,6 +738,13 @@ const handlers: Api = {
   usageBoardExport: async (csv) => usageBoardExport(csv),
   costSummary: async () => costSummary(),
   costRates: async (force) => refreshEcbRates(force === true),
+  planLimits: async () => readPlanLimits(guardEnv(), getHistoryConsent().codex === true ? codexRoots() : []),
+  limitsRecorder: async (action) =>
+    action === 'install'
+      ? installRecorder(guardEnv())
+      : action === 'remove'
+        ? removeRecorder(guardEnv())
+        : recorderState(guardEnv()),
   historyList: async () => historyList(),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),

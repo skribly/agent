@@ -16,7 +16,8 @@
  * - costShown says whether cost is on for one place; costLabel names a cost an estimate, an "API equivalent" (the
  *   agent runs on a subscription) or "included in the plan" (Copilot without a request price); normalizeCost reads
  *   stored settings safely. Amounts the user types (budgets, plan prices, the Copilot request price) are in the
- *   chosen currency; requestUsd turns the request price back into USD for rowCost.
+ *   chosen currency; requestUsd turns the request price back into USD for rowCost. `limits` switches the subscription
+ *   limits in the title bar (shared/plan-limits.ts).
  * - budgetAlerts says which 80% and 100% budget alerts are due, each once per day or month.
  * - parseEcb reads the ECB daily reference rates XML.
  */
@@ -75,6 +76,7 @@ export interface CostSettings {
   decimals: number
   tiny: boolean
   plans: Record<UsageAgent, CostPlan>
+  limits: boolean
   copilotRequest: number
   budgets: {
     total: CostBudget
@@ -97,6 +99,7 @@ export const DEFAULT_COST: CostSettings = {
   decimals: 2,
   tiny: true,
   plans: { claude: noPlan(), codex: noPlan(), copilot: noPlan() },
+  limits: true,
   copilotRequest: 0,
   budgets: {
     total: noBudget(),
@@ -188,6 +191,7 @@ export function normalizeCost(value: unknown): CostSettings {
     decimals: Math.min(MAX_DECIMALS, Math.max(0, Number.isFinite(decimals) ? decimals : 2)),
     tiny: raw.tiny !== false,
     plans: { claude: plan(plans.claude), codex: plan(plans.codex), copilot: plan(plans.copilot) },
+    limits: raw.limits !== false,
     copilotRequest: amount(raw.copilotRequest),
     budgets: {
       total: budget(budgets.total),
