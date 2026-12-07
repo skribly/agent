@@ -123,6 +123,7 @@ import type { VisualDiff } from './visual-diff'
 import type { SessionParkPatch, SessionParks } from './session-park'
 import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
+import type { LimitsRecorderState, PlanLimitsReport, RecorderAction } from './plan-limits'
 import type { HistoryConsent } from './history-consent'
 import type { TranscriptMessage } from './history-import'
 import type { SettleRun } from './project-actions'
@@ -1532,6 +1533,8 @@ export interface Api {
   usageBoardExport(csv: string): Promise<string | null>
   costSummary(): Promise<CostSummary>
   costRates(force?: boolean): Promise<Settings>
+  planLimits(): Promise<PlanLimitsReport>
+  limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>
   historyList(): Promise<HistoryResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
   historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>

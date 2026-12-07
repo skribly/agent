@@ -88,6 +88,28 @@ USD per million tokens, as on the pricing pages.
   session only its end is read, marked "≥"); in chat, the cost Claude Code reports itself.
 - **Tray menu**: today's cost next to today's tokens.
 
+## Subscription limits in the title bar
+
+With a Claude or Codex subscription, the title bar shows how much of each limit window is used: one button per agent
+with its most used window (for example `Claude 81%`), and the tooltip lists every window with the time it resets. From
+80% the number turns to the warning colour, at 100% to the error colour. The button opens Settings → Cost. The buttons
+hide below 1100 px of window width, so the narrow title bar keeps its search and actions.
+
+- **Claude Code** reports its 5-hour and weekly limits only to a status-line command. In Settings → Cost, **Install the
+  recorder** sets `statusLine` in Claude Code's `settings.json` to a small script in the app's data folder, after a
+  confirmation that names the file. The file is copied to `backups/plan-limits` first and edited in place, so your
+  other keys and comments stay. If you already had a status line, it is remembered and the script runs it with the same
+  input, so it keeps showing. The script saves only the percentages and reset times of the two windows
+  (`limits/claude.json`), never a prompt, folder or session id. The numbers appear after the next Claude Code answer.
+  **Remove the recorder** puts your previous status line back, unless you changed it by hand since, and deletes the
+  script and the saved numbers. The script needs `node` on `PATH`.
+- **Codex** writes its limits into every session file. After you allow reading its history (Settings → Privacy and
+  network), the app reads the end of the newest session file; nothing is installed or written for Codex.
+
+The numbers are read when the window opens, when it comes back to the front and every 3 minutes while it is visible;
+nothing runs while the window is hidden. A window whose reset time has passed is not shown, and numbers older than six
+hours are marked in the tooltip. The switch **Subscription limits in the title bar** turns the whole feature off.
+
 ## Privacy
 
 The estimate reads only local files. The only network call is the optional ECB rate, listed in

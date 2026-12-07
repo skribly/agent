@@ -137,6 +137,7 @@ import { createDraftsMockApi } from './mock-drafts'
 import { createRecentMockApi } from './mock-recent'
 import { createPoolMockApi } from './mock-pool'
 import { createTokensMockApi } from './mock-tokens'
+import { createLimitsMockApi } from './mock-limits'
 import { createTrackerWatchMockApi, DEMO_CHANGE_COMMENT } from './mock-tracker-watch'
 import { stageDef, stagePrompt, type TaskSize } from '@shared/task-stages'
 
@@ -9475,6 +9476,7 @@ export const mockApi: Api = {
   ...createRecentMockApi(),
   ...createPoolMockApi(),
   ...createTokensMockApi(),
+  ...createLimitsMockApi(),
   ...createDocsMockApi(() => mockApi)
 }
 

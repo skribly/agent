@@ -248,6 +248,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Why:** So that agents always ask before deleting files, force pushing, publishing and other dangerous commands.
 - **Code:** `src/main/services/agent-guard.ts`, `src/main/ipc.ts`
 
+### Subscription limits (`plan-limits`)
+
+- **Where:** ~/.claude/settings.json and the newest file in ~/.codex/sessions (or the folders from CLAUDE_CONFIG_DIR, CODEX_HOME)
+- **Access:** read and write
+- **What:** Only when you install the recorder yourself in Settings → Cost and confirm: it sets Claude Code's statusLine to a script in the app's data folder, copies the file first, and remembers your own status line and keeps running it. The script saves only the percentages and reset times of the 5-hour and weekly limits in the data folder. Removing it restores the previous status line. For Codex it reads the end of the newest session file, only after you allow reading its history, and changes nothing there.
+- **When:** Install and removal only after a confirmation; reading when the window opens and every 3 minutes while the window is visible, if the limits in the title bar are on.
+- **Why:** So the Claude and Codex subscription limits show in the title bar without switching to the terminal.
+- **Code:** `src/main/services/plan-limits.ts`, `src/main/ipc.ts`
+
 ### Agent commands and skills (`agent-commands`)
 
 - **Where:** .claude/commands, .claude/skills, .agents/skills, ~/.claude/skills, ~/.codex/prompts, ~/.cursor/commands, ~/.gemini/commands, ~/.config/opencode/command and their counterparts in the project

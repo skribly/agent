@@ -83,6 +83,7 @@ One module per feature of the main process.
 - `opencode-provider.ts`: Sets up an OpenAI-compatible provider for OpenCode from Settings.
 - `pane-changes.ts`: Reads the change preview of one terminal pane: git status and `git diff --numstat HEAD` of the pane's own working folder (its worktree when it has one), so the list is the pane's work and not the project's.
 - `pipelines.ts`: Manages reusable project pipelines and their execution history.
+- `plan-limits.ts`: The IO of the subscription limits in the title bar (shared/plan-limits.ts holds the shapes and parsers).
 - `plan.ts`: The Plan view's reader: finds the plan files of a project by its path patterns (the project's settings, or the defaults `TODO.md`, `.docs/TODO.md`, `.docs/plan/**`, `docs/plan/**`), reads them and counts done and open checkboxes per file and per heading.
 - `plugin-discovery.ts`: Finds the plugins installed in the app's data folder, the first part of the loader of the extension API (.docs/adr/0002-plugin-api.md).
 - `plugin-git.ts`: The git history of a plugin's folder (.docs/adr/0005-extension-runtime-and-review.md): every enabled state is a commit, so a change can be shown against the last enabled state and rolled back.
@@ -259,6 +260,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `permission-mode.ts`: The four permission modes of a session: supervised (the person is asked), accept edits, auto with the agent's own review, and full access.
 - `pipeline-layout.ts`: Pure layout logic for the pipeline canvas ("Potoki"), shared by the main process and the renderer.
 - `pipeline-questions.ts`: Pure helpers for a pipeline step that asks a person a question: described choices, an optional required reason and links, a recorded answer, and a withdrawn question that no longer matters.
+- `plan-limits.ts`: Subscription limits of Claude Code and Codex for the title bar: the shapes, the parsers of what each agent records, and the small rules the renderer and the main process share.
 - `plan.ts`: The plan of a project as Markdown checkboxes: the parser of one file and the summary of the Plan view.
 - `plugin-api.ts`: The contract of a Skribly Agent plugin, version 1 of the extension API (.docs/adr/0002-plugin-api.md): the manifest a plugin ships as skribly-plugin.json, what it may contribute, the permissions it declares and the range of API versions it was built for.
 - `plugin-compat.ts`: How a plugin survives an update of the app (.docs/adr/0005-extension-runtime-and-review.md, "Updates"): which plugin API versions this app runs, the plain reason a plugin outside them is switched off, the list of API changes a repair brief carries, and the ids of a plugin's contributions.
@@ -386,6 +388,7 @@ Shared React components.
 - `Palette.tsx`: This component provides the command palette for navigating and performing actions.
 - `PaneChanges.tsx`: The change preview beside an agent pane: the files that the pane's working folder changed, with added and removed lines, opened from the pane header.
 - `PermissionModePicker.tsx`: The four permission modes of a session: supervised, accept edits, auto (with the agent's own review) and full access.
+- `PlanLimits.tsx`: Subscription limits in the title bar, and the recorder setting in Settings → Cost.
 - `PolicySettings.tsx`: The managed policy section in Settings: the effective caps for the open project, the files they come from, and a form that writes only the machine file in the app data directory.
 - `PrefRow.tsx`: One row of Settings for a choice of src/shared/preferences.ts: the title and hint, the control and a reset button that writes the default back (disabled while the default is in place).
 - `PrivacySettings.tsx`: This component renders the privacy sheet in Settings: the switch "no network calls by the app", the per-agent answers for reading history files, and the lists of network calls, folders and local ports.
@@ -470,6 +473,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `mock-docs.ts`: Demo data of the Documents view: the demo project's README (the one the Code view shows), a changelog with its unreleased part below a release, a small `.docs/` folder with a how-to page, a reference page with a diagram and three decision records.
 - `mock-drafts.ts`: Demo data of the task drafts and the background start queue: SKLEP-142 comes with an estimate and a merge request draft, saved drafts are kept in memory, and queued starts finish after a short pause, as the app's queue would.
 - `mock-guard.ts`: Demo data of the agent guard section in Settings: Claude Code is guarded with the groups read, edit and git, Codex and OpenCode are not, and a preview shows the entries that the real shared module would write for the chosen groups.
+- `mock-limits.ts`: Demo data of the subscription limits: Claude Code with the recorder installed (5-hour window at 42%, weekly at 81%, so the warning tone shows) and Codex on a plus plan.
 - `mock-plan.ts`: Demo data of the Plan view: a TODO.md and a folder of step files for each demo project, read through the demo's own file calls so the Code view opens the same text and an edit made there shows up in the plan.
 - `mock-pool.ts`: Demo data of busy-folder detection and the worktree pool: the main folder of the demo project is held by SKLEP-142, so starting another task offers "Pracuj równolegle", and the pool has one free worktree that "Usuń wolne worktree" removes.
 - `mock-recent.ts`: Demo data of the Recent work card: three tasks worked on during the last working day (a Monday shows Friday), one of them with a large old session so that "fresh" is preselected.

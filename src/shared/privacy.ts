@@ -328,6 +328,17 @@ export const FOLDER_USES = [
     why: 'Żeby agenci zawsze pytali przed usuwaniem plików, force pushem, publikacją i innymi groźnymi poleceniami.'
   },
   {
+    id: 'plan-limits',
+    title: 'Limity abonamentu',
+    paths:
+      '~/.claude/settings.json i najnowszy plik w ~/.codex/sessions (albo foldery z CLAUDE_CONFIG_DIR, CODEX_HOME)',
+    access: 'read-write',
+    files: ['src/main/services/plan-limits.ts', 'src/main/ipc.ts'],
+    what: 'Tylko gdy sam zainstalujesz rejestrator w Ustawieniach → Koszt i potwierdzisz: ustawia statusLine Claude Code na skrypt w folderze danych aplikacji, najpierw odkłada kopię pliku, a Twoją własną linię statusu zapamiętuje i uruchamia dalej. Skrypt zapisuje w folderze danych tylko procenty i czasy odnowienia limitów 5-godzinnego i tygodniowego. Usunięcie przywraca poprzednią linię statusu. Dla Codex czyta koniec najnowszego pliku sesji, tylko po zgodzie na odczyt jego historii, i niczego tam nie zmienia.',
+    when: 'Instalacja i usunięcie tylko po potwierdzeniu; odczyt przy otwarciu okna i co 3 minuty, gdy okno jest widoczne, jeśli limity w górnym pasku są włączone.',
+    why: 'Żeby limity abonamentu Claude i Codex były widoczne w górnym pasku bez przełączania się do terminala.'
+  },
+  {
     id: 'agent-commands',
     title: 'Polecenia i skille agentów',
     paths:
