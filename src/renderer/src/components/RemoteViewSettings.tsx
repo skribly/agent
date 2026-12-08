@@ -42,18 +42,19 @@ export function RemoteViewSettings() {
       <div className="card" style={{ padding: '4px 16px' }}>
         <div className="setting">
           <div className="text">
-            <strong>Podgląd zdalny (tylko odczyt)</strong>
+            <strong>Podgląd zdalny</strong>
             <span>
               Otwórz link na telefonie albo w przeglądarce w tej samej sieci lokalnej, żeby śledzić wątki czatu i panele
-              terminala. Nic nie da się stąd wysłać ani zatwierdzić. Link zawiera tajny token: udostępniaj go tylko
-              osobom, którym ufasz. Działa, dopóki aplikacja jest otwarta, i jest wyłączony po każdym starcie.
+              terminala i wysłać wiadomość do wątku czatu. Zatwierdzić nic się stąd nie da. Link zawiera tajny token:
+              udostępniaj go tylko osobom, którym ufasz. Działa, dopóki aplikacja jest otwarta, i jest wyłączony po
+              każdym starcie.
             </span>
           </div>
           <div className="row">
             <span className={`badge ${info.running ? 'ok' : ''}`}>
               {info.running ? `działa · port ${info.port}` : 'wyłączone'}
             </span>
-            <Switch on={info.running} onChange={(on) => !busy && toggle(on)} label="Podgląd zdalny (tylko odczyt)" />
+            <Switch on={info.running} onChange={(on) => !busy && toggle(on)} label="Podgląd zdalny" />
           </div>
         </div>
         {info.running &&

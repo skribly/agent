@@ -103,7 +103,7 @@ One module per feature of the main process.
 - `prompt-context.ts`: Feeds the prompt suggestions of the agent composer: the skills of a project and the context of the folder an agent works in.
 - `pty.ts`: Manages pseudo terminals used for shells and coding agent sessions.
 - `recent-work.ts`: The Recent work card: the tasks agents worked on during the last working day that had sessions, each with its last session and a recommendation (resume it, or start fresh from the state file when it is large and old).
-- `remote-view.ts`: The read-only remote view: an opt-in HTTP server on the local network that shows the chat threads and terminal panes of this computer in a phone or a browser.
+- `remote-view.ts`: The remote view: an opt-in HTTP server on the local network that shows the chat threads and terminal panes of this computer in a phone or a browser, and sends a message to a chat thread.
 - `resources.ts`: Reads the memory, processor share and listening ports of the process tree of every pane of the app, and the free memory and swap of the machine, for the Resources view; and stops one process of a pane's tree after a check.
 - `review-guide.ts`: Reads the review guide of a project: `.skribly/review-guide.md` or `.docs/review-guide.md`, or the default checklist when neither file is there.
 - `review-marks.ts`: The reviewed marks of the review page, one set per project folder.
@@ -286,7 +286,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `pull-request.ts`: Pure helpers for GitHub pull requests as GitHub CLI returns them: a list item, a detail, a short summary of status checks, and the saved-view filters of the pull requests panel.
 - `quiet.ts`: Rules of quiet notifications, shared by the main process, the settings screen and the tests.
 - `recent-work.ts`: The pure rules of the "Recent work" card: which agent sessions belong to which task, which day counts as the last working day, and whether to offer the last session or a fresh one from the state file.
-- `remote-view.ts`: The pages of the read-only remote view: a phone or a browser on the same local network opens a link with a secret token and follows the chat threads and terminal panes of this computer.
+- `remote-view.ts`: The pages of the remote view: a phone or a browser on the same local network opens a link with a secret token and follows the chat threads and terminal panes of this computer, and sends a message to a chat thread with a plain form.
 - `resources.ts`: The model of the Resources view and the parsers of the operating systems' own tools, shared by the main process, the demo and the tests.
 - `review-guide.ts`: The review guide shown on a pull request: the first of a short list of Markdown files in the project, or a default checklist when none of those files is present.
 - `review-tour.ts`: Builds the prompt for an agent-written review tour of a pull request and reads the tour back.

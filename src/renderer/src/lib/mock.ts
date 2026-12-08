@@ -7166,6 +7166,9 @@ export const mockApi: Api = {
     remoteView = { running: false, urls: [] }
     return remoteView
   },
+  async remoteSendDone() {
+    await tick()
+  },
   async controlInstallCli() {
     await tick(400, 700)
     return `Polecenie skribly zainstalowane w ${HOME}/.local/bin/skribly. Sprawdź w terminalu: skribly list`

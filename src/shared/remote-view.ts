@@ -1,9 +1,10 @@
 /*
- * The pages of the read-only remote view: a phone or a browser on the same local network opens a link with a secret
- * token and follows the chat threads and terminal panes of this computer. This module only shapes and renders the data,
- * without Electron or the network, so it is tested on plain Node.
+ * The pages of the remote view: a phone or a browser on the same local network opens a link with a secret token and
+ * follows the chat threads and terminal panes of this computer, and sends a message to a chat thread with a plain form.
+ * This module only shapes and renders the data, without Electron or the network, so it is tested on plain Node.
  *
- * The page is plain HTML with a meta refresh, so it needs no script and allows a strict Content-Security-Policy.
+ * The list page is plain HTML with a meta refresh; the chat and pane pages have a refresh link instead, so a refresh
+ * never clears a message being typed. No page needs a script, so they allow a strict Content-Security-Policy.
  * Every text that comes from a chat or a terminal is escaped before it is written into the page. The page speaks Polish
  * when the browser asks for Polish first, otherwise English; the buttons of the Settings page use the interface texts.
  */
@@ -46,6 +47,7 @@ export interface RemoteInfo {
 export type PageLang = 'pl' | 'en'
 
 const MAX_MESSAGES = 200
+export const MAX_SEND = 8000
 const MAX_TEXT = 20_000
 const ID = /^[\w.-]{1,120}$/
 
@@ -118,7 +120,17 @@ const WORDS = {
     agent: 'Agent',
     tool: 'Narzędzie',
     error: 'Błąd',
-    note: 'Tylko odczyt. Strona odświeża się co 4 sekundy i działa, dopóki aplikacja jest otwarta.'
+    note: 'Działa, dopóki aplikacja jest otwarta.',
+    noteList: 'Lista odświeża się co 4 sekundy.',
+    refresh: 'Odśwież',
+    send: 'Wyślij',
+    sendLabel: 'Wiadomość do agenta',
+    sendPlaceholder: 'Napisz wiadomość…',
+    sendBusy: 'Agent pracuje. Wyślij wiadomość, gdy skończy.',
+    sent: 'Wiadomość wysłana do agenta.',
+    sendNoWindow:
+      'Okno aplikacji jest zamknięte, więc wiadomości nie da się wysłać. Otwórz okno Skribly na komputerze.',
+    sendFailed: 'Nie udało się wysłać wiadomości.'
   },
   en: {
     title: 'Skribly — remote view',
@@ -132,7 +144,16 @@ const WORDS = {
     agent: 'Agent',
     tool: 'Tool',
     error: 'Error',
-    note: 'Read-only. The page refreshes every 4 seconds and works while the app is open.'
+    note: 'Works while the app is open.',
+    noteList: 'The list refreshes every 4 seconds.',
+    refresh: 'Refresh',
+    send: 'Send',
+    sendLabel: 'Message to the agent',
+    sendPlaceholder: 'Write a message…',
+    sendBusy: 'The agent is working. Send a message when it finishes.',
+    sent: 'Message sent to the agent.',
+    sendNoWindow: 'The app window is closed, so the message cannot be sent. Open the Skribly window on the computer.',
+    sendFailed: 'The message could not be sent.'
   }
 } as const
 
@@ -151,7 +172,11 @@ li a{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;borde
 .msg.tool{font-size:14px;color:var(--muted)}
 pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit}
 pre.screen{font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;background:#000;color:#ddd;padding:12px;border-radius:10px;overflow-x:auto}
-.note{font-size:13px;color:var(--muted);margin-top:24px}a.back{color:var(--accent);font-size:14px}
+.note{font-size:13px;color:var(--muted);margin-top:24px}a.back,a.refresh{color:var(--accent);font-size:14px}a.refresh{display:inline-block;margin-top:14px}
+.notice{padding:10px 12px;border-radius:10px;background:var(--card)}.notice.ok{border-left:3px solid #2a8}.notice.warn{border-left:3px solid #c80}
+form.send{display:grid;gap:8px;margin-top:18px}form.send label{font-size:14px;color:var(--muted)}
+form.send textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);resize:vertical}
+form.send button{justify-self:start;font:inherit;padding:8px 18px;border:0;border-radius:10px;background:var(--accent);color:#fff}
 `
 
 function page(lang: PageLang, title: string, refresh: boolean, body: string): string {
@@ -161,14 +186,14 @@ function page(lang: PageLang, title: string, refresh: boolean, body: string): st
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-${refresh ? '<meta http-equiv="refresh" content="4">\n' : ''}<title>${escapeHtml(title || w.title)}</title>
+<meta name="referrer" content="same-origin">
+${refresh === true ? '<meta http-equiv="refresh" content="4">\n' : ''}<title>${escapeHtml(title || w.title)}</title>
 <style>${STYLE}</style>
 </head>
 <body>
 <main>
 ${body}
-<p class="note">${escapeHtml(w.note)}</p>
+<p class="note">${escapeHtml(w.note)}${refresh === true ? ` ${escapeHtml(w.noteList)}` : ''}</p>
 </main>
 </body>
 </html>
@@ -204,7 +229,12 @@ ${paneItems ? `<ul>\n${paneItems}\n</ul>` : `<p class="badge">${escapeHtml(w.emp
   return page(lang, w.title, true, body)
 }
 
-export function renderChat(lang: PageLang, base: string, chat: RemoteChat): string {
+export type RemoteNotice = 'sent' | 'busy' | 'no-window' | 'failed'
+
+const refreshLink = (lang: PageLang, path: string): string =>
+  `<a class="refresh" href="${escapeHtml(path)}">↻ ${escapeHtml(WORDS[lang].refresh)}</a>`
+
+export function renderChat(lang: PageLang, base: string, chat: RemoteChat, notice?: RemoteNotice): string {
   const w = WORDS[lang]
   const label: Record<RemoteRole, string> = { user: w.you, agent: w.agent, tool: w.tool, error: w.error }
   const messages = chat.messages
@@ -212,16 +242,30 @@ export function renderChat(lang: PageLang, base: string, chat: RemoteChat): stri
     .join('\n')
   const body = `<a class="back" href="${href(base, '/')}">← ${escapeHtml(w.back)}</a>
 <h1>${escapeHtml(chat.title)} <span class="badge${chat.busy ? ' busy' : ''}">${escapeHtml(chat.busy ? w.working : w.idle)}</span></h1>
-${messages || `<p class="badge">${escapeHtml(w.empty)}</p>`}`
-  return page(lang, chat.title, true, body)
+${messages || `<p class="badge">${escapeHtml(w.empty)}</p>`}
+${notice ? `<p class="notice ${notice === 'sent' ? 'ok' : 'warn'}">${escapeHtml(notice === 'sent' ? w.sent : notice === 'busy' ? w.sendBusy : notice === 'no-window' ? w.sendNoWindow : w.sendFailed)}</p>` : ''}
+${
+  chat.busy
+    ? notice === 'busy'
+      ? ''
+      : `<p class="badge">${escapeHtml(w.sendBusy)}</p>`
+    : `<form class="send" method="post" action="${href(base, `/chat/${encodeURIComponent(chat.id)}/send`)}">
+<label for="text">${escapeHtml(w.sendLabel)}</label>
+<textarea id="text" name="text" rows="3" maxlength="${MAX_SEND}" placeholder="${escapeHtml(w.sendPlaceholder)}" required></textarea>
+<button type="submit">${escapeHtml(w.send)}</button>
+</form>`
+}
+${refreshLink(lang, `${base}/chat/${encodeURIComponent(chat.id)}`)}`
+  return page(lang, chat.title, false, body)
 }
 
 export function renderPane(lang: PageLang, base: string, pane: RemotePane): string {
   const w = WORDS[lang]
   const body = `<a class="back" href="${href(base, '/')}">← ${escapeHtml(w.back)}</a>
 <h1>${escapeHtml(pane.title)} <span class="badge">${escapeHtml(pane.status)}</span></h1>
-${pane.screen.trim() ? `<pre class="screen">${escapeHtml(clip(pane.screen))}</pre>` : `<p class="badge">${escapeHtml(w.empty)}</p>`}`
-  return page(lang, pane.title, true, body)
+${pane.screen.trim() ? `<pre class="screen">${escapeHtml(clip(pane.screen))}</pre>` : `<p class="badge">${escapeHtml(w.empty)}</p>`}
+${refreshLink(lang, `${base}/pane/${encodeURIComponent(pane.id)}`)}`
+  return page(lang, pane.title, false, body)
 }
 
 export function lanAddresses(

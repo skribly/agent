@@ -1307,6 +1307,7 @@ export interface Api {
   remoteViewInfo(): Promise<RemoteInfo>
   remoteViewStart(): Promise<RemoteInfo>
   remoteViewStop(): Promise<RemoteInfo>
+  remoteSendDone(requestId: string, ok: boolean): Promise<void>
   controlInstallCli(): Promise<string>
   skillInstallSkribly(projectId: string): Promise<string[]>
 
@@ -1754,6 +1755,7 @@ export interface Events {
   'schedule:list': AppSchedule[]
   'schedule:run': AppSchedule
   'schedule:error': { id: string; message: string }
+  'remote:send': { requestId: string; chatId: string; text: string }
 }
 
 export type EventName = keyof Events

@@ -69,16 +69,24 @@ It is read from `policy.json` in the app data folder, `~/.skribly/policy.json` a
 loosen it. Settings → Command guard → **Permission policy** shows the effective caps and edits the machine file only.
 The decision is in [ADR 0004](../adr/0004-managed-policy.md).
 
-## Remote view on the local network (read-only)
+## Remote view on the local network
 
-Settings → Sessions & control → **Remote view (read-only)** starts a small HTTP server on this computer's addresses
-in the local network, on a random port. The card lists one link per address; open one on a phone or in a browser on the
-same network. The page lists the chat threads and terminal panes; a chat shows its last messages, a pane its screen. It
-refreshes every 4 seconds and speaks Polish when the browser asks for Polish first, otherwise English.
+Settings → Sessions & control → **Remote view** starts a small HTTP server on this computer's addresses in the local
+network, on a random port. The card lists one link per address; open one on a phone or in a browser on the same network.
+The page lists the chat threads and terminal panes; a chat shows its last messages, a pane its screen. The list
+refreshes every 4 seconds; a chat or a pane page has a refresh link instead, so a refresh never clears a message you are
+typing. The pages speak Polish when the browser asks for Polish first, otherwise English.
 
-The view is the first part of remote control while the app is open. It only reads: it answers GET and HEAD and nothing
-else, so a phone cannot send a message or answer an approval yet. Every link carries a random 32-byte token in its path,
-so share the link only with people you trust. A request whose `Host` header is not an address or the host name of this
-computer, or that has an `Origin` header, is refused. The switch is not saved: the view is off at every start of the app
-and stops when the app quits. It uses no Skribly cloud relay. The privacy sheet lists it under
-[Privacy](../reference/privacy.md).
+**Sending a message.** A chat page that is not busy has a message box and **Send**. The message goes to the app window,
+which sends it the same way as the composer (with the chat's goal and its permission mode). The phone then sees the chat
+again with "Message sent to the agent". While the agent works, the form is hidden and the page says so; when the app
+window is closed, the message is refused and the page says to open the Skribly window on the computer.
+
+The view is part of remote control while the app is open; answering an approval from the phone is not there yet. Every
+link carries a random 32-byte token in its path, so share the link only with people you trust. A request whose `Host`
+header is not an address or the host name of this computer is refused. GET and HEAD are refused when they carry an
+`Origin` header. The form POST is accepted only from a page of this server: `Sec-Fetch-Site` must be `same-origin` when
+the browser sends it, and the `Origin` header must equal the `Host`. The pages use the referrer policy `same-origin`, so
+their own form sends its origin and the link with the token is not sent to another site. The switch is not saved: the
+view is off at every start of the app and stops when the app quits. It uses no Skribly cloud relay. The privacy sheet
+lists it under [Privacy](../reference/privacy.md).
