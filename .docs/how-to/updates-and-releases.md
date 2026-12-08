@@ -45,7 +45,7 @@ network is switched off. See the [Privacy sheet](../reference/privacy.md).
 
 Versions up to 1.0.37 read a private feed and had a **GitHub token** field in **Settings → Updates**. The field is gone;
 a token saved there is deleted from the app's secret store at the next start. A 1.0.x install does not find the new
-releases by itself: install 1.1.0 once by hand, and later versions arrive by themselves
+releases by itself: install the latest release once by hand, and later versions arrive by themselves
 ([Release home](release-home.md#older-installs)).
 
 Updates by package:

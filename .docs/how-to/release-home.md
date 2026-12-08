@@ -25,7 +25,8 @@ Only the `Release` workflow of the repository makes a release, with the `GITHUB_
 
 ## Setting it up (the owner, once)
 
-Every step needs the owner's account; nothing here is run by an agent.
+Every step needs the owner's account; nothing here is run by an agent. Steps 1, 2 and 4 were done on 2026-12-05:
+the repository is public, and `v1.1.0` and `v1.2.0` were released from it the same day.
 
 1. Make the repository public (`gh repo edit skribly/agent --visibility public --accept-visibility-change-consequences`)
    after the history and the files have been checked for anything private.
@@ -43,7 +44,7 @@ secret (`gh secret delete RELEASES_TOKEN -R skribly/agent`) and revoke the token
 ## Older installs
 
 An installed Skribly 1.0.x reads its former feed and does not see the releases of `skribly/agent` by itself. Install
-1.1.0 once by hand from the [Releases](https://github.com/skribly/agent/releases/latest); it keeps your data, and
+the latest release (1.2.0, 5 December 2026) once by hand from the [Releases](https://github.com/skribly/agent/releases/latest); it keeps your data, and
 every later version arrives by itself.
 
 Why, read from the code of tag `v1.0.37` and checked on 2026-12-03:
@@ -55,8 +56,8 @@ Why, read from the code of tag `v1.0.37` and checked on 2026-12-03:
 
 Both former names lead to this repository today only through GitHub's redirect: `gh api repos/dawidolko/skrybaAgent`
 and `gh api repos/dawidolko/skriblyAgent` both answer with `skribly/agent` and the same repository id. GitHub keeps
-such a redirect for the repository, not for the name. Going public renames this private repository to
-`skribly/agent-private` and creates a new public `skribly/agent`, so the redirects keep leading to the private
+such a redirect for the repository, not for the name. Going public on 2026-12-05 renamed this private repository to
+`skribly/agent-private` and created a new public `skribly/agent`, so the redirects keep leading to the private
 archive:
 
 - without a token (every install of a stranger), the archive answers 404, and the app reports that it found no
@@ -65,7 +66,7 @@ archive:
   that it is up to date.
 
 No 1.0.x install reaches the public releases, so the release notes of 1.1.0 (its `CHANGELOG.md` section) and the
-download page say "install 1.1 once by hand". To be confirmed with a 1.0.37 install once the repository is public: a
+download page say "install 1.1 once by hand". Still to be confirmed with a 1.0.37 install now that the repository is public: a
 check for updates there finds nothing newer.
 
 ## Unsigned installers
