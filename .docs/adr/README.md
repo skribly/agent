@@ -9,3 +9,4 @@ Decisions for the whole Skribly ecosystem are kept with the shared Skribly tooli
 - [0003](0003-plugin-code-in-a-sandboxed-renderer.md) Run plugin code in a sandboxed hidden renderer, not in a Node utility process (accepted, 2026-12-04; amends where plugin code runs in 0002).
 - [0004](0004-managed-policy.md) Cap agent permissions with local policy files, never from the network (proposed, 2026-11-28).
 - [0005](0005-extension-runtime-and-review.md) Run, build, review and limit plugins of the extension API (accepted, 2026-12-04; accepts 0003, amends 0002 with the page convention and the data paths).
+- [0006](0006-window-capture-text.md) Capture a window with its on-screen text: use the system's text recognition, and add no OCR dependency for now (proposed, 2026-12-08).
