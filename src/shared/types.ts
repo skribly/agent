@@ -123,6 +123,7 @@ import type { VisualDiff } from './visual-diff'
 import type { SessionParkPatch, SessionParks } from './session-park'
 import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
+import type { LimitsRecorderState, PlanLimitsReport, RecorderAction } from './plan-limits'
 import type { HistoryConsent } from './history-consent'
 import type { TranscriptMessage } from './history-import'
 import type { SettleRun } from './project-actions'
@@ -155,6 +156,14 @@ import type {
 } from './transfer'
 import type { AdditionCheck, AdditionInput, AdditionItem, AdditionsImportPreview, AdditionsState } from './additions'
 import type { WorktreeBoard } from './worktree-board'
+import type { ForkInfo, ForkPrDraft, ForkPrResult, ForkState } from './agent-fork'
+import type {
+  ExtensionProfile,
+  ProfileDraftEntry,
+  ProfilesImportPreview,
+  ProfilesImportSummary,
+  ProfilesState
+} from './plugin-profiles'
 import type {
   ExtPluginCommit,
   ExtPluginInfo,
@@ -1512,6 +1521,24 @@ export interface Api {
   extBuildStop(): Promise<BuildState | undefined>
   extBuildState(): Promise<BuildState | undefined>
   extBuildDismiss(): Promise<void>
+  extProfiles(projectId?: string): Promise<ProfilesState>
+  extProfileDraft(): Promise<ProfileDraftEntry[]>
+  extProfileSave(input: Omit<ExtensionProfile, 'updatedAt'>, projectId?: string): Promise<ExtensionProfile>
+  extProfileRemove(id: string, projectId?: string): Promise<void>
+  extProfilePick(projectId: string, id: string | null): Promise<void>
+  extProfilesExport(opts: { ids?: string[]; projectId?: string }): Promise<string | null>
+  extProfilesImportPick(projectId?: string): Promise<ProfilesImportPreview | null>
+  extProfilesImportApply(opts: { file: string; replace: boolean; projectId?: string }): Promise<ProfilesImportSummary>
+  extFork(): Promise<ForkState>
+  extForkSourcePick(): Promise<ForkState | null>
+  extForkSourceClone(): Promise<ForkState>
+  extForkCreate(name: string): Promise<ForkInfo>
+  extForkBuild(name: string): Promise<ForkInfo>
+  extForkStart(name: string): Promise<ForkInfo>
+  extForkStop(name: string): Promise<ForkInfo>
+  extForkPrDraft(name: string): Promise<ForkPrDraft>
+  extForkPrCreate(opts: { name: string; title: string; body: string }): Promise<ForkPrResult>
+  extForkRemove(opts: { name: string; force?: boolean }): Promise<ForkState>
   mcpList(projectId?: string): Promise<McpServer[]>
   mcpToggle(opts: { server: McpServer; enabled: boolean; projectId?: string }): Promise<void>
   mcpAdd(opts: { agents: McpAgent[]; scope: PluginScope; projectId?: string; spec: McpSpec }): Promise<string[]>
@@ -1532,6 +1559,8 @@ export interface Api {
   usageBoardExport(csv: string): Promise<string | null>
   costSummary(): Promise<CostSummary>
   costRates(force?: boolean): Promise<Settings>
+  planLimits(): Promise<PlanLimitsReport>
+  limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>
   historyList(): Promise<HistoryResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
   historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>
@@ -1690,6 +1719,7 @@ export type ApiMethod = keyof Api
 
 export interface Events {
   'ext:build': BuildState
+  'ext:fork': ForkState
   'term:data': { id: string; data: string }
   'term:status': TerminalInfo
   'term:exit': { id: string; exitCode: number }

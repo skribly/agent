@@ -66,7 +66,7 @@ build is not affected.
 
 The app uses two shared Skribly libraries, `@skribly/core` (contracts, the typed Tracker client, the Prettier and oxlint
 presets) and `@skribly/ui` (the kit's controls and tokens). Until they are published to the npm registry, they are
-committed as built, MIT-licensed tarballs in `vendor/` (today core 0.3.0 and ui 0.1.0, packed from the develop branches of core at `4781f5d` and ui at `7eb4310`), and `package.json` installs
+committed as built, MIT-licensed tarballs in `vendor/` (today core 0.3.0 and ui 0.1.0, packed from the develop branches of core at `86ac32e` and ui at `2260b5a`), and `package.json` installs
 them with `file:vendor/<tarball>` entries whose integrity is pinned in `package-lock.json`. A clean clone, `npm ci`
 and CI therefore need nothing outside this repository, and `vendor/` is never rebuilt to build, test or package the
 app.

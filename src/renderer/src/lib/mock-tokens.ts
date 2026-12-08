@@ -1,6 +1,6 @@
 /*
- * Demo data of the tokens of a task: SKLEP-142 has two sessions (one large that ended a day ago, so the advice to start
- * fresh shows), SKLEP-151 one small session, any other task none. It is attached to mockApi in ./mock.
+ * Demo data of the tokens of a task: WEB-142 has two sessions (one large that ended a day ago, so the advice to start
+ * fresh shows), WEB-151 one small session, any other task none. It is attached to mockApi in ./mock.
  */
 
 import type { Api, TaskTokens } from '@shared/types'
@@ -15,13 +15,13 @@ export function createTokensMockApi(): TokensApi {
     async taskTokens(key) {
       const now = Date.now()
       const empty: TaskTokens = { sessions: [], tokens: 0 }
-      if (key === 'SKLEP-142')
+      if (key === 'WEB-142')
         return buildTaskTokens(
           [
             {
               agent: 'claude',
               id: 'a1b2c3d4-0000-4000-8000-000000000001',
-              title: 'Zrób SKLEP-142: kod rabatowy',
+              title: 'Zrób WEB-142: synchronizacja ulubionych',
               startedAt: now - 30 * HOUR,
               endedAt: now - 26 * HOUR,
               effort: 'high',
@@ -52,13 +52,13 @@ export function createTokensMockApi(): TokensApi {
           ],
           now
         )
-      if (key === 'SKLEP-151')
+      if (key === 'WEB-151')
         return buildTaskTokens(
           [
             {
               agent: 'codex',
               id: 'a1b2c3d4-0000-4000-8000-000000000004',
-              title: 'SKLEP-151 raport',
+              title: 'WEB-151 filtry linii',
               startedAt: now - 5 * HOUR,
               endedAt: now - 4 * HOUR,
               totals: { input: 12000, output: 4000, cacheWrite: 0, cacheRead: 50000 }

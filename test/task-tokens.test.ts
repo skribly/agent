@@ -75,13 +75,13 @@ describe('buildTaskTokens', () => {
 
 describe('linkSession by folder', () => {
   const tasks = [
-    { key: 'A-1', projectId: 'p', projectPath: '/code/shop', title: 'a', worktree: '/wt/shop/pool-1' },
-    { key: 'B-2', projectId: 'p', projectPath: '/code/shop', title: 'b' }
+    { key: 'A-1', projectId: 'p', projectPath: '/code/board', title: 'a', worktree: '/wt/board/pool-1' },
+    { key: 'B-2', projectId: 'p', projectPath: '/code/board', title: 'b' }
   ]
-  const session = { agent: 'claude' as const, id: 's', project: '/code/shop', branch: '', title: 'nic' }
+  const session = { agent: 'claude' as const, id: 's', project: '/code/board', branch: '', title: 'nic' }
   it('links a session that ran inside the task worktree', () => {
-    expect(linkSession({ ...session, cwd: '/wt/shop/pool-1/src' }, tasks, [])?.key).toBe('A-1')
-    expect(linkSession({ ...session, cwd: '/wt/shop/pool-10' }, tasks, [])).toBeUndefined()
-    expect(insideDir('/wt/shop/pool-1/', '/wt/shop/pool-1')).toBe(true)
+    expect(linkSession({ ...session, cwd: '/wt/board/pool-1/src' }, tasks, [])?.key).toBe('A-1')
+    expect(linkSession({ ...session, cwd: '/wt/board/pool-10' }, tasks, [])).toBeUndefined()
+    expect(insideDir('/wt/board/pool-1/', '/wt/board/pool-1')).toBe(true)
   })
 })

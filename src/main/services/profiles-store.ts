@@ -20,26 +20,18 @@ import {
   type ExtensionProfile,
   type InstalledPlugin,
   type ProfileBundle,
-  type ProfileMerge,
+  type ProfileLocation,
   type ProfileScope,
-  type RebuildStep
+  type ProfilesImportSummary,
+  type ProfilesState,
+  type RebuildStep,
+  type StoredProfile
 } from '@shared/plugin-profiles'
 import { readInside, replaceFile } from './contained'
 import { isWritable, teamRoot, type ProjectRef } from './additions-store'
 
-export type ProfileLocation = 'user' | 'team'
-export type StoredProfile = ExtensionProfile & { location: ProfileLocation }
-
-export interface ProfilesState {
-  profiles: StoredProfile[]
-  picked: string | null
-  ignored: number
-  teamWritable: boolean
-}
-
-export interface ProfilesImport extends Omit<ProfileMerge, 'profiles'> {
-  problems: string[]
-}
+export type { ProfileLocation, ProfilesState, StoredProfile }
+export type ProfilesImport = ProfilesImportSummary
 
 interface FileState {
   profiles: ExtensionProfile[]

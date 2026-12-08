@@ -13,7 +13,18 @@ import { PROJECT_DIR } from './legacy'
 import { isAppUrl } from './window-security'
 import { plugins, pluginSandbox, showPage } from './plugin-host/app'
 import { build } from './plugin-host/build'
+import {
+  profileDraft,
+  profilePick,
+  profileRemove,
+  profileSave,
+  profilesExport,
+  profilesImportApply,
+  profilesImportPick,
+  profilesView
+} from './plugin-host/profiles'
 import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/page-view'
+import { fork, forkSourcePick } from './plugin-host/fork'
 import { afterReady } from './startup'
 import { dataDir, readJson, writeJson } from './store'
 import { detectAgents } from './services/agents'
@@ -31,6 +42,9 @@ import { installHook, propose } from './services/commit'
 import { dashboard } from './services/dashboard'
 import { usageBoard, usageBoardExport } from './services/usage-board'
 import { costSummary, refreshEcbRates } from './services/cost'
+import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
+import { getHistoryConsent } from './services/history-consent'
+import { codexRoots } from './services/usage'
 import { historyList, historyResume, historyTranscript } from './services/session-history'
 import { docsGenerate } from './services/docs'
 import * as files from './services/files'
@@ -719,6 +733,28 @@ const handlers: Api = {
   extBuildStop: async () => build.stop(),
   extBuildState: async () => build.current(),
   extBuildDismiss: async () => build.dismiss(),
+  extProfiles: async (projectId) => profilesView(projectId),
+  extProfileDraft: async () => profileDraft(),
+  extProfileSave: async (input, projectId) => profileSave(input, projectId),
+  extProfileRemove: async (id, projectId) => profileRemove(id, projectId),
+  extProfilePick: async (projectId, id) => profilePick(projectId, id),
+  extProfilesExport: async (opts) => profilesExport(opts),
+  extProfilesImportPick: async (projectId) => profilesImportPick(projectId),
+  extProfilesImportApply: async (opts) => profilesImportApply(opts),
+  extFork: async () => fork.state(),
+  extForkSourcePick: async () => {
+    const dir = await forkSourcePick()
+    return dir ? fork.useSource(dir) : null
+  },
+  extForkSourceClone: async () => fork.cloneSource(),
+  extForkCreate: async (name) => fork.create(String(name)),
+  extForkBuild: async (name) => fork.build(String(name)),
+  extForkStart: async (name) => fork.start(String(name)),
+  extForkStop: async (name) => fork.stop(String(name)),
+  extForkPrDraft: async (name) => fork.prDraft(String(name)),
+  extForkPrCreate: async (opts) =>
+    fork.prCreate(String(opts.name), { title: String(opts.title ?? ''), body: String(opts.body ?? '') }),
+  extForkRemove: async (opts) => fork.remove(String(opts.name), opts.force === true),
   mcpList: async (projectId) => mcpList(projectId),
   mcpToggle: async (opts) => mcpToggle(opts),
   mcpAdd: async (opts) => mcpAdd(opts),
@@ -735,6 +771,13 @@ const handlers: Api = {
   usageBoardExport: async (csv) => usageBoardExport(csv),
   costSummary: async () => costSummary(),
   costRates: async (force) => refreshEcbRates(force === true),
+  planLimits: async () => readPlanLimits(guardEnv(), getHistoryConsent().codex === true ? codexRoots() : []),
+  limitsRecorder: async (action) =>
+    action === 'install'
+      ? installRecorder(guardEnv())
+      : action === 'remove'
+        ? removeRecorder(guardEnv())
+        : recorderState(guardEnv()),
   historyList: async () => historyList(),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),

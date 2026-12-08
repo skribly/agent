@@ -10,12 +10,17 @@
  * folder to the system trash. An enabled plugin's commands and status items run from here. Its view and settings pages
  * are not frames of this page: the main process lays the plugin's own locked page view over the page area, whose
  * visible rectangle this view reports on every resize and scroll, and hides it while a dialog, menu or list covers
- * the page; a button moves the keyboard focus into the page and Escape brings it back.
+ * the page; a button moves the keyboard focus into the page and Escape brings it back. The profiles button opens the
+ * extension profiles of components/ExtensionProfiles.tsx; a rebuild from a profile opens the wish form with the kept
+ * prompt (a new build for a missing plugin, a change with the repair brief for one built for another API). The
+ * deeper changes button opens the fork path of components/ExtensionFork.tsx, for changes a plugin cannot make.
  */
 
 import {
   FlaskConical,
+  GitFork,
   History,
+  Layers,
   Pencil,
   Play,
   Power,
@@ -29,6 +34,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { BuildState } from '@shared/extension-build'
 import { repairWish } from '@shared/plugin-compat'
+import { rebuildWish, type RebuildStep } from '@shared/plugin-profiles'
 import type {
   ExtPluginInfo,
   ExtPluginReview,
@@ -42,6 +48,8 @@ import { Empty, Modal, Spinner } from '../components/ui'
 import { api, on as onEvent } from '../lib/api'
 import { attempt } from '../store/app'
 import { BuildPane, SandboxNote, WishForm, phaseText } from '../components/ExtensionBuild'
+import { ExtensionProfiles } from '../components/ExtensionProfiles'
+import { ExtensionFork } from '../components/ExtensionFork'
 import { Button } from '@skribly/ui/actions'
 import { Checkbox } from '@skribly/ui/forms'
 
@@ -571,7 +579,9 @@ export default function Extend() {
   const [plugins, setPlugins] = useState<ExtPluginInfo[]>()
   const [selected, setSelected] = useState<string>()
   const [build, setBuild] = useState<BuildState>()
-  const [wish, setWish] = useState<{ change?: string; text?: string }>()
+  const [wish, setWish] = useState<{ change?: string; text?: string; name?: string }>()
+  const [profilesOpen, setProfilesOpen] = useState(false)
+  const [forkOpen, setForkOpen] = useState(false)
 
   const [round, setRound] = useState(0)
 
@@ -597,6 +607,13 @@ export default function Extend() {
   const running = build?.phase === 'running'
   const ended = build && !running ? build : undefined
 
+  const rebuild = (step: RebuildStep, plugin?: ExtPluginInfo) => {
+    if (step.reason === 'api' && plugin)
+      setWish({ change: step.name, text: rebuildWish(step, plugin.incompatible ?? plugin.problems[0]) })
+    else setWish({ name: step.name, text: rebuildWish(step) })
+    window.scrollTo({ top: 0 })
+  }
+
   const dismiss = () => {
     setBuild(undefined)
     void attempt(() => api.extBuildDismiss())
@@ -616,6 +633,12 @@ export default function Extend() {
           <Button isDisabled={running || wish !== undefined} onPress={() => setWish({})}>
             <Sparkles /> Opisz nowe rozszerzenie
           </Button>
+          <Button variant="outline" aria-expanded={profilesOpen} onPress={() => setProfilesOpen((open) => !open)}>
+            <Layers /> Profile
+          </Button>
+          <Button variant="outline" aria-expanded={forkOpen} onPress={() => setForkOpen((open) => !open)}>
+            <GitFork /> Głębsze zmiany
+          </Button>
           <Button variant="outline" onPress={() => void load()}>
             <RefreshCw /> Odśwież
           </Button>
@@ -627,10 +650,11 @@ export default function Extend() {
         <>
           {wish && (
             <WishForm
-              key={`${wish.change ?? 'new'}-${wish.text ?? ''}`}
+              key={`${wish.change ?? wish.name ?? 'new'}-${wish.text ?? ''}`}
               taken={plugins?.map((p) => p.name) ?? []}
               change={wish.change}
               initialWish={wish.text}
+              initialName={wish.name}
               onStarted={(next) => {
                 setWish(undefined)
                 setBuild(next)
@@ -652,6 +676,8 @@ export default function Extend() {
               </Button>
             </output>
           )}
+          {profilesOpen && plugins && <ExtensionProfiles plugins={plugins} onRebuild={rebuild} />}
+          {forkOpen && <ExtensionFork />}
           {!plugins ? (
             <Spinner />
           ) : plugins.length === 0 ? (

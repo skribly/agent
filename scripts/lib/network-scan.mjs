@@ -29,9 +29,9 @@ export const NETWORK_PATTERNS = [
   {
     name: 'git or docker verb that talks to a server',
     re: /['"](?:push|pull|clone|fetch|ls-remote)['"]/,
-    ids: ['git-clone', 'git-sync', 'skills-sync', 'docker-pull']
+    ids: ['git-clone', 'git-sync', 'skills-sync', 'docker-pull', 'agent-fork']
   },
-  { name: 'gh pull request', re: /['"]pr['"]\s*,\s*['"](?:view|create)['"]/, ids: ['pull-requests'] },
+  { name: 'gh pull request', re: /['"]pr['"]\s*,\s*['"](?:view|create)['"]/, ids: ['pull-requests', 'agent-fork'] },
   { name: 'gh or glab login check', re: /['"]auth['"]\s*,\s*['"]status['"]/, ids: ['pull-requests', 'cli-login'] },
   { name: 'claude plugin', re: /['"]plugin['"]\s*,\s*['"](?:install|list)['"]/, ids: ['claude-plugins'] },
   { name: 'editor extension install', re: /--install-extension/, ids: ['editor-extension'] },

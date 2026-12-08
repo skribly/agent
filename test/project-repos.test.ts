@@ -14,7 +14,7 @@ import {
 
 describe('project repos', () => {
   it('parses extra repos and always includes the main folder', () => {
-    expect(repoNameFromPath('/work/shop')).toBe('shop')
+    expect(repoNameFromPath('/work/board')).toBe('board')
     const repos = allRepos('/work/app', [{ name: 'api', path: '../api' }, '  ', { path: '../api' }], 'app')
     expect(repos.map((r) => r.name)).toEqual(['app', 'api'])
     expect(parseRepos('nope')).toEqual([])

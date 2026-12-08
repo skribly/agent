@@ -212,6 +212,16 @@ export const NETWORK_CALLS = [
     token: false
   },
   {
+    id: 'agent-fork',
+    title: 'Fork agenta (głębsze zmiany)',
+    files: ['src/main/services/agent-fork.ts'],
+    hosts: 'github.com/skribly/agent, rejestr npm (registry.npmjs.org) i github.com przez GitHub CLI',
+    what: 'Na Twoje polecenie klonuje publiczne repozytorium skribly/agent do folderu danych aplikacji (albo dodaje worktree i gałąź fork/<nazwa> w Twoim klonie) i pobiera jego develop, gdy tworzysz zmianę. Budowanie uruchamia npm ci, które pobiera pakiety z rejestru npm. Szkic pull requesta: GitHub CLI sprawdza logowanie i prawo zapisu, w razie potrzeby tworzy Twój fork skribly/agent, git wypycha gałąź z poświadczeniem z gh, a gh tworzy szkic pull requesta. Używa logowania, które ma gh; aplikacja nie przekazuje tokenu.',
+    when: 'Tylko po kliknięciu klonowania, utworzenia zmiany, budowania albo utworzenia szkicu pull requesta w części Głębsze zmiany strony Rozbuduj agenta.',
+    why: 'Żeby głębszą zmianę aplikacji zrobić i wypróbować w osobnej wersji deweloperskiej i zaproponować ją jako szkic pull requesta.',
+    token: false
+  },
+  {
     id: 'ecb-rates',
     title: 'Kursy walut EBC',
     files: ['src/main/services/cost.ts'],
@@ -326,6 +336,17 @@ export const FOLDER_USES = [
     what: 'Tylko gdy sam włączysz strażnika w Ustawieniach i potwierdzisz listę plików: dopisuje reguły pytania przed groźnymi poleceniami (i wybrane grupy poleceń bez pytania) do konfiguracji Claude Code, Codex i OpenCode oraz skrypt haka do własnego folderu danych. Przed pierwszą zmianą pliku odkłada jego kopię w folderze danych, zapisuje w rejestrze, co dodał, i przy wyłączeniu usuwa dokładnie te wpisy. Twoich własnych wpisów nie zmienia.',
     when: 'Wyłącznie po potwierdzeniu w Ustawieniach, przy zmianie grup i przy wyłączeniu strażnika.',
     why: 'Żeby agenci zawsze pytali przed usuwaniem plików, force pushem, publikacją i innymi groźnymi poleceniami.'
+  },
+  {
+    id: 'plan-limits',
+    title: 'Limity abonamentu',
+    paths:
+      '~/.claude/settings.json i najnowszy plik w ~/.codex/sessions (albo foldery z CLAUDE_CONFIG_DIR, CODEX_HOME)',
+    access: 'read-write',
+    files: ['src/main/services/plan-limits.ts', 'src/main/ipc.ts'],
+    what: 'Tylko gdy sam zainstalujesz rejestrator w Ustawieniach → Koszt i potwierdzisz: ustawia statusLine Claude Code na skrypt w folderze danych aplikacji, najpierw odkłada kopię pliku, a Twoją własną linię statusu zapamiętuje i uruchamia dalej. Skrypt zapisuje w folderze danych tylko procenty i czasy odnowienia limitów 5-godzinnego i tygodniowego. Usunięcie przywraca poprzednią linię statusu. Dla Codex czyta koniec najnowszego pliku sesji, tylko po zgodzie na odczyt jego historii, i niczego tam nie zmienia.',
+    when: 'Instalacja i usunięcie tylko po potwierdzeniu; odczyt przy otwarciu okna i co 3 minuty, gdy okno jest widoczne, jeśli limity w górnym pasku są włączone.',
+    why: 'Żeby limity abonamentu Claude i Codex były widoczne w górnym pasku bez przełączania się do terminala.'
   },
   {
     id: 'agent-commands',

@@ -137,10 +137,13 @@ import { createDraftsMockApi } from './mock-drafts'
 import { createRecentMockApi } from './mock-recent'
 import { createPoolMockApi } from './mock-pool'
 import { createTokensMockApi } from './mock-tokens'
+import { createLimitsMockApi } from './mock-limits'
+import { createProfilesMockApi } from './mock-profiles'
+import { createForkMockApi } from './mock-fork'
 import { createTrackerWatchMockApi, DEMO_CHANGE_COMMENT } from './mock-tracker-watch'
 import { stageDef, stagePrompt, type TaskSize } from '@shared/task-stages'
 
-const DEMO_SIZES: Record<string, TaskSize> = { 'SKLEP-142': 'medium', '2047': 'small', 'SKLEP-151': 'large' }
+const DEMO_SIZES: Record<string, TaskSize> = { 'WEB-142': 'medium', '2047': 'small', 'WEB-151': 'large' }
 import { createDocsMockApi } from './mock-docs'
 import { mockReviewData, mockReviewMark, type MockChange } from './mock-review'
 
@@ -284,7 +287,7 @@ const DEFAULT_SETTINGS: Settings = {
   restoreSessions: true,
   keepSessions: false,
   worktreesDir: `${HOME}/Projekty/.worktrees`,
-  machines: [{ id: 'm1', label: 'serwer-ci', host: 'deploy@ci.firma.pl' }],
+  machines: [{ id: 'm1', label: 'serwer-ci', host: 'deploy@ci.example.com' }],
   controlApi: true,
   customAgents: [],
   docker: { enabled: true, notifyOn: ['crash', 'oom', 'unhealthy', 'restart-loop'] },
@@ -350,9 +353,9 @@ const COLORS = ['#2563EB', '#059669', '#B45309', '#9333EA', '#DC2626', '#0891B2'
 
 let projects: Project[] = [
   {
-    id: 'demo-sklep',
-    name: 'sklep-react',
-    path: `${HOME}/Projekty/sklep-react`,
+    id: 'demo-web',
+    name: 'transit-board',
+    path: `${HOME}/Projekty/transit-board`,
     color: '#2563EB',
     addedAt: iso(62 * DAY),
     pinned: true,
@@ -364,7 +367,7 @@ let projects: Project[] = [
       devUrl: 'http://localhost:5173',
       checks: ['npm run lint', 'npm run typecheck', 'npm run test'],
       trackerId: 'trk-jira',
-      trackerProject: 'SKLEP'
+      trackerProject: 'WEB'
     }
   },
   {
@@ -381,7 +384,7 @@ let projects: Project[] = [
       devUrl: 'http://localhost:8000/api/',
       checks: ['ruff check .', 'python manage.py test'],
       trackerId: 'trk-redmine',
-      trackerProject: 'api-sklepu'
+      trackerProject: 'api-odjazdow'
     }
   },
   {
@@ -401,10 +404,10 @@ let projects: Project[] = [
   }
 ]
 
-const STACK: Record<string, Stack> = { 'demo-sklep': 'js', 'demo-api': 'py', 'demo-notes': 'php' }
+const STACK: Record<string, Stack> = { 'demo-web': 'js', 'demo-api': 'py', 'demo-notes': 'php' }
 const stackOf = (projectId?: string): Stack => (projectId && STACK[projectId]) || 'js'
 
-const EXTRA_PROJECTS = ['panel-admin', 'aplikacja-mobilna', 'landing-astro', 'bot-zamowien']
+const EXTRA_PROJECTS = ['panel-admin', 'aplikacja-mobilna', 'landing-astro', 'bot-powiadomien']
 
 function findProject(id?: string): Project | undefined {
   return id ? projects.find((p) => p.id === id) : undefined
@@ -1323,8 +1326,8 @@ function explain(sim: Sim): DetectionExplain {
 }
 
 const VITEST_OUT = [
-  `${green('✓')} src/store/cart.test.ts ${gray('(14 tests)')} ${gray('41ms')}`,
-  `${green('✓')} src/utils/price.test.ts ${gray('(9 tests)')} ${gray('6ms')}`,
+  `${green('✓')} src/store/favorites.test.ts ${gray('(14 tests)')} ${gray('41ms')}`,
+  `${green('✓')} src/utils/time.test.ts ${gray('(9 tests)')} ${gray('6ms')}`,
   '',
   `${gray('Test Files')}  ${bold(green('2 passed'))} ${gray('(2)')}`,
   `     ${gray('Tests')}  ${bold(green('23 passed'))} ${gray('(23)')}`,
@@ -1375,15 +1378,15 @@ const PROFILES: Record<Stack, Profile> = {
   js: {
     manifest: 'package.json',
     src: 'src',
-    main: 'src/store/cart.ts',
+    main: 'src/store/favorites.ts',
     mainLines: 118,
-    second: 'src/components/CartDrawer.tsx',
-    testFile: 'src/store/cart.test.ts',
+    second: 'src/components/FavoritesDrawer.tsx',
+    testFile: 'src/store/favorites.test.ts',
     testCmd: 'npm run test -- src/store',
     testOut: VITEST_OUT,
     lintCmd: 'npm run lint',
-    lintOut: ['> sklep-react@1.4.0 lint', '> eslint . --max-warnings 0', '', green('✔ Brak uwag')],
-    ui: 'src/components/CheckoutForm.tsx',
+    lintOut: ['> transit-board@1.4.0 lint', '> eslint . --max-warnings 0', '', green('✔ Brak uwag')],
+    ui: 'src/components/SettingsForm.tsx',
     change: {
       k: 'edit',
       file: 'src/store/auth.ts',
@@ -1395,54 +1398,54 @@ const PROFILES: Record<Stack, Profile> = {
       del: ['    set({ user })'],
       add: [
         '    set({ user })',
-        '    // Koszyk gościa łączymy z koszykiem z serwera — ilości sumowane, limit stanu magazynu',
-        '    await useCart.getState().mergeWithServer()'
+        '    // Ulubione gościa łączymy z listą z serwera — linie sumowane, najwyżej MAX_STOPS przystanków',
+        '    await useFavorites.getState().mergeWithServer()'
       ],
       after: ['  },']
     },
     auditFix: {
       k: 'edit',
-      file: 'src/components/CheckoutForm.tsx',
+      file: 'src/components/SettingsForm.tsx',
       at: 31,
       before: ['      <div className={styles.field}>'],
-      del: ['        <input name="postcode" placeholder="Kod pocztowy" />'],
+      del: ['        <input name="stopCode" placeholder="Kod przystanku" />'],
       add: [
-        '        <label htmlFor="postcode">Kod pocztowy</label>',
-        '        <input id="postcode" name="postcode" autoComplete="postal-code" inputMode="numeric" />'
+        '        <label htmlFor="stop-code">Kod przystanku</label>',
+        '        <input id="stop-code" name="stopCode" inputMode="numeric" />'
       ],
       after: ['      </div>']
     },
     plan: [
-      'src/store/cart.ts — dodać akcję mergeWithServer() (suma ilości, limit stanu magazynu)',
+      'src/store/favorites.ts — dodać akcję mergeWithServer() (suma linii, najwyżej MAX_STOPS przystanków)',
       'src/store/auth.ts — wywołać scalanie po zalogowaniu, przed przekierowaniem',
-      'src/api/cart.ts — obsłużyć 409 (produkt wycofany) i pokazać komunikat w szufladzie',
-      'src/store/cart.test.ts — przypadki: pusty koszyk gościa, duplikaty, brak na magazynie'
+      'src/api/favorites.ts — obsłużyć 409 (przystanek zlikwidowany) i pokazać komunikat w szufladzie',
+      'src/store/favorites.test.ts — przypadki: puste ulubione gościa, duplikaty, przekroczony limit'
     ]
   },
   py: {
     manifest: 'pyproject.toml',
-    src: 'orders',
-    main: 'orders/views.py',
+    src: 'departures',
+    main: 'departures/views.py',
     mainLines: 96,
-    second: 'orders/serializers.py',
-    testFile: 'orders/tests/test_export.py',
-    testCmd: 'python manage.py test orders',
+    second: 'departures/serializers.py',
+    testFile: 'departures/tests/test_export.py',
+    testCmd: 'python manage.py test departures',
     testOut: DJANGO_OUT,
     lintCmd: 'ruff check .',
     lintOut: [green('All checks passed!')],
-    ui: 'notifications/templates/email/status_changed.html',
+    ui: 'notifications/templates/email/line_disruption.html',
     change: {
       k: 'edit',
-      file: 'orders/views.py',
+      file: 'departures/views.py',
       at: 36,
-      before: ['        orders = self.filter_queryset(self.get_queryset()).order_by("-created_at")'],
+      before: ['        departures = self.filter_queryset(self.get_queryset()).order_by("-scheduled_at")'],
       del: [],
       add: [
-        '        if orders.count() > EXPORT_LIMIT:',
-        '            raise ValidationError(f"Eksport obejmuje ponad {EXPORT_LIMIT} zamówień — zawęź zakres dat.")'
+        '        if departures.count() > EXPORT_LIMIT:',
+        '            raise ValidationError(f"Eksport obejmuje ponad {EXPORT_LIMIT} odjazdów — zawęź zakres dat.")'
       ],
       after: [
-        '        response = StreamingHttpResponse(rows_as_csv(orders.iterator(chunk_size=500)), content_type="text/csv; charset=utf-8")'
+        '        response = StreamingHttpResponse(rows_as_csv(departures.iterator(chunk_size=500)), content_type="text/csv; charset=utf-8")'
       ]
     },
     auditFix: {
@@ -1455,10 +1458,10 @@ const PROFILES: Record<Stack, Profile> = {
       after: ['ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["localhost"])']
     },
     plan: [
-      'orders/views.py — akcja export w OrderViewSet, odpowiedź strumieniowa CSV',
-      'orders/filters.py — filtr zakresu dat ?od=&do= (włącznie, strefa Europe/Warsaw)',
-      'orders/exporters.py — nagłówek z BOM, separator „;” dla Excela',
-      'orders/tests/test_export.py — nagłówki, filtr dat, uprawnienia personelu'
+      'departures/views.py — akcja export w DepartureViewSet, odpowiedź strumieniowa CSV',
+      'departures/filters.py — filtr zakresu dat ?od=&do= (włącznie, strefa Europe/Warsaw)',
+      'departures/exporters.py — nagłówek z BOM, separator „;” dla arkusza',
+      'departures/tests/test_export.py — nagłówki, filtr dat, uprawnienia zespołu'
     ]
   },
   php: {
@@ -1506,109 +1509,108 @@ const PROFILES: Record<Stack, Profile> = {
 
 const profileOf = (sim: Sim): Profile => PROFILES[stackOf(sim.info.projectId)]
 
-const CART_SCENARIO: Scenario = {
+const FAVORITES_SCENARIO: Scenario = {
   acts: [
     { k: 'say', text: 'Zaczynam od plików zadania i stanu pracy.' },
-    { k: 'read', file: '.skribly/tasks/SKLEP-142/TASK.md', lines: 54 },
-    { k: 'read', file: '.skribly/tasks/SKLEP-142/STATE.md', lines: 21 },
-    { k: 'search', pattern: 'useCart|saveCart', path: 'src', found: 7 },
-    { k: 'read', file: 'src/store/cart.ts', lines: 118 },
+    { k: 'read', file: '.skribly/tasks/WEB-142/TASK.md', lines: 54 },
+    { k: 'read', file: '.skribly/tasks/WEB-142/STATE.md', lines: 21 },
+    { k: 'search', pattern: 'useFavorites|saveFavorites', path: 'src', found: 7 },
+    { k: 'read', file: 'src/store/favorites.ts', lines: 118 },
     {
       k: 'todo',
       items: [
-        ['Łączenie pozycji i limit stanu magazynu w addItem', false],
-        ['Zapis koszyka zalogowanego użytkownika (PUT /api/cart)', false],
-        ['Scalanie koszyka gościa po zalogowaniu', false],
+        ['Łączenie linii i limit przystanków w addStop', false],
+        ['Zapis ulubionych zalogowanego użytkownika (PUT /api/favorites)', false],
+        ['Scalanie ulubionych gościa po zalogowaniu', false],
         ['Testy i sprawdzenia projektu', false]
       ]
     },
     {
       k: 'edit',
-      file: 'src/store/cart.ts',
-      at: 50,
-      before: ['      addItem: (product, qty = 1) =>', '        set((state) => {'],
-      del: ['          const items = [...state.items, { ...product, qty }]'],
+      file: 'src/store/favorites.ts',
+      at: 38,
+      before: ['      addStop: (stop) =>', '        set((state) => {'],
+      del: ['          const stops = [...state.stops, stop]'],
       add: [
-        '          const existing = state.items.find((i) => i.id === product.id)',
-        '          const items = existing',
-        '            ? state.items.map((i) => (i.id === product.id ? { ...i, qty: Math.min(i.qty + qty, i.stock) } : i))',
-        '            : [...state.items, { ...product, qty: Math.min(qty, product.stock) }]',
-        '          scheduleSync(items)'
+        '          const existing = state.stops.find((s) => s.id === stop.id)',
+        '          const stops = existing',
+        '            ? state.stops.map((s) => (s.id === stop.id ? { ...s, lines: [...new Set([...s.lines, ...stop.lines])] } : s))',
+        '            : [...state.stops, stop].slice(-MAX_STOPS)',
+        '          scheduleSync(stops)'
       ],
-      after: ['          return { items, total: sumCents(items, state.discount), open: true }']
+      after: ['          return { stops, open: true }']
     },
     {
       k: 'edit',
-      file: 'src/api/cart.ts',
+      file: 'src/api/favorites.ts',
       at: 1,
       create: true,
       del: [],
       add: [
-        "import { http } from './client'",
-        "import type { CartItem } from '../store/cart'",
+        "import { http } from './http'",
+        "import type { FavoriteStop } from '../store/favorites'",
         '',
-        '/** Koszyk zalogowanego użytkownika — serwer przechowuje tylko identyfikatory i ilości. */',
-        'export const saveCart = (items: CartItem[]) =>',
-        "  http.put<{ items: Array<{ id: string; qty: number }> }>('/api/cart', { items: items.map(({ id, qty }) => ({ id, qty })) })",
+        '/** Ulubione zalogowanego użytkownika — serwer przechowuje tylko identyfikatory, linie i czas dojścia. */',
+        'export const saveFavorites = (stops: FavoriteStop[]) =>',
+        "  http.put<{ stops: FavoriteStop[] }>('/api/favorites', { stops: stops.map(({ id, lines, walkMinutes }) => ({ id, lines, walkMinutes })) })",
         '',
-        "export const loadCart = () => http.get<{ items: Array<{ id: string; qty: number }> }>('/api/cart')",
+        "export const loadFavorites = () => http.get<{ stops: FavoriteStop[] }>('/api/favorites')",
         '',
-        'export const checkDiscount = (code: string) =>',
-        "  http.post<DiscountResult>('/api/cart/discount', { code: code.trim().toUpperCase() })"
+        "export const lookupStop = (code: string) => http.post<StopMatch>('/api/stops/lookup', { code: code.trim() })"
       ]
     },
     { k: 'bash', cmd: 'npm run test -- src/store', out: VITEST_OUT, approve: true },
     {
       k: 'bash',
       cmd: 'npm run typecheck',
-      out: ['> sklep-react@1.4.0 typecheck', '> tsc --noEmit', '', gray('(No content)')]
+      out: ['> transit-board@1.4.0 typecheck', '> tsc --noEmit', '', gray('(No content)')]
     },
     {
       k: 'say',
       text:
-        'Gotowe — koszyk zalogowanego użytkownika zapisuje się na serwerze:\n\n' +
-        '  • addItem łączy pozycje tego samego produktu i pilnuje stanu magazynu\n' +
-        '  • nowy moduł src/api/cart.ts wysyła koszyk do PUT /api/cart (z opóźnieniem 600 ms)\n' +
+        'Gotowe — ulubione zalogowanego użytkownika zapisują się na serwerze:\n\n' +
+        '  • addStop łączy linie tego samego przystanku i trzyma najwyżej 8 przystanków\n' +
+        '  • nowy moduł src/api/favorites.ts wysyła listę do PUT /api/favorites (z opóźnieniem 600 ms)\n' +
         '  • 23 testy przechodzą, typecheck bez błędów\n\n' +
-        'Zaktualizowałem STATE.md: etap „implementacja”, następny krok — scalanie koszyka gościa po zalogowaniu.'
+        'Zaktualizowałem STATE.md: etap „implementacja”, następny krok — scalanie ulubionych gościa po zalogowaniu.'
     }
   ],
-  ask: 'Zrobić commit „feat(koszyk): zapis koszyka zalogowanego użytkownika na serwerze”? Przed zatwierdzeniem pokażę listę plików.'
+  ask: 'Zrobić commit „feat(ulubione): zapis ulubionych zalogowanego użytkownika na serwerze”? Przed zatwierdzeniem pokażę listę plików.'
 }
 
 const EXPORT_SCENARIO: Scenario = {
   acts: [
-    { k: 'say', text: 'Czytam zadanie #2047 i obecny widok zamówień.' },
+    { k: 'say', text: 'Czytam zadanie #2047 i obecny widok odjazdów.' },
     { k: 'read', file: '.skribly/tasks/2047/TASK.md', lines: 38 },
-    { k: 'read', file: 'orders/views.py', lines: 96 },
-    { k: 'search', pattern: 'OrderFilter', path: 'orders', found: 3 },
+    { k: 'read', file: 'departures/views.py', lines: 96 },
+    { k: 'search', pattern: 'DepartureFilter', path: 'departures', found: 3 },
     {
       k: 'todo',
       items: [
-        ['Akcja export w OrderViewSet (CSV, strumieniowo)', false],
+        ['Akcja export w DepartureViewSet (CSV, strumieniowo)', false],
         ['Filtr zakresu dat ?od=&do=', false],
         ['Testy eksportu', false]
       ]
     },
     {
       k: 'edit',
-      file: 'orders/views.py',
+      file: 'departures/views.py',
       at: 30,
-      before: ['    filterset_class = OrderFilter', ''],
+      before: ['    filterset_class = DepartureFilter', ''],
       del: [],
       add: [
         '    @action(detail=False, methods=["get"], url_path="export")',
         '    def export(self, request):',
         '        """CSV strumieniowo — duże eksporty nie trzymają całego pliku w pamięci."""',
-        '        orders = self.filter_queryset(self.get_queryset()).order_by("-created_at")',
-        '        response = StreamingHttpResponse(rows_as_csv(orders.iterator(chunk_size=500)), content_type="text/csv; charset=utf-8")',
-        '        response["Content-Disposition"] = \'attachment; filename="zamowienia.csv"\'',
+        '        departures = self.filter_queryset(self.get_queryset()).order_by("-scheduled_at")',
+        '        response = StreamingHttpResponse(rows_as_csv(departures.iterator(chunk_size=500)), content_type="text/csv; charset=utf-8")',
+        '        response["Content-Disposition"] = \'attachment; filename="opoznienia.csv"\'',
         '        return response'
       ]
     },
     {
       k: 'edit',
-      file: 'orders/exporters.py',
+      file: 'departures/exporters.py',
       at: 1,
       create: true,
       del: [],
@@ -1616,7 +1618,7 @@ const EXPORT_SCENARIO: Scenario = {
         'import csv',
         'from io import StringIO',
         '',
-        'HEADER = ["Numer", "Data", "Klient", "Status", "Wartość brutto"]',
+        'HEADER = ["Linia", "Przystanek", "Planowo", "Rzeczywiście", "Opóźnienie (min)"]',
         '',
         '',
         'def _line(values):',
@@ -1625,20 +1627,20 @@ const EXPORT_SCENARIO: Scenario = {
         '    return buffer.getvalue()',
         '',
         '',
-        'def rows_as_csv(orders):',
+        'def rows_as_csv(departures):',
         '    yield "\\ufeff" + _line(HEADER)'
       ]
     },
-    { k: 'bash', cmd: 'python manage.py test orders', out: DJANGO_OUT, approve: true },
-    { k: 'bash', cmd: 'ruff check orders', out: [green('All checks passed!')] },
+    { k: 'bash', cmd: 'python manage.py test departures', out: DJANGO_OUT, approve: true },
+    { k: 'bash', cmd: 'ruff check departures', out: [green('All checks passed!')] },
     {
       k: 'say',
       text:
-        'Eksport działa: GET /api/orders/export/?od=2026-10-01&do=2026-10-31 zwraca CSV (separator „;”, BOM dla Excela).\n' +
-        'Dodałem 6 testów — nagłówki, filtr dat, uprawnienia personelu. STATE.md zaktualizowany.'
+        'Eksport działa: GET /api/departures/export/?od=2026-10-01&do=2026-10-31 zwraca CSV (separator „;”, BOM dla arkusza).\n' +
+        'Dodałem 6 testów — nagłówki, filtr dat, uprawnienia zespołu. STATE.md zaktualizowany.'
     }
   ],
-  ask: 'W komentarzu PM-a jest limit 50 000 wierszy na eksport — dodać go teraz, czy zostawić na osobne zadanie?'
+  ask: 'W komentarzu Ady jest limit 50 000 wierszy na eksport — dodać go teraz, czy zostawić na osobne zadanie?'
 }
 
 const NOTES_SCENARIO: Scenario = {
@@ -1705,7 +1707,7 @@ const NOTES_SCENARIO: Scenario = {
 }
 
 function taskScenario(sim: Sim, key: string): Scenario {
-  if (key === 'SKLEP-142') return CART_SCENARIO
+  if (key === 'WEB-142') return FAVORITES_SCENARIO
   if (key === '2047') return EXPORT_SCENARIO
   if (key === 'API-21') return NOTES_SCENARIO
   const prof = profileOf(sim)
@@ -1780,14 +1782,14 @@ function scenarioFor(sim: Sim, prompt: string): Scenario {
           k: 'bash',
           cmd: 'git diff --stat',
           out: [
-            ' src/components/CartDrawer.tsx | 34 +++++++++++++----',
-            ' src/store/cart.ts             | 21 ++++++---',
+            ' src/components/FavoritesDrawer.tsx | 34 +++++++++++++----',
+            ' src/store/favorites.ts             | 21 ++++++---',
             ' 2 files changed, 41 insertions(+), 14 deletions(-)'
           ]
         },
         {
           k: 'say',
-          text: 'Stan pracy:\n\n  1. Zapis koszyka na serwerze — zrobiony i przetestowany\n  2. Kody rabatowe — formularz gotowy, brakuje komunikatu dla 404\n  3. Następny krok: scalanie koszyka gościa po zalogowaniu'
+          text: 'Stan pracy:\n\n  1. Zapis ulubionych na serwerze — zrobiony i przetestowany\n  2. Kody przystanków — formularz gotowy, brakuje komunikatu dla 404\n  3. Następny krok: scalanie ulubionych gościa po zalogowaniu'
         }
       ],
       ask: 'Kontynuuję od punktu 3?'
@@ -1848,11 +1850,11 @@ function scenarioFor(sim: Sim, prompt: string): Scenario {
             '_Do uzupełnienia przez agenta: główne moduły, odpowiedzialności, przepływ żądania od wejścia do zapisu._'
           ],
           add: [
-            '- **store/** — stan aplikacji (koszyk, sesja); jedyne miejsce zapisu do localStorage',
-            '- **api/** — klient HTTP z ponawianiem przy 502; każdy moduł = jeden zasób REST',
+            '- **store/** — stan aplikacji (ulubione, sesja); jedyne miejsce zapisu do localStorage',
+            '- **api/** — warstwa HTTP z ponawianiem przy 502; każdy moduł = jeden zasób REST',
             '- **pages/** — trasy React Router, leniwie ładowane',
             '',
-            'Żądanie: komponent → akcja store → api/* → odpowiedź → przeliczenie sum w store.'
+            'Żądanie: komponent → akcja store → api/* → odpowiedź → odświeżenie listy w store.'
           ]
         },
         {
@@ -1877,10 +1879,10 @@ function scenarioFor(sim: Sim, prompt: string): Scenario {
         { k: 'read', file: prof.second, lines: 72 },
         {
           k: 'say',
-          text: 'Plan wdrożenia:\n\n  1. Tokeny kolorów i typografii → src/styles/tokens.css (bez zmiany nazw istniejących)\n  2. Nowa szuflada koszyka z istniejących Button i Card\n  3. Stan pusty i komunikaty błędów z paczki, teksty bez zmian\n  4. Podgląd na desktopie i telefonie, kontrast i kolejność fokusu'
+          text: 'Plan wdrożenia:\n\n  1. Tokeny kolorów i typografii → src/styles/tokens.css (bez zmiany nazw istniejących)\n  2. Nowa szuflada ulubionych z istniejących Button i Card\n  3. Stan pusty i komunikaty błędów z paczki, teksty bez zmian\n  4. Podgląd na desktopie i telefonie, kontrast i kolejność fokusu'
         }
       ],
-      ask: 'Zaczynam od tokenów i szuflady koszyka — ok?'
+      ask: 'Zaczynam od tokenów i szuflady ulubionych — ok?'
     }
   }
   if (sim.info.taskKey) return taskScenario(sim, sim.info.taskKey)
@@ -1903,8 +1905,8 @@ function replyFor(sim: Sim, text: string): Scenario {
           k: 'bash',
           cmd: 'git diff --staged --stat',
           out: [
-            ' src/api/cart.ts   | 18 ++++++++++++++++++',
-            ' src/store/cart.ts | 21 ++++++++++++++-------',
+            ' src/api/favorites.ts   | 18 ++++++++++++++++++',
+            ' src/store/favorites.ts | 21 ++++++++++++++-------',
             ' 2 files changed, 33 insertions(+), 6 deletions(-)'
           ]
         },
@@ -1929,11 +1931,11 @@ function replyFor(sim: Sim, text: string): Scenario {
           del: ['Etap: analiza'],
           add: [
             'Etap: implementacja',
-            'Następny krok: scalanie koszyka gościa po zalogowaniu (src/store/auth.ts)',
+            'Następny krok: scalanie ulubionych gościa po zalogowaniu (src/store/auth.ts)',
             '',
             '## Zrobione',
-            '- zapis koszyka na serwerze + testy',
-            '- formularz kodu rabatowego'
+            '- zapis ulubionych na serwerze + testy',
+            '- formularz kodu przystanku'
           ]
         }
       ],
@@ -2016,7 +2018,7 @@ function runShell(sim: Sim, cmd: string): void {
 
 const VITE_DEV = [
   '',
-  `${gray('>')} sklep-react@1.4.0 dev`,
+  `${gray('>')} transit-board@1.4.0 dev`,
   `${gray('>')} vite --port 5173`,
   '',
   '',
@@ -2025,9 +2027,9 @@ const VITE_DEV = [
   `  ${green('➜')}  ${bold('Local')}:   ${cyan('http://localhost:5173/')}`,
   `  ${green('➜')}  ${gray('Network: use --host to expose')}`,
   `  ${green('➜')}  ${gray('press h + enter to show help')}`,
-  `${gray('14:12:07')} ${bold(cyan('[vite]'))} ${green('hmr update')} ${gray('/src/components/CartDrawer.tsx')}`,
-  `${gray('14:16:41')} ${bold(cyan('[vite]'))} ${green('hmr update')} ${gray('/src/store/cart.ts, /src/components/CartDrawer.tsx')}`,
-  `${gray('14:21:03')} ${bold(cyan('[vite]'))} ${green('hmr update')} ${gray('/src/hooks/useDiscountCode.ts')}`,
+  `${gray('14:12:07')} ${bold(cyan('[vite]'))} ${green('hmr update')} ${gray('/src/components/FavoritesDrawer.tsx')}`,
+  `${gray('14:16:41')} ${bold(cyan('[vite]'))} ${green('hmr update')} ${gray('/src/store/favorites.ts, /src/components/FavoritesDrawer.tsx')}`,
+  `${gray('14:21:03')} ${bold(cyan('[vite]'))} ${green('hmr update')} ${gray('/src/hooks/useStopCode.ts')}`,
   ''
 ].join('\n')
 
@@ -2046,8 +2048,8 @@ function chatReply(
       tool: { name: 'Bash', detail: prof.testCmd },
       body:
         '\n\nWynik: **wszystkie testy przechodzą** (23, 612 ms).\n\n' +
-        `- \`${prof.testFile}\` — sumy, rabaty, limity magazynu\n- \`src/utils/price.test.ts\` — kwoty w groszach i formatowanie PLN\n\n` +
-        'Brakuje testu scalania koszyka gościa po zalogowaniu — mogę go dopisać.'
+        `- \`${prof.testFile}\` — łączenie linii, limit przystanków, usuwanie\n- \`src/utils/time.test.ts\` — minuty do odjazdu i zmiana czasu\n\n` +
+        'Brakuje testu scalania ulubionych gościa po zalogowaniu — mogę go dopisać.'
     }
   }
   if (/commit/i.test(text)) {
@@ -2055,17 +2057,17 @@ function chatReply(
     return {
       lead: 'Sprawdzam, co jest w poczekalni.',
       tool: { name: 'Bash', detail: 'git diff --staged --stat' },
-      body: `\n\nW poczekalni są 3 pliki. Proponuję wiadomość w stylu historii projektu:\n\n\`\`\`\n${message}\n\`\`\`\n\nBez stopki Co-Authored-By. Jeśli chcesz, rozbiję to na dwa commity: logikę koszyka i interfejs.`
+      body: `\n\nW poczekalni są 3 pliki. Proponuję wiadomość w stylu historii projektu:\n\n\`\`\`\n${message}\n\`\`\`\n\nBez stopki Co-Authored-By. Jeśli chcesz, rozbiję to na dwa commity: logikę ulubionych i interfejs.`
     }
   }
   if (/błąd|bug|nie działa|error|dlaczego|czemu/i.test(text)) {
     return {
       lead: 'Szukam miejsca, w którym to się dzieje.',
-      tool: { name: 'Grep', detail: `"sumCents" w ${prof.src}/` },
+      tool: { name: 'Grep', detail: `"minutesUntil" w ${prof.src}/` },
       body:
-        '\n\nPrzyczyna: rabat procentowy był liczony **dla każdej pozycji osobno** i zaokrąglany za każdym razem, więc przy trzech sztukach suma różniła się o 1–2 grosze.\n\n' +
-        '```ts\nconst off = discount.percent ? Math.round((gross * discount.percent) / 100) : discount.amountCents ?? 0\n```\n\n' +
-        'Teraz rabat liczony jest raz, od całości. Test `liczy rabat procentowy od całości` odtwarza zgłoszony przypadek (3 × 34,99 zł, kod JESIEN15 → 89,22 zł).'
+        '\n\nPrzyczyna: minuty do odjazdu były liczone **z godziny zegarowej**, więc w noc zmiany czasu na zimowy wynik różnił się o 60 minut.\n\n' +
+        '```ts\nreturn Math.max(0, Math.round((Date.parse(departure) - now.getTime()) / 60_000))\n```\n\n' +
+        'Teraz różnica liczona jest ze znaczników UTC. Test `liczy minuty do odjazdu w noc zmiany czasu` odtwarza zgłoszony przypadek (25.10.2026, 2:50 → odjazd za 12 min).'
     }
   }
   return {
@@ -2094,196 +2096,204 @@ function chunks(text: string, size = 22): string[] {
   return out
 }
 
-const JIRA = 'https://sklep-demo.atlassian.net'
+const JIRA = 'https://transit-demo.atlassian.net'
 const REDMINE = 'https://redmine.example.com'
 
 let trackers: TrackerAccount[] = [
-  { id: 'trk-jira', kind: 'jira', name: 'Jira — Sklep', url: JIRA, user: USER.email, hasSecret: true },
-  { id: 'trk-redmine', kind: 'redmine', name: 'Redmine — firma', url: REDMINE, hasSecret: true }
+  { id: 'trk-jira', kind: 'jira', name: 'Jira — transit-board', url: JIRA, user: USER.email, hasSecret: true },
+  { id: 'trk-redmine', kind: 'redmine', name: 'Redmine — zespół', url: REDMINE, hasSecret: true }
 ]
 
 const TASKS: Task[] = [
   {
-    key: 'SKLEP-142',
+    key: 'WEB-142',
     trackerId: 'trk-jira',
     trackerKind: 'jira',
-    title: 'Koszyk: kody rabatowe i zapis koszyka zalogowanego użytkownika',
+    title: 'Ulubione przystanki: synchronizacja między urządzeniami i kody przystanków',
     status: 'W toku',
     priority: 'High',
-    url: `${JIRA}/browse/SKLEP-142`,
+    url: `${JIRA}/browse/WEB-142`,
     updated: iso(25 * MIN),
     assignee: USER.name,
-    labels: ['frontend', 'koszyk'],
-    project: 'Sklep internetowy'
+    labels: ['frontend', 'ulubione'],
+    project: 'Tablica odjazdów'
   },
   {
-    key: 'SKLEP-150',
+    key: 'WEB-150',
     trackerId: 'trk-jira',
     trackerKind: 'jira',
-    title: 'Formularz zamówienia: etykiety pól i kontrast przycisków (WCAG 2.2 AA)',
+    title: 'Formularz ustawień: etykiety pól i kontrast przycisków (WCAG 2.2 AA)',
     status: 'Do zrobienia',
     priority: 'Highest',
-    url: `${JIRA}/browse/SKLEP-150`,
+    url: `${JIRA}/browse/WEB-150`,
     updated: iso(3 * HOUR),
     assignee: USER.name,
-    labels: ['a11y', 'checkout'],
-    project: 'Sklep internetowy'
+    labels: ['a11y', 'formularze'],
+    project: 'Tablica odjazdów'
   },
   {
-    key: 'SKLEP-147',
+    key: 'WEB-147',
     trackerId: 'trk-jira',
     trackerKind: 'jira',
-    title: 'Strona produktu: galeria zdjęć z powiększeniem i obsługą klawiatury',
+    title: 'Strona przystanku: galeria zdjęć z powiększeniem i obsługą klawiatury',
     status: 'Code review',
     priority: 'Medium',
-    url: `${JIRA}/browse/SKLEP-147`,
+    url: `${JIRA}/browse/WEB-147`,
     updated: iso(20 * HOUR),
     assignee: USER.name,
-    labels: ['ui', 'produkt'],
-    project: 'Sklep internetowy'
+    labels: ['ui', 'przystanek'],
+    project: 'Tablica odjazdów'
   },
   {
-    key: 'SKLEP-139',
+    key: 'WEB-139',
     trackerId: 'trk-jira',
     trackerKind: 'jira',
-    title: 'Błędna suma koszyka przy rabacie 15% i trzech sztukach',
+    title: 'Błędny czas do odjazdu w noc zmiany czasu na zimowy',
     status: 'Do weryfikacji',
     priority: 'High',
-    url: `${JIRA}/browse/SKLEP-139`,
+    url: `${JIRA}/browse/WEB-139`,
     updated: iso(2 * DAY),
     assignee: USER.name,
-    labels: ['bug', 'koszyk'],
-    project: 'Sklep internetowy'
+    labels: ['bug', 'czas'],
+    project: 'Tablica odjazdów'
   },
   {
-    key: 'SKLEP-151',
+    key: 'WEB-151',
     trackerId: 'trk-jira',
     trackerKind: 'jira',
-    title: 'Filtry katalogu: zapamiętywanie ostatnio wybranych kategorii',
+    title: 'Filtry linii: zapamiętywanie ostatnio wybranych linii i typów pojazdów',
     status: 'Do zrobienia',
     priority: 'Medium',
-    url: `${JIRA}/browse/SKLEP-151`,
+    url: `${JIRA}/browse/WEB-151`,
     updated: iso(4 * DAY),
     assignee: USER.name,
     labels: ['frontend', 'filtry'],
-    project: 'Sklep internetowy'
+    project: 'Tablica odjazdów'
   },
   {
     key: '2047',
     trackerId: 'trk-redmine',
     trackerKind: 'redmine',
-    title: 'Eksport zamówień do CSV z filtrowaniem po dacie',
+    title: 'Eksport opóźnień do CSV z filtrowaniem po dacie',
     status: 'W realizacji',
     priority: 'Wysoki',
     url: `${REDMINE}/issues/2047`,
     updated: iso(2 * HOUR),
     assignee: USER.name,
     labels: ['api', 'eksport'],
-    project: 'API sklepu'
+    project: 'API odjazdów'
   },
   {
     key: '2051',
     trackerId: 'trk-redmine',
     trackerKind: 'redmine',
-    title: 'Limit zapytań (throttling) dla publicznego API produktów',
+    title: 'Limit zapytań (throttling) dla publicznego API odjazdów',
     status: 'Nowy',
     priority: 'Normalny',
     url: `${REDMINE}/issues/2051`,
     updated: iso(6 * HOUR),
     assignee: USER.name,
     labels: ['api', 'bezpieczeństwo'],
-    project: 'API sklepu'
+    project: 'API odjazdów'
   },
   {
     key: '2039',
     trackerId: 'trk-redmine',
     trackerKind: 'redmine',
-    title: 'Powiadomienie e-mail o zmianie statusu zamówienia',
+    title: 'Powiadomienie e-mail o utrudnieniach na obserwowanej linii',
     status: 'Informacja zwrotna',
     priority: 'Niski',
     url: `${REDMINE}/issues/2039`,
     updated: iso(3 * DAY),
     assignee: USER.name,
     labels: ['powiadomienia'],
-    project: 'API sklepu'
+    project: 'API odjazdów'
   }
 ]
 
 const TASK_DETAILS: Record<string, Pick<Task, 'description' | 'comments' | 'attachments'>> = {
-  'SKLEP-142': {
+  'WEB-142': {
     description:
-      '## Kontekst\n\nKlienci logują się na telefonie i komputerze — koszyk powinien być ten sam na obu urządzeniach. Dziś żyje tylko w `localStorage`.\n\n' +
-      '## Zakres\n\n- zapis koszyka zalogowanego użytkownika na serwerze (`PUT /api/cart`, opóźnienie ~0,5 s)\n- po zalogowaniu: scalenie koszyka gościa z koszykiem z serwera (ilości sumowane, limit stanu magazynu)\n' +
-      '- pole „Kod rabatowy” w szufladzie koszyka, walidacja przez `POST /api/cart/discount`\n- komunikat błędu przy nieważnym kodzie, czytelny dla czytnika ekranu\n\n' +
-      '## Kryteria akceptacji\n\n- [ ] koszyk widoczny na drugim urządzeniu po odświeżeniu\n- [ ] kod `JESIEN15` daje 15% od całości, bez błędów zaokrągleń\n- [x] ilość nie przekracza stanu magazynu\n- [ ] testy jednostkowe dla sum i scalania\n\nMakieta: Figma → *Sklep / Koszyk v3*.',
+      '## Kontekst\n\nUżytkownicy sprawdzają odjazdy na telefonie i komputerze — ulubione przystanki powinny być te same na obu urządzeniach. Dziś żyją tylko w `localStorage`.\n\n' +
+      '## Zakres\n\n- zapis ulubionych zalogowanego użytkownika na serwerze (`PUT /api/favorites`, opóźnienie ~0,5 s)\n- po zalogowaniu: scalenie ulubionych gościa z listą z serwera (linie sumowane, najwyżej 8 przystanków)\n' +
+      '- pole „Kod przystanku” w szufladzie ulubionych, wyszukiwanie przez `POST /api/stops/lookup`\n- komunikat błędu przy nieznanym kodzie, czytelny dla czytnika ekranu\n\n' +
+      '## Kryteria akceptacji\n\n- [ ] ulubione widoczne na drugim urządzeniu po odświeżeniu\n- [ ] kod `1042` dodaje przystanek „Rynek” z jego liniami\n- [x] lista nie przekracza 8 przystanków\n- [ ] testy jednostkowe dla łączenia i scalania\n\nMakieta: Figma → *Tablica / Ulubione v3*.',
     attachments: [
-      { name: 'makieta-koszyka-v3.png', url: `${JIRA}/secure/attachment/1/makieta-koszyka-v3.png`, size: 412_000 },
-      { name: 'specyfikacja-rabatow.docx', url: `${JIRA}/secure/attachment/2/specyfikacja-rabatow.docx`, size: 58_000 },
-      { name: 'zasady-promocji.html', url: `${JIRA}/secure/attachment/3/zasady-promocji.html`, size: 14_000 }
+      {
+        name: 'makieta-ulubionych-v3.png',
+        url: `${JIRA}/secure/attachment/1/makieta-ulubionych-v3.png`,
+        size: 412_000
+      },
+      { name: 'kody-przystankow.docx', url: `${JIRA}/secure/attachment/2/kody-przystankow.docx`, size: 58_000 },
+      {
+        name: 'zasady-synchronizacji.html',
+        url: `${JIRA}/secure/attachment/3/zasady-synchronizacji.html`,
+        size: 14_000
+      }
     ],
     comments: [
       {
-        author: 'Michał Wiśniewski',
+        author: 'Marek Wiśniewski',
         date: iso(2 * DAY + 3 * HOUR),
-        body: 'Endpoint `PUT /api/cart` jest już na stagingu. Zwraca **409**, gdy produkt zniknął z oferty — warto to obsłużyć w szufladzie.'
+        body: 'Endpoint `PUT /api/favorites` jest już na stagingu. Zwraca **409**, gdy przystanek zlikwidowano — warto to obsłużyć w szufladzie.'
       },
       {
         author: 'Kasia Zielińska',
         date: iso(DAY + 5 * HOUR),
-        body: 'Rabaty kwotowe (np. −20 zł) też wchodzą w zakres, ale mogą trafić do osobnego MR.'
+        body: 'Kolejność przystanków (przeciąganie) też wchodzi w zakres, ale może trafić do osobnego MR.'
       },
       {
         author: USER.name,
         date: iso(3 * HOUR),
-        body: 'Zapis na serwerze gotowy, zostało scalanie koszyka gościa po zalogowaniu.'
+        body: 'Zapis na serwerze gotowy, zostało scalanie ulubionych gościa po zalogowaniu.'
       },
       {
-        author: 'Michał Wiśniewski',
+        author: 'Marek Wiśniewski',
         date: iso(40 * MIN),
         body: DEMO_CHANGE_COMMENT
       }
     ]
   },
-  'SKLEP-150': {
+  'WEB-150': {
     description:
-      'Audyt dostępności przed wydaniem 1.5.0 wykazał problemy w kroku „Dane do wysyłki”.\n\n' +
-      '- pola **Kod pocztowy** i **Telefon** nie mają etykiet (`<label>`), tylko placeholder\n- przycisk „Wróć” (`.btn-secondary`) ma kontrast 2,9:1 — wymagane 4,5:1\n- po błędzie walidacji fokus nie przechodzi do pierwszego błędnego pola\n\n' +
+      'Audyt dostępności przed wydaniem 1.5.0 wykazał problemy w formularzu „Ustawienia tablicy”.\n\n' +
+      '- pola **Kod przystanku** i **Promień wyszukiwania** nie mają etykiet (`<label>`), tylko placeholder\n- przycisk „Wróć” (`.btn-secondary`) ma kontrast 2,9:1 — wymagane 4,5:1\n- po błędzie walidacji fokus nie przechodzi do pierwszego błędnego pola\n\n' +
       'Kryterium: WCAG 2.2 AA (1.3.1, 1.4.3, 3.3.1, 2.4.3). Raport axe w załączniku.',
     comments: [
       {
         author: 'Kasia Zielińska',
         date: iso(5 * HOUR),
-        body: 'To blokuje wydanie — klient ma wymóg ustawowy (EAA od czerwca 2025).'
+        body: 'To blokuje wydanie — dostępność jest w kryteriach wydania 1.5.0.'
       }
     ]
   },
-  'SKLEP-147': {
+  'WEB-147': {
     description:
-      'Galeria na stronie produktu: miniatury, powiększenie po kliknięciu (lightbox), przewijanie strzałkami i Esc do zamknięcia. Zdjęcia w WebP z `srcset`.\n\nMR: !88 — czeka na przegląd.',
+      'Galeria na stronie przystanku: miniatury, powiększenie po kliknięciu (lightbox), przewijanie strzałkami i Esc do zamknięcia. Zdjęcia w WebP z `srcset`.\n\nMR: !88 — czeka na przegląd.',
     comments: [
       {
-        author: 'Michał Wiśniewski',
+        author: 'Marek Wiśniewski',
         date: iso(20 * HOUR),
         body: 'W lightboxie brakuje pułapki fokusu — Tab ucieka pod spód.'
       }
     ]
   },
-  'SKLEP-139': {
+  'WEB-139': {
     description:
-      'Kroki:\n\n1. Dodaj 3 × „Kubek ceramiczny” (34,99 zł)\n2. Wpisz kod `JESIEN15`\n\nOczekiwane: **89,22 zł**. Jest: 89,21 zł.\n\nPoprawka w `sumCents` — rabat liczony raz od całości.',
+      'Kroki:\n\n1. Ustaw zegar na 25.10.2026, 2:50 (noc zmiany czasu)\n2. Otwórz przystanek „Rynek”, linia 4\n\nOczekiwane: **za 12 min**. Jest: za 72 min.\n\nPoprawka w `minutesUntil` — różnica liczona ze znaczników UTC.',
     comments: [{ author: USER.name, date: iso(2 * DAY), body: 'Poprawione w !85, proszę o weryfikację na stagingu.' }]
   },
-  'SKLEP-151': {
+  'WEB-151': {
     description:
-      'Po powrocie do katalogu użytkownik powinien zobaczyć ostatnio wybrane kategorie i zakres cen (zapis w `sessionStorage`, nie w adresie).',
+      'Po powrocie do tablicy użytkownik powinien zobaczyć ostatnio wybrane linie i typy pojazdów (zapis w `sessionStorage`, nie w adresie).',
     comments: []
   },
   '2047': {
     description:
-      'Dział obsługi potrzebuje eksportu zamówień do Excela.\n\n- `GET /api/orders/export/?od=RRRR-MM-DD&do=RRRR-MM-DD`\n- kolumny: numer, data, klient, status, wartość brutto\n- tylko dla personelu (`is_staff`)\n- CSV z separatorem `;` i BOM, żeby Excel pokazał polskie znaki',
+      'Zespół potrzebuje eksportu opóźnień do arkusza, żeby porównać miesiące.\n\n- `GET /api/departures/export/?od=RRRR-MM-DD&do=RRRR-MM-DD`\n- kolumny: linia, przystanek, planowo, rzeczywiście, opóźnienie w minutach\n- tylko dla zespołu (`is_staff`)\n- CSV z separatorem `;` i BOM, żeby arkusz pokazał polskie znaki',
     comments: [
       {
-        author: 'Piotr Kamiński',
+        author: 'Ada Kowalska',
         date: iso(DAY),
         body: 'Proszę o limit **50 000 wierszy** na jeden eksport — większe zakresy dzielimy na miesiące.'
       },
@@ -2296,17 +2306,17 @@ const TASK_DETAILS: Record<string, Pick<Task, 'description' | 'comments' | 'atta
   },
   '2051': {
     description:
-      'Publiczne `/api/products/` jest odpytywane przez boty porównywarek. Limit: 120 zapytań/min na IP dla anonimowych, 600 dla kluczy partnerów (`ScopedRateThrottle`).',
+      'Publiczne `/api/departures/` jest odpytywane przez skrypty co kilka sekund. Limit: 120 zapytań/min na IP dla anonimowych, 600 dla zarejestrowanych kluczy (`ScopedRateThrottle`).',
     comments: []
   },
   '2039': {
     description:
-      'Klient dostaje e-mail przy zmianie statusu zamówienia (opłacone, wysłane, dostarczone). Szablon HTML + wersja tekstowa, wysyłka przez Celery.',
+      'Użytkownik dostaje e-mail, gdy na obserwowanej linii pojawi się utrudnienie (objazd, opóźnienie ponad 10 min, odwołany kurs). Szablon HTML + wersja tekstowa, wysyłka przez Celery.',
     comments: [
       {
-        author: 'Piotr Kamiński',
+        author: 'Ada Kowalska',
         date: iso(3 * DAY),
-        body: 'Czekamy na treści od marketingu — do tego czasu wstrzymane.'
+        body: 'Czekamy na treść szablonu od Kasi — do tego czasu wstrzymane.'
       }
     ]
   }
@@ -2314,37 +2324,37 @@ const TASK_DETAILS: Record<string, Pick<Task, 'description' | 'comments' | 'atta
 
 const mockNotes: Record<string, string> = {}
 const mockTaskFiles: Record<string, TaskFile[]> = {
-  'SKLEP-142': [
+  'WEB-142': [
     {
-      name: 'makieta-koszyka-v3.png',
-      rel: 'attachments/makieta-koszyka-v3.png',
-      path: '/demo/.skribly/tasks/SKLEP-142/attachments/makieta-koszyka-v3.png',
+      name: 'makieta-ulubionych-v3.png',
+      rel: 'attachments/makieta-ulubionych-v3.png',
+      path: '/demo/.skribly/tasks/WEB-142/attachments/makieta-ulubionych-v3.png',
       size: 412_000,
       source: 'tracker',
       image: true
     },
     {
-      name: 'specyfikacja-rabatow.docx',
-      rel: 'attachments/specyfikacja-rabatow.docx',
-      path: '/demo/.skribly/tasks/SKLEP-142/attachments/specyfikacja-rabatow.docx',
+      name: 'kody-przystankow.docx',
+      rel: 'attachments/kody-przystankow.docx',
+      path: '/demo/.skribly/tasks/WEB-142/attachments/kody-przystankow.docx',
       size: 58_000,
       source: 'tracker',
       image: false,
-      text: 'attachments/specyfikacja-rabatow.docx.txt'
+      text: 'attachments/kody-przystankow.docx.txt'
     },
     {
-      name: 'zasady-promocji.html',
-      rel: 'attachments/zasady-promocji.html',
-      path: '/demo/.skribly/tasks/SKLEP-142/attachments/zasady-promocji.html',
+      name: 'zasady-synchronizacji.html',
+      rel: 'attachments/zasady-synchronizacji.html',
+      path: '/demo/.skribly/tasks/WEB-142/attachments/zasady-synchronizacji.html',
       size: 14_000,
       source: 'tracker',
       image: false,
-      text: 'attachments/zasady-promocji.html.txt'
+      text: 'attachments/zasady-synchronizacji.html.txt'
     },
     {
       name: 'notatki-ze-spotkania.pdf',
       rel: 'attachments/user/notatki-ze-spotkania.pdf',
-      path: '/demo/.skribly/tasks/SKLEP-142/attachments/user/notatki-ze-spotkania.pdf',
+      path: '/demo/.skribly/tasks/WEB-142/attachments/user/notatki-ze-spotkania.pdf',
       size: 96_000,
       source: 'user',
       image: false
@@ -2352,7 +2362,7 @@ const mockTaskFiles: Record<string, TaskFile[]> = {
   ]
 }
 const DEMO_NOTES =
-  'Chodzi o koszyk zalogowanego użytkownika, nie o gościa.\nZacznij od src/store/cart.ts i src/components/CartDrawer.tsx.\nNie ruszaj src/api/legacy-cart.ts (używa go aplikacja mobilna) ani migracji w db/.'
+  'Chodzi o ulubione zalogowanego użytkownika, nie o gościa.\nZacznij od src/store/favorites.ts i src/components/FavoritesDrawer.tsx.\nNie ruszaj src/legacy/favoritesStorage.ts (używa go aplikacja mobilna) ani migracji w db/.'
 
 let opencodeDemo: OpencodeProviderInfo[] = []
 const demoDescriptions = new Map<string, string>()
@@ -2360,24 +2370,24 @@ const demoLabels: TaskLabels = {}
 
 let localTaskList: LocalTask[] = [
   {
-    key: 'SKLEP-142',
-    projectId: 'demo-sklep',
-    title: 'Koszyk: kody rabatowe i zapis koszyka zalogowanego użytkownika',
-    branch: 'feature/SKLEP-142-koszyk',
+    key: 'WEB-142',
+    projectId: 'demo-web',
+    title: 'Ulubione przystanki: synchronizacja między urządzeniami i kody przystanków',
+    branch: 'feature/WEB-142-ulubione',
     stage: 'implementacja',
-    dir: `${HOME}/Projekty/sklep-react/.skribly/tasks/SKLEP-142`,
+    dir: `${HOME}/Projekty/transit-board/.skribly/tasks/WEB-142`,
     updated: iso(14 * MIN),
-    next: 'scalanie koszyka gościa z koszykiem z serwera po zalogowaniu'
+    next: 'scalanie ulubionych gościa z listą z serwera po zalogowaniu'
   },
   {
     key: '2047',
     projectId: 'demo-api',
-    title: 'Eksport zamówień do CSV z filtrowaniem po dacie',
+    title: 'Eksport opóźnień do CSV z filtrowaniem po dacie',
     branch: 'feature/2047-eksport-csv',
     stage: 'weryfikacja',
     dir: `${HOME}/Projekty/api-django/.skribly/tasks/2047`,
     updated: iso(2 * HOUR),
-    next: 'potwierdzić z PM limit wierszy w jednym eksporcie'
+    next: 'potwierdzić z Adą limit wierszy w jednym eksporcie'
   }
 ]
 
@@ -2399,97 +2409,106 @@ interface LogStep {
 
 type Author = [string, string]
 
-const SKLEP_AUTHORS: Author[] = [
+const WEB_AUTHORS: Author[] = [
   [USER.name, USER.email],
-  ['Michał Wiśniewski', 'michal.wisniewski@example.com'],
+  ['Marek Wiśniewski', 'marek.wisniewski@example.com'],
   ['Kasia Zielińska', 'kasia.zielinska@example.com']
 ]
 const API_AUTHORS: Author[] = [
   [USER.name, USER.email],
-  ['Piotr Kamiński', 'piotr.kaminski@example.com']
+  ['Ada Kowalska', 'ada.kowalska@example.com']
 ]
 const NOTES_AUTHORS: Author[] = [
   [USER.name, USER.email],
-  ['Tomasz Lewandowski', 'tomasz.lewandowski@example.com']
+  ['Tomasz Wrona', 'tomasz.wrona@example.com']
 ]
 
-const SKLEP_LOG: LogStep[] = [
+const WEB_LOG: LogStep[] = [
   { on: 'main', s: 'chore: inicjalizacja projektu (Vite + React + TypeScript)' },
   { on: 'main', s: 'build: ESLint, Prettier i Vitest w konfiguracji projektu' },
   { on: 'main', s: 'feat(ui): bazowe komponenty Button, Input i Card', who: 1 },
   { on: 'main', s: 'feat(router): routing z React Router i leniwe ładowanie stron' },
-  { on: 'main', s: 'feat(api): klient HTTP z obsługą błędów', who: 2 },
-  { on: 'main', s: 'feat(katalog): lista produktów z paginacją', who: 1 },
+  { on: 'main', s: 'feat(api): warstwa HTTP z obsługą błędów', who: 2 },
+  { on: 'main', s: 'feat(tablica): lista odjazdów z paginacją', who: 1 },
   {
-    on: 'feature/SKLEP-98-filtry',
+    on: 'feature/WEB-98-filtry',
     from: 'main',
-    s: 'feat(filtry): panel filtrów — kategoria, cena, dostępność',
+    s: 'feat(filtry): panel filtrów — linia, typ pojazdu, niska podłoga',
     who: 1
   },
   { on: 'main', s: 'fix(api): ponawianie żądań przy 502 z bramki', who: 2 },
-  { on: 'feature/SKLEP-98-filtry', s: 'feat(filtry): synchronizacja filtrów z adresem URL', who: 1 },
-  { on: 'feature/SKLEP-98-filtry', s: 'test(filtry): testy hooka useFilters', who: 1 },
+  { on: 'feature/WEB-98-filtry', s: 'feat(filtry): synchronizacja filtrów z adresem URL', who: 1 },
+  { on: 'feature/WEB-98-filtry', s: 'test(filtry): testy hooka useFilters', who: 1 },
   { on: 'main', s: 'docs: uruchomienie lokalne i zmienne środowiskowe w README' },
-  { on: 'main', merge: 'feature/SKLEP-98-filtry', s: "Merge branch 'feature/SKLEP-98-filtry'" },
+  { on: 'main', merge: 'feature/WEB-98-filtry', s: "Merge branch 'feature/WEB-98-filtry'" },
   { on: 'main', s: 'fix(filtry): reset paginacji po zmianie filtra', who: 1 },
   { on: 'main', s: 'feat(i18n): tłumaczenia PL/EN', who: 2 },
-  { on: 'main', s: 'refactor(api): klient HTTP oparty na fetch z przechwytywaczami' },
+  { on: 'main', s: 'refactor(api): warstwa HTTP oparta na fetch z przechwytywaczami' },
   { on: 'main', s: 'chore(deps): React 19.1 i Vite 6.3' },
   { on: 'main', s: 'chore(release): 1.3.0', tag: 'v1.3.0' },
-  { on: 'feature/SKLEP-121-platnosci', from: 'main', s: 'feat(płatności): integracja z Przelewy24 (sandbox)', who: 2 },
-  { on: 'main', s: 'fix(katalog): opisy alternatywne zdjęć produktów', who: 1 },
-  { on: 'feature/SKLEP-121-platnosci', s: 'feat(płatności): BLIK i statusy transakcji', who: 2 },
-  { on: 'main', s: 'perf(katalog): wirtualizacja długich list produktów' },
-  { on: 'feature/SKLEP-121-platnosci', s: 'fix(płatności): weryfikacja podpisu powiadomienia P24', who: 2 },
-  { on: 'feature/SKLEP-121-platnosci', s: 'test(płatności): testy obsługi powiadomień', who: 2 },
-  { on: 'main', merge: 'feature/SKLEP-121-platnosci', s: 'Merge pull request #57 from feature/SKLEP-121-platnosci' },
-  { on: 'main', s: 'feat(konto): historia zamówień w profilu', who: 1 },
-  { on: 'main', s: 'fix(koszyk): zaokrąglanie sum przy rabatach procentowych' },
-  { on: 'main', s: 'feat(seo): meta tagi i dane strukturalne Product', who: 2 },
+  {
+    on: 'feature/WEB-121-offline',
+    from: 'main',
+    s: 'feat(offline): service worker i zapis rozkładu w pamięci podręcznej',
+    who: 2
+  },
+  { on: 'main', s: 'fix(przystanek): opisy alternatywne zdjęć przystanków', who: 1 },
+  { on: 'feature/WEB-121-offline', s: 'feat(offline): komunikat o nieaktualnym rozkładzie', who: 2 },
+  { on: 'main', s: 'perf(tablica): wirtualizacja długich list odjazdów' },
+  { on: 'feature/WEB-121-offline', s: 'fix(offline): sprawdzanie wersji feedu GTFS', who: 2 },
+  { on: 'feature/WEB-121-offline', s: 'test(offline): testy pracy bez sieci', who: 2 },
+  { on: 'main', merge: 'feature/WEB-121-offline', s: 'Merge pull request #57 from feature/WEB-121-offline' },
+  { on: 'main', s: 'feat(konto): historia wyszukiwań w profilu', who: 1 },
+  { on: 'main', s: 'fix(czas): minuty do odjazdu w noc zmiany czasu' },
+  { on: 'main', s: 'feat(seo): meta tagi i dane strukturalne BusStop', who: 2 },
   { on: 'main', s: 'chore(release): 1.4.0', tag: 'v1.4.0' },
-  { on: 'feature/SKLEP-142-koszyk', from: 'main', s: 'feat(koszyk): stan koszyka w zustand z zapisem w localStorage' },
+  {
+    on: 'feature/WEB-142-ulubione',
+    from: 'main',
+    s: 'feat(ulubione): stan ulubionych w zustand z zapisem w localStorage'
+  },
   { on: 'main', s: 'fix(auth): odświeżanie tokenu przed wygaśnięciem', who: 2 },
-  { on: 'feature/SKLEP-142-koszyk', s: 'feat(koszyk): szuflada koszyka z podsumowaniem' },
+  { on: 'feature/WEB-142-ulubione', s: 'feat(ulubione): szuflada ulubionych z listą linii' },
   { on: 'main', s: 'ci: cache zależności w GitHub Actions', who: 2 },
   {
-    on: 'fix/SKLEP-138-kontrast',
+    on: 'fix/WEB-138-kontrast',
     from: 'main',
     s: 'fix(a11y): kontrast przycisków drugorzędnych (WCAG 1.4.3)',
     who: 1
   },
-  { on: 'feature/SKLEP-142-koszyk', s: 'feat(koszyk): kody rabatowe z walidacją w API' },
-  { on: 'fix/SKLEP-138-kontrast', s: 'fix(a11y): widoczny fokus w menu kategorii', who: 1 },
-  { on: 'feature/SKLEP-142-koszyk', s: 'test(koszyk): testy sum, rabatów i ilości' },
-  { on: 'main', merge: 'fix/SKLEP-138-kontrast', s: 'Merge pull request #61 from fix/SKLEP-138-kontrast', who: 2 },
-  { on: 'feature/SKLEP-147-galeria', from: 'main', s: 'feat(produkt): galeria zdjęć z miniaturami', who: 1 },
-  { on: 'main', s: 'fix(checkout): blokada podwójnego wysłania zamówienia', who: 2 },
-  { on: 'feature/SKLEP-142-koszyk', merge: 'main', s: "Merge branch 'main' into feature/SKLEP-142-koszyk" },
-  { on: 'feature/SKLEP-147-galeria', s: 'feat(produkt): lightbox z obsługą klawiatury', who: 1 },
-  { on: 'main', s: 'docs(api): opis endpointów zamówień', who: 2 },
-  { on: 'feature/SKLEP-142-koszyk', s: 'feat(koszyk): zapis koszyka zalogowanego użytkownika na serwerze' },
-  { on: 'fix/SKLEP-150-wcag-formularze', from: 'main', s: 'fix(a11y): etykiety pól w kroku dostawy' },
-  { on: 'feature/SKLEP-142-koszyk', s: 'feat(koszyk): licznik w nagłówku i animacja dodania produktu' },
-  { on: 'feature/SKLEP-142-koszyk', s: 'fix(koszyk): ilość ograniczona stanem magazynu' }
+  { on: 'feature/WEB-142-ulubione', s: 'feat(ulubione): kody przystanków z wyszukiwaniem w API' },
+  { on: 'fix/WEB-138-kontrast', s: 'fix(a11y): widoczny fokus w menu linii', who: 1 },
+  { on: 'feature/WEB-142-ulubione', s: 'test(ulubione): testy łączenia, limitu i usuwania' },
+  { on: 'main', merge: 'fix/WEB-138-kontrast', s: 'Merge pull request #61 from fix/WEB-138-kontrast', who: 2 },
+  { on: 'feature/WEB-147-galeria', from: 'main', s: 'feat(przystanek): galeria zdjęć z miniaturami', who: 1 },
+  { on: 'main', s: 'fix(ustawienia): blokada podwójnego zapisu formularza', who: 2 },
+  { on: 'feature/WEB-142-ulubione', merge: 'main', s: "Merge branch 'main' into feature/WEB-142-ulubione" },
+  { on: 'feature/WEB-147-galeria', s: 'feat(przystanek): lightbox z obsługą klawiatury', who: 1 },
+  { on: 'main', s: 'docs(api): opis endpointów odjazdów', who: 2 },
+  { on: 'feature/WEB-142-ulubione', s: 'feat(ulubione): zapis ulubionych zalogowanego użytkownika na serwerze' },
+  { on: 'fix/WEB-150-wcag-formularze', from: 'main', s: 'fix(a11y): etykiety pól w formularzu ustawień' },
+  { on: 'feature/WEB-142-ulubione', s: 'feat(ulubione): licznik w nagłówku i animacja dodania przystanku' },
+  { on: 'feature/WEB-142-ulubione', s: 'fix(ulubione): najwyżej 8 przystanków na liście' }
 ]
 
 const API_LOG: LogStep[] = [
   { on: 'main', s: '#1980 - Szkielet projektu Django REST Framework' },
-  { on: 'develop', from: 'main', s: '#1984 - Model zamówienia i pozycji zamówienia' },
-  { on: 'develop', s: '#1985 - Serializery i widoki zamówień', who: 1 },
+  { on: 'develop', from: 'main', s: '#1984 - Model odjazdu i przystanku' },
+  { on: 'develop', s: '#1985 - Serializery i widoki odjazdów', who: 1 },
   { on: 'develop', s: '#1991 - Uwierzytelnianie JWT (simplejwt)', who: 1 },
-  { on: 'feature/2012-paginacja', from: 'develop', s: '#2012 - Paginacja kursorowa listy zamówień' },
-  { on: 'develop', s: '#2003 - Testy uprawnień do zamówień', who: 1 },
+  { on: 'feature/2012-paginacja', from: 'develop', s: '#2012 - Paginacja kursorowa listy odjazdów' },
+  { on: 'develop', s: '#2003 - Testy uprawnień do odjazdów', who: 1 },
   { on: 'feature/2012-paginacja', s: '#2012 - Testy paginacji' },
   { on: 'develop', merge: 'feature/2012-paginacja', s: "Merge branch 'feature/2012-paginacja' into develop" },
-  { on: 'develop', s: '#2018 - Indeks na orders(created_at, status)', who: 1 },
+  { on: 'develop', s: '#2018 - Indeks na departures(scheduled_at, status)', who: 1 },
   { on: 'main', merge: 'develop', s: "Merge branch 'develop'", tag: 'v2.7.0', who: 1 },
   { on: 'develop', s: '#2020 - Celery: wysyłka e-maili w tle', who: 1 },
-  { on: 'develop', s: '#2031 - Filtrowanie zamówień po statusie i dacie' },
+  { on: 'develop', s: '#2031 - Filtrowanie odjazdów po statusie i dacie' },
   { on: 'develop', s: '#2033 - Poprawka strefy czasowej w raportach' },
   { on: 'main', merge: 'develop', s: "Merge branch 'develop'", tag: 'v2.8.0', who: 1 },
-  { on: 'feature/2047-eksport-csv', from: 'develop', s: '#2047 - Eksport zamówień do CSV — szkic' },
+  { on: 'feature/2047-eksport-csv', from: 'develop', s: '#2047 - Eksport opóźnień do CSV — szkic' },
   { on: 'develop', s: '#2040 - Aktualizacja Django do 5.2', who: 1 },
-  { on: 'develop', s: '#2044 - Ograniczenie pól w liście produktów', who: 1 },
+  { on: 'develop', s: '#2044 - Ograniczenie pól w liście przystanków', who: 1 },
   { on: 'feature/2047-eksport-csv', s: '#2047 - Filtrowanie eksportu po zakresie dat' }
 ]
 
@@ -2568,25 +2587,25 @@ function diffNotesOf(projectId: string): DiffNote[] {
   let list = diffNotesStore.get(projectId)
   if (!list) {
     list =
-      projectId === 'demo-sklep'
+      projectId === 'demo-web'
         ? [
             {
               id: 'demo-n1',
-              file: 'src/components/CartDrawer.tsx',
+              file: 'src/components/FavoritesDrawer.tsx',
               side: 'new',
               start: 39,
               end: 41,
               quote:
-                "              value={item.qty}\n              aria-label={'Ilość: ' + item.name}\n              onChange={(e) => setQty(item.id, Number(e.target.value))}",
-              text: 'Number(e.target.value) gives NaN for an empty field. Clamp it between 0 and item.stock before it reaches the store.',
+                "              value={stop.walkMinutes}\n              aria-label={'Dojście w minutach: ' + stop.name}\n              onChange={(e) => setWalk(stop.id, Number(e.target.value))}",
+              text: 'Number(e.target.value) gives NaN for an empty field. Clamp it between 0 and 30 before it reaches the store.',
               createdAt: '2026-11-11T09:00:00.000Z'
             },
             {
               id: 'demo-n2',
-              file: 'src/components/CartDrawer.tsx',
+              file: 'src/components/FavoritesDrawer.tsx',
               side: 'new',
-              start: 13,
-              end: 13,
+              start: 12,
+              end: 12,
               quote: '  // Po otwarciu fokus trafia do przycisku zamknięcia, Esc zamyka szufladę.',
               text: 'Add a test for the Escape key and for the focus on the close button.',
               createdAt: '2026-11-11T09:01:00.000Z'
@@ -2601,40 +2620,40 @@ function diffNotesOf(projectId: string): DiffNote[] {
 const repos = new Map<string, Repo>()
 
 function buildRepo(project: Project): Repo {
-  if (project.id === 'demo-sklep') {
+  if (project.id === 'demo-web') {
     return {
       status: {
         isRepo: true,
-        branch: 'feature/SKLEP-142-koszyk',
-        upstream: 'origin/feature/SKLEP-142-koszyk',
+        branch: 'feature/WEB-142-ulubione',
+        upstream: 'origin/feature/WEB-142-ulubione',
         ahead: 2,
         behind: 0,
         files: [
-          file('src/store/cart.ts', 'modified', true),
-          file('src/api/cart.ts', 'added', true),
-          file('src/utils/price.ts', 'renamed', true),
-          file('src/components/CartDrawer.tsx', 'modified', false),
-          file('src/components/CartDrawer.module.css', 'modified', false),
-          file('src/store/cart.test.ts', 'modified', false),
-          file('src/legacy/cartStorage.ts', 'deleted', false),
+          file('src/store/favorites.ts', 'modified', true),
+          file('src/api/favorites.ts', 'added', true),
+          file('src/utils/time.ts', 'renamed', true),
+          file('src/components/FavoritesDrawer.tsx', 'modified', false),
+          file('src/components/FavoritesDrawer.module.css', 'modified', false),
+          file('src/store/favorites.test.ts', 'modified', false),
+          file('src/legacy/favoritesStorage.ts', 'deleted', false),
           file('README.md', 'modified', false),
-          file('src/hooks/useDiscountCode.ts', 'untracked', false)
+          file('src/hooks/useStopCode.ts', 'untracked', false)
         ]
       },
       log: buildLog(
         142,
-        SKLEP_LOG,
-        SKLEP_AUTHORS,
+        WEB_LOG,
+        WEB_AUTHORS,
         34,
-        ['main', 'feature/SKLEP-142-koszyk', 'feature/SKLEP-147-galeria', 'fix/SKLEP-150-wcag-formularze'],
-        { main: 0, 'feature/SKLEP-142-koszyk': 2, 'feature/SKLEP-147-galeria': 0 }
+        ['main', 'feature/WEB-142-ulubione', 'feature/WEB-147-galeria', 'fix/WEB-150-wcag-formularze'],
+        { main: 0, 'feature/WEB-142-ulubione': 2, 'feature/WEB-147-galeria': 0 }
       ),
-      local: ['main', 'feature/SKLEP-142-koszyk', 'feature/SKLEP-147-galeria', 'fix/SKLEP-150-wcag-formularze'],
+      local: ['main', 'feature/WEB-142-ulubione', 'feature/WEB-147-galeria', 'fix/WEB-150-wcag-formularze'],
       remote: [
         'origin/main',
-        'origin/feature/SKLEP-142-koszyk',
-        'origin/feature/SKLEP-147-galeria',
-        'origin/feature/SKLEP-121-platnosci'
+        'origin/feature/WEB-142-ulubione',
+        'origin/feature/WEB-147-galeria',
+        'origin/feature/WEB-121-offline'
       ]
     }
   }
@@ -2648,10 +2667,10 @@ function buildRepo(project: Project): Repo {
         behind: 0,
         files: [
           file('requirements.txt', 'modified', true),
-          file('orders/views.py', 'modified', false),
-          file('orders/urls.py', 'modified', false),
-          file('orders/exporters.py', 'untracked', false),
-          file('orders/tests/test_export.py', 'untracked', false)
+          file('departures/views.py', 'modified', false),
+          file('departures/urls.py', 'modified', false),
+          file('departures/exporters.py', 'untracked', false),
+          file('departures/tests/test_export.py', 'untracked', false)
         ]
       },
       log: buildLog(2047, API_LOG, API_AUTHORS, 26, ['main', 'develop', 'feature/2047-eksport-csv'], {
@@ -2723,42 +2742,42 @@ function proposal(project: Project): CommitProposal {
   const files = staged.length ? staged : r.status.files
   const stack = stackOf(project.id)
   const template = project.config.commitTemplate || '{type}({scope}): {subject}'
-  if (project.id === 'demo-sklep') {
+  if (project.id === 'demo-web') {
     return {
-      message: 'feat(koszyk): zapis koszyka zalogowanego użytkownika na serwerze',
+      message: 'feat(ulubione): zapis ulubionych zalogowanego użytkownika na serwerze',
       template,
       templateSource: 'project',
       type: 'feat',
-      scope: 'koszyk',
+      scope: 'ulubione',
       reasons: [
-        'typ „feat”: gałąź „feature/SKLEP-142-koszyk”',
-        'zakres „koszyk”: wspólny katalog zmian (src/store, src/api)',
+        'typ „feat”: gałąź „feature/WEB-142-ulubione”',
+        'zakres „ulubione”: wspólny katalog zmian (src/store, src/api)',
         'wzór z ustawień projektu',
-        `temat z zadania SKLEP-142 · ${files.length} plików w poczekalni`
+        `temat z zadania WEB-142 · ${files.length} plików w poczekalni`
       ],
       alternatives: [
-        'feat: zapis koszyka zalogowanego użytkownika na serwerze',
-        '#SKLEP-142 - Zapis koszyka zalogowanego użytkownika na serwerze',
-        'SKLEP-142: zapis koszyka na serwerze i kody rabatowe'
+        'feat: zapis ulubionych zalogowanego użytkownika na serwerze',
+        '#WEB-142 - Zapis ulubionych zalogowanego użytkownika na serwerze',
+        'WEB-142: zapis ulubionych na serwerze i kody przystanków'
       ]
     }
   }
   if (stack === 'py') {
     return {
-      message: '#2047 - Eksport zamówień do CSV z filtrowaniem po dacie',
+      message: '#2047 - Eksport opóźnień do CSV z filtrowaniem po dacie',
       template,
       templateSource: 'project',
       type: 'feat',
-      scope: 'orders',
+      scope: 'departures',
       reasons: [
         'typ „feat”: gałąź „feature/2047-eksport-csv”',
-        'zakres „orders”: wspólny katalog zmian',
+        'zakres „departures”: wspólny katalog zmian',
         'wzór z ustawień projektu',
         'numer zadania 2047 z nazwy gałęzi'
       ],
       alternatives: [
-        'feat(orders): eksport zamówień do CSV z filtrowaniem po dacie',
-        'feat: eksport zamówień do CSV z filtrowaniem po dacie'
+        'feat(departures): eksport opóźnień do CSV z filtrowaniem po dacie',
+        'feat: eksport opóźnień do CSV z filtrowaniem po dacie'
       ]
     }
   }
@@ -2797,10 +2816,10 @@ function refine(project: Project, draft: string): string {
   const body =
     stack === 'py'
       ? [
-          '- akcja export w OrderViewSet, odpowiedź strumieniowa (bez trzymania pliku w pamięci)',
+          '- akcja export w DepartureViewSet, odpowiedź strumieniowa (bez trzymania pliku w pamięci)',
           '- filtr zakresu dat ?od=&do= w strefie Europe/Warsaw',
-          '- CSV z BOM i separatorem „;”, żeby Excel pokazał polskie znaki',
-          '- 6 testów: nagłówki, filtr dat, uprawnienia personelu'
+          '- CSV z BOM i separatorem „;”, żeby arkusz pokazał polskie znaki',
+          '- 6 testów: nagłówki, filtr dat, uprawnienia zespołu'
         ]
       : stack === 'php'
         ? [
@@ -2809,14 +2828,14 @@ function refine(project: Project, draft: string): string {
             '- komunikaty błędów po polsku'
           ]
         : [
-            '- addItem łączy pozycje tego samego produktu i pilnuje stanu magazynu',
-            '- koszyk zalogowanego użytkownika zapisywany przez PUT /api/cart z opóźnieniem 600 ms',
-            '- sumy w groszach: rabat procentowy liczony raz od całości'
+            '- addStop łączy linie tego samego przystanku i trzyma najwyżej 8 przystanków',
+            '- ulubione zalogowanego użytkownika zapisywane przez PUT /api/favorites z opóźnieniem 600 ms',
+            '- minuty do odjazdu liczone ze znaczników UTC, bez skoku przy zmianie czasu'
           ]
   return `${subject}\n\n${body.join('\n')}`
 }
 
-const SKLEP_FILES = [
+const WEB_FILES = [
   '.github/workflows/ci.yml',
   '.gitignore',
   'README.md',
@@ -2830,35 +2849,36 @@ const SKLEP_FILES = [
   'scripts/build-sitemap.mjs',
   'src/App.tsx',
   'src/main.tsx',
-  'src/api/cart.ts',
-  'src/api/client.ts',
-  'src/api/orders.ts',
-  'src/api/products.ts',
+  'src/api/departures.ts',
+  'src/api/favorites.ts',
+  'src/api/http.ts',
+  'src/api/stops.ts',
   'src/components/Button.tsx',
-  'src/components/CartDrawer.module.css',
-  'src/components/CartDrawer.tsx',
-  'src/components/CheckoutForm.tsx',
+  'src/components/DepartureRow.tsx',
+  'src/components/FavoritesDrawer.module.css',
+  'src/components/FavoritesDrawer.tsx',
   'src/components/Header.tsx',
-  'src/components/ProductCard.tsx',
-  'src/components/ProductDescription.tsx',
-  'src/components/ProductGallery.tsx',
-  'src/hooks/useDiscountCode.ts',
+  'src/components/SettingsForm.tsx',
+  'src/components/StopGallery.tsx',
+  'src/components/StopNotice.tsx',
+  'src/components/WeatherBadge.tsx',
   'src/hooks/useFilters.test.ts',
   'src/hooks/useFilters.ts',
+  'src/hooks/useStopCode.ts',
   'src/i18n/en.json',
   'src/i18n/pl.json',
-  'src/pages/Account.tsx',
-  'src/pages/Cart.tsx',
-  'src/pages/Catalog.tsx',
-  'src/pages/Checkout.tsx',
-  'src/pages/Product.tsx',
+  'src/pages/Board.tsx',
+  'src/pages/Favorites.tsx',
+  'src/pages/Lines.tsx',
+  'src/pages/Settings.tsx',
+  'src/pages/Stop.tsx',
   'src/store/auth.ts',
-  'src/store/cart.test.ts',
-  'src/store/cart.ts',
+  'src/store/favorites.test.ts',
+  'src/store/favorites.ts',
   'src/styles/global.css',
   'src/styles/tokens.css',
-  'src/utils/price.test.ts',
-  'src/utils/price.ts'
+  'src/utils/time.test.ts',
+  'src/utils/time.ts'
 ]
 
 const API_FILES = [
@@ -2872,27 +2892,27 @@ const API_FILES = [
   'config/settings.py',
   'config/urls.py',
   'config/wsgi.py',
-  'orders/__init__.py',
-  'orders/exporters.py',
-  'orders/filters.py',
-  'orders/models.py',
-  'orders/reports.py',
-  'orders/serializers.py',
-  'orders/urls.py',
-  'orders/views.py',
-  'orders/migrations/0001_initial.py',
-  'orders/migrations/0006_order_status_index.py',
-  'orders/tests/__init__.py',
-  'orders/tests/factories.py',
-  'orders/tests/test_export.py',
-  'orders/tests/test_views.py',
-  'products/models.py',
-  'products/serializers.py',
-  'products/throttling.py',
-  'products/views.py',
+  'departures/__init__.py',
+  'departures/exporters.py',
+  'departures/filters.py',
+  'departures/models.py',
+  'departures/reports.py',
+  'departures/serializers.py',
+  'departures/urls.py',
+  'departures/views.py',
+  'departures/migrations/0001_initial.py',
+  'departures/migrations/0006_departure_status_index.py',
+  'departures/tests/__init__.py',
+  'departures/tests/factories.py',
+  'departures/tests/test_export.py',
+  'departures/tests/test_views.py',
+  'lines/models.py',
+  'lines/serializers.py',
+  'lines/throttling.py',
+  'lines/views.py',
   'notifications/cache.py',
   'notifications/tasks.py',
-  'notifications/templates/email/status_changed.html'
+  'notifications/templates/email/line_disruption.html'
 ]
 
 const NOTES_FILES = [
@@ -2930,8 +2950,8 @@ const NEXT_FILES = [
   'tsconfig.json',
   'app/layout.tsx',
   'app/page.tsx',
-  'app/(panel)/produkty/page.tsx',
-  'app/(panel)/zamowienia/page.tsx',
+  'app/(panel)/przystanki/page.tsx',
+  'app/(panel)/linie/page.tsx',
   'components/DataTable.tsx',
   'components/Sidebar.tsx',
   'lib/api.ts',
@@ -2941,8 +2961,8 @@ const NEXT_FILES = [
 
 function filesOf(project: Project): string[] {
   const base =
-    project.id === 'demo-sklep'
-      ? SKLEP_FILES
+    project.id === 'demo-web'
+      ? WEB_FILES
       : project.id === 'demo-api'
         ? API_FILES
         : project.id === 'demo-notes'
@@ -2955,9 +2975,9 @@ const createdFiles = new Map<string, string[]>()
 const edits = new Map<string, string>()
 const mockMtimes = new Map<string, number>()
 
-const SKLEP_CONTENT: Record<string, string> = {
+const WEB_CONTENT: Record<string, string> = {
   'package.json': `{
-  "name": "sklep-react",
+  "name": "transit-board",
   "version": "1.4.0",
   "private": true,
   "type": "module",
@@ -2988,9 +3008,9 @@ const SKLEP_CONTENT: Record<string, string> = {
   }
 }
 `,
-  'README.md': `# sklep-react
+  'README.md': `# transit-board
 
-Sklep internetowy na React 19 + Vite. Koszyk w zustand, płatności przez Przelewy24, tłumaczenia PL/EN.
+Tablica odjazdów na React 19 + Vite: najbliższe odjazdy z ulubionych przystanków, pogoda i praca bez sieci. Dane z otwartego feedu GTFS, tłumaczenia PL/EN.
 
 ## Uruchomienie
 
@@ -3006,106 +3026,99 @@ Aplikacja wstaje na http://localhost:5173, API z \`VITE_API_URL\` (domyślnie te
 
 | Zmienna | Opis |
 |---|---|
-| \`VITE_API_URL\` | adres API |
-| \`VITE_P24_MERCHANT\` | identyfikator sprzedawcy Przelewy24 |
+| \`VITE_API_URL\` | adres API odjazdów |
+| \`VITE_WEATHER_URL\` | adres otwartego API pogody |
 
 ## Sprawdzenia
 
 \`npm run lint\`, \`npm run typecheck\`, \`npm run test\` — te same polecenia uruchamia CI (\`.github/workflows/ci.yml\`).
 
-## Koszyk
+## Ulubione przystanki
 
-Koszyk gościa żyje w \`localStorage\`. Po zalogowaniu jest scalany z koszykiem z serwera (\`PUT /api/cart\`).
+Ulubione gościa żyją w \`localStorage\`. Po zalogowaniu są scalane z listą z serwera (\`PUT /api/favorites\`).
 `,
-  'src/store/cart.ts': `import { create } from 'zustand'
+  'src/store/favorites.ts': `import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { saveCart } from '../api/cart'
-import { sumCents, type Discount } from '../utils/price'
+import { saveFavorites } from '../api/favorites'
 
-export interface CartItem {
+export const MAX_STOPS = 8
+
+export interface FavoriteStop {
   id: string
   name: string
-  priceCents: number
-  qty: number
-  stock: number
-  image?: string
+  code: string
+  lines: string[]
+  walkMinutes: number
 }
 
-interface CartState {
-  items: CartItem[]
-  discount?: Discount
-  total: number
+interface FavoritesState {
+  stops: FavoriteStop[]
   open: boolean
-  addItem: (product: Omit<CartItem, 'qty'>, qty?: number) => void
-  setQty: (id: string, qty: number) => void
+  addStop: (stop: FavoriteStop) => void
+  setWalk: (id: string, minutes: number) => void
   remove: (id: string) => void
-  applyDiscount: (discount?: Discount) => void
   toggle: (open?: boolean) => void
 }
 
 let syncTimer: ReturnType<typeof setTimeout> | undefined
 
-/** Koszyk zalogowanego użytkownika trafia na serwer z opóźnieniem — seria kliknięć daje jedno żądanie. */
-function scheduleSync(items: CartItem[]) {
+/** Ulubione zalogowanego użytkownika trafiają na serwer z opóźnieniem — seria kliknięć daje jedno żądanie. */
+function scheduleSync(stops: FavoriteStop[]) {
   clearTimeout(syncTimer)
-  syncTimer = setTimeout(() => void saveCart(items).catch(() => undefined), 600)
+  syncTimer = setTimeout(() => void saveFavorites(stops).catch(() => undefined), 600)
 }
 
-export const useCart = create<CartState>()(
+export const useFavorites = create<FavoritesState>()(
   persist(
     (set) => ({
-      items: [],
-      total: 0,
+      stops: [],
       open: false,
-      addItem: (product, qty = 1) =>
+      addStop: (stop) =>
         set((state) => {
-          const existing = state.items.find((i) => i.id === product.id)
-          const items = existing
-            ? state.items.map((i) => (i.id === product.id ? { ...i, qty: Math.min(i.qty + qty, i.stock) } : i))
-            : [...state.items, { ...product, qty: Math.min(qty, product.stock) }]
-          scheduleSync(items)
-          return { items, total: sumCents(items, state.discount), open: true }
+          const existing = state.stops.find((s) => s.id === stop.id)
+          const stops = existing
+            ? state.stops.map((s) => (s.id === stop.id ? { ...s, lines: [...new Set([...s.lines, ...stop.lines])] } : s))
+            : [...state.stops, stop].slice(-MAX_STOPS)
+          scheduleSync(stops)
+          return { stops, open: true }
         }),
-      setQty: (id, qty) =>
+      setWalk: (id, minutes) =>
         set((state) => {
-          const items = state.items
-            .map((i) => (i.id === id ? { ...i, qty: Math.max(0, Math.min(qty, i.stock)) } : i))
-            .filter((i) => i.qty > 0)
-          scheduleSync(items)
-          return { items, total: sumCents(items, state.discount) }
+          const stops = state.stops.map((s) => (s.id === id ? { ...s, walkMinutes: Math.max(0, Math.min(minutes, 30)) } : s))
+          scheduleSync(stops)
+          return { stops }
         }),
       remove: (id) =>
         set((state) => {
-          const items = state.items.filter((i) => i.id !== id)
-          scheduleSync(items)
-          return { items, total: sumCents(items, state.discount) }
+          const stops = state.stops.filter((s) => s.id !== id)
+          scheduleSync(stops)
+          return { stops }
         }),
-      applyDiscount: (discount) => set((state) => ({ discount, total: sumCents(state.items, discount) })),
       toggle: (open) => set((state) => ({ open: open ?? !state.open }))
     }),
-    { name: 'sklep.koszyk', partialize: (state) => ({ items: state.items, discount: state.discount }) }
+    { name: 'tablica.ulubione', partialize: (state) => ({ stops: state.stops }) }
   )
 )
 `,
-  'src/api/cart.ts': `import { http } from './client'
-import type { CartItem } from '../store/cart'
+  'src/api/favorites.ts': `import { http } from './http'
+import type { FavoriteStop } from '../store/favorites'
 
-export interface DiscountResult {
+export interface StopMatch {
+  id: string
+  name: string
   code: string
-  percent?: number
-  amountCents?: number
+  lines: string[]
 }
 
-/** Koszyk zalogowanego użytkownika — serwer przechowuje tylko identyfikatory i ilości. */
-export const saveCart = (items: CartItem[]) =>
-  http.put<{ items: Array<{ id: string; qty: number }> }>('/api/cart', { items: items.map(({ id, qty }) => ({ id, qty })) })
+/** Ulubione zalogowanego użytkownika — serwer przechowuje tylko identyfikatory, linie i czas dojścia. */
+export const saveFavorites = (stops: FavoriteStop[]) =>
+  http.put<{ stops: FavoriteStop[] }>('/api/favorites', { stops: stops.map(({ id, lines, walkMinutes }) => ({ id, lines, walkMinutes })) })
 
-export const loadCart = () => http.get<{ items: Array<{ id: string; qty: number }> }>('/api/cart')
+export const loadFavorites = () => http.get<{ stops: FavoriteStop[] }>('/api/favorites')
 
-export const checkDiscount = (code: string) =>
-  http.post<DiscountResult>('/api/cart/discount', { code: code.trim().toUpperCase() })
+export const lookupStop = (code: string) => http.post<StopMatch>('/api/stops/lookup', { code: code.trim() })
 `,
-  'src/api/client.ts': `const BASE = import.meta.env.VITE_API_URL ?? ''
+  'src/api/http.ts': `const BASE = import.meta.env.VITE_API_URL ?? ''
 
 export class HttpError extends Error {
   constructor(
@@ -3136,13 +3149,13 @@ export const http = {
   delete: <T>(path: string) => request<T>('DELETE', path)
 }
 `,
-  'src/hooks/useDiscountCode.ts': `import { useState, type FormEvent } from 'react'
-import { checkDiscount } from '../api/cart'
-import { HttpError } from '../api/client'
-import { useCart } from '../store/cart'
+  'src/hooks/useStopCode.ts': `import { useState, type FormEvent } from 'react'
+import { lookupStop } from '../api/favorites'
+import { HttpError } from '../api/http'
+import { useFavorites } from '../store/favorites'
 
-export function useDiscountCode() {
-  const applyDiscount = useCart((s) => s.applyDiscount)
+export function useStopCode() {
+  const addStop = useFavorites((s) => s.addStop)
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
@@ -3153,10 +3166,11 @@ export function useDiscountCode() {
     setBusy(true)
     setError(undefined)
     try {
-      const result = await checkDiscount(code)
-      applyDiscount({ code: result.code, percent: result.percent, amountCents: result.amountCents })
+      const stop = await lookupStop(code)
+      addStop({ ...stop, walkMinutes: 5 })
+      setCode('')
     } catch (e) {
-      setError(e instanceof HttpError && e.status === 404 ? 'Nie ma takiego kodu albo już wygasł.' : 'Nie udało się sprawdzić kodu. Spróbuj ponownie.')
+      setError(e instanceof HttpError && e.status === 404 ? 'Nie ma przystanku o takim kodzie.' : 'Nie udało się sprawdzić kodu. Spróbuj ponownie.')
     } finally {
       setBusy(false)
     }
@@ -3165,70 +3179,65 @@ export function useDiscountCode() {
   return { code, setCode, busy, error, submit }
 }
 `,
-  'src/utils/price.ts': `export interface Discount {
-  code: string
-  percent?: number
-  amountCents?: number
+  'src/utils/time.ts': `const relative = new Intl.RelativeTimeFormat('pl', { numeric: 'auto' })
+
+export const formatIn = (minutes: number): string => (minutes < 1 ? 'teraz' : relative.format(minutes, 'minute'))
+
+/** Minuty do odjazdu liczone ze znaczników czasu UTC, więc zmiana czasu na zimowy nie dodaje ani nie zabiera godziny. */
+export function minutesUntil(departure: string, now: Date = new Date()): number {
+  return Math.max(0, Math.round((Date.parse(departure) - now.getTime()) / 60_000))
 }
 
-const formatter = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' })
-
-export const formatPrice = (cents: number): string => formatter.format(cents / 100)
-
-/** Suma w groszach: rabat procentowy liczony od całości i zaokrąglany raz, a nie dla każdej pozycji. */
-export function sumCents(items: Array<{ priceCents: number; qty: number }>, discount?: Discount): number {
-  const gross = items.reduce((sum, item) => sum + item.priceCents * item.qty, 0)
-  if (!discount) return gross
-  const off = discount.percent ? Math.round((gross * discount.percent) / 100) : (discount.amountCents ?? 0)
-  return Math.max(0, gross - off)
+/** Odjazdy, na które da się zdążyć: czas dojścia do przystanku odjęty od minut do odjazdu. */
+export function reachable<T extends { departure: string }>(list: T[], walkMinutes: number, now?: Date): T[] {
+  return list.filter((d) => minutesUntil(d.departure, now) >= walkMinutes)
 }
 `,
-  'src/store/cart.test.ts': `import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useCart } from './cart'
+  'src/store/favorites.test.ts': `import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { minutesUntil } from '../utils/time'
+import { MAX_STOPS, useFavorites } from './favorites'
 
-vi.mock('../api/cart', () => ({ saveCart: vi.fn(() => Promise.resolve({ items: [] })) }))
+vi.mock('../api/favorites', () => ({ saveFavorites: vi.fn(() => Promise.resolve({ stops: [] })) }))
 
-const kubek = { id: 'p-101', name: 'Kubek ceramiczny', priceCents: 3499, stock: 5 }
-const plakat = { id: 'p-207', name: 'Plakat A2', priceCents: 5900, stock: 2 }
+const rynek = { id: 's-101', name: 'Rynek', code: '1042', lines: ['4'], walkMinutes: 3 }
+const dworzec = { id: 's-207', name: 'Dworzec Główny', code: '2210', lines: ['8', '12'], walkMinutes: 9 }
 
-describe('koszyk', () => {
-  beforeEach(() => useCart.setState({ items: [], total: 0, discount: undefined }))
+describe('ulubione', () => {
+  beforeEach(() => useFavorites.setState({ stops: [] }))
 
-  it('łączy pozycje tego samego produktu', () => {
-    useCart.getState().addItem(kubek)
-    useCart.getState().addItem(kubek, 2)
-    expect(useCart.getState().items).toHaveLength(1)
-    expect(useCart.getState().items[0].qty).toBe(3)
+  it('łączy linie tego samego przystanku', () => {
+    useFavorites.getState().addStop(rynek)
+    useFavorites.getState().addStop({ ...rynek, lines: ['11'] })
+    expect(useFavorites.getState().stops).toHaveLength(1)
+    expect(useFavorites.getState().stops[0].lines).toEqual(['4', '11'])
   })
 
-  it('nie przekracza stanu magazynu', () => {
-    useCart.getState().addItem(plakat, 5)
-    expect(useCart.getState().items[0].qty).toBe(2)
+  it('trzyma najwyżej MAX_STOPS przystanków', () => {
+    for (let i = 0; i < MAX_STOPS + 2; i++) useFavorites.getState().addStop({ ...dworzec, id: 's-' + i })
+    expect(useFavorites.getState().stops).toHaveLength(MAX_STOPS)
   })
 
-  it('liczy rabat procentowy od całości, bez błędów zaokrągleń', () => {
-    useCart.getState().addItem(kubek, 3)
-    useCart.getState().applyDiscount({ code: 'JESIEN15', percent: 15 })
-    expect(useCart.getState().total).toBe(8922)
+  it('liczy minuty do odjazdu w noc zmiany czasu', () => {
+    const now = new Date('2026-10-25T00:50:00Z')
+    expect(minutesUntil('2026-10-25T01:02:00Z', now)).toBe(12)
   })
 
-  it('usuwa pozycję po ustawieniu ilości na zero', () => {
-    useCart.getState().addItem(kubek)
-    useCart.getState().setQty(kubek.id, 0)
-    expect(useCart.getState().items).toEqual([])
+  it('usuwa przystanek z listy', () => {
+    useFavorites.getState().addStop(rynek)
+    useFavorites.getState().remove(rynek.id)
+    expect(useFavorites.getState().stops).toEqual([])
   })
 })
 `,
-  'src/components/CartDrawer.tsx': `import { useEffect, useRef } from 'react'
-import { useDiscountCode } from '../hooks/useDiscountCode'
-import { useCart } from '../store/cart'
-import { formatPrice } from '../utils/price'
+  'src/components/FavoritesDrawer.tsx': `import { useEffect, useRef } from 'react'
+import { useStopCode } from '../hooks/useStopCode'
+import { MAX_STOPS, useFavorites } from '../store/favorites'
 import { Button } from './Button'
-import styles from './CartDrawer.module.css'
+import styles from './FavoritesDrawer.module.css'
 
-export function CartDrawer() {
-  const { items, total, discount, open, toggle, setQty, remove } = useCart()
-  const code = useDiscountCode()
+export function FavoritesDrawer() {
+  const { stops, open, toggle, setWalk, remove } = useFavorites()
+  const code = useStopCode()
   const closeRef = useRef<HTMLButtonElement>(null)
 
   // Po otwarciu fokus trafia do przycisku zamknięcia, Esc zamyka szufladę.
@@ -3242,55 +3251,56 @@ export function CartDrawer() {
 
   if (!open) return null
   return (
-    <aside className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="cart-title">
+    <aside className={styles.drawer} role="dialog" aria-modal="true" aria-labelledby="favorites-title">
       <header className={styles.head}>
-        <h2 id="cart-title">Koszyk ({items.length})</h2>
-        <button ref={closeRef} className={styles.close} onClick={() => toggle(false)} aria-label="Zamknij koszyk">
+        <h2 id="favorites-title">Ulubione przystanki ({stops.length})</h2>
+        <button ref={closeRef} className={styles.close} onClick={() => toggle(false)} aria-label="Zamknij ulubione">
           ×
         </button>
       </header>
       <ul className={styles.list}>
-        {items.map((item) => (
-          <li key={item.id} className={styles.item}>
-            <img src={item.image} alt="" width={56} height={56} />
-            <span className={styles.name}>{item.name}</span>
+        {stops.map((stop) => (
+          <li key={stop.id} className={styles.item}>
+            <span className={styles.code}>{stop.code}</span>
+            <span className={styles.name}>{stop.name}</span>
             <input
               type="number"
               min={0}
-              max={item.stock}
-              value={item.qty}
-              aria-label={'Ilość: ' + item.name}
-              onChange={(e) => setQty(item.id, Number(e.target.value))}
+              max={30}
+              value={stop.walkMinutes}
+              aria-label={'Dojście w minutach: ' + stop.name}
+              onChange={(e) => setWalk(stop.id, Number(e.target.value))}
             />
-            <span>{formatPrice(item.priceCents * item.qty)}</span>
-            <button className={styles.remove} onClick={() => remove(item.id)} aria-label={'Usuń ' + item.name}>
+            <span>{stop.lines.join(', ')}</span>
+            <button className={styles.remove} onClick={() => remove(stop.id)} aria-label={'Usuń ' + stop.name}>
               Usuń
             </button>
           </li>
         ))}
       </ul>
-      <form className={styles.discount} onSubmit={code.submit}>
-        <label htmlFor="discount-code">Kod rabatowy</label>
-        <input id="discount-code" value={code.code} onChange={(e) => code.setCode(e.target.value)} aria-describedby="discount-error" />
-        <Button type="submit" variant="secondary" disabled={code.busy}>
-          Zastosuj
+      <form className={styles.lookup} onSubmit={code.submit}>
+        <label htmlFor="stop-code">Kod przystanku</label>
+        <input id="stop-code" inputMode="numeric" value={code.code} onChange={(e) => code.setCode(e.target.value)} aria-describedby="stop-code-error" />
+        <Button type="submit" variant="secondary" disabled={code.busy || stops.length >= MAX_STOPS}>
+          Dodaj
         </Button>
         {code.error && (
-          <p id="discount-error" role="alert" className={styles.error}>
+          <p id="stop-code-error" role="alert" className={styles.error}>
             {code.error}
           </p>
         )}
-        {discount && <p className={styles.applied}>Kod {discount.code} zastosowany</p>}
       </form>
       <footer className={styles.foot}>
-        <strong>Razem: {formatPrice(total)}</strong>
-        <Button href="/zamowienie">Przejdź do kasy</Button>
+        <strong>
+          {stops.length} z {MAX_STOPS} przystanków
+        </strong>
+        <Button href="/">Pokaż tablicę</Button>
       </footer>
     </aside>
   )
 }
 `,
-  'src/components/CartDrawer.module.css': `.drawer {
+  'src/components/FavoritesDrawer.module.css': `.drawer {
   position: fixed;
   inset: 0 0 0 auto;
   width: min(420px, 100vw);
@@ -3318,20 +3328,25 @@ export function CartDrawer() {
 
 .item {
   display: grid;
-  grid-template-columns: 56px 1fr 64px auto auto;
+  grid-template-columns: 48px 1fr 64px auto auto;
   gap: 12px;
   align-items: center;
   padding: 10px 0;
 }
 
-.discount {
+.code {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.lookup {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px;
   padding: 12px 20px;
 }
 
-.discount label {
+.lookup label {
   grid-column: 1 / -1;
   font-weight: 600;
 }
@@ -3339,11 +3354,6 @@ export function CartDrawer() {
 .error {
   grid-column: 1 / -1;
   color: var(--danger);
-}
-
-.applied {
-  grid-column: 1 / -1;
-  color: var(--ok);
 }
 
 @keyframes slide-in {
@@ -3358,11 +3368,11 @@ export function CartDrawer() {
   }
 }
 `,
-  'src/components/CheckoutForm.tsx': `import { useState } from 'react'
+  'src/components/SettingsForm.tsx': `import { useState } from 'react'
 import { Button } from './Button'
-import styles from './CheckoutForm.module.css'
+import styles from './SettingsForm.module.css'
 
-export function CheckoutForm({ onSubmit }: { onSubmit: (data: FormData) => Promise<void> }) {
+export function SettingsForm({ onSubmit }: { onSubmit: (data: FormData) => Promise<void> }) {
   const [busy, setBusy] = useState(false)
 
   return (
@@ -3379,45 +3389,45 @@ export function CheckoutForm({ onSubmit }: { onSubmit: (data: FormData) => Promi
         }
       }}
     >
-      <h2>Dane do wysyłki</h2>
+      <h2>Ustawienia tablicy</h2>
       <div className={styles.field}>
-        <label htmlFor="name">Imię i nazwisko</label>
-        <input id="name" name="name" autoComplete="name" required />
+        <label htmlFor="title">Nazwa tablicy</label>
+        <input id="title" name="title" required />
       </div>
       <div className={styles.field}>
-        <label htmlFor="street">Ulica i numer</label>
-        <input id="street" name="street" autoComplete="street-address" required />
+        <label htmlFor="city">Miasto</label>
+        <input id="city" name="city" autoComplete="address-level2" required />
       </div>
       <div className={styles.field}>
-        <input name="postcode" placeholder="Kod pocztowy" />
+        <input name="stopCode" placeholder="Kod przystanku" />
       </div>
       <div className={styles.field}>
-        <input name="phone" placeholder="Telefon" />
+        <input name="radius" placeholder="Promień wyszukiwania (m)" />
       </div>
       <div className={styles.actions}>
-        <Button variant="secondary" href="/koszyk">Wróć</Button>
-        <Button type="submit" disabled={busy}>Zamawiam i płacę</Button>
+        <Button variant="secondary" href="/">Wróć</Button>
+        <Button type="submit" disabled={busy}>Zapisz ustawienia</Button>
       </div>
     </form>
   )
 }
 `,
-  'src/components/ProductDescription.tsx': `import type { Product } from '../api/products'
+  'src/components/StopNotice.tsx': `import type { Stop } from '../api/stops'
 
-/** Opis z API przychodzi jako HTML. */
-export function ProductDescription({ product }: { product: Product }) {
+/** Komunikat o utrudnieniach przychodzi z API jako HTML. */
+export function StopNotice({ stop }: { stop: Stop }) {
   return (
-    <section aria-labelledby="opis">
-      <h2 id="opis">Opis produktu</h2>
-      <div dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} />
+    <section aria-labelledby="utrudnienia">
+      <h2 id="utrudnienia">Utrudnienia</h2>
+      <div dangerouslySetInnerHTML={{ __html: stop.noticeHtml }} />
     </section>
   )
 }
 `,
-  'src/legacy/cartStorage.ts': `// Stary zapis koszyka sprzed przejścia na zustand. Do usunięcia po migracji klucza.
-const KEY = 'cart'
+  'src/legacy/favoritesStorage.ts': `// Stary zapis ulubionych sprzed przejścia na zustand. Do usunięcia po migracji klucza.
+const KEY = 'favorites'
 
-export function loadLegacyCart(): Array<{ id: string; qty: number }> {
+export function loadLegacyFavorites(): Array<{ id: string; lines: string[] }> {
   try {
     return JSON.parse(localStorage.getItem(KEY) || '[]')
   } catch {
@@ -3425,19 +3435,19 @@ export function loadLegacyCart(): Array<{ id: string; qty: number }> {
   }
 }
 
-export function clearLegacyCart() {
+export function clearLegacyFavorites() {
   localStorage.removeItem(KEY)
 }
 `,
   'src/App.tsx': `import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
-import { CartDrawer } from './components/CartDrawer'
+import { FavoritesDrawer } from './components/FavoritesDrawer'
 import { Header } from './components/Header'
 
-const Catalog = lazy(() => import('./pages/Catalog'))
-const Product = lazy(() => import('./pages/Product'))
-const Checkout = lazy(() => import('./pages/Checkout'))
-const Account = lazy(() => import('./pages/Account'))
+const Board = lazy(() => import('./pages/Board'))
+const Stop = lazy(() => import('./pages/Stop'))
+const Lines = lazy(() => import('./pages/Lines'))
+const Settings = lazy(() => import('./pages/Settings'))
 
 export function App() {
   return (
@@ -3446,14 +3456,14 @@ export function App() {
       <main id="tresc">
         <Suspense fallback={<p className="loading">Ładowanie…</p>}>
           <Routes>
-            <Route path="/" element={<Catalog />} />
-            <Route path="/produkt/:slug" element={<Product />} />
-            <Route path="/zamowienie" element={<Checkout />} />
-            <Route path="/konto" element={<Account />} />
+            <Route path="/" element={<Board />} />
+            <Route path="/przystanek/:code" element={<Stop />} />
+            <Route path="/linie" element={<Lines />} />
+            <Route path="/ustawienia" element={<Settings />} />
           </Routes>
         </Suspense>
       </main>
-      <CartDrawer />
+      <FavoritesDrawer />
     </>
   )
 }
@@ -3490,159 +3500,133 @@ jobs:
 `
 }
 
-const SKLEP_ORIGINAL: Record<string, string> = {
-  'src/store/cart.ts': `import { create } from 'zustand'
+const WEB_ORIGINAL: Record<string, string> = {
+  'src/store/favorites.ts': `import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { sumCents, type Discount } from '../utils/money'
 
-export interface CartItem {
+export interface FavoriteStop {
   id: string
   name: string
-  priceCents: number
-  qty: number
-  stock: number
-  image?: string
+  code: string
+  lines: string[]
+  walkMinutes: number
 }
 
-interface CartState {
-  items: CartItem[]
-  discount?: Discount
-  total: number
+interface FavoritesState {
+  stops: FavoriteStop[]
   open: boolean
-  addItem: (product: Omit<CartItem, 'qty'>, qty?: number) => void
-  setQty: (id: string, qty: number) => void
+  addStop: (stop: FavoriteStop) => void
+  setWalk: (id: string, minutes: number) => void
   remove: (id: string) => void
-  applyDiscount: (discount?: Discount) => void
   toggle: (open?: boolean) => void
 }
 
-export const useCart = create<CartState>()(
+export const useFavorites = create<FavoritesState>()(
   persist(
     (set) => ({
-      items: [],
-      total: 0,
+      stops: [],
       open: false,
-      addItem: (product, qty = 1) =>
+      addStop: (stop) =>
         set((state) => {
-          const items = [...state.items, { ...product, qty }]
-          return { items, total: sumCents(items, state.discount), open: true }
+          const stops = [...state.stops, stop]
+          return { stops, open: true }
         }),
-      setQty: (id, qty) =>
-        set((state) => {
-          const items = state.items.map((i) => (i.id === id ? { ...i, qty } : i)).filter((i) => i.qty > 0)
-          return { items, total: sumCents(items, state.discount) }
-        }),
-      remove: (id) =>
-        set((state) => {
-          const items = state.items.filter((i) => i.id !== id)
-          return { items, total: sumCents(items, state.discount) }
-        }),
-      applyDiscount: (discount) => set((state) => ({ discount, total: sumCents(state.items, discount) })),
+      setWalk: (id, minutes) =>
+        set((state) => ({ stops: state.stops.map((s) => (s.id === id ? { ...s, walkMinutes: minutes } : s)) })),
+      remove: (id) => set((state) => ({ stops: state.stops.filter((s) => s.id !== id) })),
       toggle: (open) => set((state) => ({ open: open ?? !state.open }))
     }),
-    { name: 'sklep.koszyk' }
+    { name: 'tablica.ulubione' }
   )
 )
 `,
-  'src/components/CartDrawer.tsx': `import { useCart } from '../store/cart'
-import { formatPrice } from '../utils/money'
+  'src/components/FavoritesDrawer.tsx': `import { useFavorites } from '../store/favorites'
 import { Button } from './Button'
-import styles from './CartDrawer.module.css'
+import styles from './FavoritesDrawer.module.css'
 
-export function CartDrawer() {
-  const { items, total, open, toggle, setQty, remove } = useCart()
+export function FavoritesDrawer() {
+  const { stops, open, toggle, setWalk, remove } = useFavorites()
 
   if (!open) return null
   return (
     <aside className={styles.drawer}>
       <header className={styles.head}>
-        <h2>Koszyk ({items.length})</h2>
+        <h2>Ulubione przystanki ({stops.length})</h2>
         <button className={styles.close} onClick={() => toggle(false)}>
           ×
         </button>
       </header>
       <ul className={styles.list}>
-        {items.map((item) => (
-          <li key={item.id} className={styles.item}>
-            <img src={item.image} width={56} height={56} />
-            <span className={styles.name}>{item.name}</span>
-            <input type="number" min={0} value={item.qty} onChange={(e) => setQty(item.id, Number(e.target.value))} />
-            <span>{formatPrice(item.priceCents * item.qty)}</span>
-            <button className={styles.remove} onClick={() => remove(item.id)}>
+        {stops.map((stop) => (
+          <li key={stop.id} className={styles.item}>
+            <span className={styles.code}>{stop.code}</span>
+            <span className={styles.name}>{stop.name}</span>
+            <input type="number" min={0} value={stop.walkMinutes} onChange={(e) => setWalk(stop.id, Number(e.target.value))} />
+            <span>{stop.lines.join(', ')}</span>
+            <button className={styles.remove} onClick={() => remove(stop.id)}>
               Usuń
             </button>
           </li>
         ))}
       </ul>
       <footer className={styles.foot}>
-        <strong>Razem: {formatPrice(total)}</strong>
-        <Button href="/zamowienie">Przejdź do kasy</Button>
+        <strong>Przystanków: {stops.length}</strong>
+        <Button href="/">Pokaż tablicę</Button>
       </footer>
     </aside>
   )
 }
 `,
-  'src/utils/price.ts': `export interface Discount {
-  code: string
-  percent?: number
-  amountCents?: number
-}
+  'src/utils/time.ts': `const relative = new Intl.RelativeTimeFormat('pl', { numeric: 'auto' })
 
-const formatter = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' })
+export const formatIn = (minutes: number): string => (minutes < 1 ? 'teraz' : relative.format(minutes, 'minute'))
 
-export const formatPrice = (cents: number): string => formatter.format(cents / 100)
-
-export function sumCents(items: Array<{ priceCents: number; qty: number }>, discount?: Discount): number {
-  return items.reduce((sum, item) => {
-    const line = item.priceCents * item.qty
-    return sum + (discount?.percent ? Math.round(line * (1 - discount.percent / 100)) : line)
-  }, 0) - (discount?.amountCents ?? 0)
+export function minutesUntil(departure: string, now: Date = new Date()): number {
+  const [hours, minutes] = departure.slice(11, 16).split(':').map(Number)
+  return hours * 60 + minutes - (now.getHours() * 60 + now.getMinutes())
 }
 `
 }
 
 const API_CONTENT: Record<string, string> = {
-  'orders/views.py': String.raw`from django.http import StreamingHttpResponse
+  'departures/views.py': String.raw`from django.http import StreamingHttpResponse
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 
 from .exporters import rows_as_csv
-from .filters import OrderFilter
-from .models import Order
-from .serializers import OrderSerializer
+from .filters import DepartureFilter
+from .models import Departure
+from .serializers import DepartureSerializer
 
 
-class OrderViewSet(viewsets.ReadOnlyModelViewSet):
-    """Zamówienia klienta; personel widzi wszystkie."""
+class DepartureViewSet(viewsets.ReadOnlyModelViewSet):
+    """Odjazdy z przystanków; eksport tylko dla zespołu."""
 
-    serializer_class = OrderSerializer
-    permission_classes = [IsAuthenticated]
+    serializer_class = DepartureSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly]
     filter_backends = [DjangoFilterBackend]
-    filterset_class = OrderFilter
+    filterset_class = DepartureFilter
 
     def get_queryset(self):
-        orders = Order.objects.select_related("customer").prefetch_related("items")
-        if self.request.user.is_staff:
-            return orders
-        return orders.filter(customer=self.request.user)
+        return Departure.objects.select_related("stop", "line")
 
     @action(detail=False, methods=["get"], url_path="export")
     def export(self, request):
         """CSV strumieniowo — duże eksporty nie trzymają całego pliku w pamięci."""
         if not request.user.is_staff:
             return Response(status=status.HTTP_403_FORBIDDEN)
-        orders = self.filter_queryset(self.get_queryset()).order_by("-created_at")
-        response = StreamingHttpResponse(rows_as_csv(orders.iterator(chunk_size=500)), content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = 'attachment; filename="zamowienia.csv"'
+        departures = self.filter_queryset(self.get_queryset()).order_by("-scheduled_at")
+        response = StreamingHttpResponse(rows_as_csv(departures.iterator(chunk_size=500)), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="opoznienia.csv"'
         return response
 `,
-  'orders/exporters.py': String.raw`import csv
+  'departures/exporters.py': String.raw`import csv
 from io import StringIO
 
-HEADER = ["Numer", "Data", "Klient", "Status", "Wartość brutto"]
+HEADER = ["Linia", "Przystanek", "Planowo", "Rzeczywiście", "Opóźnienie (min)"]
 
 
 def _line(values):
@@ -3651,66 +3635,65 @@ def _line(values):
     return buffer.getvalue()
 
 
-def rows_as_csv(orders):
-    """Nagłówek z BOM, żeby Excel poprawnie pokazał polskie znaki."""
+def rows_as_csv(departures):
+    """Nagłówek z BOM, żeby arkusz poprawnie pokazał polskie znaki."""
     yield "﻿" + _line(HEADER)
-    for order in orders:
+    for departure in departures:
         yield _line(
             [
-                order.number,
-                order.created_at.strftime("%Y-%m-%d %H:%M"),
-                order.customer.get_full_name(),
-                order.get_status_display(),
-                f"{order.total_gross:.2f}".replace(".", ","),
+                departure.line.number,
+                departure.stop.name,
+                departure.scheduled_at.strftime("%Y-%m-%d %H:%M"),
+                departure.actual_at.strftime("%Y-%m-%d %H:%M") if departure.actual_at else "",
+                departure.delay_minutes,
             ]
         )
 `,
-  'orders/models.py': String.raw`from decimal import Decimal
-
-from django.conf import settings
-from django.db import models
+  'departures/models.py': String.raw`from django.db import models
 
 
-class Order(models.Model):
-    class Status(models.TextChoices):
-        NEW = "new", "Nowe"
-        PAID = "paid", "Opłacone"
-        SHIPPED = "shipped", "Wysłane"
-        DELIVERED = "delivered", "Dostarczone"
-        CANCELLED = "cancelled", "Anulowane"
-
-    number = models.CharField(max_length=20, unique=True)
-    customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders")
-    status = models.CharField(max_length=12, choices=Status.choices, default=Status.NEW)
-    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
-
-    class Meta:
-        ordering = ["-created_at"]
-        indexes = [models.Index(fields=["created_at", "status"])]
+class Stop(models.Model):
+    code = models.CharField(max_length=8, unique=True)
+    name = models.CharField(max_length=120)
+    lat = models.FloatField()
+    lon = models.FloatField()
 
     def __str__(self):
-        return self.number
+        return f"{self.name} ({self.code})"
+
+
+class Departure(models.Model):
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Planowy"
+        ON_TIME = "on_time", "Punktualny"
+        DELAYED = "delayed", "Opóźniony"
+        CANCELLED = "cancelled", "Odwołany"
+
+    line = models.ForeignKey("lines.Line", on_delete=models.PROTECT, related_name="departures")
+    stop = models.ForeignKey(Stop, on_delete=models.CASCADE, related_name="departures")
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.SCHEDULED)
+    scheduled_at = models.DateTimeField(db_index=True)
+    actual_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["scheduled_at"]
+        indexes = [models.Index(fields=["scheduled_at", "status"])]
 
     @property
-    def total_gross(self) -> Decimal:
-        return sum((item.price_gross * item.quantity for item in self.items.all()), Decimal("0"))
-
-
-class OrderItem(models.Model):
-    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
-    product = models.ForeignKey("products.Product", on_delete=models.PROTECT)
-    quantity = models.PositiveIntegerField(default=1)
-    price_gross = models.DecimalField(max_digits=10, decimal_places=2)
+    def delay_minutes(self) -> int:
+        if self.actual_at is None:
+            return 0
+        return round((self.actual_at - self.scheduled_at).total_seconds() / 60)
 `,
-  'orders/tests/test_export.py': String.raw`from datetime import datetime, timezone
+  'departures/tests/test_export.py': String.raw`from datetime import datetime, timezone
 
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from orders.tests.factories import CustomerFactory, OrderFactory, StaffFactory
+from departures.tests.factories import DepartureFactory, StaffFactory, UserFactory
 
 
-class OrderExportTests(APITestCase):
+class DepartureExportTests(APITestCase):
     def setUp(self):
         self.client.force_authenticate(StaffFactory())
 
@@ -3718,22 +3701,22 @@ class OrderExportTests(APITestCase):
         return b"".join(response.streaming_content).decode("utf-8-sig").splitlines()
 
     def test_eksport_zwraca_csv_z_naglowkiem(self):
-        OrderFactory.create_batch(3)
-        response = self.client.get(reverse("order-export"))
+        DepartureFactory.create_batch(3)
+        response = self.client.get(reverse("departure-export"))
         self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
         lines = self.read(response)
-        self.assertEqual(lines[0], "Numer;Data;Klient;Status;Wartość brutto")
+        self.assertEqual(lines[0], "Linia;Przystanek;Planowo;Rzeczywiście;Opóźnienie (min)")
         self.assertEqual(len(lines), 4)
 
     def test_filtr_zakresu_dat(self):
-        OrderFactory(created_at=datetime(2026, 9, 30, tzinfo=timezone.utc))
-        OrderFactory(created_at=datetime(2026, 10, 15, tzinfo=timezone.utc))
-        response = self.client.get(reverse("order-export"), {"od": "2026-10-01", "do": "2026-10-31"})
+        DepartureFactory(scheduled_at=datetime(2026, 9, 30, tzinfo=timezone.utc))
+        DepartureFactory(scheduled_at=datetime(2026, 10, 15, tzinfo=timezone.utc))
+        response = self.client.get(reverse("departure-export"), {"od": "2026-10-01", "do": "2026-10-31"})
         self.assertEqual(len(self.read(response)), 2)
 
-    def test_klient_nie_ma_dostepu(self):
-        self.client.force_authenticate(CustomerFactory())
-        response = self.client.get(reverse("order-export"))
+    def test_uzytkownik_spoza_zespolu_nie_ma_dostepu(self):
+        self.client.force_authenticate(UserFactory())
+        response = self.client.get(reverse("departure-export"))
         self.assertEqual(response.status_code, 403)
 `,
   'config/settings.py': String.raw`from pathlib import Path
@@ -3757,12 +3740,12 @@ INSTALLED_APPS = [
     "rest_framework",
     "django_filters",
     "corsheaders",
-    "orders",
-    "products",
+    "departures",
+    "lines",
     "notifications",
 ]
 
-DATABASES = {"default": env.db("DATABASE_URL", default="postgres://localhost/sklep")}
+DATABASES = {"default": env.db("DATABASE_URL", default="postgres://localhost/transit")}
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
@@ -3787,7 +3770,7 @@ requests==2.32.5
 `,
   'README.md': `# api-django
 
-API sklepu (Django REST Framework): zamówienia, produkty, powiadomienia e-mail.
+API odjazdów (Django REST Framework): przystanki, linie, odjazdy i powiadomienia o utrudnieniach. Dane z otwartego feedu GTFS.
 
 ## Uruchomienie
 
@@ -3804,24 +3787,21 @@ Testy: \`python manage.py test\`, lint: \`ruff check .\`.
 }
 
 const API_ORIGINAL: Record<string, string> = {
-  'orders/views.py': String.raw`from rest_framework import viewsets
-from rest_framework.permissions import IsAuthenticated
+  'departures/views.py': String.raw`from rest_framework import viewsets
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
 
-from .models import Order
-from .serializers import OrderSerializer
+from .models import Departure
+from .serializers import DepartureSerializer
 
 
-class OrderViewSet(viewsets.ReadOnlyModelViewSet):
-    """Zamówienia klienta; personel widzi wszystkie."""
+class DepartureViewSet(viewsets.ReadOnlyModelViewSet):
+    """Odjazdy z przystanków; eksport tylko dla zespołu."""
 
-    serializer_class = OrderSerializer
-    permission_classes = [IsAuthenticated]
+    serializer_class = DepartureSerializer
+    permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get_queryset(self):
-        orders = Order.objects.select_related("customer").prefetch_related("items")
-        if self.request.user.is_staff:
-            return orders
-        return orders.filter(customer=self.request.user)
+        return Departure.objects.select_related("stop", "line")
 `
 }
 
@@ -3938,7 +3918,7 @@ Route::middleware('auth')->group(function () {
 });
 `,
   'composer.json': `{
-    "name": "firma/notes-api",
+    "name": "annanowak/notes-api",
     "type": "project",
     "require": {
         "php": "^8.3",
@@ -4025,12 +4005,12 @@ class PostController extends Controller
 }
 
 const CONTENT: Record<string, Record<string, string>> = {
-  'demo-sklep': SKLEP_CONTENT,
+  'demo-web': WEB_CONTENT,
   'demo-api': API_CONTENT,
   'demo-notes': NOTES_CONTENT
 }
 const ORIGINAL: Record<string, Record<string, string>> = {
-  'demo-sklep': SKLEP_ORIGINAL,
+  'demo-web': WEB_ORIGINAL,
   'demo-api': API_ORIGINAL,
   'demo-notes': NOTES_ORIGINAL
 }
@@ -4048,12 +4028,12 @@ function stub(path: string, project: Project): string {
   if (ext === 'ts' || ext === 'js' || ext === 'mjs') {
     if (/\.test\./.test(path))
       return `import { describe, expect, it } from 'vitest'\nimport { ${name} } from './${name}'\n\ndescribe('${name}', () => {\n  it('działa dla pustych danych', () => {\n    expect(${name}()).toBeDefined()\n  })\n})\n`
-    return `import { http } from '../api/client'\n\nexport interface ${Name} {\n  id: string\n  updatedAt: string\n}\n\nexport const list${Name} = () => http.get<${Name}[]>('/api/${slug(name)}')\n\nexport const get${Name} = (id: string) => http.get<${Name}>('/api/${slug(name)}/' + id)\n`
+    return `import { http } from '../api/http'\n\nexport interface ${Name} {\n  id: string\n  updatedAt: string\n}\n\nexport const list${Name} = () => http.get<${Name}[]>('/api/${slug(name)}')\n\nexport const get${Name} = (id: string) => http.get<${Name}>('/api/${slug(name)}/' + id)\n`
   }
   if (ext === 'css')
     return `:root {\n  --surface: #ffffff;\n  --border: #e4e4e7;\n  --accent: #2563eb;\n  --danger: #b42318;\n  --ok: #067647;\n  --shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.12);\n}\n\nbody {\n  margin: 0;\n  font-family: Inter, system-ui, sans-serif;\n  color: #18181b;\n}\n`
   if (ext === 'json')
-    return `{\n  "koszyk": "Koszyk",\n  "do_kasy": "Przejdź do kasy",\n  "razem": "Razem",\n  "kod_rabatowy": "Kod rabatowy"\n}\n`
+    return `{\n  "ulubione": "Ulubione przystanki",\n  "tablica": "Pokaż tablicę",\n  "odjazdy": "Odjazdy",\n  "kod_przystanku": "Kod przystanku"\n}\n`
   if (ext === 'md') return `# ${project.name}\n\nOpis w przygotowaniu.\n`
   if (ext === 'py') {
     if (name.startsWith('test'))
@@ -4064,14 +4044,14 @@ function stub(path: string, project: Project): string {
   if (ext === 'php')
     return `<?php\n\nnamespace App;\n\nclass ${Name}\n{\n    public function __construct()\n    {\n        //\n    }\n}\n`
   if (ext === 'yml' || ext === 'yaml')
-    return `services:\n  db:\n    image: postgres:17\n    environment:\n      POSTGRES_DB: sklep\n      POSTGRES_PASSWORD: sklep\n    ports: ["5432:5432"]\n  redis:\n    image: redis:7\n`
+    return `services:\n  db:\n    image: postgres:17\n    environment:\n      POSTGRES_DB: transit\n      POSTGRES_PASSWORD: transit\n    ports: ["5432:5432"]\n  redis:\n    image: redis:7\n`
   if (ext === 'html')
-    return `<!doctype html>\n<html lang="pl">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>Sklep</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.tsx"></script>\n  </body>\n</html>\n`
+    return `<!doctype html>\n<html lang="pl">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>Tablica odjazdów</title>\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.tsx"></script>\n  </body>\n</html>\n`
   if (ext === 'svg')
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2563EB"/><path d="M9 12h14l-2 10H11z" fill="#fff"/></svg>\n`
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2563EB"/><circle cx="16" cy="16" r="7" fill="#fff"/></svg>\n`
   if (ext === 'toml')
     return `[project]\nname = "${project.name}"\nrequires-python = ">=3.12"\n\n[tool.ruff]\nline-length = 120\nselect = ["E", "F", "I", "UP", "DJ"]\n`
-  if (ext === 'txt') return `User-agent: *\nAllow: /\nSitemap: https://sklep-demo.pl/sitemap.xml\n`
+  if (ext === 'txt') return `User-agent: *\nAllow: /\nSitemap: https://transit-board.example.org/sitemap.xml\n`
   return `# ${path}\n`
 }
 
@@ -4171,10 +4151,10 @@ const SKILL_SOURCE: Array<[name: string, title: string, category: string, tags: 
   ],
   [
     'estimate',
-    'Wycena zadania',
+    'Szacowanie zadania',
     'workflow',
     ['estimate', 'planning', 'risks'],
-    'Wycenia zadanie bez zmiany kodu: rozbicie na części z godzinami (optymistycznie, realnie, pesymistycznie), suma PERT z zakresem, założenia, ryzyka i pytania gotowe do wysłania klientowi albo PM-owi.'
+    'Szacuje zadanie bez zmiany kodu: rozbicie na części z godzinami (optymistycznie, realnie, pesymistycznie), suma PERT z zakresem, założenia, ryzyka i pytania gotowe do wysłania zespołowi albo PM-owi.'
   ],
   [
     'project-docs',
@@ -4285,7 +4265,7 @@ const SKILLS: SkillInfo[] = SKILL_SOURCE.map(([name, title, category, tags, desc
 
 const installedSkills = new Map<string, Map<string, Set<SkillTarget>>>([
   [
-    'demo-sklep',
+    'demo-web',
     new Map<string, Set<SkillTarget>>([
       ['task', new Set<SkillTarget>(['claude', 'codex'])],
       ['commit', new Set<SkillTarget>(['claude', 'codex'])],
@@ -4425,8 +4405,8 @@ const SECURITY_FINDINGS: Record<Stack, AuditFinding[]> = {
       rule: 'inner-html',
       severity: 'medium',
       title: 'Wstawianie HTML bez oczyszczenia',
-      detail: '<div dangerouslySetInnerHTML={{ __html: product.descriptionHtml }} />',
-      file: 'src/components/ProductDescription.tsx',
+      detail: '<div dangerouslySetInnerHTML={{ __html: stop.noticeHtml }} />',
+      file: 'src/components/StopNotice.tsx',
       line: 8,
       fix: 'Użyj textContent albo oczyść HTML (DOMPurify) przed wstawieniem.'
     }),
@@ -4453,7 +4433,7 @@ const SECURITY_FINDINGS: Record<Stack, AuditFinding[]> = {
       rule: 'http-url',
       severity: 'low',
       title: 'Adres bez HTTPS w konfiguracji',
-      detail: "analyticsUrl: 'http://stats.sklep-demo.pl/collect',",
+      detail: "weatherUrl: 'http://weather.example.org/v1/forecast',",
       file: 'src/config/env.ts',
       line: 7,
       fix: 'Używaj https:// dla usług zewnętrznych.'
@@ -4507,8 +4487,8 @@ const SECURITY_FINDINGS: Record<Stack, AuditFinding[]> = {
       rule: 'sql-concat',
       severity: 'high',
       title: 'Zapytanie SQL sklejane z tekstu',
-      detail: `cursor.execute(f"SELECT * FROM orders_order WHERE status = '{status}'")`,
-      file: 'orders/reports.py',
+      detail: `cursor.execute(f"SELECT * FROM departures_departure WHERE status = '{status}'")`,
+      file: 'departures/reports.py',
       line: 41,
       fix: 'Użyj zapytań parametryzowanych albo ORM.'
     }),
@@ -4564,8 +4544,8 @@ const SECURITY_FINDINGS: Record<Stack, AuditFinding[]> = {
       rule: 'http-url',
       severity: 'low',
       title: 'Adres bez HTTPS w konfiguracji',
-      detail: 'ERP_URL = "http://erp.firma.local/api/v2"',
-      file: 'orders/integrations/erp.py',
+      detail: 'GTFS_URL = "http://gtfs.example.org/feed/v2"',
+      file: 'departures/integrations/gtfs.py',
       line: 8,
       fix: 'Używaj https:// dla usług zewnętrznych.'
     }),
@@ -4573,7 +4553,7 @@ const SECURITY_FINDINGS: Record<Stack, AuditFinding[]> = {
       rule: 'env-example',
       severity: 'low',
       title: '.env.example zawiera adres bazy z hasłem',
-      detail: 'DATABASE_URL=postgres://sklep:sklep123@db/sklep',
+      detail: 'DATABASE_URL=postgres://transit:transit123@db/transit',
       file: '.env.example',
       line: 3,
       fix: 'Zostaw w przykładzie tylko nazwy zmiennych albo wartości-wypełniacze.'
@@ -4698,7 +4678,7 @@ const WCAG_FINDINGS: AuditFinding[] = [
     'high',
     'Elementy muszą spełniać minimalne progi kontrastu kolorów',
     'Popraw jedno z poniższych: · Element ma niewystarczający kontrast 3.1:1 (kolor tekstu: #9ca3af, tło: #f9fafb, rozmiar: 13px)',
-    '.product-card .price-old',
+    '.departure-row .time-planned',
     'Zwiększ kontrast tekstu do co najmniej 4.5:1 (3:1 dla dużego tekstu).'
   ),
   wcag(
@@ -4707,7 +4687,7 @@ const WCAG_FINDINGS: AuditFinding[] = [
     'high',
     'Elementy formularza muszą mieć etykiety',
     'Popraw jedno z poniższych: · Element nie ma powiązanej etykiety · Atrybut aria-label nie istnieje · Element nie ma atrybutu title',
-    '#checkout-form input[name="postcode"]',
+    '#settings-form input[name="stopCode"]',
     'Powiąż pole z etykietą <label for> albo dodaj aria-label.'
   ),
   wcag(
@@ -4716,7 +4696,7 @@ const WCAG_FINDINGS: AuditFinding[] = [
     'high',
     'Elementy formularza muszą mieć etykiety',
     'Popraw jedno z poniższych: · Element nie ma powiązanej etykiety · Placeholder nie zastępuje etykiety',
-    '#checkout-form input[name="phone"]',
+    '#settings-form input[name="radius"]',
     'Powiąż pole z etykietą <label for> albo dodaj aria-label.'
   ),
   wcag(
@@ -4725,7 +4705,7 @@ const WCAG_FINDINGS: AuditFinding[] = [
     'high',
     'Przyciski muszą mieć rozpoznawalny tekst',
     'Popraw jedno z poniższych: · Element nie ma tekstu widocznego dla czytników ekranu · Atrybut aria-label nie istnieje',
-    'header .cart-toggle',
+    'header .favorites-toggle',
     'Dodaj tekst przycisku albo aria-label.'
   ),
   wcag(
@@ -4752,7 +4732,7 @@ const WCAG_FINDINGS: AuditFinding[] = [
     'medium',
     'Poziomy nagłówków powinny rosnąć tylko o jeden',
     'Nagłówek H4 występuje bezpośrednio po H2',
-    '.product-card h4',
+    '.stop-card h4',
     'Nie pomijaj poziomów nagłówków.'
   ),
   wcag(
@@ -4760,8 +4740,8 @@ const WCAG_FINDINGS: AuditFinding[] = [
     0,
     'medium',
     'Cała treść strony powinna znajdować się w punktach orientacyjnych',
-    'Pasek promocji jest poza <header>, <main> i <footer>',
-    '.promo-bar',
+    'Pasek komunikatów jest poza <header>, <main> i <footer>',
+    '.notice-bar',
     'Umieść treść w punktach orientacyjnych (header, nav, main, footer).'
   ),
   wcag(
@@ -4769,8 +4749,8 @@ const WCAG_FINDINGS: AuditFinding[] = [
     0,
     'low',
     'Tekst alternatywny obrazu nie powinien powtarzać tekstu obok',
-    'Alt „Kubek ceramiczny” powtarza podpis produktu',
-    '.product-card:nth-child(3) img',
+    'Alt „Rynek” powtarza podpis przystanku',
+    '.stop-card:nth-child(3) img',
     'Ustaw alt="" dla obrazu, którego treść jest już w podpisie.'
   ),
   wcag(
@@ -4803,7 +4783,7 @@ function seoFindings(url: string): AuditFinding[] {
       'img-alt',
       'medium',
       'Obrazy bez alt (3 z 24)',
-      '/img/banery/jesien-2026.webp\n/img/produkty/p-207.webp\n/img/ikony/dostawa.svg',
+      '/img/mapy/centrum.webp\n/img/przystanki/s-207.webp\n/img/ikony/tramwaj.svg',
       'Dodaj alt opisujący obraz albo alt="" dla dekoracji.',
       url
     ),
@@ -4824,10 +4804,10 @@ function seoFindings(url: string): AuditFinding[] {
       url
     ),
     seo(
-      `broken:${origin}/promocje/black-friday-2025`,
+      `broken:${origin}/linie/nocne-2025`,
       'medium',
       'Niedziałający link wewnętrzny',
-      `${origin}/promocje/black-friday-2025 → HTTP 404`,
+      `${origin}/linie/nocne-2025 → HTTP 404`,
       'Popraw adres albo dodaj przekierowanie.',
       url
     ),
@@ -4835,7 +4815,7 @@ function seoFindings(url: string): AuditFinding[] {
       'title-length',
       'low',
       'Tytuł o nietypowej długości',
-      '11 znaków: „Sklep Demo”',
+      '7 znaków: „Tablica”',
       'Celuj w 30–60 znaków, żeby wyszukiwarka nie ucinała tytułu.',
       url
     ),
@@ -4869,7 +4849,7 @@ function seoFindings(url: string): AuditFinding[] {
       'info',
       'Brak danych strukturalnych',
       'Brak JSON-LD (schema.org).',
-      'Dodaj JSON-LD odpowiedni dla treści (Organization, Product, BreadcrumbList).',
+      'Dodaj JSON-LD odpowiedni dla treści (Organization, WebSite, BreadcrumbList).',
       url
     ),
     seo(
@@ -5456,19 +5436,19 @@ function stepOutput(step: PipelineStep, goal: string, project: Project): string 
     case 'build':
       return `▸ Edit: ${prof.main}\n▸ Edit: ${prof.second}\n▸ Write: ${prof.testFile}\n▸ Bash: ${prof.testCmd}\n\nWdrożone zgodnie z planem (punkty 1–3, punkt 4 częściowo).\n\n- ${prof.main} — nowa logika i obsługa przypadków brzegowych\n- ${prof.second} — podłączenie w interfejsie, komunikaty błędów\n- ${prof.testFile} — 5 nowych przypadków\n\nSprawdzenia: ${checks} — **wszystko przechodzi**.`
     case 'review':
-      return `▸ Bash: git diff --stat\n\n### Wynik przeglądu\n\n1. **Średnie** — \`${prof.main}\`: brak obsługi odpowiedzi 409 z API; użytkownik nie dowie się, że produkt zniknął z oferty.\n2. **Niskie** — \`${prof.second}\`: komunikat błędu bez \`role="alert"\`, czytnik ekranu go nie ogłosi.\n3. **Drobne** — nieużywany import w \`${prof.testFile}\`.\n\nZgodność z planem: tak, poza punktem 4 (scalanie po zalogowaniu — osobny krok).\n\n**Propozycja commita:** \`${proposal(project).message}\``
+      return `▸ Bash: git diff --stat\n\n### Wynik przeglądu\n\n1. **Średnie** — \`${prof.main}\`: brak obsługi odpowiedzi 409 z API; użytkownik nie dowie się, że przystanek zlikwidowano.\n2. **Niskie** — \`${prof.second}\`: komunikat błędu bez \`role="alert"\`, czytnik ekranu go nie ogłosi.\n3. **Drobne** — nieużywany import w \`${prof.testFile}\`.\n\nZgodność z planem: tak, poza punktem 4 (scalanie po zalogowaniu — osobny krok).\n\n**Propozycja commita:** \`${proposal(project).message}\``
     case 'sec':
-      return `▸ Grep: sekrety, eval, innerHTML\n▸ Bash: npm audit --omit=dev\n\n### Bezpieczeństwo\n\n| Ważność | Plik | Problem |\n|---|---|---|\n| wysoka | \`scripts/release.sh:12\` | token GitHub w skrypcie |\n| średnia | \`src/components/ProductDescription.tsx:8\` | HTML z API bez oczyszczenia |\n| niska | \`src/config/env.ts:7\` | adres analityki bez HTTPS |\n\nZależności: 4 podatne pakiety (axios, path-to-regexp, nanoid, cookie) — wszystkie z gotową poprawką.`
+      return `▸ Grep: sekrety, eval, innerHTML\n▸ Bash: npm audit --omit=dev\n\n### Bezpieczeństwo\n\n| Ważność | Plik | Problem |\n|---|---|---|\n| wysoka | \`scripts/release.sh:12\` | token GitHub w skrypcie |\n| średnia | \`src/components/StopNotice.tsx:8\` | HTML z API bez oczyszczenia |\n| niska | \`src/config/env.ts:7\` | adres API pogody bez HTTPS |\n\nZależności: 4 podatne pakiety (axios, path-to-regexp, nanoid, cookie) — wszystkie z gotową poprawką.`
     case 'a11y':
-      return `▸ Read: ${prof.ui}\n▸ Read: src/components/Header.tsx\n\n### Dostępność (WCAG 2.2 AA)\n\n- **1.3.1** — pola „Kod pocztowy” i „Telefon” bez etykiet (\`${prof.ui}\`)\n- **1.4.3** — \`.btn-secondary\` ma kontrast 2,9:1, wymagane 4,5:1\n- **2.5.8** — miniatury galerii 18×18 px, wymagane 24×24 px\n- **4.1.2** — przycisk koszyka w nagłówku bez nazwy dostępnej\n\nPoprawki są małe — łącznie ok. 2 h.`
+      return `▸ Read: ${prof.ui}\n▸ Read: src/components/Header.tsx\n\n### Dostępność (WCAG 2.2 AA)\n\n- **1.3.1** — pola „Kod przystanku” i „Promień wyszukiwania” bez etykiet (\`${prof.ui}\`)\n- **1.4.3** — \`.btn-secondary\` ma kontrast 2,9:1, wymagane 4,5:1\n- **2.5.8** — miniatury galerii 18×18 px, wymagane 24×24 px\n- **4.1.2** — przycisk ulubionych w nagłówku bez nazwy dostępnej\n\nPoprawki są małe — łącznie ok. 2 h.`
     case 'seo':
-      return `▸ Read: index.html\n▸ Bash: curl -s localhost:5173/robots.txt\n\n### SEO\n\n- brak \`<meta name="description">\` na stronach kategorii\n- brak \`sitemap.xml\` (skrypt \`scripts/build-sitemap.mjs\` nie jest podpięty do budowania)\n- dwa \`<h1>\` na stronie głównej\n- brak \`og:image\` — podglądy linków bez obrazka`
+      return `▸ Read: index.html\n▸ Bash: curl -s localhost:5173/robots.txt\n\n### SEO\n\n- brak \`<meta name="description">\` na stronach linii\n- brak \`sitemap.xml\` (skrypt \`scripts/build-sitemap.mjs\` nie jest podpięty do budowania)\n- dwa \`<h1>\` na stronie głównej\n- brak \`og:image\` — podglądy linków bez obrazka`
     case 'merge':
-      return `## Plan poprawek przed wydaniem\n\n| # | Zadanie | Źródło | Ważność | Czas |\n|---|---|---|---|---|\n| 1 | Unieważnić token i przenieść do sekretów CI | bezpieczeństwo | krytyczna | 0,5 h |\n| 2 | Etykiety pól i kontrast przycisków | dostępność | wysoka | 2 h |\n| 3 | DOMPurify dla opisu produktu | bezpieczeństwo | średnia | 1 h |\n| 4 | Aktualizacja 4 zależności | bezpieczeństwo | średnia | 0,5 h |\n| 5 | meta description, sitemap, jeden H1 | SEO | średnia | 2 h |\n\n**Razem:** ok. 6 h. Punkty 1–2 blokują wydanie.`
+      return `## Plan poprawek przed wydaniem\n\n| # | Zadanie | Źródło | Ważność | Czas |\n|---|---|---|---|---|\n| 1 | Unieważnić token i przenieść do sekretów CI | bezpieczeństwo | krytyczna | 0,5 h |\n| 2 | Etykiety pól i kontrast przycisków | dostępność | wysoka | 2 h |\n| 3 | DOMPurify dla komunikatu o utrudnieniach | bezpieczeństwo | średnia | 1 h |\n| 4 | Aktualizacja 4 zależności | bezpieczeństwo | średnia | 0,5 h |\n| 5 | meta description, sitemap, jeden H1 | SEO | średnia | 2 h |\n\n**Razem:** ok. 6 h. Punkty 1–2 blokują wydanie.`
     case 'fix':
       return `▸ Edit: ${prof.change.file}\n\nPoprawka wprowadzona w \`${prof.change.file}\` (${prof.change.add.length} linie dodane, ${prof.change.del.length} usunięte). Minimalna zmiana, bez refaktoryzacji wokół.`
     case 'tests':
-      return `▸ Write: ${prof.testFile}\n▸ Bash: ${prof.testCmd}\n\nDopisane 3 przypadki: pusty koszyk, duplikaty, przekroczony stan magazynu.\n\nWynik: **23 testy przechodzą**, 0 nie przechodzi.`
+      return `▸ Write: ${prof.testFile}\n▸ Bash: ${prof.testCmd}\n\nDopisane 3 przypadki: puste ulubione, duplikaty, przekroczony limit przystanków.\n\nWynik: **23 testy przechodzą**, 0 nie przechodzi.`
     case 'docs':
       return `▸ Edit: .docs/ARCHITECTURE.md\n▸ Edit: README.md\n\nZaktualizowane:\n\n- \`.docs/ARCHITECTURE.md\` — opis przepływu danych po zmianie\n- \`README.md\` — sekcja o zmiennych środowiskowych`
     default:
@@ -5525,11 +5505,11 @@ const finishedRun = (
 
 function initialRuns(): PipelineRun[] {
   return [
-    finishedRun('triple-audit', 'demo-sklep', 'Przegląd przed wydaniem 1.5.0', 26 * HOUR),
+    finishedRun('triple-audit', 'demo-web', 'Przegląd przed wydaniem 1.5.0', 26 * HOUR),
     finishedRun(
       'plan-build-review',
       'demo-api',
-      '#2031 — filtrowanie zamówień po statusie i dacie',
+      '#2031 — filtrowanie odjazdów po statusie i dacie',
       3 * DAY + 2 * HOUR
     ),
     finishedRun('fix-test-docs', 'demo-notes', 'Slugi wpisów z polskimi znakami (API-18)', 4 * DAY + 5 * HOUR, 'tests')
@@ -5737,7 +5717,6 @@ const plugins: ClaudePlugin[] = [
     'Oficjalna wtyczka Supabase: zarządzanie projektem, baza danych, uwierzytelnianie, storage i Postgres.',
     'https://github.com/supabase-community/supabase-plugin'
   ),
-  plugin('stripe', 'stripe', 'Wtyczka Stripe do tworzenia integracji płatności.', 'https://github.com/stripe/ai'),
   plugin(
     'vercel',
     'vercel',
@@ -5901,7 +5880,7 @@ let mcpSeeds: McpSeed[] = [
     agent: 'claude',
     scope: 'local',
     transport: 'stdio',
-    target: 'npx -y @modelcontextprotocol/server-postgres postgresql://localhost/sklep',
+    target: 'npx -y @modelcontextprotocol/server-postgres postgresql://localhost/transit',
     file: () => `${HOME}/.claude.json`,
     enabled: false
   },
@@ -5995,13 +5974,13 @@ function mcpTarget(spec: McpSpec): string {
 
 let designFiles: DesignDownload[] = [
   {
-    file: `${HOME}/Downloads/Skribly Design/sklep-koszyk-redesign.zip`,
-    name: 'sklep-koszyk-redesign.zip',
+    file: `${HOME}/Downloads/Skribly Design/tablica-ulubione-redesign.zip`,
+    name: 'tablica-ulubione-redesign.zip',
     date: iso(2 * HOUR)
   },
   {
-    file: `${HOME}/Downloads/Skribly Design/landing-promocja-listopad.zip`,
-    name: 'landing-promocja-listopad.zip',
+    file: `${HOME}/Downloads/Skribly Design/landing-tryb-offline.zip`,
+    name: 'landing-tryb-offline.zip',
     date: iso(3 * DAY)
   }
 ]
@@ -6014,8 +5993,8 @@ function worktreesOf(project: Project): Worktree[] {
     const r = repoOf(project.id)
     const tipOf = (branch: string) => r.log.find((c) => c.refs.includes(branch))?.hash || r.log[0]?.hash || hex()
     list = [{ path: project.path, branch: r.status.branch, head: tipOf(r.status.branch), main: true }]
-    if (project.id === 'demo-sklep') {
-      for (const branch of ['fix/SKLEP-150-wcag-formularze', 'feature/SKLEP-147-galeria']) {
+    if (project.id === 'demo-web') {
+      for (const branch of ['fix/WEB-150-wcag-formularze', 'feature/WEB-147-galeria']) {
         list.push({
           path: worktreePath(project, branch),
           branch,
@@ -6123,44 +6102,35 @@ function historyDemo(): HistoryResult {
       'claude',
       0,
       'Napraw test logowania, który pada na CI po zmianie sesji',
-      'feature/SKLEP-142-logowanie',
+      'feature/WEB-136-logowanie',
       38,
       61,
-      'sklep',
+      'web',
       true
     ],
-    ['codex', 0, 'Dodaj ponawianie do zadania synchronizacji zamówień', 'develop', 95, 22, 'api', true],
+    ['codex', 0, 'Dodaj ponawianie do zadania pobierania feedu GTFS', 'develop', 95, 22, 'api', true],
     [
       'claude',
       1,
-      'Wyjaśnij, dlaczego koszyk gubi kod rabatowy po odświeżeniu',
-      'feature/SKLEP-138-rabaty',
+      'Wyjaśnij, dlaczego ulubione gubią kolejność po odświeżeniu',
+      'feature/WEB-134-kolejnosc',
       140,
       47,
-      'sklep',
+      'web',
       true
     ],
-    ['copilot', 1, 'Zaproponuj podział modułu płatności na mniejsze pliki', 'develop', 200, 15, 'api', true],
+    ['copilot', 1, 'Zaproponuj podział modułu importu GTFS na mniejsze pliki', 'develop', 200, 15, 'api', true],
     ['claude', 2, 'Przejrzyj migracje przed wdrożeniem i wypisz ryzykowne', 'develop', 300, 34, 'api', true],
-    [
-      'codex',
-      3,
-      'Przepisz walidację formularza zamówienia na zod',
-      'feature/SKLEP-131-formularz',
-      410,
-      52,
-      'sklep',
-      true
-    ],
-    ['claude', 5, 'Napisz testy dla kalkulatora kosztów dostawy', 'main', 520, 28, 'sklep', true],
-    ['copilot', 6, 'Co robi skrypt release.sh i czy można go uprościć', 'main', 610, 9, 'sklep', true],
+    ['codex', 3, 'Przepisz walidację formularza ustawień na zod', 'feature/WEB-131-formularz', 410, 52, 'web', true],
+    ['claude', 5, 'Napisz testy dla wyliczania czasu dojścia', 'main', 520, 28, 'web', true],
+    ['copilot', 6, 'Co robi skrypt release.sh i czy można go uprościć', 'main', 610, 9, 'web', true],
     ['codex', 9, 'Zmień nazwy zmiennych środowiskowych w konfiguracji', 'develop', 700, 18, 'api', true],
-    ['claude', 12, 'Zbadaj wolne zapytanie w widoku listy zamówień', 'develop', 800, 73, 'api', true],
+    ['claude', 12, 'Zbadaj wolne zapytanie w widoku listy odjazdów', 'develop', 800, 73, 'api', true],
     ['claude', 20, 'Stary eksperyment z przepisaniem panelu na widgety', 'spike/widgety', 900, 41, 'usuniety', true]
   ]
   const sessions: HistorySession[] = rows.map(
     ([agent, daysAgo, title, branch, minutesAgo, minutes, project, exists], i) => {
-      const owner = project === 'sklep' ? projects[0] : project === 'api' ? projects[1] : undefined
+      const owner = project === 'web' ? projects[0] : project === 'api' ? projects[1] : undefined
       const cwd = owner ? owner.path : `${HOME}/Projekty/eksperymenty/widgety`
       const endedAt = Date.now() - daysAgo * DAY - minutesAgo * 60_000
       const id = uuid(i)
@@ -6273,7 +6243,7 @@ function fill(sim: Sim, beats: Beat[]): void {
 }
 
 function preload(): void {
-  const sklep = getProject('demo-sklep')
+  const web = getProject('demo-web')
   const api = getProject('demo-api')
   const notesApi = getProject('demo-notes')
 
@@ -6281,17 +6251,17 @@ function preload(): void {
     {
       id: 'demo-impl',
       kind: 'claude',
-      cwd: sklep.path,
-      projectId: sklep.id,
-      taskKey: 'SKLEP-142',
-      title: 'SKLEP-142 · claude',
-      name: demoHas('long') ? 'impl-zapis-koszyka-zalogowanego-uzytkownika-na-serwerze-i-kody-rabatowe' : 'impl'
+      cwd: web.path,
+      projectId: web.id,
+      taskKey: 'WEB-142',
+      title: 'WEB-142 · claude',
+      name: demoHas('long') ? 'impl-synchronizacja-ulubionych-przystankow-miedzy-urzadzeniami-i-kody' : 'impl'
     },
     47 * MIN
   )
-  const implPrompt = '/task SKLEP-142'
+  const implPrompt = '/task WEB-142'
   write(impl, `${CLAUDE.banner(impl.info)}\n\n${CLAUDE.user(implPrompt)}\n`)
-  fill(impl, compile(CLAUDE, CART_SCENARIO, impl.info))
+  fill(impl, compile(CLAUDE, FAVORITES_SCENARIO, impl.info))
   impl.info.status = 'done'
   impl.info.seen = false
   marks[impl.info.id] = {
@@ -6305,12 +6275,12 @@ function preload(): void {
     {
       id: 'demo-reviewer',
       kind: 'claude',
-      cwd: sklep.path,
-      projectId: sklep.id,
-      taskKey: 'SKLEP-147',
-      title: 'Przegląd SKLEP-147',
+      cwd: web.path,
+      projectId: web.id,
+      taskKey: 'WEB-147',
+      title: 'Przegląd WEB-147',
       name: 'reviewer',
-      worktree: 'feature/SKLEP-147-galeria'
+      worktree: 'feature/WEB-147-galeria'
     },
     2 * HOUR
   )
@@ -6320,16 +6290,16 @@ function preload(): void {
         k: 'bash',
         cmd: 'git diff main...HEAD --stat',
         out: [
-          ' src/components/ProductGallery.tsx        | 148 ++++++++++++++++++',
-          ' src/components/ProductGallery.module.css |  61 ++++++++',
-          ' src/pages/Product.tsx                    |   9 +-',
+          ' src/components/StopGallery.tsx        | 148 ++++++++++++++++++',
+          ' src/components/StopGallery.module.css |  61 ++++++++',
+          ' src/pages/Stop.tsx                    |   9 +-',
           ' 3 files changed, 214 insertions(+), 4 deletions(-)'
         ]
       },
-      { k: 'read', file: 'src/components/ProductGallery.tsx', lines: 148 },
+      { k: 'read', file: 'src/components/StopGallery.tsx', lines: 148 },
       {
         k: 'say',
-        text: 'Przegląd SKLEP-147 — od najpoważniejszych:\n\n  1. ProductGallery.tsx:88 — lightbox bez pułapki fokusu, Tab ucieka pod spód (WCAG 2.4.3)\n  2. ProductGallery.tsx:41 — miniatury 18×18 px, wymagane 24×24 px (WCAG 2.5.8)\n  3. ProductGallery.tsx:112 — Esc zamyka, ale fokus nie wraca do miniatury\n  4. Drobne: nieużywany import useMemo'
+        text: 'Przegląd WEB-147 — od najpoważniejszych:\n\n  1. StopGallery.tsx:88 — lightbox bez pułapki fokusu, Tab ucieka pod spód (WCAG 2.4.3)\n  2. StopGallery.tsx:41 — miniatury 18×18 px, wymagane 24×24 px (WCAG 2.5.8)\n  3. StopGallery.tsx:112 — Esc zamyka, ale fokus nie wraca do miniatury\n  4. Drobne: nieużywany import useMemo'
       }
     ],
     ask: 'Wpisać te uwagi jako komentarz do MR !88?'
@@ -6365,7 +6335,7 @@ function preload(): void {
   void play(gemini, geminiBeats.slice(1), 4.5)
 
   const shell = createSim(
-    { id: 'demo-shell', kind: 'shell', cwd: sklep.path, projectId: sklep.id, title: 'sklep-react · dev' },
+    { id: 'demo-shell', kind: 'shell', cwd: web.path, projectId: web.id, title: 'transit-board · dev' },
     52 * MIN
   )
   write(shell, `${SHELL.banner(shell.info)}\n${SHELL.prompt(shell.info)}npm run dev\n${VITE_DEV}`)
@@ -6373,21 +6343,21 @@ function preload(): void {
 }
 
 function preloadFailed(): void {
-  const sklep = getProject('demo-sklep')
+  const web = getProject('demo-web')
   const cursor = createSim(
     {
       id: 'demo-cursor',
       kind: 'cursor',
-      cwd: sklep.path,
-      projectId: sklep.id,
-      taskKey: 'SKLEP-150',
-      title: 'SKLEP-150 · cursor'
+      cwd: web.path,
+      projectId: web.id,
+      taskKey: 'WEB-150',
+      title: 'WEB-150 · cursor'
     },
     31 * MIN
   )
   write(
     cursor,
-    `${gray('cursor-agent')}\n\n> Popraw etykiety pól formularza zamówienia i kontrast przycisków (SKLEP-150)\n\n  Czytam src/pages/Checkout.tsx\n  Edytuję src/components/AddressForm.tsx\n\nBłąd: żądanie do modelu nie powiodło się (429: przekroczony limit zapytań). Spróbuj ponownie za kilka minut.\n`
+    `${gray('cursor-agent')}\n\n> Popraw etykiety pól formularza ustawień i kontrast przycisków (WEB-150)\n\n  Czytam src/pages/Settings.tsx\n  Edytuję src/components/SettingsForm.tsx\n\nBłąd: żądanie do modelu nie powiodło się (429: przekroczony limit zapytań). Spróbuj ponownie za kilka minut.\n`
   )
   cursor.info.exitCode = 1
   cursor.info.status = 'exited'
@@ -6431,20 +6401,20 @@ function mockCompose(
   }
 }
 
-const P_SKLEP = `${HOME}/Projekty/sklep-react`
+const P_WEB = `${HOME}/Projekty/transit-board`
 const P_API = `${HOME}/Projekty/api-django`
 const P_NOTES = `${HOME}/Projekty/notes-api`
 
 let dockerList: MockContainer[] = [
-  mockCompose('sklep-react', P_SKLEP, 'web', 'node:20-alpine', {
+  mockCompose('transit-board', P_WEB, 'web', 'node:20-alpine', {
     ports: [{ ip: '0.0.0.0', hostPort: 5173, containerPort: 5173, proto: 'tcp' }],
     startedAt: Date.now() - 47 * MIN
   }),
-  mockCompose('sklep-react', P_SKLEP, 'nginx', 'nginx:1.27-alpine', {
+  mockCompose('transit-board', P_WEB, 'nginx', 'nginx:1.27-alpine', {
     ports: [{ ip: '0.0.0.0', hostPort: 8080, containerPort: 80, proto: 'tcp' }],
     startedAt: Date.now() - 47 * MIN
   }),
-  mockCompose('sklep-react', P_SKLEP, 'redis', 'redis:7.4-alpine', {
+  mockCompose('transit-board', P_WEB, 'redis', 'redis:7.4-alpine', {
     ports: [{ ip: '127.0.0.1', hostPort: 6379, containerPort: 6379, proto: 'tcp' }],
     health: 'healthy',
     startedAt: Date.now() - 47 * MIN
@@ -6606,7 +6576,7 @@ function dockerLogText(c: MockContainer, n: number): string {
                   ? '  File "/app/notifications/tasks.py", line 12, in <module>\n    from .cache import digest_cache'
                   : "ModuleNotFoundError: No module named 'notifications.cache'"
     } else if (c.image.startsWith('nginx'))
-      line = `172.18.0.1 - - "GET /${['', 'api/produkty', 'assets/index.js', 'favicon.ico'][i % 4]} HTTP/1.1" ${i % 17 === 5 ? 502 : 200} ${400 + ((i * 37) % 900)} "-" "Mozilla/5.0"`
+      line = `172.18.0.1 - - "GET /${['', 'api/odjazdy', 'assets/index.js', 'favicon.ico'][i % 4]} HTTP/1.1" ${i % 17 === 5 ? 502 : 200} ${400 + ((i * 37) % 900)} "-" "Mozilla/5.0"`
     else if (c.image.startsWith('mysql'))
       line =
         i % 9 === 0
@@ -6623,7 +6593,7 @@ function dockerLogText(c: MockContainer, n: number): string {
       line =
         i === 0
           ? 'VITE v6.0.7  ready in 412 ms'
-          : `[vite] hmr update /src/${['App.tsx', 'pages/Koszyk.tsx', 'components/Galeria.tsx'][i % 3]}`
+          : `[vite] hmr update /src/${['App.tsx', 'pages/Favorites.tsx', 'components/StopGallery.tsx'][i % 3]}`
     else line = `[app] request ${i} handled in ${8 + ((i * 13) % 90)} ms`
     lines.push(`${ts(i)} ${line}`)
   }
@@ -6736,7 +6706,7 @@ const dockerApi: { [K in keyof Api as K extends `docker${string}` ? K : never]: 
         { file: 'compose.yaml', path: `${p.path}/compose.yaml`, project: 'api-django' },
         { file: 'compose.override.yaml', path: `${p.path}/compose.override.yaml`, project: 'api-django' }
       ]
-    if (p.id === 'demo-sklep' || p.id === 'demo-notes')
+    if (p.id === 'demo-web' || p.id === 'demo-notes')
       return [{ file: 'docker-compose.yml', path: `${p.path}/docker-compose.yml`, project: p.name }]
     return []
   },
@@ -6803,7 +6773,7 @@ const dockerApi: { [K in keyof Api as K extends `docker${string}` ? K : never]: 
       'api-django_redis-data',
       'notes-api_mysql-data',
       'notes-api_uploads',
-      'sklep-react_node_modules',
+      'transit-board_node_modules',
       'portainer_data'
     ].map((name) => ({ name, driver: 'local', mountpoint: `/var/lib/docker/volumes/${name}/_data` }))
   },
@@ -6826,7 +6796,7 @@ const dockerApi: { [K in keyof Api as K extends `docker${string}` ? K : never]: 
       {
         name: 'serwer-ci',
         current: chosen === 'serwer-ci',
-        endpoint: 'ssh://deploy@ci.firma.pl',
+        endpoint: 'ssh://deploy@ci.example.com',
         description: 'Serwer CI'
       }
     ]
@@ -7157,7 +7127,7 @@ export const mockApi: Api = {
     if (tree.main) throw new Error('Nie można usunąć głównego katalogu projektu.')
     if (tree.locked && !force)
       throw new Error(`Worktree ${tree.branch} jest zablokowany (sesja agenta). Usuń z wymuszeniem, jeśli na pewno.`)
-    if (tree.branch.includes('SKLEP-150') && !force)
+    if (tree.branch.includes('WEB-150') && !force)
       throw new Error('Worktree ma niezacommitowane zmiany. Usuń z wymuszeniem, jeśli na pewno.')
     worktrees.set(
       project.id,
@@ -7300,11 +7270,11 @@ export const mockApi: Api = {
     await tick(150, 300)
     return trackerId === 'trk-redmine'
       ? [
-          { id: '3', key: 'api-sklepu', name: 'API sklepu', suggested: true },
-          { id: '4', key: 'intranet', name: 'Intranet' }
+          { id: '3', key: 'api-odjazdow', name: 'API odjazdów', suggested: true },
+          { id: '4', key: 'dokumentacja', name: 'Dokumentacja' }
         ]
       : [
-          { id: 'SKLEP', key: 'SKLEP', name: 'Sklep internetowy (SKLEP)', suggested: true },
+          { id: 'WEB', key: 'WEB', name: 'Tablica odjazdów (WEB)', suggested: true },
           { id: 'OPS', key: 'OPS', name: 'Utrzymanie (OPS)' }
         ]
   },
@@ -7338,7 +7308,7 @@ export const mockApi: Api = {
           ],
           labels: [
             { id: 'frontend', name: 'frontend' },
-            { id: 'koszyk', name: 'koszyk' },
+            { id: 'ulubione', name: 'ulubione' },
             { id: 'a11y', name: 'a11y' }
           ]
         }
@@ -7364,8 +7334,8 @@ export const mockApi: Api = {
   async taskE2eShots() {
     await tick(40, 90)
     return [
-      { name: 'cart-total.png', size: 184_320 },
-      { name: 'discount-code.png', size: 201_728 }
+      { name: 'favorites-sync.png', size: 184_320 },
+      { name: 'stop-code.png', size: 201_728 }
     ]
   },
   async taskCommentShots({ trackerId, key, markdown, shots }) {
@@ -7413,7 +7383,7 @@ export const mockApi: Api = {
       updated: new Date().toISOString(),
       assignee: USER.name,
       labels: input.labels || [],
-      project: redmine ? 'API sklepu' : 'Sklep internetowy'
+      project: redmine ? 'API odjazdów' : 'Tablica odjazdów'
     }
     TASKS.unshift(task)
     TASK_DETAILS[key] = { description: input.description || '', comments: [] }
@@ -7436,13 +7406,13 @@ export const mockApi: Api = {
   },
   async taskLocalState(key) {
     await tick(60, 120)
-    return key === 'SKLEP-142'
-      ? `# Stan: SKLEP-142\n\nEtap: implementacja\nNastępny krok: testy zapisu koszyka\n\n## Zrobione\n- kody rabatowe w API i w koszyku\n- zapis koszyka zalogowanego użytkownika\n\n## Otwarte pytania\n- czy rabat łączy się z darmową dostawą?\n`
+    return key === 'WEB-142'
+      ? `# Stan: WEB-142\n\nEtap: implementacja\nNastępny krok: testy zapisu ulubionych\n\n## Zrobione\n- kody przystanków w API i w szufladzie\n- zapis ulubionych zalogowanego użytkownika\n\n## Otwarte pytania\n- czy kolejność przystanków też synchronizujemy?\n`
       : null
   },
   async taskNotes(key, projectId) {
     await tick(40, 90)
-    return mockNotes[`${projectId}:${key}`] ?? (key === 'SKLEP-142' ? DEMO_NOTES : '')
+    return mockNotes[`${projectId}:${key}`] ?? (key === 'WEB-142' ? DEMO_NOTES : '')
   },
   async taskNotesSave({ projectId, key, notes }) {
     await tick(60, 140)
@@ -7567,8 +7537,8 @@ export const mockApi: Api = {
     await tick(40, 90)
     const local = localTaskList.find((t) => t.key === key)
     return clone({
-      started: Boolean(local) || key === 'SKLEP-142',
-      spec: key === 'SKLEP-142',
+      started: Boolean(local) || key === 'WEB-142',
+      spec: key === 'WEB-142',
       ...(DEMO_SIZES[key] ? { size: DEMO_SIZES[key] } : {}),
       ...(local?.branch ? { branch: local.branch } : {})
     })
@@ -7839,7 +7809,7 @@ export const mockApi: Api = {
     if (!r.remote.includes(remote)) r.remote.push(remote)
     const from = old?.hash.slice(0, 7) || '0000000'
     r.status = { ...r.status, upstream: remote, ahead: 0 }
-    return `To github.com:firma/${project.name}.git\n   ${from}..${tip?.hash.slice(0, 7)}  ${branch} -> ${branch}`
+    return `To github.com:annanowak/${project.name}.git\n   ${from}..${tip?.hash.slice(0, 7)}  ${branch} -> ${branch}`
   },
   async gitPull() {
     await tick(600, 1000)
@@ -8427,7 +8397,7 @@ export const mockApi: Api = {
       ? { url: server.target, envNames: [], headerNames: server.name === 'github' ? ['Authorization'] : [] }
       : {
           command: server.target,
-          cwd: server.scope === 'user' ? HOME : `${HOME}/projects/sklep`,
+          cwd: server.scope === 'user' ? HOME : `${HOME}/projects/transit-board`,
           envNames: server.name === 'sentry' ? ['SENTRY_ACCESS_TOKEN'] : [],
           headerNames: []
         }
@@ -8466,7 +8436,7 @@ export const mockApi: Api = {
     if (toAgent === server.agent && toScope === server.scope)
       throw new Error('To ten sam wpis — wybierz innego agenta albo zakres.')
     const targetFile =
-      toAgent === 'codex' ? `${HOME}/.codex/config.toml` : mcpFile(toAgent, toScope)(`${HOME}/projects/sklep`)
+      toAgent === 'codex' ? `${HOME}/.codex/config.toml` : mcpFile(toAgent, toScope)(`${HOME}/projects/transit-board`)
     const remote = /^https?:/.test(server.target)
     const entry =
       toAgent === 'codex'
@@ -8483,7 +8453,7 @@ export const mockApi: Api = {
   async mcpCopyApply({ toAgent, toScope }) {
     await tick(300, 500)
     const targetFile =
-      toAgent === 'codex' ? `${HOME}/.codex/config.toml` : mcpFile(toAgent, toScope)(`${HOME}/projects/sklep`)
+      toAgent === 'codex' ? `${HOME}/.codex/config.toml` : mcpFile(toAgent, toScope)(`${HOME}/projects/transit-board`)
     return { file: targetFile, backup: `${targetFile}.skribly-backup-20261111-120000` }
   },
   async mcpAdd({ agents, scope, projectId, spec }) {
@@ -8983,10 +8953,10 @@ export const mockApi: Api = {
       },
       changes: [
         {
-          id: 'projects:~/code/billing',
+          id: 'projects:~/code/timetable',
           section: 'projects',
-          label: 'billing',
-          detail: '~/code/billing',
+          label: 'timetable',
+          detail: '~/code/timetable',
           status: 'new'
         },
         {
@@ -9105,17 +9075,17 @@ export const mockApi: Api = {
       warnings: [],
       items: [
         {
-          id: 'project:~/code/billing',
+          id: 'project:~/code/timetable',
           kind: 'project',
-          label: 'billing',
-          detail: '~/code/billing',
+          label: 'timetable',
+          detail: '~/code/timetable',
           from: id,
           status: 'new'
         },
         {
           id: 'preset:sp1',
           kind: 'preset',
-          label: 'billing',
+          label: 'timetable',
           detail: 'ui: ui (claude); ui: tests (shell); agent: reviewer (codex)',
           from: id,
           status: 'new'
@@ -9146,12 +9116,12 @@ export const mockApi: Api = {
     return [
       {
         id: 'herdr-app:sp1',
-        name: 'billing',
+        name: 'timetable',
         source: 'herdr-app',
-        folder: `${HOME}/code/billing`,
+        folder: `${HOME}/code/timetable`,
         panes: [
-          { tab: 'ui', title: 'ui', kind: 'claude', cwd: `${HOME}/code/billing` },
-          { tab: 'ui', title: 'tests', kind: 'shell', cwd: `${HOME}/code/billing` }
+          { tab: 'ui', title: 'ui', kind: 'claude', cwd: `${HOME}/code/timetable` },
+          { tab: 'ui', title: 'tests', kind: 'shell', cwd: `${HOME}/code/timetable` }
         ]
       }
     ]
@@ -9224,13 +9194,13 @@ export const mockApi: Api = {
       authenticated: true,
       user: USER.name.toLowerCase().replace(/\s+/g, ''),
       remote: true,
-      origin: 'https://github.com/firma/demo',
+      origin: 'https://github.com/annanowak/demo',
       install: 'https://cli.github.com'
     }
   },
   async ghRepoPublish() {
     await tick()
-    return { url: 'https://github.com/firma/demo' }
+    return { url: 'https://github.com/annanowak/demo' }
   },
   async ghPrView(projectId) {
     await tick()
@@ -9286,7 +9256,7 @@ export const mockApi: Api = {
   },
   async ghPrRevert() {
     await tick()
-    return 'https://github.com/firma/demo/pull/99'
+    return 'https://github.com/annanowak/demo/pull/99'
   },
   async ghPrListMerged() {
     await tick()
@@ -9353,7 +9323,7 @@ export const mockApi: Api = {
     const key = projectId + ':' + repoOf(projectId).status.branch
     const existing = mockPrs.get(key)
     if (existing) return { url: existing, created: false }
-    const url = `https://github.com/firma/${getProject(projectId).name}/pull/${40 + mockPrs.size + 1}`
+    const url = `https://github.com/annanowak/${getProject(projectId).name}/pull/${40 + mockPrs.size + 1}`
     mockPrs.set(key, url)
     if (title) mockPrText.set(url, { title, body: body || '' })
     if (draft) mockDrafts.add(url)
@@ -9382,7 +9352,7 @@ export const mockApi: Api = {
   async prWatchStart(opts) {
     await tick()
     const number = Number(/(\d+)\s*$/.exec(opts.ref)?.[1] || 12)
-    const url = `https://github.com/firma/${getProject(opts.projectId).name}/pull/${number}`
+    const url = `https://github.com/annanowak/${getProject(opts.projectId).name}/pull/${number}`
     const watch = {
       id: `prw-mock-${number}`,
       projectId: opts.projectId,
@@ -9475,6 +9445,9 @@ export const mockApi: Api = {
   ...createRecentMockApi(),
   ...createPoolMockApi(),
   ...createTokensMockApi(),
+  ...createLimitsMockApi(),
+  ...createProfilesMockApi(() => demoPlugins, HOME),
+  ...createForkMockApi(HOME),
   ...createDocsMockApi(() => mockApi)
 }
 
@@ -9483,7 +9456,7 @@ const mockDrafts = new Set<string>()
 const mockPrText = new Map<string, { title: string; body: string }>()
 const mockIssueCache = new Map<string, ReturnType<typeof buildMockIssues>>()
 function buildMockIssues(name: string) {
-  const base = `https://github.com/firma/${name}/issues`
+  const base = `https://github.com/annanowak/${name}/issues`
   return [
     {
       number: 7,
@@ -9563,9 +9536,9 @@ function mockInstallPlan(id: string): InstallPlan {
 const demoPolish = settings.language !== 'en'
 const inDemoLanguage = (pl: string, en: string): string => (demoPolish ? pl : en)
 const mockEnabled = new Map<string, Set<string>>([
-  ['u-demo0001', new Set(['demo-sklep'])],
-  ['t-demo0005', new Set(['demo-sklep'])],
-  ['t-demo0006', new Set(['demo-sklep'])]
+  ['u-demo0001', new Set(['demo-web'])],
+  ['t-demo0005', new Set(['demo-web'])],
+  ['t-demo0006', new Set(['demo-web'])]
 ])
 const MOCK_CHANGED = new Set(['t-demo0005', 't-demo0006'])
 const mockAdditions: Addition[] = [

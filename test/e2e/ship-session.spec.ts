@@ -36,7 +36,7 @@ const seed = (dir: string): void => {
   fs.writeFileSync(path.join(project, 'README.md'), '# demo\n')
   git('add', 'README.md')
   git('commit', '-q', '-m', 'first')
-  fs.writeFileSync(path.join(project, 'cart.js'), 'export const total = 1\n')
+  fs.writeFileSync(path.join(project, 'list.js'), 'export const total = 1\n')
   fs.writeFileSync(
     path.join(dir, 'projects.json'),
     JSON.stringify([
@@ -51,12 +51,12 @@ const seed = (dir: string): void => {
         agent: 'claude',
         cwd: project,
         projectId: 'p1',
-        title: 'Cart totals',
+        title: 'Stop times',
         allowEdits: true,
         busy: false,
         messages: [
-          { role: 'user', text: 'Add the cart total' },
-          { role: 'agent', text: 'Added cart.js.' }
+          { role: 'user', text: 'Add the stop time' },
+          { role: 'agent', text: 'Added list.js.' }
         ],
         dock: true
       }
@@ -100,12 +100,12 @@ test('on the base branch the dialog refuses and runs nothing', async () => {
 
 test('on a topic branch without an origin it still refuses', async () => {
   const { page } = launched
-  git('switch', '-q', '-c', 'feat/cart')
+  git('switch', '-q', '-c', 'feat/list')
   const dialog = await openShip(page)
   await expect(dialog).not.toContainText('You are on the base branch')
   await expect(dialog).toContainText('The repository has no origin on GitHub or GitLab.')
   await expect(dialog.getByRole('button', { name: 'Confirm and send' })).toBeDisabled()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
-  expect(git('status', '--porcelain').trim()).toBe('?? cart.js')
+  expect(git('status', '--porcelain').trim()).toBe('?? list.js')
 })

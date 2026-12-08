@@ -81,7 +81,7 @@ describe('normalizeStageModels', () => {
 })
 
 describe('stagePrompt', () => {
-  const ctx = { key: 'SKLEP-1', rel: '.skribly/tasks/SKLEP-1', baseBranch: 'develop' }
+  const ctx = { key: 'WEB-1', rel: '.skribly/tasks/WEB-1', baseBranch: 'develop' }
   it('marks read-only stages and names their draft file', () => {
     for (const stage of ['estimate', 'comment', 'mr'] as const) {
       const text = stagePrompt(stage, ctx)

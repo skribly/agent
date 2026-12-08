@@ -158,15 +158,15 @@ describe('search and prompt', () => {
   it('finds titles first, then lines of text', () => {
     const hits = searchDocs(
       [
-        { path: 'README.md', title: 'Shop', text: '# Shop\nThe cart keeps prices in cents.\n' },
-        { path: '.docs/cart.md', title: 'Cart', text: '# Cart\nNothing here.\n' }
+        { path: 'README.md', title: 'Demo', text: '# Demo\nThe list keeps times in UTC.\n' },
+        { path: '.docs/list.md', title: 'List', text: '# List\nNothing here.\n' }
       ],
-      'cart'
+      'list'
     )
     expect(hits.map((h) => [h.path, h.inTitle, h.line])).toEqual([
-      ['.docs/cart.md', true, 1],
+      ['.docs/list.md', true, 1],
       ['README.md', false, 2],
-      ['.docs/cart.md', false, 1]
+      ['.docs/list.md', false, 1]
     ])
     expect(searchDocs([], '  ')).toEqual([])
   })
@@ -177,13 +177,13 @@ describe('search and prompt', () => {
 
 describe('docs reader', () => {
   const files = {
-    'README.md': '# Shop\n\nSee [the guide](.docs/guide.md).\n',
+    'README.md': '# Demo\n\nSee [the guide](.docs/guide.md).\n',
     'CHANGELOG.md': '# Changelog\n\n## [1.0.0]\n- a\n\n## [Unreleased]\n- b\n',
     '.docs/guide.md': '# Guide\n\n![logo](img/logo.png)\n',
     '.docs/img/logo.png': PNG,
     '.docs/adr/0001-record.md': '---\nstatus: accepted\ndate: 2026-01-02\n---\n# Record decisions\n',
     '.docs/adr/0002-use-sqlite.md': '# 2. Use SQLite\n\n## Status\n\nProposed\n',
-    'docs/api.md': '# API\n\nThe cart endpoint.\n',
+    'docs/api.md': '# API\n\nThe list endpoint.\n',
     'adr/0003-top.md': '# Top level decision\n',
     'docs/notes.txt': 'not markdown',
     'node_modules/x/docs/a.md': '# skipped\n',
@@ -193,7 +193,7 @@ describe('docs reader', () => {
   it('lists the readme, the changelog, the two folders as trees and the decision records', () => {
     const root = project(files)
     const index = docsIndex(root)
-    expect(index.readme).toEqual({ path: 'README.md', title: 'Shop', kind: 'readme' })
+    expect(index.readme).toEqual({ path: 'README.md', title: 'Demo', kind: 'readme' })
     expect(index.changelog?.path).toBe('CHANGELOG.md')
     expect(index.trees.map((t) => t.root)).toEqual(['.docs', 'docs'])
     const docs = index.trees[0].nodes
@@ -239,7 +239,7 @@ describe('docs reader', () => {
 
   it('searches the titles and the text of the listed files only', () => {
     const root = project(files)
-    const hits = docsSearch(root, 'cart')
+    const hits = docsSearch(root, 'list')
     expect(hits.map((h) => h.path)).toEqual(['docs/api.md'])
     expect(docsSearch(root, 'skipped')).toEqual([])
     expect(docsSearch(root, ' ')).toEqual([])

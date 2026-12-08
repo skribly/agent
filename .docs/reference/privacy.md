@@ -192,6 +192,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/plugin-host/app.ts`
 
+### Fork of the agent (deeper changes) (`agent-fork`)
+
+- **To:** github.com/skribly/agent, the npm registry (registry.npmjs.org) and github.com through the GitHub CLI
+- **What:** When you ask, it clones the public repository skribly/agent into the app's data folder (or adds a worktree and the branch fork/<name> in your clone) and fetches its develop when you make a change. Building runs npm ci, which downloads packages from the npm registry. Pull request draft: the GitHub CLI checks the login and the push right, makes your fork of skribly/agent if needed, git pushes the branch with the credential from gh, and gh creates the pull request draft. It uses the login gh has; the app passes no token.
+- **When:** Only after you click clone, create a change, build or create the pull request draft in the Deeper changes part of the Extend the agent page.
+- **Why:** So that a deeper change of the app can be made and tried in a separate development build and proposed as a pull request draft.
+- **Carries a token:** no
+- **Code:** `src/main/services/agent-fork.ts`
+
 ### ECB exchange rates (`ecb-rates`)
 
 - **To:** www.ecb.europa.eu
@@ -247,6 +256,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **When:** Only after you confirm in Settings, when you change the groups and when you turn the guard off.
 - **Why:** So that agents always ask before deleting files, force pushing, publishing and other dangerous commands.
 - **Code:** `src/main/services/agent-guard.ts`, `src/main/ipc.ts`
+
+### Subscription limits (`plan-limits`)
+
+- **Where:** ~/.claude/settings.json and the newest file in ~/.codex/sessions (or the folders from CLAUDE_CONFIG_DIR, CODEX_HOME)
+- **Access:** read and write
+- **What:** Only when you install the recorder yourself in Settings → Cost and confirm: it sets Claude Code's statusLine to a script in the app's data folder, copies the file first, and remembers your own status line and keeps running it. The script saves only the percentages and reset times of the 5-hour and weekly limits in the data folder. Removing it restores the previous status line. For Codex it reads the end of the newest session file, only after you allow reading its history, and changes nothing there.
+- **When:** Install and removal only after a confirmation; reading when the window opens and every 3 minutes while the window is visible, if the limits in the title bar are on.
+- **Why:** So the Claude and Codex subscription limits show in the title bar without switching to the terminal.
+- **Code:** `src/main/services/plan-limits.ts`, `src/main/ipc.ts`
 
 ### Agent commands and skills (`agent-commands`)
 

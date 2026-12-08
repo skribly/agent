@@ -48,7 +48,7 @@ const skills = [
 const library = [
   saved('a', 'Fix flaky test', 'Find why the test is flaky and fix it', '2026-11-10T10:00:00Z'),
   saved('b', 'Write release notes', 'Write the release notes from the changelog', '2026-11-12T10:00:00Z'),
-  saved('c', 'Shop checkout review', 'Review the checkout flow of the shop', '2026-11-01T10:00:00Z', 'p1'),
+  saved('c', 'Demo timetable review', 'Review the timetable flow of the demo', '2026-11-01T10:00:00Z', 'p1'),
   saved('d', 'Other project prompt', 'Fix something elsewhere', '2026-11-15T10:00:00Z', 'p2')
 ]
 
@@ -117,7 +117,7 @@ describe('suggestPrompts', () => {
     expect(r.mode).toBe('text')
     expect(r.autoActive).toBe(false)
     expect(r.items.map((s) => s.id)).toEqual(['saved:a'])
-    const review = suggestPrompts(input('review shop'))
+    const review = suggestPrompts(input('review demo'))
     expect(review.items.map((s) => s.id)).toEqual(['saved:c'])
     expect(review.items[0].scope).toBe('project')
     const words = suggestPrompts(input('notes release'))
@@ -147,10 +147,10 @@ describe('contextStarters', () => {
     const s = contextStarters({
       context: {
         changes: 1,
-        task: { key: 'SHOP-12', title: 'Cart', stage: 'implementacja', dir: '.skribly/tasks/SHOP-12' },
+        task: { key: 'DEMO-12', title: 'List', stage: 'implementacja', dir: '.skribly/tasks/DEMO-12' },
         failing: { title: 'npm test', kind: 'terminal' }
       },
-      openFile: 'src/cart.ts',
+      openFile: 'src/list.ts',
       skills: [],
       prefix: '/'
     })
@@ -162,10 +162,10 @@ describe('contextStarters', () => {
       'starter:explain',
       'starter:tests'
     ])
-    expect(s[0].insert).toContain('.skribly/tasks/SHOP-12/STATE.md')
+    expect(s[0].insert).toContain('.skribly/tasks/DEMO-12/STATE.md')
     expect(s[1].insert).toContain('npm test')
-    expect(s[4].insert).toContain('src/cart.ts')
-    expect(s[4].detail).toBe('cart.ts')
+    expect(s[4].insert).toContain('src/list.ts')
+    expect(s[4].detail).toBe('list.ts')
   })
 
   it('uses the project skills with the agent prefix when they are installed', () => {

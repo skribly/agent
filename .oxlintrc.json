@@ -59,6 +59,7 @@
         "src/renderer/src/components/UsageBoard.tsx",
         "src/renderer/src/components/code/EditorArea.tsx",
         "src/renderer/src/views/Extend.tsx",
+        "src/renderer/src/components/ExtensionFork.tsx",
         "src/renderer/src/views/Tasks.tsx"
       ],
       "rules": {

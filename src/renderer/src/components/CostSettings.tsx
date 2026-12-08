@@ -8,6 +8,7 @@
  *   whether amounts under the smallest step show as "< 0.01". A preview formats sample amounts.
  * - Subscriptions: per agent, "I pay a subscription" with the plan and its monthly price, so its cost reads as the
  *   API equivalent beside the plan; Copilot's premium request price (0 means included in the plan).
+ * - Subscription limits: the title bar switch and the Claude Code limits recorder (components/PlanLimits.tsx).
  * - Budgets: daily and monthly limits in total and per agent, and the two notifications (80% and 100%). Nothing is
  *   ever blocked.
  * - Prices: the table in force with the user's prices marked, a filter, an editor for any model, a new model, and
@@ -40,6 +41,7 @@ import { api } from '../lib/api'
 import { useCost } from '../lib/cost'
 import { attempt, useApp } from '../store/app'
 import { Modal, Switch } from './ui'
+import { LimitsSettings } from './PlanLimits'
 import { Button } from '@skribly/ui/actions'
 import { Input, Select } from '@skribly/ui/forms'
 import { Segmented } from '@skribly/ui/navigation'
@@ -641,6 +643,13 @@ export function CostSettings({ settings }: { settings: Settings }) {
             <span className="small muted">{cost.currency}</span>
           </div>
         </Option>
+      </div>
+
+      <div className="card" style={{ padding: '4px 16px 14px', marginBottom: 14 }}>
+        <div className="card-title" style={{ marginTop: 10 }}>
+          <span className="grow">Limity abonamentu</span>
+        </div>
+        <LimitsSettings />
       </div>
 
       <div className="card" style={{ padding: '4px 16px', marginBottom: 14 }}>

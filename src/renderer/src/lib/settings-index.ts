@@ -52,6 +52,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { key: 'concurrencyPools', label: 'Pule równoległości', section: 'agents' },
   { key: 'customAgents', label: 'Własni agenci', section: 'agents' },
   { key: 'cost', label: 'Pokazuj koszt', section: 'cost' },
+  { key: 'cost.limits', label: 'Limity abonamentu w górnym pasku', section: 'cost' },
   { key: 'restoreSessions', label: 'Odtwarzaj sesje po restarcie', section: 'control' },
   { key: 'keepSessions', label: 'Agenci działają dalej po restarcie', section: 'control' },
   { key: 'worktreesDir', label: 'Katalog worktree', section: 'control' },

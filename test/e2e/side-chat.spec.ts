@@ -33,12 +33,12 @@ const seed = (dir: string): void => {
         agent: 'claude',
         cwd: project,
         projectId: 'p1',
-        title: 'Cart totals',
+        title: 'Stop times',
         allowEdits: true,
         busy: false,
         messages: [
-          { role: 'user', text: 'Fix the cart totals' },
-          { role: 'agent', text: 'The rounding happens twice in the cart.' }
+          { role: 'user', text: 'Fix the stop times' },
+          { role: 'agent', text: 'The rounding happens twice in the list.' }
         ],
         dock: true
       }
@@ -59,12 +59,12 @@ test('the side chat opens beside the main chat and keeps the main thread out of 
   const { page } = launched
   if (!(await page.locator('.dock').isVisible())) await page.getByRole('button', { name: 'Agent panel' }).click()
   const dock = page.locator('.dock')
-  await expect(dock.getByText('The rounding happens twice in the cart.')).toBeVisible()
+  await expect(dock.getByText('The rounding happens twice in the list.')).toBeVisible()
 
   await dock.getByRole('button', { name: 'Side chat' }).click()
   await expect(dock.locator('.tool-line')).toHaveCount(1)
-  await expect(dock.locator('.tool-line')).toContainText('Side chat on “Cart totals”')
-  await expect(dock.getByText('The rounding happens twice in the cart.')).toBeHidden()
+  await expect(dock.locator('.tool-line')).toContainText('Side chat on “Stop times”')
+  await expect(dock.getByText('The rounding happens twice in the list.')).toBeHidden()
   await expect(dock.getByRole('button', { name: 'Side chat' })).toHaveCount(0)
 
   const results = await new AxeBuilder({ page })
@@ -78,9 +78,9 @@ test('the side chat opens beside the main chat and keeps the main thread out of 
   await expect(page.locator('.tb-item')).toHaveCount(2)
   await page
     .locator('.tb-item')
-    .filter({ hasText: /^Cart totals$/ })
+    .filter({ hasText: /^Stop times$/ })
     .locator('.tb-row')
     .click()
-  await expect(dock.getByText('The rounding happens twice in the cart.')).toBeVisible()
+  await expect(dock.getByText('The rounding happens twice in the list.')).toBeVisible()
   await expect(dock.getByRole('button', { name: 'Side chat' })).toBeVisible()
 })

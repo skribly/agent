@@ -79,7 +79,7 @@ its default field by field. A new choice is added there, to the search index and
 | `machines`            | `[]`                     | Settings → Sessions and control → SSH machines      | the machines a pane can start on over SSH                                                                                                                                                                                     |
 | `controlApi`          | `true`                   | Settings → Sessions and control → Local control API | the local API behind the `skribly` command and MCP server                                                                                                                                                                     |
 | `trackerWatch`        | `true`                   | Settings → Task trackers                            | watches the trackers for changes to your tasks                                                                                                                                                                                |
-| `cost`                | see `src/shared/cost.ts` | Settings → Cost                                     | showing cost, currency, plans, budgets and prices                                                                                                                                                                             |
+| `cost`                | see `src/shared/cost.ts` | Settings → Cost                                     | showing cost, currency, plans, subscription limits in the title bar (`limits`), budgets and prices                                                                                                                            |
 
 ## Editor, notifications and tools
 

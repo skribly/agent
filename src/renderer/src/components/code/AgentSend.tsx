@@ -166,7 +166,7 @@ export function AgentSend({ request, onClose }: { request: AgentRequest; onClose
             ref={ask}
             className="sk-textarea"
             rows={3}
-            placeholder="O co zapytać agenta? (np. „Dlaczego ta funkcja zwraca null przy pustym koszyku?”)"
+            placeholder="O co zapytać agenta? (np. „Dlaczego ta funkcja zwraca null przy pustej liście?”)"
             value={question}
             onChange={(e) => (setQuestion(e.target.value), setEdited(null))}
           />

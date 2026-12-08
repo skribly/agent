@@ -22,7 +22,7 @@ An item is a list entry that starts with a checkbox:
 ```md
 ## Release 1.5
 
-- [x] Move the cart to the new price helpers
+- [x] Move the favourites to the new time helpers
 - [ ] Write the release notes
   - [ ] Ask for a review
 
@@ -85,5 +85,5 @@ focused; a hidden or minimised window asks for nothing. The refresh button next 
 
 ## In the demo mode
 
-The demo project `sklep-react` has a `TODO.md` and three step files under `.docs/plan/`. Add `?demo=plan-empty` to the
+The demo project `transit-board` has a `TODO.md` and three step files under `.docs/plan/`. Add `?demo=plan-empty` to the
 demo address for a project without a plan, or `?demo=plan-error` for a read that fails.

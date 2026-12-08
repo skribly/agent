@@ -27,7 +27,7 @@ import {
   Search,
   Sun
 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { forcedTheme } from '@shared/accessibility'
 import { isBuiltinThemeId, resolveTheme } from '@shared/themes'
 import { AgentDock, dockWidth } from './components/AgentDock'
@@ -41,6 +41,7 @@ import { Palette } from './components/Palette'
 import { Toasts } from './components/Toasts'
 import { Tour } from './components/Tour'
 import { HelpMenu, ThemeToggle, THEME_MODES, useThemeMode } from './components/TitleActions'
+import { TitleLimits } from './components/PlanLimits'
 import { InstallHost } from './components/Install'
 import { formatShortcut } from './lib/shortcuts'
 import { Spinner } from './components/ui'
@@ -263,11 +264,10 @@ function NavToggle() {
   const layout = useAppLayout()
   const view = useApp((s) => s.view)
   const setNavOpen = layout?.setNavOpen
-  const [seen, setSeen] = useState(view)
-  if (seen !== view) {
-    setSeen(view)
-    setNavOpen?.(false)
-  }
+  const closeNav = useEffectEvent(() => setNavOpen?.(false))
+  useEffect(() => {
+    if (view) closeNav()
+  }, [view])
   return (
     <ToggleButton
       variant="ghost"
@@ -501,6 +501,7 @@ export function App() {
         <kbd>{formatShortcut(shortcuts.palette)}</kbd>
       </button>
       <span className="spacer" />
+      <TitleLimits />
       <div className="title-actions" data-tour="title-actions">
         <Tooltip content={`Panel agenta (${formatShortcut(shortcuts.dock)})`}>
           <ToggleButton

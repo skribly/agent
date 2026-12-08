@@ -365,7 +365,7 @@ function NewSession({
           <RefInput
             value={branch}
             onChange={(e) => setBranch(e.target.value)}
-            placeholder="np. feature/SKLEP-142-koszyk"
+            placeholder="np. feature/WEB-142-ulubione"
             ref={focusOnMount}
           />
         </label>
@@ -483,7 +483,7 @@ function NewWorktree({
         <RefInput
           value={branch}
           onChange={(e) => setBranch(e.target.value)}
-          placeholder="feature/SKLEP-142-koszyk"
+          placeholder="feature/WEB-142-ulubione"
           ref={focusOnMount}
           onKeyDown={(e) => e.key === 'Enter' && branch.trim() && void create()}
         />

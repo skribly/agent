@@ -1,5 +1,5 @@
 /*
- * Demo data of busy-folder detection and the worktree pool: the main folder of the demo project is held by SKLEP-142,
+ * Demo data of busy-folder detection and the worktree pool: the main folder of the demo project is held by WEB-142,
  * so starting another task offers "Pracuj równolegle", and the pool has one free worktree that "Usuń wolne worktree"
  * removes. It is attached to mockApi in ./mock.
  */
@@ -13,12 +13,12 @@ const pool: PoolInfo = { free: 1, used: 1 }
 export function createPoolMockApi(): PoolApi {
   return {
     async taskBusy(_projectId, key) {
-      if (key === 'SKLEP-142') return { busy: false, branch: 'feature/SKLEP-142-kod-rabatowy', dirty: true }
+      if (key === 'WEB-142') return { busy: false, branch: 'feature/WEB-142-ulubione', dirty: true }
       return {
         busy: true,
-        branch: 'feature/SKLEP-142-kod-rabatowy',
+        branch: 'feature/WEB-142-ulubione',
         dirty: true,
-        by: { key: 'SKLEP-142', title: 'Kod rabatowy w koszyku', branch: 'feature/SKLEP-142-kod-rabatowy' }
+        by: { key: 'WEB-142', title: 'Synchronizacja ulubionych przystanków', branch: 'feature/WEB-142-ulubione' }
       }
     },
     async taskWorktreeRelease() {

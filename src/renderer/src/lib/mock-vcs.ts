@@ -55,7 +55,7 @@ let accounts: VcsAccount[] = [
 
 let config: ActivityConfig = {
   folders: [`${HOME}/Developer`, `${HOME}/Projekty`],
-  extraEmails: ['anna@firma.pl'],
+  extraEmails: ['anna.nowak@example.org'],
   discover: true
 }
 
@@ -79,22 +79,22 @@ function demoDays(seed: number, scale: number): Map<string, number> {
 }
 
 const REPOS: VcsRepo[] = [
-  ['sklep-web', 'Sklep internetowy — Next.js i Stripe', true],
-  ['api-zamowienia', 'API zamówień (NestJS)', true],
+  ['transit-board', 'Tablica odjazdów — React i Vite', false],
+  ['api-odjazdow', 'API odjazdów (NestJS)', true],
   ['design-system', 'Wspólne komponenty React i tokeny', false],
   ['infra', 'Terraform i GitHub Actions', true],
   ['dotfiles', 'Konfiguracja zsh, git i edytora', false],
-  ['aplikacja-mobilna', 'React Native — aplikacja klienta', true],
-  ['blog', 'Blog firmowy w Astro', false],
-  ['skrypty-migracji', 'Migracje danych ze starego CRM', true]
+  ['aplikacja-mobilna', 'React Native — tablica odjazdów na telefon', true],
+  ['blog', 'Blog o projektach w Astro', false],
+  ['import-gtfs', 'Import rozkładów GTFS do bazy', true]
 ].map(([name, description, priv], i) => ({
   id: String(1000 + i),
-  fullName: `${i % 3 === 0 ? 'annanowak' : 'firma'}/${name}`,
+  fullName: `${i % 3 === 0 ? 'annanowak' : 'demo-org'}/${name}`,
   name: String(name),
   description: String(description),
   private: Boolean(priv),
-  cloneUrl: `https://github.com/${i % 3 === 0 ? 'annanowak' : 'firma'}/${name}.git`,
-  webUrl: `https://github.com/${i % 3 === 0 ? 'annanowak' : 'firma'}/${name}`,
+  cloneUrl: `https://github.com/${i % 3 === 0 ? 'annanowak' : 'demo-org'}/${name}.git`,
+  webUrl: `https://github.com/${i % 3 === 0 ? 'annanowak' : 'demo-org'}/${name}`,
   updatedAt: new Date(Date.now() - (i * 3 + 1) * 86_400_000).toISOString()
 }))
 
@@ -155,7 +155,7 @@ async function buildActivity(mockApi: Api): Promise<ActivityData> {
     ]
       .toSorted((a, b) => b.date.localeCompare(a.date))
       .slice(0, 10),
-    identities: ['anna.nowak@example.com', 'anna@firma.pl', ...accounts.flatMap((a) => a.emails)]
+    identities: ['anna.nowak@example.com', 'anna.nowak@example.org', ...accounts.flatMap((a) => a.emails)]
       .filter((e, i, all) => all.indexOf(e) === i)
       .toSorted(),
     repos: projects.length + 14,

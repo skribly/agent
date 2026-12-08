@@ -2320,6 +2320,45 @@ mark.hl {
   align-items: center;
   gap: 2px;
 }
+.title-limits {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.title-limit.title-limit {
+  height: 28px;
+  min-height: 24px;
+  padding: 0 8px;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: transparent;
+}
+.title-limit.title-limit:hover {
+  color: var(--fg);
+  background: var(--hover);
+}
+.title-limit .num {
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+.title-limit.warn .num {
+  color: color-mix(in srgb, var(--warn) 82%, var(--fg));
+}
+.title-limit.full .num {
+  color: color-mix(in srgb, var(--danger) 82%, var(--fg));
+}
+.title-limit.stale {
+  opacity: 0.75;
+}
+@media (max-width: 1099px) {
+  .title-limits {
+    display: none;
+  }
+}
 .search-trigger .search-label {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3115,6 +3154,10 @@ html.sk-a11y-font body {
 }
 .term-bar .tb-stat {
   margin-inline-start: 8px;
+}
+.term-bar .tb-stat .cost-btn.cost-btn {
+  min-height: 24px;
+  margin-block: -4px;
 }
 .tb-item:focus-visible,
 .tb-efforts button:focus-visible {

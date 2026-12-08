@@ -15,7 +15,7 @@ import allowlist from './i18n-allowlist.json'
 import { missingFrom, readDictionary, scanMain, scanRenderer, unusedKeys } from '../scripts/lib/i18n-scan.mjs'
 
 const MAX_MISSING = 0
-const MAX_UNUSED = 86
+const MAX_UNUSED = 84
 
 const root = path.resolve(__dirname, '..')
 const dict = readDictionary(root)

@@ -163,13 +163,13 @@ describe('http', () => {
 })
 
 const jiraClient = () =>
-  jira({ account: account('jira', { url: 'https://firma.atlassian.net', user: 'ja@firma.pl' }), secret: 'tok' })
+  jira({ account: account('jira', { url: 'https://example.atlassian.net', user: 'ja@firma.pl' }), secret: 'tok' })
 
 describe('Jira Cloud (v3, ADF)', () => {
   it('komentarz idzie jako ADF z Basic auth', async () => {
     on('/comment', { id: '1' }, 201)
     await jiraClient().comment('ABC-1', 'Hej **ty**')
-    expect(calls[0].url).toBe('https://firma.atlassian.net/rest/api/3/issue/ABC-1/comment')
+    expect(calls[0].url).toBe('https://example.atlassian.net/rest/api/3/issue/ABC-1/comment')
     expect(calls[0].method).toBe('POST')
     expect(calls[0].headers.Authorization).toBe(`Basic ${Buffer.from('ja@firma.pl:tok').toString('base64')}`)
     expect(calls[0].body?.body).toEqual({
@@ -253,7 +253,7 @@ describe('Jira Cloud (v3, ADF)', () => {
       labels: ['front-end']
     })
     expect(t.key).toBe('ABC-7')
-    expect(t.url).toBe('https://firma.atlassian.net/browse/ABC-7')
+    expect(t.url).toBe('https://example.atlassian.net/browse/ABC-7')
   })
 
   it('worklog w sekundach z komentarzem ADF', async () => {
@@ -355,7 +355,7 @@ describe('Redmine', () => {
           subject: 'Nowe',
           status: { name: 'Nowy' },
           updated_on: '2026-10-29T10:00:00Z',
-          project: { name: 'Sklep' }
+          project: { name: 'Tablica' }
         }
       },
       201
@@ -371,7 +371,7 @@ describe('Redmine', () => {
     expect(calls[0].body).toEqual({
       issue: { project_id: 3, subject: 'Nowe', description: 'Opis', tracker_id: 2, priority_id: 4 }
     })
-    expect(t).toMatchObject({ key: '100', url: 'https://redmine.firma.pl/issues/100', project: 'Sklep' })
+    expect(t).toMatchObject({ key: '100', url: 'https://redmine.firma.pl/issues/100', project: 'Tablica' })
     const client = redmineClient()
     await must(client.logTime).call(client, '100', {
       hours: 2,
@@ -385,15 +385,15 @@ describe('Redmine', () => {
   })
 
   it('wyszukiwanie po tytule filtrem ~ we wszystkich statusach', async () => {
-    on('/issues.json?', { issues: [{ id: 5, subject: 'Koszyk', status: { name: 'Nowy' }, updated_on: '' }] })
-    const r = await redmineClient().search('koszyk', 'sklep')
+    on('/issues.json?', { issues: [{ id: 5, subject: 'Ulubione', status: { name: 'Nowy' }, updated_on: '' }] })
+    const r = await redmineClient().search('ulubione', 'tablica')
     expect(r[0].key).toBe('5')
     const params = new URL(calls[0].url).searchParams
     expect(params.getAll('f[]')).toEqual(['status_id', 'subject'])
     expect(params.get('op[subject]')).toBe('~')
-    expect(params.get('v[subject][]')).toBe('koszyk')
+    expect(params.get('v[subject][]')).toBe('ulubione')
     expect(params.get('op[status_id]')).toBe('*')
-    expect(params.get('project_id')).toBe('sklep')
+    expect(params.get('project_id')).toBe('tablica')
   })
 })
 

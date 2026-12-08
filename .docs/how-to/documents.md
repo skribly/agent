@@ -40,7 +40,7 @@ status: Accepted
 date: 2026-03-14
 ---
 
-# Keep the cart in zustand
+# Keep the favourites in zustand
 ```
 
 When there is no front matter it reads the number from the file name (`0007-…`, `ADR-12…`) or the title (`# 3. Use X`),
@@ -91,6 +91,6 @@ button next to the title reloads at once.
 
 ## In the demo mode
 
-The demo project `sklep-react` has a README, a changelog, a `.docs/` folder with a how-to page, an API page with a
+The demo project `transit-board` has a README, a changelog, a `.docs/` folder with a how-to page, an API page with a
 diagram and three decision records. Add `?demo=docs-empty` to the demo address for a project without documentation, or
 `?demo=docs-error` for a read that fails.

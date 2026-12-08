@@ -7,12 +7,12 @@ import { describe, expect, it } from 'vitest'
 import { E2E_TABLE_HEADER, parseE2eReport } from '../src/shared/e2e-report'
 
 const report = [
-  '# Testy e2e SKLEP-1',
+  '# Testy e2e WEB-1',
   '',
   E2E_TABLE_HEADER,
   '| --- | --- | --- | --- |',
-  '| Koszyk pokazuje sumę | `e2e/cart.spec.ts` › suma | **zaliczony** | `drafts/e2e/cart.png` |',
-  '| Kod rabatowy | e2e/cart.spec.ts › rabat | niezaliczony | drafts/e2e/rabat.png |',
+  '| Ulubione pokazują linie | `e2e/favorites.spec.ts` › linie | **zaliczony** | `drafts/e2e/favorites.png` |',
+  '| Ulubione przystanki | e2e/favorites.spec.ts › kod | niezaliczony | drafts/e2e/kod.png |',
   '| Płatność | — | nie uruchomiony | |',
   '| Mail | e2e/mail.spec.ts | Passed | |',
   '| Coś | x | może | |'
@@ -27,10 +27,10 @@ describe('parseE2eReport', () => {
 
   it('keeps the criterion, the test and the screenshot path', () => {
     expect(parseE2eReport(report).rows[0]).toEqual({
-      criterion: 'Koszyk pokazuje sumę',
-      test: '`e2e/cart.spec.ts` › suma',
+      criterion: 'Ulubione pokazują linie',
+      test: '`e2e/favorites.spec.ts` › linie',
       result: 'passed',
-      shot: 'drafts/e2e/cart.png'
+      shot: 'drafts/e2e/favorites.png'
     })
     expect(parseE2eReport(report).rows[2].shot).toBeUndefined()
   })
