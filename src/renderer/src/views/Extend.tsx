@@ -12,11 +12,13 @@
  * visible rectangle this view reports on every resize and scroll, and hides it while a dialog, menu or list covers
  * the page; a button moves the keyboard focus into the page and Escape brings it back. The profiles button opens the
  * extension profiles of components/ExtensionProfiles.tsx; a rebuild from a profile opens the wish form with the kept
- * prompt (a new build for a missing plugin, a change with the repair brief for one built for another API).
+ * prompt (a new build for a missing plugin, a change with the repair brief for one built for another API). The
+ * deeper changes button opens the fork path of components/ExtensionFork.tsx, for changes a plugin cannot make.
  */
 
 import {
   FlaskConical,
+  GitFork,
   History,
   Layers,
   Pencil,
@@ -47,6 +49,7 @@ import { api, on as onEvent } from '../lib/api'
 import { attempt } from '../store/app'
 import { BuildPane, SandboxNote, WishForm, phaseText } from '../components/ExtensionBuild'
 import { ExtensionProfiles } from '../components/ExtensionProfiles'
+import { ExtensionFork } from '../components/ExtensionFork'
 import { Button } from '@skribly/ui/actions'
 import { Checkbox } from '@skribly/ui/forms'
 
@@ -578,6 +581,7 @@ export default function Extend() {
   const [build, setBuild] = useState<BuildState>()
   const [wish, setWish] = useState<{ change?: string; text?: string; name?: string }>()
   const [profilesOpen, setProfilesOpen] = useState(false)
+  const [forkOpen, setForkOpen] = useState(false)
 
   const [round, setRound] = useState(0)
 
@@ -632,6 +636,9 @@ export default function Extend() {
           <Button variant="outline" aria-expanded={profilesOpen} onPress={() => setProfilesOpen((open) => !open)}>
             <Layers /> Profile
           </Button>
+          <Button variant="outline" aria-expanded={forkOpen} onPress={() => setForkOpen((open) => !open)}>
+            <GitFork /> Głębsze zmiany
+          </Button>
           <Button variant="outline" onPress={() => void load()}>
             <RefreshCw /> Odśwież
           </Button>
@@ -670,6 +677,7 @@ export default function Extend() {
             </output>
           )}
           {profilesOpen && plugins && <ExtensionProfiles plugins={plugins} onRebuild={rebuild} />}
+          {forkOpen && <ExtensionFork />}
           {!plugins ? (
             <Spinner />
           ) : plugins.length === 0 ? (

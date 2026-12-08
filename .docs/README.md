@@ -27,7 +27,7 @@ This is the full documentation for Skribly Agent, a desktop IDE built around AI 
 | [Documents](how-to/documents.md)                       | The Documents view: README, changelog, `.docs/` and `docs/` as a tree, decision records as a table, safe read-only rendering and search.              |
 | [Skills](how-to/skills.md)                             | Skills from [agent-skills](https://github.com/skribly/agent-skills): where they go for each agent, matching them to a project, and `.docs`.           |
 | [Extensions](how-to/extensions.md)                     | Your own prompts, rules, skills, MCP servers and commands per agent or technology: scopes, team folder, switches per project, export and import.      |
-| [Plugins](how-to/plugins.md)                           | Plugins of the extension API: the manifest, the nine kinds, permissions, the sandbox, enable, change, remove, profiles.                               |
+| [Plugins](how-to/plugins.md)                           | Plugins of the extension API: the manifest, the nine kinds, permissions, the sandbox, enable, change, remove, profiles, the fork path.                |
 | [Import and export](how-to/import-export.md)           | Export your data as one archive, import it on another computer, and import from Herdr and from your agents' own files.                                |
 | [MCP servers](how-to/mcp-servers.md)                   | The MCP servers of every agent in one list, a health check of one server, copying an entry to another agent with a backup.                            |
 | [Audits](how-to/audits.md)                             | Security (rules and OSV.dev), WCAG (axe-core) and SEO, and sending findings to agents.                                                                |

@@ -10,6 +10,7 @@ Main process: window, tray, IPC, store and start-up.
 - `cli-mode.ts`: The headless mode of the app binary: `<app> --skribly-cli <args>` runs the `skribly` command inside the app process, so the command needs no Node.js of its own while the RunAsNode fuse is off (.docs/adr/0001-cli-without-run-as-node.md).
 - `env.ts`: Provides process environment and command execution helpers for the main process.
 - `focus-wait.ts`: Waits for the person to come back to the app before it asks something in a native dialog.
+- `fork-build.ts`: Tells a development build started through the fork path of "Extend the Agent" (src/main/services/agent-fork.ts) apart from every other start: an unpackaged app with SKRIBLY_FORK_BUILD=1, which the installed app sets when it starts a fork's own Electron on its own data folder.
 - `index.ts`: Creates and manages the Electron application shell and its main window lifecycle.
 - `ipc.ts`: Registers the Electron IPC handlers that expose the application API to the renderer.
 - `legacy.ts`: Compatibility with the previous product name.
@@ -32,6 +33,7 @@ One module per feature of the main process.
 - `activity.ts`: Collects and aggregates local Git activity for the dashboard and activity views.
 - `additions-store.ts`: Plain-file store of the Extensions tab.
 - `additions.ts`: Glue of the Extensions tab between the plain-file store and the rest of the app: the folder in the app's data folder, the agent registry that decides which agent scopes exist, the projects, the file dialogs, the MCP integration code and the terminals.
+- `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): deeper changes than a plugin can make, done in the Agent's own source.
 - `agent-guard.ts`: The IO of the agent guard: it writes Skribly's rules into the configuration of other agents and takes exactly those rules out again.
 - `agent-policy.ts`: Reads the managed policy files and answers with the effective caps for a project folder.
 - `agent-tools.ts`: Implements tools and command handling for running and tracking coding agent sessions.
@@ -207,6 +209,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 
 - `accessibility.ts`: This module holds the reader settings of the Agent: the switches of the accessibility panel of the Skribly sites, with the same names, values and order, taken from @skribly/ui (site/a11y): text sizes 100 to 140, the colour modes grayscale, contrast, invert and light (one at a time), and the reading options links, font, motion and focus.
 - `additions.ts`: Shared model of the Extensions tab ("Rozszerzenia"): the kinds of additions a developer can bring to an agent or to a technology, their scopes, the checks every addition passes before it is stored, and the one-file bundle used by export and import.
+- `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): the shapes and pure rules shared by the main process, the view and the demo.
 - `agent-guard.ts`: The agent guard: which dangerous commands always ask, which groups of commands an agent may run without asking, and the rule entries these become for each agent (Claude Code, Codex, OpenCode).
 - `agent-policy.ts`: A managed policy that caps permission modes and a few other agent settings for every project on the machine or in a team.
 - `agent-todos.ts`: Reads the task list an agent keeps while it works (Claude Code's TodoWrite tool).
@@ -374,6 +377,7 @@ Shared React components.
 - `DockerSettings.tsx`: This component renders Docker monitoring preferences and daemon connection settings.
 - `DockerStatus.tsx`: This component displays Docker health in the application status bar.
 - `ExtensionBuild.tsx`: Building a plugin from a wish in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md): the wish form (the wish in the person's words, a name suggested from it, a picker of the installed coding agents, where only the agents with a build guard can be chosen, and the time limit and the budget within their safe bounds; a plugin cannot install packages, so there is no switch for it) and the build pane: the agent's terminal with, beside it, the time left, the cost against the budget (or why only the time limit applies), the steps committed so far, the protection the plugin's code gets when the person lets the agent run it (SandboxNote: the macOS sandbox profile, bubblewrap, or no sandbox on this system and why, always offline; the review page shows the same note before and after its test run) and the stop button.
+- `ExtensionFork.tsx`: The fork path in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): for a change deeper than a plugin, a git worktree of the Agent's own source on the branch `fork/<name>`, built with the source's own scripts and started as a separate development build with its own data folder, beside the installed app and never in its place.
 - `ExtensionProfiles.tsx`: Extension profiles in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md, "Profiles"): a named set of plugins for a project (kept on this computer) or a team (kept in the repository), each plugin with the wish it was built from.
 - `GitGraph.tsx`: This component lays out Git commits into lanes and renders their history graph.
 - `HerdrPanel.tsx`: Tab of the Agents view that lists the workspaces and agents of Herdr with their states.
@@ -474,6 +478,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions.
 - `mock-docs.ts`: Demo data of the Documents view: the demo project's README (the one the Code view shows), a changelog with its unreleased part below a release, a small `.docs/` folder with a how-to page, a reference page with a diagram and three decision records.
 - `mock-drafts.ts`: Demo data of the task drafts and the background start queue: WEB-142 comes with an estimate and a merge request draft, saved drafts are kept in memory, and queued starts finish after a short pause, as the app's queue would.
+- `mock-fork.ts`: Demo data of the fork path: a cloned source of the Agent in the demo data folder and one change, built and with two commits over develop, so every button of the card shows.
 - `mock-guard.ts`: Demo data of the agent guard section in Settings: Claude Code is guarded with the groups read, edit and git, Codex and OpenCode are not, and a preview shows the entries that the real shared module would write for the chosen groups.
 - `mock-limits.ts`: Demo data of the subscription limits: Claude Code with the recorder installed (5-hour window at 42%, weekly at 81%, so the warning tone shows) and Codex on a plus plan.
 - `mock-plan.ts`: Demo data of the Plan view: a TODO.md and a folder of step files for each demo project, read through the demo's own file calls so the Code view opens the same text and an edit made there shows up in the plan.

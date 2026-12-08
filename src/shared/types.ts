@@ -156,6 +156,7 @@ import type {
 } from './transfer'
 import type { AdditionCheck, AdditionInput, AdditionItem, AdditionsImportPreview, AdditionsState } from './additions'
 import type { WorktreeBoard } from './worktree-board'
+import type { ForkInfo, ForkPrDraft, ForkPrResult, ForkState } from './agent-fork'
 import type {
   ExtensionProfile,
   ProfileDraftEntry,
@@ -1528,6 +1529,16 @@ export interface Api {
   extProfilesExport(opts: { ids?: string[]; projectId?: string }): Promise<string | null>
   extProfilesImportPick(projectId?: string): Promise<ProfilesImportPreview | null>
   extProfilesImportApply(opts: { file: string; replace: boolean; projectId?: string }): Promise<ProfilesImportSummary>
+  extFork(): Promise<ForkState>
+  extForkSourcePick(): Promise<ForkState | null>
+  extForkSourceClone(): Promise<ForkState>
+  extForkCreate(name: string): Promise<ForkInfo>
+  extForkBuild(name: string): Promise<ForkInfo>
+  extForkStart(name: string): Promise<ForkInfo>
+  extForkStop(name: string): Promise<ForkInfo>
+  extForkPrDraft(name: string): Promise<ForkPrDraft>
+  extForkPrCreate(opts: { name: string; title: string; body: string }): Promise<ForkPrResult>
+  extForkRemove(opts: { name: string; force?: boolean }): Promise<ForkState>
   mcpList(projectId?: string): Promise<McpServer[]>
   mcpToggle(opts: { server: McpServer; enabled: boolean; projectId?: string }): Promise<void>
   mcpAdd(opts: { agents: McpAgent[]; scope: PluginScope; projectId?: string; spec: McpSpec }): Promise<string[]>
@@ -1708,6 +1719,7 @@ export type ApiMethod = keyof Api
 
 export interface Events {
   'ext:build': BuildState
+  'ext:fork': ForkState
   'term:data': { id: string; data: string }
   'term:status': TerminalInfo
   'term:exit': { id: string; exitCode: number }
