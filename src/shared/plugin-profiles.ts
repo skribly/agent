@@ -6,10 +6,18 @@
  * bundle is one JSON file with its own format id and version; reading it lists every problem at once and refuses
  * text that looks like a secret (the same rule as the additions of the Extensions tab). rebuildPlan compares a
  * profile with the plugins found in the data folder and returns, for each missing plugin or each plugin built for
- * another API version, the prompt to hand to the building agent. Pure functions only, shared by both processes.
+ * another API version, the prompt to hand to the building agent. The prompt of a plugin comes from its own history:
+ * wishFromBrief reads the wish back from a `BRIEF.md` the build wrote, and profilePrompt joins the first wish with the
+ * changes asked later (a repair brief of an update is left out) within the prompt limit, keeping the latest changes
+ * when they do not all fit. installedOf reads the plugins found in the data folder for the plan; a plugin the app
+ * switched off for another API counts as built for another API, and its rebuild is the repair brief followed by the
+ * kept wish (rebuildWish). profileIdOf turns a profile's name into a free id. Pure functions only, shared by both
+ * processes.
  */
 import { findSecret } from './additions'
 import { isPluginName, supportsApi } from './plugin-api'
+import { DEFAULT_API_RANGE, REPAIR_LEAD, repairWish } from './plugin-compat'
+import type { ExtPluginInfo } from './extension-plugins'
 
 export const PROFILE_BUNDLE_FORMAT = 'skribly-extension-profiles'
 export const PROFILE_BUNDLE_VERSION = 1
@@ -58,6 +66,37 @@ export interface RebuildStep {
   reason: 'missing' | 'api'
 }
 
+export type ProfileLocation = 'user' | 'team'
+export type StoredProfile = ExtensionProfile & { location: ProfileLocation }
+
+export interface ProfilesState {
+  profiles: StoredProfile[]
+  picked: string | null
+  ignored: number
+  teamWritable: boolean
+}
+
+export interface ProfileDraftEntry {
+  name: string
+  displayName: string
+  version?: string
+  prompt: string
+  fromWish: boolean
+}
+
+export interface ProfilesImportSummary {
+  added: string[]
+  replaced: string[]
+  kept: string[]
+  problems: string[]
+}
+
+export interface ProfilesImportPreview {
+  file: string
+  profiles: Array<{ id: string; name: string; scope: ProfileScope; plugins: number; exists: boolean }>
+  problems: string[]
+}
+
 export interface ProfileMerge {
   profiles: ExtensionProfile[]
   added: string[]
@@ -72,6 +111,8 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const text = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= max
+
+export const isProfileVersion = (value: unknown): value is string => typeof value === 'string' && SEMVER.test(value)
 
 export const isProfileId = (value: unknown): value is string => typeof value === 'string' && PROFILE_ID.test(value)
 
@@ -183,3 +224,59 @@ export function rebuildPlan(profile: ExtensionProfile, installed: InstalledPlugi
     return []
   })
 }
+
+const WISH_HEAD = "## The wish, in the person's words\n\n> "
+const MODE_LEADS = ['\n\nThis is a change to the existing plugin', '\n\nThe folder is new and holds only this brief.']
+
+export function wishFromBrief(brief: string): string | undefined {
+  const textValue = brief.replace(/\r\n/g, '\n')
+  const start = textValue.indexOf(WISH_HEAD)
+  if (start < 0) return undefined
+  const body = textValue.slice(start + WISH_HEAD.length)
+  const ends = MODE_LEADS.map((lead) => body.indexOf(lead)).filter((at) => at >= 0)
+  const wish = (ends.length ? body.slice(0, Math.min(...ends)) : body.split('\n\n')[0]).trim()
+  return wish || undefined
+}
+
+export function profilePrompt(wishes: readonly string[]): string {
+  const [first, ...rest] = wishes.map((w) => w.trim()).filter((w) => w && !w.startsWith(REPAIR_LEAD))
+  if (!first) return ''
+  const head = first.slice(0, MAX_PROMPT)
+  const changes: string[] = []
+  let size = head.length
+  for (const change of rest.toReversed()) {
+    const line = `\n- ${change}`
+    if (size + line.length + 40 > MAX_PROMPT) break
+    changes.unshift(line)
+    size += line.length
+  }
+  return changes.length ? `${head}\n\nChanges asked for later, in order:${changes.join('')}` : head
+}
+
+export function profileIdOf(name: string, taken: readonly string[] = []): string {
+  const base =
+    name
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ł/g, 'l')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 34)
+      .replace(/-+$/, '') || 'profile'
+  let id = base
+  for (let n = 2; taken.includes(id); n++) id = `${base}-${n}`
+  return id
+}
+
+export const installedOf = (list: readonly ExtPluginInfo[]): InstalledPlugin[] =>
+  list.map((p) => ({
+    name: p.name,
+    version: p.manifest?.version ?? '',
+    apiVersion: p.incompatible ? '' : (p.manifest?.apiVersion ?? DEFAULT_API_RANGE)
+  }))
+
+export const rebuildWish = (step: RebuildStep, reason?: string): string =>
+  step.reason === 'api'
+    ? `${repairWish(reason ?? '')}\n\nThe wish this plugin was built from:\n${step.prompt}`
+    : step.prompt

@@ -24,12 +24,16 @@
  * plugin's code outside the plugin window: they go through the OS sandbox runner handed in (runSandboxed of
  * resources/hooks/plugin-sandbox.mjs in the app) with the sandbox the person was shown as a promise; when that sandbox
  * is gone at the moment of the run, the run is refused rather than started without it, and the result names the
- * protection it ran under.
+ * protection it ran under. wishes reads back, oldest first, the wish of every build and change of the plugin from the
+ * `BRIEF.md` of its "wish" and "change wish" commits (at most WISH_LIMIT, the latest), so a profile keeps the prompt
+ * the plugin was built from.
  */
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { foldPart } from '@shared/plugin-api'
+import { BRIEF_FILE } from '@shared/extension-build'
+import { wishFromBrief } from '@shared/plugin-profiles'
 import type { BrokerRun } from '../plugin-host/broker'
 import type { SandboxInfo } from '@shared/extension-plugins'
 import { chooseSandbox, detectSandbox, runSandboxed } from '../../../resources/hooks/plugin-sandbox.mjs'
@@ -68,6 +72,7 @@ export const ENABLED_TAG = 'skribly-enabled'
 export const DIFF_LIMIT = 512 * 1024
 export const TEST_TIMEOUT_MS = 120_000
 export const HISTORY_LIMIT = 50
+export const WISH_LIMIT = 20
 export const EMPTY_FILE = '.empty'
 export const EMPTY_HOOKS = '.empty-hooks'
 export const REPO_ATTRIBUTES = '* -filter diff -merge -text -ident -working-tree-encoding\n'
@@ -350,6 +355,30 @@ export function createPluginGit(run: BrokerRun, repos: string, timeoutMs = 30_00
           const [sha = '', date = '', subject = ''] = line.split('\u001f')
           return { sha, date, subject, enabled: sha === enabled }
         })
+    },
+
+    async wishes(folder: string): Promise<string[]> {
+      if (!hasRepo(folder)) return []
+      const result = await git(
+        folder,
+        ['log', '--no-color', '--no-show-signature', '--format=%H%x1f%s', '--', BRIEF_FILE],
+        true
+      )
+      if (result.code !== 0) return []
+      const shas = result.stdout
+        .split('\n')
+        .map((line) => line.split('\u001f'))
+        .filter(([sha = '', subject = '']) => SHA.test(sha) && /^(?:change )?wish: /.test(subject))
+        .map(([sha = '']) => sha)
+        .slice(0, WISH_LIMIT)
+        .toReversed()
+      const briefs = await Promise.all(
+        shas.map((sha) => git(folder, ['cat-file', 'blob', `${sha}:${BRIEF_FILE}`], true))
+      )
+      return briefs.flatMap((brief) => {
+        const wish = brief.code === 0 ? wishFromBrief(brief.stdout) : undefined
+        return wish ? [wish] : []
+      })
     },
 
     async rollback(folder: string, sha: string): Promise<string> {

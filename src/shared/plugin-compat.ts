@@ -109,5 +109,7 @@ export function visibleContributions(
   return { contributes: out, hidden }
 }
 
+export const REPAIR_LEAD = 'Update this plugin so it runs on this Skribly Agent version.'
+
 export const repairWish = (reason: string): string =>
-  `Update this plugin so it runs on this Skribly Agent version. Reason it was switched off: ${reason}\n\nPlugin API changes:\n${apiChangesText()}`
+  `${REPAIR_LEAD} Reason it was switched off: ${reason}\n\nPlugin API changes:\n${apiChangesText()}`

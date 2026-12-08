@@ -13,6 +13,16 @@ import { PROJECT_DIR } from './legacy'
 import { isAppUrl } from './window-security'
 import { plugins, pluginSandbox, showPage } from './plugin-host/app'
 import { build } from './plugin-host/build'
+import {
+  profileDraft,
+  profilePick,
+  profileRemove,
+  profileSave,
+  profilesExport,
+  profilesImportApply,
+  profilesImportPick,
+  profilesView
+} from './plugin-host/profiles'
 import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/page-view'
 import { afterReady } from './startup'
 import { dataDir, readJson, writeJson } from './store'
@@ -722,6 +732,14 @@ const handlers: Api = {
   extBuildStop: async () => build.stop(),
   extBuildState: async () => build.current(),
   extBuildDismiss: async () => build.dismiss(),
+  extProfiles: async (projectId) => profilesView(projectId),
+  extProfileDraft: async () => profileDraft(),
+  extProfileSave: async (input, projectId) => profileSave(input, projectId),
+  extProfileRemove: async (id, projectId) => profileRemove(id, projectId),
+  extProfilePick: async (projectId, id) => profilePick(projectId, id),
+  extProfilesExport: async (opts) => profilesExport(opts),
+  extProfilesImportPick: async (projectId) => profilesImportPick(projectId),
+  extProfilesImportApply: async (opts) => profilesImportApply(opts),
   mcpList: async (projectId) => mcpList(projectId),
   mcpToggle: async (opts) => mcpToggle(opts),
   mcpAdd: async (opts) => mcpAdd(opts),
