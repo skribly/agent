@@ -64,6 +64,7 @@ import type {
   CommitProposal,
   ControlInfo,
   RemoteInfo,
+  GuestShareInfo,
   DashboardData,
   DesignDownload,
   DetectionExplain,
@@ -337,6 +338,7 @@ function writeStored(key: string, value: unknown): void {
 
 let settings: Settings = { ...DEFAULT_SETTINGS, ...readStored<Partial<Settings>>(SETTINGS_KEY) }
 let remoteView: RemoteInfo = { running: false, urls: [] }
+let guestShares: GuestShareInfo = { shares: [], proposals: [] }
 settings = migrateSettings(settings) ?? settings
 settings.accessibility = normalizeAccessibility(settings.accessibility)
 settings.cost = normalizeCost(settings.cost)
@@ -7168,6 +7170,44 @@ export const mockApi: Api = {
   },
   async remoteSendDone() {
     await tick()
+  },
+  async guestShareInfo() {
+    await tick()
+    return guestShares
+  },
+  async guestShareStart(chatId: string) {
+    await tick()
+    remoteView = {
+      running: true,
+      port: 48210,
+      urls: ['http://192.168.1.20:48210/8f3a1c9e2b7d4a60c5e8f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6']
+    }
+    if (!guestShares.shares.some((g) => g.chatId === chatId))
+      guestShares = {
+        ...guestShares,
+        shares: [
+          ...guestShares.shares,
+          {
+            id: `g${guestShares.shares.length + 1}`,
+            chatId,
+            urls: ['http://192.168.1.20:48210/guest/1c9e2b7d4a60c5e8f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e68f3a']
+          }
+        ]
+      }
+    return guestShares
+  },
+  async guestShareStop(shareId: string) {
+    await tick()
+    guestShares = {
+      shares: guestShares.shares.filter((g) => g.id !== shareId),
+      proposals: guestShares.proposals.filter((p) => p.shareId !== shareId)
+    }
+    return guestShares
+  },
+  async guestProposalResolve(proposalId: string) {
+    await tick()
+    guestShares = { ...guestShares, proposals: guestShares.proposals.filter((p) => p.id !== proposalId) }
+    return guestShares
   },
   async controlInstallCli() {
     await tick(400, 700)

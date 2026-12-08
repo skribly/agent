@@ -96,3 +96,17 @@ the browser sends it, and the `Origin` header must equal the `Host`. The pages u
 their own form sends its origin and the link with the token is not sent to another site. The switch is not saved: the
 view is off at every start of the app and stops when the app quits. It uses no Skribly cloud relay. The privacy sheet
 lists it under [Privacy](../reference/privacy.md).
+
+## Share a thread with a guest, locally
+
+The share button in the chat composer toolbar (**Udostępnij gościowi**) starts a guest link for that one chat thread
+and starts the remote-view server if it is off. The button shows the links (one per address of the local network), a
+copy button and **Zakończ udostępnianie**. A guest link is `http://<lan-ip>:<port>/guest/<64-hex token>` and has its
+own token, different from the remote-view links: it shows only that thread, never the list of chats and panes, and it
+cannot send to the agent or answer an approval.
+
+On the guest page, **Propose** sends a proposal to the person at the computer. The proposals appear below the
+conversation of that chat as **Propozycja gościa** with **Wyślij** (sends it through the chat's own send) and
+**Odrzuć**. At most 20 proposals wait for one share. The proposal POST has the same same-origin check as the other
+forms. Shares and proposals live in memory only: stopping the share, stopping the remote view or closing the app ends
+them.

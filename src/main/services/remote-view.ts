@@ -3,6 +3,11 @@
  * computer in a phone or a browser, and sends a message to a chat thread. It is part of remote control while the app is
  * open, together with answering an approval of a terminal pane.
  *
+ * Guest share: the share button of a chat starts a guest link `/guest/<token>` with its own token for that one chat.
+ * The guest page shows only that thread and a form that proposes a message. A proposal is kept in memory and sent to the
+ * app window as the event guest:proposals; the person there sends it through the chat or dismisses it. At most 20
+ * proposals wait for one share. Shares end when the share is stopped, the server stops or the app quits.
+ *
  * The server is off at every start and is not remembered: the person turns it on in Settings and it stops when the app
  * quits. Every link carries a random 32-byte token in its path, compared in constant time. The Host header must name an
  * address of this computer (an IP literal or its host name), so a web page that points its own domain at this computer
@@ -29,7 +34,12 @@ import {
   parseRemoteChats,
   renderChat,
   renderList,
+  renderGuestChat,
   renderPane,
+  type GuestNotice,
+  type GuestProposal,
+  type GuestShare,
+  type GuestShareInfo,
   type PageLang,
   type RemoteChat,
   type RemoteInfo,
@@ -41,7 +51,7 @@ import { readJson } from '../store'
 import { answerApproval, approvalOf } from './approvals'
 import { chatSteerState } from './chat'
 import { listTerminals, readTerminal } from './pty'
-import { uiLanguage } from './ui-language'
+import { mt, uiLanguage } from './ui-language'
 
 export interface RemoteSources {
   chats(): RemoteChat[]
@@ -327,6 +337,101 @@ async function handleAnswer(
   reply(res, gone ? 409 : 503, html, renderPane(lang, base, fresh, gone ? 'gone' : 'failed'), false)
 }
 
+const MAX_PROPOSALS = 20
+const shares = new Map<string, { id: string; chatId: string; token: string }>()
+let proposals: GuestProposal[] = []
+
+const shareUrls = (guestToken: string): string[] => {
+  if (!server || !port) return []
+  const addresses = lanAddresses(os.networkInterfaces())
+  const hosts = addresses.length ? addresses : ['127.0.0.1']
+  return hosts.map((h) => `http://${h}:${port}/guest/${guestToken}`)
+}
+
+const shareView = (s: { id: string; chatId: string; token: string }): GuestShare => ({
+  id: s.id,
+  chatId: s.chatId,
+  urls: shareUrls(s.token)
+})
+
+export function guestShareInfo(): GuestShareInfo {
+  return { shares: [...shares.values()].map(shareView), proposals: proposals.map((p) => ({ ...p })) }
+}
+
+function notifyGuests(): void {
+  emit('guest:proposals', guestShareInfo())
+}
+
+export async function guestShareStart(chatId: string): Promise<GuestShareInfo> {
+  if (!isRemoteId(chatId)) throw new Error(mt('Nie ma takiego wątku.'))
+  await startRemoteView()
+  const existing = [...shares.values()].find((s) => s.chatId === chatId)
+  if (!existing) {
+    const id = randomBytes(6).toString('hex')
+    shares.set(id, { id, chatId, token: randomBytes(32).toString('hex') })
+  }
+  notifyGuests()
+  return guestShareInfo()
+}
+
+export function guestShareStop(shareId: string): GuestShareInfo {
+  if (shares.delete(shareId)) {
+    proposals = proposals.filter((p) => p.shareId !== shareId)
+    notifyGuests()
+  }
+  return guestShareInfo()
+}
+
+export function guestProposalResolve(proposalId: string): GuestShareInfo {
+  const before = proposals.length
+  proposals = proposals.filter((p) => p.id !== proposalId)
+  if (proposals.length !== before) notifyGuests()
+  return guestShareInfo()
+}
+
+const guestShareOf = (guestToken: string) => {
+  for (const s of shares.values()) {
+    const a = Buffer.from(guestToken)
+    const b = Buffer.from(s.token)
+    if (a.length === b.length && timingSafeEqual(a, b)) return s
+  }
+  return undefined
+}
+
+function guestPage(lang: PageLang, share: { chatId: string; token: string }, notice?: GuestNotice): string {
+  const chat = sources.chats().find((c) => c.id === share.chatId)
+  if (!chat) return ''
+  return renderGuestChat(lang, `/guest/${encodeURIComponent(share.token)}`, chat, notice)
+}
+
+async function handlePropose(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  lang: PageLang,
+  share: { id: string; chatId: string; token: string }
+): Promise<void> {
+  const html = 'text/html; charset=utf-8'
+  const base = `/guest/${encodeURIComponent(share.token)}`
+  const type = String(req.headers['content-type'] || '')
+  if (!type.toLowerCase().startsWith('application/x-www-form-urlencoded'))
+    return reply(res, 415, 'text/plain; charset=utf-8', 'unsupported media type', false)
+  const body = await readBody(req)
+  if (body === undefined) return reply(res, 413, 'text/plain; charset=utf-8', 'too large', false)
+  const text = (new URLSearchParams(body).get('text') || '').trim().slice(0, MAX_SEND)
+  if (!text) {
+    const page = guestPage(lang, share, 'failed')
+    return reply(res, page ? 400 : 404, page ? html : 'text/plain; charset=utf-8', page || 'not found', false)
+  }
+  if (proposals.filter((p) => p.shareId === share.id).length >= MAX_PROPOSALS) {
+    const page = guestPage(lang, share, 'full')
+    return reply(res, page ? 429 : 404, page ? html : 'text/plain; charset=utf-8', page || 'not found', false)
+  }
+  proposals.push({ id: randomBytes(6).toString('hex'), shareId: share.id, chatId: share.chatId, text, at: Date.now() })
+  notifyGuests()
+  res.writeHead(303, { location: `${base}/?proposed=1`, ...SECURITY_HEADERS })
+  res.end()
+}
+
 function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
   const head = req.method === 'HEAD'
   const method = req.method || 'GET'
@@ -364,9 +469,37 @@ function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
         void handleAnswer(req, res, lang, `/${encodeURIComponent(parts[0])}`, parts[2])
         return
       }
+      if (parts.length === 3 && parts[0] === 'guest' && parts[2] === 'propose') {
+        const share = guestShareOf(parts[1])
+        if (share) {
+          void handlePropose(req, res, lang, share)
+          return
+        }
+      }
     } catch {}
     return reply(res, 404, 'text/plain; charset=utf-8', 'not found', false)
   }
+  try {
+    const parsed = new URL(req.url || '/', 'http://remote.invalid')
+    const parts = parsed.pathname
+      .split('/')
+      .filter(Boolean)
+      .map((p) => decodeURIComponent(p))
+    if (parts.length === 2 && parts[0] === 'guest' && (method === 'GET' || method === 'HEAD')) {
+      const share = guestShareOf(parts[1])
+      const lang = pageLanguage(req.headers['accept-language'], sources.uiLanguage())
+      const page = share
+        ? guestPage(lang, share, parsed.searchParams.get('proposed') === '1' ? 'proposed' : undefined)
+        : ''
+      return reply(
+        res,
+        page ? 200 : 404,
+        page ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8',
+        page || 'not found',
+        head
+      )
+    }
+  } catch {}
   let out: { status: number; type: string; body: string }
   try {
     const lang = pageLanguage(req.headers['accept-language'], sources.uiLanguage())
@@ -399,6 +532,11 @@ export function stopRemoteView(): void {
   server = undefined
   port = undefined
   token = ''
+  if (shares.size || proposals.length) {
+    shares.clear()
+    proposals = []
+    notifyGuests()
+  }
 }
 
 export function remoteViewInfo(): RemoteInfo {

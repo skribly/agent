@@ -382,6 +382,7 @@ Shared React components.
 - `ExtensionFork.tsx`: The fork path in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): for a change deeper than a plugin, a git worktree of the Agent's own source on the branch `fork/<name>`, built with the source's own scripts and started as a separate development build with its own data folder, beside the installed app and never in its place.
 - `ExtensionProfiles.tsx`: Extension profiles in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md, "Profiles"): a named set of plugins for a project (kept on this computer) or a team (kept in the repository), each plugin with the wish it was built from.
 - `GitGraph.tsx`: This component lays out Git commits into lanes and renders their history graph.
+- `GuestShare.tsx`: Sharing one chat thread with a guest on the local network, from the chat composer toolbar.
 - `HerdrPanel.tsx`: Tab of the Agents view that lists the workspaces and agents of Herdr with their states.
 - `HtmlPreview.tsx`: A sandboxed preview of HTML an agent wrote in a chat answer.
 - `ImageAnnotate.tsx`: A canvas editor for marking an image with a pen, arrows and boxes before it is sent to an agent.

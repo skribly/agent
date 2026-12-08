@@ -74,6 +74,7 @@ import {
 } from '@shared/chat-mentions'
 import type { PullRequestSummary } from '@shared/pull-request'
 import type { PrWatch } from '@shared/pr-watch'
+import { GuestProposals, GuestShareButton } from './GuestShare'
 import { api, on } from '../lib/api'
 import { tr } from '../i18n'
 import { fitAbove } from '../lib/fit'
@@ -863,6 +864,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </div>
         )
       })()}
+      <GuestProposals chatId={chat.id} />
       {shownIdea && (
         <div className="toolbar-row chat-idea" style={{ padding: '0 2px' }}>
           <span className="small muted">Propozycja:</span>
@@ -977,6 +979,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
             </IconButton>
           </Tooltip>
         )}
+        <GuestShareButton chatId={chat.id} />
         <Tooltip content="Wstrzykuj wiadomość w trwającą turę, gdy agent to obsługuje; w przeciwnym razie czeka w kolejce">
           <ToggleButton
             size="sm"

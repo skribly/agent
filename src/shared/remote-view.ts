@@ -147,7 +147,15 @@ const WORDS = {
     approval: 'Agent czeka na Twoją zgodę',
     answered: 'Odpowiedź wysłana do agenta.',
     approvalGone: 'To pytanie już nie czeka na odpowiedź. Odśwież stronę.',
-    approvalFailed: 'Nie udało się wysłać odpowiedzi.'
+    approvalFailed: 'Nie udało się wysłać odpowiedzi.',
+    guestTitle: 'Udostępniony wątek',
+    guestNote:
+      'Jesteś gościem. Możesz śledzić ten wątek i zaproponować wiadomość. Propozycja trafia do osoby przy komputerze, która ją wyśle albo odrzuci.',
+    propose: 'Zaproponuj',
+    proposeLabel: 'Propozycja wiadomości',
+    proposed: 'Propozycja wysłana. Osoba przy komputerze ją wyśle albo odrzuci.',
+    proposeFull: 'Za dużo propozycji czeka na decyzję. Spróbuj później.',
+    proposeFailed: 'Nie udało się wysłać propozycji.'
   },
   en: {
     title: 'Skribly — remote view',
@@ -174,7 +182,15 @@ const WORDS = {
     approval: 'The agent is waiting for your approval',
     answered: 'Answer sent to the agent.',
     approvalGone: 'This question is no longer waiting for an answer. Refresh the page.',
-    approvalFailed: 'The answer could not be sent.'
+    approvalFailed: 'The answer could not be sent.',
+    guestTitle: 'Shared thread',
+    guestNote:
+      'You are a guest. You can follow this thread and propose a message. The proposal goes to the person at the computer, who sends or dismisses it.',
+    propose: 'Propose',
+    proposeLabel: 'Proposed message',
+    proposed: 'Proposal sent. The person at the computer will send or dismiss it.',
+    proposeFull: 'Too many proposals are waiting for a decision. Try again later.',
+    proposeFailed: 'The proposal could not be sent.'
   }
 } as const
 
@@ -323,4 +339,46 @@ export function lanAddresses(
     }
   }
   return out
+}
+
+export type GuestNotice = 'proposed' | 'full' | 'failed'
+
+export function renderGuestChat(lang: PageLang, base: string, chat: RemoteChat, notice?: GuestNotice): string {
+  const w = WORDS[lang]
+  const label: Record<RemoteRole, string> = { user: w.you, agent: w.agent, tool: w.tool, error: w.error }
+  const messages = chat.messages
+    .map((m) => `<div class="msg ${m.role}"><b>${escapeHtml(label[m.role])}</b><pre>${escapeHtml(m.text)}</pre></div>`)
+    .join('\n')
+  const noticeText = notice === 'proposed' ? w.proposed : notice === 'full' ? w.proposeFull : w.proposeFailed
+  const body = `<h1>${escapeHtml(chat.title)} <span class="badge${chat.busy ? ' busy' : ''}">${escapeHtml(chat.busy ? w.working : w.idle)}</span></h1>
+<p class="badge">${escapeHtml(w.guestTitle)}</p>
+${messages || `<p class="badge">${escapeHtml(w.empty)}</p>`}
+${notice ? `<p class="notice ${notice === 'proposed' ? 'ok' : 'warn'}">${escapeHtml(noticeText)}</p>` : ''}
+<form class="send" method="post" action="${href(base, '/propose')}">
+<label for="text">${escapeHtml(w.proposeLabel)}</label>
+<textarea id="text" name="text" rows="3" maxlength="${MAX_SEND}" placeholder="${escapeHtml(w.sendPlaceholder)}" required></textarea>
+<button type="submit">${escapeHtml(w.propose)}</button>
+</form>
+<p class="note">${escapeHtml(w.guestNote)}</p>
+${refreshLink(lang, `${base}/`)}`
+  return page(lang, chat.title, false, body)
+}
+
+export interface GuestShare {
+  id: string
+  chatId: string
+  urls: string[]
+}
+
+export interface GuestProposal {
+  id: string
+  shareId: string
+  chatId: string
+  text: string
+  at: number
+}
+
+export interface GuestShareInfo {
+  shares: GuestShare[]
+  proposals: GuestProposal[]
 }

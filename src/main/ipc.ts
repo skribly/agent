@@ -96,7 +96,16 @@ import {
   terminalProcesses
 } from './services/pty'
 import { controlInfo, syncControl } from './services/control'
-import { remoteSendDone, remoteViewInfo, startRemoteView, stopRemoteView } from './services/remote-view'
+import {
+  guestProposalResolve,
+  guestShareInfo,
+  guestShareStart,
+  guestShareStop,
+  remoteSendDone,
+  remoteViewInfo,
+  startRemoteView,
+  stopRemoteView
+} from './services/remote-view'
 import { installCli } from './services/cli-shim'
 import { installSkriblySkill } from './services/skribly-skill'
 import { worktreeCreate, worktreeList, worktreeRemove } from './services/worktrees'
@@ -432,6 +441,10 @@ const handlers: Api = {
     return remoteViewInfo()
   },
   remoteSendDone: async (requestId, ok) => remoteSendDone(requestId, ok === true),
+  guestShareInfo: async () => guestShareInfo(),
+  guestShareStart: async (chatId) => guestShareStart(chatId),
+  guestShareStop: async (shareId) => guestShareStop(shareId),
+  guestProposalResolve: async (proposalId) => guestProposalResolve(proposalId),
   controlInstallCli: async () => installCli(),
   skillInstallSkribly: async (projectId) => installSkriblySkill(projectId),
 
