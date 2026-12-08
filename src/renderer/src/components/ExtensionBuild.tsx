@@ -7,7 +7,7 @@
  * protection the plugin's code gets when the person lets the agent run it (SandboxNote: the macOS sandbox profile,
  * bubblewrap, or no sandbox on this system and why, always offline; the review page shows the same note before and
  * after its test run) and the stop button. The same form changes an existing plugin: the name is fixed and the wish
- * is the change.
+ * is the change. A rebuild from an extension profile opens it with the plugin's name and its kept wish filled in.
  */
 import { Hammer, Square } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -31,18 +31,20 @@ export function WishForm({
   taken,
   change,
   initialWish,
+  initialName,
   onStarted,
   onCancel
 }: {
   taken: string[]
   change?: string
   initialWish?: string
+  initialName?: string
   onStarted: (build: BuildState) => void
   onCancel: () => void
 }) {
   const [wish, setWish] = useState(initialWish ?? '')
-  const [name, setName] = useState(change ?? '')
-  const [named, setNamed] = useState(Boolean(change))
+  const [name, setName] = useState(change ?? initialName ?? '')
+  const [named, setNamed] = useState(Boolean(change ?? initialName))
   const [agents, setAgents] = useState<AgentInfo[]>()
   const [agent, setAgent] = useState<AgentId>()
   const [minutes, setMinutes] = useState(String(LIMITS.minutes.default))

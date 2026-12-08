@@ -157,6 +157,13 @@ import type {
 import type { AdditionCheck, AdditionInput, AdditionItem, AdditionsImportPreview, AdditionsState } from './additions'
 import type { WorktreeBoard } from './worktree-board'
 import type {
+  ExtensionProfile,
+  ProfileDraftEntry,
+  ProfilesImportPreview,
+  ProfilesImportSummary,
+  ProfilesState
+} from './plugin-profiles'
+import type {
   ExtPluginCommit,
   ExtPluginInfo,
   ExtPluginLog,
@@ -1513,6 +1520,14 @@ export interface Api {
   extBuildStop(): Promise<BuildState | undefined>
   extBuildState(): Promise<BuildState | undefined>
   extBuildDismiss(): Promise<void>
+  extProfiles(projectId?: string): Promise<ProfilesState>
+  extProfileDraft(): Promise<ProfileDraftEntry[]>
+  extProfileSave(input: Omit<ExtensionProfile, 'updatedAt'>, projectId?: string): Promise<ExtensionProfile>
+  extProfileRemove(id: string, projectId?: string): Promise<void>
+  extProfilePick(projectId: string, id: string | null): Promise<void>
+  extProfilesExport(opts: { ids?: string[]; projectId?: string }): Promise<string | null>
+  extProfilesImportPick(projectId?: string): Promise<ProfilesImportPreview | null>
+  extProfilesImportApply(opts: { file: string; replace: boolean; projectId?: string }): Promise<ProfilesImportSummary>
   mcpList(projectId?: string): Promise<McpServer[]>
   mcpToggle(opts: { server: McpServer; enabled: boolean; projectId?: string }): Promise<void>
   mcpAdd(opts: { agents: McpAgent[]; scope: PluginScope; projectId?: string; spec: McpSpec }): Promise<string[]>

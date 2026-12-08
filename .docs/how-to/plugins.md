@@ -295,3 +295,30 @@ again.
 
 One build runs at a time. A build stopped before it wrote a manifest leaves a folder the list does not show; a new
 wish with the same name continues in it.
+
+## Extension profiles
+
+A profile is a named set of plugins, each kept with the wish it was built from. It lets you carry your extensions to
+another computer as one file and build them again after an update. In **Extend the agent**, press **Profiles**.
+
+- **Save.** **Save plugins as a profile** lists the plugins found now, each with the prompt for a rebuild read from its
+  own history: the first wish and every change you asked for later, in order (an **Update for this version** repair is
+  left out). A plugin you made by hand has no wish, so its manifest description is filled in for you to correct.
+  Untick the plugins you leave out, name the profile and choose where it lives:
+  - **Mine (this computer)**: `profiles.json` in `extensions/` of the data folder;
+  - **Team (in the repository)**: `.skribly/extensions/profiles.json` of the open project, shared through git. It
+    needs an open project whose folder can be written.
+- **Pick.** With a project open, **Profile of project …** picks the profile of that workspace. The pick stays in your
+  data folder, never in the repository.
+- **Export and import.** **Export profiles** (or the button beside one profile) writes one JSON file
+  (`skribly-extension-profiles`, version 1). **Import profiles** shows what the file holds before anything is written;
+  a profile with the same id is kept unless you tick **Replace the profiles that are already there**. A file larger
+  than 1 MB, a bad entry or text that looks like a secret refuses the file with every problem listed at once.
+- **Rebuild.** Under each profile the plugins that are not on this computer, or that the app switched off because they
+  were built for another plugin API, are listed with **Build again**. It opens the wish form with the plugin's name
+  and its kept prompt (for another API, **Change this extension** with the repair brief and the kept wish). Your agent
+  starts only when you press **Build**, under the same guard, time limit and budget.
+
+A profile holds names and prompts only. It never carries a switch or a granted permission, so neither a cloned
+repository nor an imported file enables anything: every rebuilt plugin goes through the review page before you
+enable it.

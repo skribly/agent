@@ -64,6 +64,7 @@ Chosen option: the second, because it adds no process, no key and no network pat
 ### Profiles
 
 - A profile names plugins and keeps the wish each was built from; it never carries a switch or a grant (as in `src/shared/plugin-profiles.ts`). A workspace picks a profile, a profile exports and imports as one file, and after an update a plugin outside the API range is offered for a rebuild from its wish.
+- Shown on 2026-12-08 (Unreleased): **Profiles** in the Extend view. The prompt of each plugin is read from its own history (the `BRIEF.md` of every "wish" and "change wish" commit, oldest first, the repair brief left out, within 4000 characters by keeping the latest changes); a plugin without a history offers its manifest description to correct. A profile of the person lives in `extensions/profiles.json` with the pick of each workspace, a team profile in `.skribly/extensions/profiles.json` of the repository without a pick. Import reads only a file the open dialog returned, at most 1 MB, previews without writing and keeps a profile with the same id unless the person asks to replace it. The rebuild opens the wish form filled with the kept prompt (a change with the repair brief for a plugin built for another API) and starts nothing by itself. Checked by `test/extension-profiles.test.ts`, `test/plugin-profiles.test.ts` and `test/profiles-store.test.ts`; `test/e2e/extend-profiles.spec.ts` exports a profile and imports it in a fresh data folder.
 
 ### Consequences
 
