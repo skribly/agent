@@ -2,13 +2,13 @@
 
 The desktop workbench for AI coding agents. Repository `skribly/agent`, an app repository.
 
-Generated on 2026-12-05 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-08 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
 - Skribly Agent 1.1.0 was released on 2026-12-05 for macOS, Windows and Linux, and the repository is public under the MIT licence: About and authors, MIT notices, the public update feed and self-update, the release workflow, prompt suggestions and the plugin manifest (about 2,100 tests).
 - Extending the Agent with your own features comes next.
-- Progress, estimated: 64% (83 of 129 tasks done: plan 32 of 47, local 51 of 82; every task counts as one).
+- Progress, estimated: 83% (118 of 142 tasks done: plan 33 of 47, local 85 of 95; every task counts as one).
 
 ## Next
 
@@ -19,7 +19,6 @@ Generated on 2026-12-05 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **A tag on the public repository builds and publishes every installer.**
 - [ ] **Auto-update proven on every system.**
 - [ ] **Old installs find the new home.**
-- [ ] **The "Extend the Agent" tab.**
 - [ ] **Review and enable.**
 - [ ] **Extension profiles.**
 - [ ] **Deeper changes through a fork path.**
@@ -69,20 +68,11 @@ The login bypass for screenshots (risky), the dictation command bar and voice in
 
 ### Sessions, ideas from T3 Code (2026-11-28)
 
-- [x] **Messages while the agent works in chat.** A message sent during a chat turn waits until the agent's current tool calls finish instead of aborting the running answer (`chatSend` in `src/main/services/chat.ts`); a terminal pane already allows it.
-- [x] **Small chat helpers.** Attach a whole folder, open a `.md` file from the file tree as a rendered preview, and copy a table from an answer as text, an image or HTML.
-
 ### Agents and the machine, ideas from T3 Code (2026-11-28)
-
-- [x] **Low disk and machine load, also for agents.** Warn when the disk runs short as well as the memory, and tell running agents the machine's load (through MCP or the prompt context), so they can skip a full build while it is busy.
 
 ### Git and pull requests, ideas from T3 Code (2026-11-28)
 
-- [x] **The diff of one turn.** Show only what the agent changed in its last answer, next to the uncommitted and the merge-request scopes of the review page.
-
 ### Pipelines, ideas from T3 Code workflows (2026-11-28)
-
-- [x] **Pipelines resume after a restart.** Store the result of every finished step, so a pipeline stopped by a crash or a closed app goes on from the step that did not finish; a failed step pauses the run until the person resumes it.
 
 ### To look at, ideas from T3 Code (2026-11-28)
 
@@ -90,43 +80,13 @@ The login bypass for screenshots (risky), the dictation command bar and voice in
 
 Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that were not already on this list. Voice input stays left out on purpose.
 
-- [x] **Steer a follow-up into a running turn.** A message can be injected into the current turn when the agent supports it, so you can correct course without aborting the answer; the existing chat queue still waits for the turn to finish when steer is off or unsupported.
-- [x] **Start a fresh provider session in the same thread.** Earlier messages and diffs stay visible above a divider, and the agent begins a new context, so a long thread can reset without losing the record.
-- [x] **Scratch sessions without a project.** Start a thread that is not tied to a folder, then attach a project later if the work needs one.
-- [x] **A side chat on a session.** A short parallel chat beside the main thread, for a question that should not mix into the main history.
-- [x] **Settle or archive a session.** Mark finished work as settled (it leaves the attention list) or archive it; this is distinct from a snooze, which comes back by itself. Settled with its own badge; archiving stays closing the session, whose history the agent keeps.
-- [x] **Suggest the next prompt after a turn, on request.** An optional suggestion in the empty composer, written by a cheap text model or the same agent, never sent by itself.
-- [x] **Mention a session, a pull request or a model in the composer.** Type `@` or `#` to attach a chip for another thread, a pull request or a model to delegate to, so the agent can read them without leaving the draft. A model chip sends one message with that model.
-- [x] **A portable hand-off when the agent changes.** When the model or agent is switched mid-thread, write a short summary the next agent can actually use, so the hand-off is more than a new empty session.
-
 ### Source control and the workspace, more ideas from T3 Code (2026-11-28)
 
-- [x] **One button to commit, push and open a pull request.** From a session, after a confirmation, so the last step of a thread is not a dance across the changes panel.
-- [x] **Watch a pull request from a session.** While the app is open, poll checks and new comments and wake the session when something needs a person or the agent; stop on merge, close, or after a quiet streak. No webhooks.
-- [x] **Draft and amend a pull request.** Create the first pull request as a draft, and later update its title, body or head from the panel after new commits are pushed.
-- [x] **Pull requests on GitLab too.** After the GitHub panel, talk to GitLab through `glab` the same way, so a project whose origin is not on GitHub is not left out.
-- [x] **Issues inside the app.** Browse, open and comment on the project's issues (and later Linear or Jira when a tracker is already connected), and link one to the current session. GitHub issues are done; Linear and Jira stay for later.
-- [x] **An agent-written review tour, on request.** Besides a checked-in or default review guide, ask an agent to write a short ordered tour of the pull request, with spots to look at closely, and show it on the pull request without merging anything.
-- [x] **Attach a file when answering an approval.** When the agent asks a question, attach a file or an image with the answer, so a yes or no can come with evidence.
 - [ ] **Capture a window with its on-screen text.** A snapshot of a desktop window plus the text the system can already read from it, attached to the draft, so the agent can see a UI you cannot paste.
-- [x] **Checked-in settle and dev actions.** A project file (or the existing project config) can name scripts that run when a worktree is created or a session is settled, so setup and tidy-up are the same for everyone on the repo. Done as `.skribly/actions.json` (`setup`, `settle` on worktree release), run only after the person trusts the exact commands.
-- [x] **Import a session from an agent's own history.** After the existing consent, offer to open an existing Claude Code, Codex or similar session in the app instead of only listing it.
-- [x] **A cheap or local model for short text.** An optional OpenAI-compatible endpoint for thread titles and similar short text, so a frontier agent is not spent on naming. Chat titles use it; other short text can follow.
 - [ ] **Remote control while the app is open.** A phone or browser on the local network (or a tunnel the person already hosts) can view a session, send and approve, only while the desktop app stays awake; no Skribly cloud relay and no T3 Connect.
 - [ ] **Share a thread with a guest, locally.** A link on the local network lets a teammate follow one session in their browser and propose a message; you send or dismiss each one. The share lasts only while the app is open.
-- [x] **A quiet activity view.** A single log of tool calls, and a switch that hides the work log so only the conversation stays on screen.
-- [x] **Clean up scratch folders.** A button that removes scratch chat folders under the app data folder that no chat points at any more, after a confirmation.
-- [x] **Run the checked-in settle action when a session is settled.** Once settling a session is on develop, run the trusted `settle` command from `.skribly/actions.json` there too, not only when a task's worktree is released.
-- [x] **End-to-end checks for the new chat tools.** Playwright cases on the mock API for the side chat, the scratch chat, `@`/`#` mentions, the next-message suggestion and the one-step send for review. One spec per feature. They run under a virtual display (`xvfb-run -a npm run test:e2e`).
 
 ### Hardening of the features from T3 Code (2026-12-06)
 
-- [x] **Every main-process error in every language.** The i18n check also reads the fallback of `new Error(x || '…')` and Polish template literals, and the 24 messages it finds get entries in all locales.
-- [x] **Unit tests for the new main services.** `session-park`, `chat-stash`, `agent-policy`, `concurrency-pools`, `pr-watch`, `forge-pr` and `merge-request` have no test of their own yet; cover their file handling and edge cases on a made-up data folder.
-- [x] **End-to-end checks on a machine without a screen.** Document `xvfb-run -a npm run test:e2e` for Linux, so the Playwright checks run on a headless box too.
-- [x] **Keyboard for the mention list.** The `@`/`#` list in the composer moves with the arrows, takes a pick with Enter and closes with Escape, like the prompt suggestions.
-- [x] **A CHANGELOG that matches the merged pull requests.** Check `[1.2.0]` and `[Unreleased]` against what landed, and fix wrong or missing lines. Checked on 2026-12-06: every merged pull request has its line, and the numbers in the 1.1.0 lines (compaction, disk warnings, stash, paste, folder attach, end-to-end screenshots, policy files) match the code.
-- [x] **Dead code.** Remove exports that nothing imports, after a check of each one.
-- [x] **Tighter types.** Replace loose casts (`as unknown as`, `as any`) in the new code with types or guards where it is cheap.
 - [ ] **README features.** Name the session, chat and pull request features from this round in the README once they are on `develop`. The 1.1.0 features are listed; the features of this round still need their lines.
 - [ ] **A how-to page for the session tools.** Pin and snooze, stash, rewind, goals, compaction, the usage-limit badge, pull request watching, pools and the policy in one page of `.docs/how-to`, and the same on docs.skribly.pl. The `.docs/how-to` page is in; docs.skribly.pl waits for skribly/docs#78.
