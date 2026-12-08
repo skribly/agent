@@ -104,6 +104,8 @@ import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
 import type { SteerReason } from './chat-steer'
+import type { RemoteInfo } from './remote-view'
+export type { RemoteInfo }
 import type { ProjectRepo } from './project-repos'
 import type { PipelineAnswer, PipelineQuestion, WaitingPipelineQuestion } from './pipeline-questions'
 import type { RunSubject } from './run-links'
@@ -1302,6 +1304,9 @@ export interface Api {
   worktreeRemove(opts: { projectId: string; path: string; force?: boolean }): Promise<void>
 
   controlInfo(): Promise<ControlInfo>
+  remoteViewInfo(): Promise<RemoteInfo>
+  remoteViewStart(): Promise<RemoteInfo>
+  remoteViewStop(): Promise<RemoteInfo>
   controlInstallCli(): Promise<string>
   skillInstallSkribly(projectId: string): Promise<string[]>
 

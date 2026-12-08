@@ -96,6 +96,7 @@ import {
   terminalProcesses
 } from './services/pty'
 import { controlInfo, syncControl } from './services/control'
+import { remoteViewInfo, startRemoteView, stopRemoteView } from './services/remote-view'
 import { installCli } from './services/cli-shim'
 import { installSkriblySkill } from './services/skribly-skill'
 import { worktreeCreate, worktreeList, worktreeRemove } from './services/worktrees'
@@ -424,6 +425,12 @@ const handlers: Api = {
   worktreeRemove: async (opts) => worktreeRemove(opts),
 
   controlInfo: async () => controlInfo(),
+  remoteViewInfo: async () => remoteViewInfo(),
+  remoteViewStart: async () => startRemoteView(),
+  remoteViewStop: async () => {
+    stopRemoteView()
+    return remoteViewInfo()
+  },
   controlInstallCli: async () => installCli(),
   skillInstallSkribly: async (projectId) => installSkriblySkill(projectId),
 
