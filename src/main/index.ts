@@ -15,7 +15,9 @@
  * closing the last window quits unless the person keeps the app in the tray (tray.closeToTray).
  * Two start flags leave before the single-instance lock, any Chromium switch or any window: `--skribly-cli <args>` runs
  * the `skribly` command headless (cli-mode.ts) and `--self-test-secrets` checks the password store and exits
- * (services/selftest.ts). Everything else, the app itself, starts in startApp.
+ * (services/selftest.ts). Everything else, the app itself, starts in startApp. A development build started through the
+ * fork path (fork-build.ts) does not take over the `skribly:` links of the installed app, and quitting stops the
+ * development builds this app started.
  */
 import { usesLegacyProfile } from './profile'
 import { measuring } from './services/measure'
@@ -27,6 +29,8 @@ import { keepsRunning, type TrayPrefs } from '@shared/preferences'
 import { emit } from './bus'
 import { loadShellEnv } from './env'
 import { LEGACY_PROTOCOL } from './legacy'
+import { isForkBuild } from './fork-build'
+import { fork } from './plugin-host/fork'
 import { registerIpc } from './ipc'
 import { startup } from './startup'
 import { initDesignDownloads } from './services/integrations'
@@ -218,8 +222,10 @@ function startApp(): void {
 
   app.on('session-created', (created) => secureSession(created, appUrl))
 
-  app.setAsDefaultProtocolClient('skribly')
-  app.setAsDefaultProtocolClient(LEGACY_PROTOCOL)
+  if (!isForkBuild()) {
+    app.setAsDefaultProtocolClient('skribly')
+    app.setAsDefaultProtocolClient(LEGACY_PROTOCOL)
+  }
 
   app.on('second-instance', () => {
     if (app.isReady()) showWindow()
@@ -279,6 +285,7 @@ function startApp(): void {
 
   app.on('before-quit', () => {
     void plugins.stopAll()
+    void fork.stopAll()
     killAll()
     stopControl()
     stopDockerWatcher()

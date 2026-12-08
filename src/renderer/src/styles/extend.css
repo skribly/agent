@@ -2,7 +2,8 @@
  * Styles of the "Extend the Agent" view (views/Extend.tsx), loaded with the app. Colours come only from the theme's
  * variables, so the light, dark, contrast and imported themes apply. The plugin list sits beside the review page and
  * goes above it at narrow widths; the diff and the log scroll inside their boxes and long names wrap. The profiles
- * card lists each profile as a card with its rebuild plan.
+ * card lists each profile as a card with its rebuild plan, and the fork card each change the same way, its folder
+ * path wrapping anywhere.
  */
 
 .ext-layout {
@@ -186,22 +187,26 @@ output.output-box {
     grid-template-columns: 1fr;
   }
 }
-.ext-profiles {
+.ext-profiles,
+.ext-fork {
   display: grid;
   gap: 12px;
   padding: 16px;
   margin-bottom: 16px;
 }
-.ext-profiles h2 {
+.ext-profiles h2,
+.ext-fork h2 {
   margin: 0;
   font-size: 1.15rem;
 }
-.ext-profiles h3 {
+.ext-profiles h3,
+.ext-fork h3 {
   margin: 0;
   font-size: 1rem;
   overflow-wrap: anywhere;
 }
-.ext-profiles p {
+.ext-profiles p,
+.ext-fork p {
   margin: 0;
 }
 .ext-profile-list,
@@ -221,4 +226,7 @@ output.output-box {
 .ext-profile-form {
   display: grid;
   gap: 12px;
+}
+.ext-fork-path {
+  overflow-wrap: anywhere;
 }

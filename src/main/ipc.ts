@@ -24,6 +24,7 @@ import {
   profilesView
 } from './plugin-host/profiles'
 import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/page-view'
+import { fork, forkSourcePick } from './plugin-host/fork'
 import { afterReady } from './startup'
 import { dataDir, readJson, writeJson } from './store'
 import { detectAgents } from './services/agents'
@@ -740,6 +741,20 @@ const handlers: Api = {
   extProfilesExport: async (opts) => profilesExport(opts),
   extProfilesImportPick: async (projectId) => profilesImportPick(projectId),
   extProfilesImportApply: async (opts) => profilesImportApply(opts),
+  extFork: async () => fork.state(),
+  extForkSourcePick: async () => {
+    const dir = await forkSourcePick()
+    return dir ? fork.useSource(dir) : null
+  },
+  extForkSourceClone: async () => fork.cloneSource(),
+  extForkCreate: async (name) => fork.create(String(name)),
+  extForkBuild: async (name) => fork.build(String(name)),
+  extForkStart: async (name) => fork.start(String(name)),
+  extForkStop: async (name) => fork.stop(String(name)),
+  extForkPrDraft: async (name) => fork.prDraft(String(name)),
+  extForkPrCreate: async (opts) =>
+    fork.prCreate(String(opts.name), { title: String(opts.title ?? ''), body: String(opts.body ?? '') }),
+  extForkRemove: async (opts) => fork.remove(String(opts.name), opts.force === true),
   mcpList: async (projectId) => mcpList(projectId),
   mcpToggle: async (opts) => mcpToggle(opts),
   mcpAdd: async (opts) => mcpAdd(opts),

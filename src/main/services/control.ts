@@ -22,8 +22,11 @@
  * draw nothing (Hangul fillers, the blank Braille pattern); a run of three or more spaces is shown as \u{0020}×N, so
  * no part of an argument can be pushed out of sight. `visual.check` runs the visual regression check of a project
  * on its saved pages and widths (from the Audits view, else its dev address), for a deploy hook.
+ * A development build started through the fork path (fork-build.ts) never starts the API, so the file and the
+ * `skribly` command stay the installed app's.
  */
 import { app, BrowserWindow, dialog, Notification, type MessageBoxOptions } from 'electron'
+import { isForkBuild } from '../fork-build'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import fs from 'node:fs'
 import http from 'node:http'
@@ -721,7 +724,7 @@ function writeControlTo(file: string): void {
 }
 
 export async function startControl(): Promise<void> {
-  if (server || !getSettings().controlApi) return
+  if (server || !getSettings().controlApi || isForkBuild()) return
   token = randomBytes(32).toString('hex')
   const srv = http.createServer(handle)
   srv.requestTimeout = 0

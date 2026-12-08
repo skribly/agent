@@ -322,3 +322,43 @@ another computer as one file and build them again after an update. In **Extend t
 A profile holds names and prompts only. It never carries a switch or a granted permission, so neither a cloned
 repository nor an imported file enables anything: every rebuilt plugin goes through the review page before you
 enable it.
+
+## Deeper changes: the fork path
+
+A plugin adds to the app; it cannot change the app itself. For a change of the Agent's own code (a view of its own, a
+service, a fix), work in a copy of its source and try it as a separate development build. In **Extend the agent**,
+press **Deeper changes**.
+
+1. **The source.** **Clone the public repository** clones `github.com/skribly/agent` into `agent-fork/source` of the
+   data folder. **Point to your clone** takes a clone you already have: the top folder of a git repository whose
+   `package.json` names the package `skribly-agent`. In your own clone the next step adds a worktree and the branch
+   `fork/<name>` there.
+2. **A change.** Name it (2 to 40 lowercase letters, digits or dashes) and press **Create the worktree**. The app makes
+   a git worktree in `agent-fork/worktrees/<name>` on the branch `fork/<name>`, from `develop` of the source (for the
+   app's own clone it fetches `develop` first), because pull requests go to `develop`. A branch of that name that is
+   already there is picked up again.
+3. **Your agents.** **Open as a project** adds the worktree to your projects, so your coding agents, the diff and the
+   commit work there as in any project. Commit what you change.
+4. **Build.** **Build** asks first, then runs `npm ci` and `npm run build` in the worktree: the install and build
+   scripts of that source run with your rights and download packages from the npm registry. The log shows the output.
+5. **Try it.** **Start the development build** starts the worktree's own Electron on the built app, with its own data
+   folder (`agent-fork/data/<name>`) and its own entry in the system password store. It never replaces the installed
+   app or touches its data folder, and it leaves alone what belongs to the installed app: the `skribly:` links, the
+   local API file `~/.skribly/control.json` and the `skribly` command. **Stop the development build** ends it with its
+   helper processes; one runs at a time, and all stop when the app quits. A change whose source does not have
+   `src/main/fork-build.ts` (a base from before the fork path) is never started, because it would not keep those apart.
+6. **Pull request draft.** **Pull request draft** shows the commits over `develop` and a title and text made from them,
+   which you edit. Nothing is sent until you press **Create the pull request draft**. Then the GitHub CLI (`gh`, with
+   its own login) checks who you are and whether you may push to `skribly/agent`; if not, it makes your fork of it
+   (`gh repo fork`) when it is missing. git pushes the branch there with gh's credential for that one push, and
+   `gh pr create --draft` opens the draft against `develop`. Nothing is merged. Uncommitted files or no commit refuse
+   the draft.
+
+**Remove** (the bin beside a change) asks first, stops its development build, removes the worktree and its data
+folder and keeps the branch `fork/<name>` in the source, so you can make the change again from it. With uncommitted
+files the question says they will be lost.
+
+The development build is your own build of the source you chose, so it runs with your rights, like `npm run dev` in a
+terminal. The fork path never starts by itself: cloning, building, starting and the draft each wait for your click,
+and the switch "no network calls by the app" stops the clone, the build and the draft (the privacy sheet lists them as
+"Fork of the agent (deeper changes)").

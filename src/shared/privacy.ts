@@ -212,6 +212,16 @@ export const NETWORK_CALLS = [
     token: false
   },
   {
+    id: 'agent-fork',
+    title: 'Fork agenta (głębsze zmiany)',
+    files: ['src/main/services/agent-fork.ts'],
+    hosts: 'github.com/skribly/agent, rejestr npm (registry.npmjs.org) i github.com przez GitHub CLI',
+    what: 'Na Twoje polecenie klonuje publiczne repozytorium skribly/agent do folderu danych aplikacji (albo dodaje worktree i gałąź fork/<nazwa> w Twoim klonie) i pobiera jego develop, gdy tworzysz zmianę. Budowanie uruchamia npm ci, które pobiera pakiety z rejestru npm. Szkic pull requesta: GitHub CLI sprawdza logowanie i prawo zapisu, w razie potrzeby tworzy Twój fork skribly/agent, git wypycha gałąź z poświadczeniem z gh, a gh tworzy szkic pull requesta. Używa logowania, które ma gh; aplikacja nie przekazuje tokenu.',
+    when: 'Tylko po kliknięciu klonowania, utworzenia zmiany, budowania albo utworzenia szkicu pull requesta w części Głębsze zmiany strony Rozbuduj agenta.',
+    why: 'Żeby głębszą zmianę aplikacji zrobić i wypróbować w osobnej wersji deweloperskiej i zaproponować ją jako szkic pull requesta.',
+    token: false
+  },
+  {
     id: 'ecb-rates',
     title: 'Kursy walut EBC',
     files: ['src/main/services/cost.ts'],

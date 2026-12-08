@@ -192,6 +192,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/plugin-host/app.ts`
 
+### Fork of the agent (deeper changes) (`agent-fork`)
+
+- **To:** github.com/skribly/agent, the npm registry (registry.npmjs.org) and github.com through the GitHub CLI
+- **What:** When you ask, it clones the public repository skribly/agent into the app's data folder (or adds a worktree and the branch fork/<name> in your clone) and fetches its develop when you make a change. Building runs npm ci, which downloads packages from the npm registry. Pull request draft: the GitHub CLI checks the login and the push right, makes your fork of skribly/agent if needed, git pushes the branch with the credential from gh, and gh creates the pull request draft. It uses the login gh has; the app passes no token.
+- **When:** Only after you click clone, create a change, build or create the pull request draft in the Deeper changes part of the Extend the agent page.
+- **Why:** So that a deeper change of the app can be made and tried in a separate development build and proposed as a pull request draft.
+- **Carries a token:** no
+- **Code:** `src/main/services/agent-fork.ts`
+
 ### ECB exchange rates (`ecb-rates`)
 
 - **To:** www.ecb.europa.eu
