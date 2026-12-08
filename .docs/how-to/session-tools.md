@@ -82,7 +82,13 @@ which sends it the same way as the composer (with the chat's goal and its permis
 again with "Message sent to the agent". While the agent works, the form is hidden and the page says so; when the app
 window is closed, the message is refused and the page says to open the Skribly window on the computer.
 
-The view is part of remote control while the app is open; answering an approval from the phone is not there yet. Every
+**Answering an approval.** When a terminal pane waits for an approval and the prompt was read whole, the pane page shows
+the question, the command and the agent's own choices as buttons, except "always" (do not ask again), which stays on the
+computer. The buttons carry the fingerprint of the prompt, and the answer goes through the same check as the pane's own
+buttons (`guardAnswer`): if the screen changed in the meantime, nothing is typed and the page says the question is no
+longer waiting. An approval whose command could not be read whole offers no buttons, as on a notification.
+
+With viewing, sending and approving, the remote view covers **Remote control while the app is open**. Every
 link carries a random 32-byte token in its path, so share the link only with people you trust. A request whose `Host`
 header is not an address or the host name of this computer is refused. GET and HEAD are refused when they carry an
 `Origin` header. The form POST is accepted only from a page of this server: `Sec-Fetch-Site` must be `same-origin` when

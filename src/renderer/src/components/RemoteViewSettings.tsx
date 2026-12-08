@@ -1,5 +1,5 @@
 /*
- * The Settings card of the read-only remote view in the "Sesje i sterowanie" section.
+ * The Settings card of the remote view in the "Sesje i sterowanie" section.
  *
  * A switch starts and stops the local-network server of the main process; while it runs, the card lists the links with
  * the secret token that a phone or a browser on the same network opens. The switch is not saved: the view is off at
@@ -45,9 +45,9 @@ export function RemoteViewSettings() {
             <strong>Podgląd zdalny</strong>
             <span>
               Otwórz link na telefonie albo w przeglądarce w tej samej sieci lokalnej, żeby śledzić wątki czatu i panele
-              terminala i wysłać wiadomość do wątku czatu. Zatwierdzić nic się stąd nie da. Link zawiera tajny token:
-              udostępniaj go tylko osobom, którym ufasz. Działa, dopóki aplikacja jest otwarta, i jest wyłączony po
-              każdym starcie.
+              terminala, wysłać wiadomość do wątku czatu i odpowiedzieć na pytanie agenta o zgodę w panelu terminala.
+              Link zawiera tajny token: udostępniaj go tylko osobom, którym ufasz. Działa, dopóki aplikacja jest
+              otwarta, i jest wyłączony po każdym starcie.
             </span>
           </div>
           <div className="row">

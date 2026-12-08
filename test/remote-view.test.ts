@@ -13,11 +13,14 @@ import {
   pageLanguage,
   parseRemoteChats,
   renderChat,
-  renderList
+  renderList,
+  renderPane,
+  type RemotePane
 } from '../src/shared/remote-view'
 import {
   hostAllowed,
   setRemoteSender,
+  setRemoteAnswerer,
   remoteViewInfo,
   setRemoteSources,
   startRemoteView,
@@ -36,7 +39,7 @@ const chats = [
     ]
   }
 ]
-const panes = [
+const panes: Array<RemotePane> = [
   { id: 'p1', title: 'reviewer', kind: 'codex', status: 'working', screen: '<script>alert(1)</script>\n$' }
 ]
 
@@ -45,6 +48,93 @@ setRemoteSources({ chats: () => chats, panes: () => panes, uiLanguage: () => 'en
 afterEach(() => {
   stopRemoteView()
   setRemoteSender(undefined)
+  setRemoteAnswerer(undefined)
+  delete panes[0].approval
+})
+
+describe('remote view approvals', () => {
+  const approval = {
+    question: 'Do you want to run this command?',
+    command: 'rm -rf <build>',
+    fingerprint: 'fp-1',
+    options: [
+      { label: 'Yes', kind: 'yes' as const },
+      { label: 'No, and tell the agent what to do', kind: 'no' as const }
+    ]
+  }
+
+  it('shows the question, the command and the choices of a waiting approval', () => {
+    const html = renderPane('en', '/tok', { ...panes[0], approval })
+    expect(html).toContain('The agent is waiting for your approval')
+    expect(html).toContain('rm -rf &lt;build&gt;')
+    expect(html).toContain('action="/tok/pane/p1/answer"')
+    expect(html).toContain('name="fingerprint" value="fp-1"')
+    expect(html).toContain('name="kind" value="yes"')
+    expect(html).toContain('name="kind" value="no"')
+    expect(renderPane('en', '/tok', panes[0])).not.toContain('<form')
+  })
+
+  it('answers a waiting approval with its fingerprint and redirects back', async () => {
+    const answers: Array<[string, string, string]> = []
+    setRemoteAnswerer(async (id, fp, kind) => {
+      answers.push([id, fp, kind])
+      return { ok: true }
+    })
+    panes[0].approval = approval
+    const info = await startRemoteView()
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const res = await get(port, `/${token}/pane/p1/answer`, {
+      method: 'POST',
+      origin: `http://127.0.0.1:${port}`,
+      site: 'same-origin',
+      form: 'kind=yes&fingerprint=fp-1'
+    })
+    expect(res.status).toBe(303)
+    expect(res.headers.location).toBe(`/${token}/pane/p1?answered=1`)
+    expect(answers).toEqual([['p1', 'fp-1', 'yes']])
+    expect((await get(port, `/${token}/pane/p1?answered=1`)).body).toContain('Answer sent to the agent.')
+  })
+
+  it('refuses an answer from another site and an unknown choice', async () => {
+    const answers: string[] = []
+    setRemoteAnswerer(async (_id, _fp, kind) => {
+      answers.push(kind)
+      return { ok: true }
+    })
+    const info = await startRemoteView()
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const results = await Promise.all([
+      get(port, `/${token}/pane/p1/answer`, {
+        method: 'POST',
+        origin: 'https://evil.example',
+        form: 'kind=yes&fingerprint=fp-1'
+      }),
+      get(port, `/${token}/pane/p1/answer`, {
+        method: 'POST',
+        origin: `http://127.0.0.1:${port}`,
+        form: 'kind=always&fingerprint=fp-1'
+      }),
+      get(port, `/${token}/pane/p1/answer`, { method: 'POST', origin: `http://127.0.0.1:${port}`, form: 'kind=yes' })
+    ])
+    expect(results.map((r) => r.status)).toEqual([403, 400, 400])
+    expect(answers).toEqual([])
+  })
+
+  it('says when the question was already answered', async () => {
+    setRemoteAnswerer(async () => ({ ok: false, reason: 'already-answered' }))
+    const info = await startRemoteView()
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const res = await get(port, `/${token}/pane/p1/answer`, {
+      method: 'POST',
+      origin: `http://127.0.0.1:${port}`,
+      form: 'kind=no&fingerprint=old'
+    })
+    expect(res.status).toBe(409)
+    expect(res.body).toContain('This question is no longer waiting for an answer.')
+  })
 })
 
 describe('remote view sending', () => {

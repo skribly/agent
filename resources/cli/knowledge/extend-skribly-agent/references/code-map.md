@@ -404,7 +404,7 @@ Shared React components.
 - `ProjectSkills.tsx`: The skills of the open workspace, as the agent-skills CLI sees them.
 - `PromptSuggest.tsx`: Prompt suggestions while the person types to an agent, and the library of saved prompts.
 - `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.
-- `RemoteViewSettings.tsx`: The Settings card of the read-only remote view in the "Sesje i sterowanie" section.
+- `RemoteViewSettings.tsx`: The Settings card of the remote view in the "Sesje i sterowanie" section.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
 - `SessionParkAlarms.tsx`: When a timed snooze ends, refresh the attention inbox so the session is listed again without a click.
 - `SessionParkControls.tsx`: Pin and snooze controls for one agent session, used on the session list and the overview cards.
