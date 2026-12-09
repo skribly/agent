@@ -8,7 +8,8 @@
  * get its own worktree on the task branch: the main copy stays untouched and the task folder is linked, so the agent sees
  * `.skribly/tasks/<key>` at its side and the task list sees it in the project. TASK.md, STATE.md and meta.json are
  * written fresh (writeFresh of task-files.ts removes a file or link first), so a link planted by a cloned repository
- * never carries tracker text to a file outside the task folder.
+ * never carries tracker text to a file outside the task folder. For an agent that does not read AGENTS.md itself, TASK.md
+ * also carries a copy of the project's AGENTS.md (project-rules.ts).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -30,6 +31,7 @@ import {
   writeFresh
 } from './task-files'
 import { agentNewsFor } from './task-news'
+import { projectRulesMarkdown } from './project-rules'
 import { readTaskText, writeTaskText } from './task-state-file'
 
 export const safeKey = (key: string): string =>
@@ -55,7 +57,8 @@ export const slug = (text: string): string =>
 export function taskMarkdown(
   source: Task,
   rules: Array<{ name: string; text: string }> = [],
-  attachments = ''
+  attachments = '',
+  projectRules = ''
 ): string {
   const task = slimTicket(source)
   const lines = [
@@ -78,6 +81,7 @@ export function taskMarkdown(
       lines.push(`### ${c.author} · ${c.date.slice(0, 16).replace('T', ' ')}`, '', c.body.trim(), '')
   }
   if (attachments) lines.push(attachments, '')
+  if (projectRules) lines.push(projectRules, '')
   if (rules.length) {
     lines.push('## Dodatkowe zasady (rozszerzenia Skribly)', '')
     for (const r of rules) lines.push(`### ${r.name.replace(/\s+/g, ' ')}`, '', r.text, '')
@@ -173,7 +177,7 @@ export async function prepareTask(project: Project, task: Task, agent: AgentId):
       rules = (await import('./additions')).additionRulesFor(project.id, agent)
     } catch {}
     const attachments = await fetchTaskAttachments(task, dir, project.path)
-    writeFresh(taskFile, taskMarkdown(task, rules, attachments))
+    writeFresh(taskFile, taskMarkdown(task, rules, attachments, projectRulesMarkdown(project.path, agent)))
   }
   const stateFile = path.join(dir, 'STATE.md')
   if (!fs.existsSync(stateFile)) writeFresh(stateFile, STATE_TEMPLATE(task))

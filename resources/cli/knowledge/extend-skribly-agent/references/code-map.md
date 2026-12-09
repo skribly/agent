@@ -99,6 +99,7 @@ One module per feature of the main process.
 - `profiles-store.ts`: Plain-file store of extension profiles.
 - `project-read.ts`: Read-only views of one project for the MCP tools of `skribly mcp`: the project profile, the local tasks, one task, the sessions, the staged diff summary and the commit rules.
 - `project-reader.ts`: Read-only access to the text files of one project for the Plan and Documents views.
+- `project-rules.ts`: Merges the project's AGENTS.md into the TASK.md the app writes, for an agent that does not read AGENTS.md itself, so every agent starts from the same project rules.
 - `projects.ts`: Manages the projects known to the Skribly application.
 - `prompt-context.ts`: Feeds the prompt suggestions of the agent composer: the skills of a project and the context of the folder an agent works in.
 - `pty.ts`: Manages pseudo terminals used for shells and coding agent sessions.
