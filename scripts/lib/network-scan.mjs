@@ -39,7 +39,7 @@ export const NETWORK_PATTERNS = [
 ]
 
 export const LISTENER_PATTERNS = [
-  { name: 'http server', re: /\bcreateServer\(|\.listen\(/, ids: ['control-api'] },
+  { name: 'http server', re: /\bcreateServer\(|\.listen\(/, ids: ['control-api', 'remote-view'] },
   { name: 'remote debugging port', re: /remote-debugging-port/, ids: ['browser-share'] }
 ]
 

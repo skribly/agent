@@ -274,6 +274,15 @@ export const LOCAL_LISTENERS = [
     what: 'Port debugowania Chromium, przez który agenci sterują podglądem przeglądarki. Nie ma uwierzytelnienia: ma do niego dostęp każdy program na tym komputerze.',
     when: 'Tylko gdy włączysz udostępnianie przeglądarki agentom, od następnego uruchomienia aplikacji.',
     why: 'Żeby agent mógł oglądać i obsługiwać stronę w podglądzie.'
+  },
+  {
+    id: 'remote-view',
+    title: 'Podgląd zdalny w sieci lokalnej',
+    files: ['src/main/services/remote-view.ts'],
+    address: 'prywatne adresy IPv4 tego komputera, losowy port',
+    what: 'Serwer HTTP, który w przeglądarce telefonu albo komputera w tej samej sieci lokalnej pokazuje wątki czatu i panele terminala, wysyła wiadomość do wątku czatu przez formularz na jego stronie i odpowiada na pytanie agenta o zgodę w panelu terminala. Link gościa (/guest/…) pokazuje tylko jeden udostępniony wątek i przyjmuje propozycje wiadomości, które osoba przy komputerze wysyła albo odrzuca. Każdy link zawiera losowy 32-bajtowy token. Żądanie z nagłówkiem Host spoza adresów tego komputera jest odrzucane, podobnie jak GET z nagłówkiem Origin i POST, który nie pochodzi ze strony tego serwera.',
+    when: 'Tylko gdy włączysz go w Ustawieniach → Sesje i sterowanie, do wyłączenia albo zamknięcia aplikacji. Po restarcie jest wyłączony.',
+    why: 'Żeby śledzić pracę agentów z telefonu, dopóki aplikacja jest otwarta.'
   }
 ] as const satisfies readonly LocalListener[]
 
@@ -568,5 +577,10 @@ export const UNREACHED_BY_SWITCH = [
     id: 'external-links',
     title: 'Odnośniki',
     text: 'Odnośnik otwiera się w systemowej przeglądarce dopiero po Twoim kliknięciu.'
+  },
+  {
+    id: 'window-capture',
+    title: 'Zrzut okna',
+    text: 'Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu. Tekst widoczny na zrzucie odczytuje na tym komputerze systemowe rozpoznawanie tekstu (na macOS Vision, na Windowsie Windows.Media.Ocr, na Linuksie tesseract, jeśli jest zainstalowany) i zapisuje go obok zrzutu jako plik tekstowy, który też trafia do szkicu.'
   }
 ] as const satisfies readonly Unreached[]

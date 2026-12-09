@@ -6,7 +6,8 @@
  * and, for a code repository, also .docs/adr, the guard hooks in .tools/hooks,
  * .claude/agents and the uniform npm scripts (setup, check, format, format:check;
  * setup installs the hooks). Two further checks (ADR 0044) are warnings until
- * --strict makes them fail: checkClutter (files nobody needs) and checkRoot (the
+ * --strict makes them fail: checkClutter (files nobody needs; a local agent folder
+ * or file that git ignores, such as installed skills in .agents/, passes) and checkRoot (the
  * root entries a kind of repository may have, read from "skribly": { "kind" } in
  * package.json).
  * Inside a git repository --links reads the Markdown files git lists (tracked,
@@ -82,7 +83,9 @@ the kind of repos.json (a template, cli, tool or infrastructure needs the rules 
 
 Clutter (ADR 0044): .agents/, a .claude/skills/ folder that the generator's lock
 .skribly/agent-files.json records (a copy; any other skill folder is hand-written and
-passes), GEMINI.md, .skribly/agent-files.json, a .mcp.json with no server.
+passes), GEMINI.md, .skribly/agent-files.json, a .mcp.json with no server. Inside a git
+repository the local agent files that git ignores (.agents/, GEMINI.md, the lock and the
+skill copies it records) are someone's installed skills, not kept files, and pass.
 Root entries: package.json carries "skribly": { "kind": "library" | "app" | "site" | "docs" };
 without a package.json the kind is docs. Every root entry (files git lists, or the
 folder's entries outside git) must be on the allowlist of that kind; an entry off it is
@@ -403,11 +406,21 @@ function rootEntries(dir) {
   return readdirSync(dir).filter((name) => !SKIP_DIRS.has(name))
 }
 
+function isIgnored(dir, rel) {
+  try {
+    git(['check-ignore', '-q', '--', rel], dir)
+    return true
+  } catch {
+    return false
+  }
+}
+
 function checkClutter(dir, advice) {
-  if (existsSync(join(dir, '.agents'))) advice.push('clutter: .agents/ is not kept (ADR 0044)')
-  if (existsSync(join(dir, 'GEMINI.md'))) advice.push('clutter: GEMINI.md is not kept (ADR 0044)')
+  const kept = (rel) => existsSync(join(dir, rel)) && !isIgnored(dir, rel)
+  if (kept('.agents')) advice.push('clutter: .agents/ is not kept (ADR 0044)')
+  if (kept('GEMINI.md')) advice.push('clutter: GEMINI.md is not kept (ADR 0044)')
   const lock = join(dir, '.skribly', 'agent-files.json')
-  if (isFile(lock)) {
+  if (isFile(lock) && !isIgnored(dir, '.skribly/agent-files.json')) {
     advice.push('clutter: .skribly/agent-files.json is not kept (ADR 0044)')
     let recorded = []
     try {
@@ -416,7 +429,7 @@ function checkClutter(dir, advice) {
       advice.push('clutter: .skribly/agent-files.json is not valid JSON')
     }
     for (const name of recorded) {
-      if (/^\.claude\/skills\/[^/]+$/.test(name) && existsSync(join(dir, name)))
+      if (/^\.claude\/skills\/[^/]+$/.test(name) && kept(name))
         advice.push(`clutter: ${name}/ is a generated skill copy (ADR 0044)`)
     }
   }

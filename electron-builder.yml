@@ -13,6 +13,8 @@ extraResources:
     to: cli
   - from: resources/hooks
     to: hooks
+  - from: resources/ocr
+    to: ocr
   - from: resources/extension-brief.md
     to: extension-brief.md
   - from: packages/agent-plugin

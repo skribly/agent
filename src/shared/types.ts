@@ -104,6 +104,9 @@ import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
 import type { SteerReason } from './chat-steer'
+import type { GuestShareInfo, RemoteInfo } from './remote-view'
+export type { GuestShareInfo }
+export type { RemoteInfo }
 import type { ProjectRepo } from './project-repos'
 import type { PipelineAnswer, PipelineQuestion, WaitingPipelineQuestion } from './pipeline-questions'
 import type { RunSubject } from './run-links'
@@ -1249,6 +1252,21 @@ export interface UserLanguage {
   from: 'shipped' | 'machine' | 'file' | 'new'
 }
 
+export interface WindowCapture {
+  id: string
+  name: string
+  thumbnail: string
+}
+
+export interface WindowCaptureSaved {
+  files: string[]
+  text?: 'ok' | 'empty' | 'unavailable' | 'failed'
+  message?: string
+}
+
+export type WindowCaptureList =
+  { status: 'ok'; windows: WindowCapture[] } | { status: 'denied' | 'failed'; message: string }
+
 export interface Api {
   appInfo(): Promise<AppInfo>
   settingsGet(): Promise<Settings>
@@ -1302,6 +1320,15 @@ export interface Api {
   worktreeRemove(opts: { projectId: string; path: string; force?: boolean }): Promise<void>
 
   controlInfo(): Promise<ControlInfo>
+  remoteViewInfo(): Promise<RemoteInfo>
+  remoteViewStart(): Promise<RemoteInfo>
+  remoteViewStop(): Promise<RemoteInfo>
+  remoteViewControl(on: boolean): Promise<RemoteInfo>
+  remoteSendDone(requestId: string, ok: boolean): Promise<void>
+  guestShareInfo(): Promise<GuestShareInfo>
+  guestShareStart(chatId: string): Promise<GuestShareInfo>
+  guestShareStop(shareId: string): Promise<GuestShareInfo>
+  guestProposalResolve(proposalId: string): Promise<GuestShareInfo>
   controlInstallCli(): Promise<string>
   skillInstallSkribly(projectId: string): Promise<string[]>
 
@@ -1323,6 +1350,8 @@ export interface Api {
   pickFiles(title?: string): Promise<string[]>
   expandAttachments(paths: string[]): Promise<ExpandedAttachments>
   attachmentSave(name: string, base64: string): Promise<string>
+  windowCaptureList(): Promise<WindowCaptureList>
+  windowCaptureSave(id: string): Promise<WindowCaptureSaved>
   imageDataUrl(path: string): Promise<string>
   vcsCloneUrl(opts: { url: string; parentDir: string; branch?: string }): Promise<Project>
   vcsCloneCancel(): Promise<void>
@@ -1749,6 +1778,8 @@ export interface Events {
   'schedule:list': AppSchedule[]
   'schedule:run': AppSchedule
   'schedule:error': { id: string; message: string }
+  'remote:send': { requestId: string; chatId: string; text: string }
+  'guest:proposals': GuestShareInfo
 }
 
 export type EventName = keyof Events

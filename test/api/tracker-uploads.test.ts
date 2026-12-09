@@ -153,6 +153,17 @@ describe('tracker uploads', () => {
     expect(sent).toHaveLength(1)
   })
 
+  it.each([
+    { uploadUrl: 'https://uploads.linear.app/upload/abc', assetUrl: 'https://evil.example/a.png' },
+    { uploadUrl: 'http://uploads.linear.app/upload/abc', assetUrl: 'https://uploads.linear.app/asset/abc' },
+    { uploadUrl: 'https://uploads.linear.app.evil.example/u', assetUrl: 'https://uploads.linear.app/asset/abc' }
+  ])('Linear: refuses $uploadUrl with the asset $assetUrl before anything is sent', async (uploadFile) => {
+    replies = [{ data: { fileUpload: { success: true, uploadFile } } }]
+    const client = linear({ account: account('linear'), secret: 'lin_secret' })
+    await expect(client.upload?.('ABC-1', shot)).rejects.toThrow('spoza linear.app')
+    expect(sent).toHaveLength(1)
+  })
+
   it('only GitLab, Jira, Redmine and Linear take files', () => {
     expect(
       Object.entries(CAPABILITIES)
