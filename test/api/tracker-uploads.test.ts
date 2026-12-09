@@ -9,6 +9,7 @@ import type { TrackerAccount } from '@shared/types'
 import { gitlab } from '../../src/main/services/trackers/gitlab'
 import { jira } from '../../src/main/services/trackers/jira'
 import { redmine } from '../../src/main/services/trackers/redmine'
+import { linear } from '../../src/main/services/trackers/linear'
 import { CAPABILITIES } from '../../src/main/services/trackers/index'
 
 vi.mock('electron', () => import('../helpers/electron'))
@@ -111,11 +112,63 @@ describe('tracker uploads', () => {
     await expect(client.upload?.('7', shot)).rejects.toThrow('nie zwrócił tokenu')
   })
 
-  it('only GitLab, Jira and Redmine take files', () => {
+  it('Linear: fileUpload mutation, PUT to the upload address, image Markdown of the asset', async () => {
+    replies = [
+      {
+        data: {
+          fileUpload: {
+            success: true,
+            uploadFile: {
+              uploadUrl: 'https://uploads.linear.app/upload/abc',
+              assetUrl: 'https://uploads.linear.app/asset/abc',
+              headers: [{ key: 'x-goog-content-length-range', value: '4,4' }]
+            }
+          }
+        }
+      },
+      {}
+    ]
+    const client = linear({ account: account('linear'), secret: 'lin_secret' })
+    await expect(client.upload?.('ABC-1', shot)).resolves.toBe('![list.png](https://uploads.linear.app/asset/abc)')
+    expect(sent[0]).toMatchObject({ url: 'https://api.linear.app/graphql', method: 'POST' })
+    expect(String(sent[0].body)).toContain('fileUpload')
+    expect(sent[1]).toMatchObject({ url: 'https://uploads.linear.app/upload/abc', method: 'PUT' })
+    expect(sent[1].headers['Authorization']).toBeUndefined()
+    expect(sent[1].headers['x-goog-content-length-range']).toBe('4,4')
+  })
+
+  it('Linear: refuses an upload address outside linear.app', async () => {
+    replies = [
+      {
+        data: {
+          fileUpload: {
+            success: true,
+            uploadFile: { uploadUrl: 'https://evil.example/upload', assetUrl: 'https://uploads.linear.app/asset/abc' }
+          }
+        }
+      }
+    ]
+    const client = linear({ account: account('linear'), secret: 'lin_secret' })
+    await expect(client.upload?.('ABC-1', shot)).rejects.toThrow('spoza linear.app')
+    expect(sent).toHaveLength(1)
+  })
+
+  it.each([
+    { uploadUrl: 'https://uploads.linear.app/upload/abc', assetUrl: 'https://evil.example/a.png' },
+    { uploadUrl: 'http://uploads.linear.app/upload/abc', assetUrl: 'https://uploads.linear.app/asset/abc' },
+    { uploadUrl: 'https://uploads.linear.app.evil.example/u', assetUrl: 'https://uploads.linear.app/asset/abc' }
+  ])('Linear: refuses $uploadUrl with the asset $assetUrl before anything is sent', async (uploadFile) => {
+    replies = [{ data: { fileUpload: { success: true, uploadFile } } }]
+    const client = linear({ account: account('linear'), secret: 'lin_secret' })
+    await expect(client.upload?.('ABC-1', shot)).rejects.toThrow('spoza linear.app')
+    expect(sent).toHaveLength(1)
+  })
+
+  it('only GitLab, Jira, Redmine and Linear take files', () => {
     expect(
       Object.entries(CAPABILITIES)
         .filter(([, caps]) => caps.attach)
         .map(([kind]) => kind)
-    ).toEqual(['redmine', 'jira', 'gitlab'])
+    ).toEqual(['redmine', 'jira', 'gitlab', 'linear'])
   })
 })

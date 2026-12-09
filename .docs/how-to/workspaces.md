@@ -445,7 +445,7 @@ project keeps its own conversations, and they return after a restart. Drag the l
 | Effort        | Claude Code only: `--effort` from low to max.                                                   |
 | `/`           | Commands from the agent, the project, your home folder and plugins. `/clear` starts over.       |
 | Plugins       | Turns Claude Code plugins on and off; the next message uses the change.                         |
-| Paperclip     | Attaches files. You can also drop files on the box or paste an image.                           |
+| Paperclip     | Attaches files, a folder or a window snapshot. You can also drop files or paste an image.       |
 | Edit / Plan   | Whether the agent may change files.                                                             |
 | Remote        | Starts a Claude Code session with Remote Control, in the Agents view.                           |
 | Terminal icon | Continues the same conversation in a terminal.                                                  |
@@ -456,6 +456,21 @@ Agent terminals have the same tools in a bar under the pane. They type into the 
 `/reload-plugins` and `/remote-control` behave as if typed by hand. The bar holds back while the agent is asking
 a question, because text sent then would answer it. Subagents and context in terminals come from the Claude Code
 transcript, so other agents show only the time.
+
+### Window snapshot
+
+**Okno…** under the paperclip lists the windows open on the desktop with a small preview. Nothing is captured until you
+open that list; on macOS the system asks for the Screen Recording permission the first time, and a refused permission
+is said in the dialog. Picking a window saves a snapshot of it into the attachments folder of the app's data folder and
+attaches it to the draft, like a pasted image (ADR 0006).
+
+The app then reads the text on the snapshot with the system's own text recognition: Vision on macOS (through the
+`swift` interpreter, only when the Xcode Command Line Tools are installed, so no install dialog opens),
+`Windows.Media.Ocr` on Windows (with an installed OCR language), and `tesseract` on Linux when it is on the PATH. The
+text is saved next to the snapshot as a `.txt` file and attached too; a line that looks like a key, a token or a
+password is replaced with `••••••` in that file, but the image is not changed, so check the preview before you pick a
+window. With no engine or no text, only the snapshot is attached and the dialog says why. Both files stay on this
+computer until you send the draft.
 
 ### Chat without a project
 

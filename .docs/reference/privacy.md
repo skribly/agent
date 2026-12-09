@@ -18,6 +18,7 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Terminals and SSH.** The shell, commands and SSH connections in panes work as in an ordinary terminal.
 - **Browser preview.** The pages you open in the preview are loaded by the browser itself, as in any other. Text that is not an address goes to the DuckDuckGo search engine.
 - **Links.** A link opens in the system browser only after you click it.
+- **Window snapshot.** Paperclip, Window… lists the windows open on the desktop and saves a snapshot of the chosen window in the app's data folder, as an attachment of the draft. Nothing is captured until you open that list, and the snapshot leaves this computer only when you send the draft. On macOS the system asks for the Screen Recording permission. The text shown in the snapshot is read on this computer by the system text recognition (Vision on macOS, Windows.Media.Ocr on Windows, tesseract on Linux if installed) and saved next to the snapshot as a text file, which is added to the draft too.
 
 ## Network calls
 
@@ -59,8 +60,8 @@ Every network call of the app goes through one small module, `src/main/services/
 
 ### Task trackers (`trackers`)
 
-- **To:** the address of each tracker added in Settings
-- **What:** Reads and changes tasks in a tracker you added yourself: the list, details, comments, statuses and time spent, and when a task is started also its attachments into the task folder. The token goes only to that tracker, in the request header. Skribly Tracker at a localhost address does not leave the computer. It sends the screenshots of the e2e test report to GitLab, Jira or Redmine only when you confirm the comment with them.
+- **To:** the address of each tracker added in Settings, and for Linear files also uploads.linear.app
+- **What:** Reads and changes tasks in a tracker you added yourself: the list, details, comments, statuses and time spent, and when a task is started also its attachments into the task folder. The token goes only to that tracker, in the request header. Skribly Tracker at a localhost address does not leave the computer. It sends the screenshots of the e2e test report to GitLab, Jira, Redmine or Linear only when you confirm the comment with them. Linear keeps uploaded files on uploads.linear.app: the app sends the file there to the address Linear gave in its answer, without the Linear token.
 - **When:** When you open tasks, pick a task, comment, change a status or test the connection in Settings. While the "Watch trackers for changes" switch is on, also in the background: every 30 s while the window has focus, every 5 min while it is visible without focus, never while it is hidden; the request asks only for tasks changed since the last check.
 - **Why:** So that the agent gets the text of the task and you do not have to retype it.
 - **Carries a token:** yes, only to the server named above
@@ -427,3 +428,11 @@ Every network call of the app goes through one small module, `src/main/services/
 - **When:** Only when you turn on sharing the browser with agents, from the next start of the app.
 - **Why:** So that an agent can view and operate a page in the preview.
 - **Code:** `src/main/index.ts`
+
+### Remote view on the local network (`remote-view`)
+
+- **Address:** this computer's private IPv4 addresses, random port
+- **What:** An HTTP server that shows the chat threads and terminal panes in a phone or computer browser on the same local network and sends a message to a chat thread through the form on its page. It also answers the agent’s approval question in a terminal pane, through the choices on the pane’s page. Every link contains a random 32-byte token. A request whose Host header is not an address of this computer is refused, as is a GET with an Origin header and a POST that does not come from a page of this server. A guest link (/guest/…) shows only one shared thread and accepts message proposals, which the person at the computer sends or dismisses.
+- **When:** Only when you turn it on in Settings → Sessions & control, until you turn it off or close the app. It is off after a restart.
+- **Why:** So that you can follow the agents’ work from a phone while the app is open.
+- **Code:** `src/main/services/remote-view.ts`

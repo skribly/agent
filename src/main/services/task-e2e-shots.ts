@@ -3,7 +3,7 @@
  * comment that carries them to the tracker. Only PNG, JPEG and WebP files directly in that folder count, at most 10
  * and 5 MB each, read through the contained-path helpers, so a link or a path out of the task folder is refused.
  * commentWithShots() runs only from the confirmation dialog of the drafts box, uploads exactly the files the person
- * saw listed there (names checked against a fresh listing) to a tracker that takes files (GitLab, Jira, Redmine), and then posts
+ * saw listed there (names checked against a fresh listing) to a tracker that takes files (GitLab, Jira, Redmine, Linear), and then posts
  * the comment with a "Zrzuty ekranu" section that shows them. A tracker without uploads is refused before anything is
  * sent.
  */
