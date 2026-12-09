@@ -1,5 +1,5 @@
 /*
- * This test file verifies the read-only remote view: the pages it renders and the local-network HTTP server.
+ * This test file verifies the remote view: the pages it renders and the local-network HTTP server.
  *
  * The server runs on a real port on this computer, with the chat and pane data replaced by fixed sources. The tests
  * check that it is off until started, that every link needs the token, that only GET and HEAD are answered, that a
@@ -16,10 +16,13 @@ import {
   pageLanguage,
   parseRemoteChats,
   peerAllowed,
+  renderChat,
   renderList
 } from '../src/shared/remote-view'
 import {
   hostAllowed,
+  setRemoteControl,
+  setRemoteSender,
   remoteViewInfo,
   setRemoteBindHosts,
   setRemoteSources,
@@ -50,17 +53,159 @@ setRemoteBindHosts(() => ['127.0.0.1'])
 
 afterEach(() => {
   stopRemoteView()
+  setRemoteSender(undefined)
   setRemoteBindHosts(() => ['127.0.0.1'])
+})
+
+describe('remote view sending', () => {
+  it('shows the form on an idle chat and hides it while the agent works', () => {
+    const idle = renderChat('en', '/tok', { ...chats[0], busy: false }, undefined, true)
+    expect(idle).toContain('action="/tok/chat/c1/send"')
+    expect(idle).toContain('<textarea id="text" name="text"')
+    expect(idle).not.toContain('http-equiv="refresh"')
+    const busy = renderChat('en', '/tok', { ...chats[0], busy: true }, undefined, true)
+    expect(busy).not.toContain('<form')
+    const off = renderChat('en', '/tok', { ...chats[0], busy: false })
+    expect(off).not.toContain('<form')
+    expect(off).toContain('Control from the phone is off.')
+  })
+
+  it('keeps control from the phone off at every start and refuses a send while it is off', async () => {
+    const sent: string[] = []
+    setRemoteSender(async (_id, text) => {
+      sent.push(text)
+      return 'sent'
+    })
+    chats[0].busy = false
+    expect(setRemoteControl(true).control).toBe(false)
+    const info = await startRemoteView()
+    expect(info.control).toBe(false)
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const own = { method: 'POST', origin: `http://127.0.0.1:${port}`, site: 'same-origin', form: 'text=x' }
+    expect((await get(port, `/${token}/chat/c1/send`, own)).status).toBe(403)
+    expect((await get(port, `/${token}/chat/c1`)).body).not.toContain('<form')
+    expect(setRemoteControl(true).control).toBe(true)
+    expect((await get(port, `/${token}/chat/c1`)).body).toContain('<form')
+    expect((await get(port, `/${token}/chat/c1/send`, own)).status).toBe(303)
+    stopRemoteView()
+    const again = await startRemoteView()
+    expect(again.control).toBe(false)
+    const fresh = again.urls[0].split('/').pop() as string
+    const port2 = again.port as number
+    const own2 = { ...own, origin: `http://127.0.0.1:${port2}` }
+    expect((await get(port2, `/${fresh}/chat/c1/send`, own2)).status).toBe(403)
+    expect(sent).toEqual(['x'])
+    chats[0].busy = true
+  })
+
+  it('takes at most 20 writes a minute from one address', async () => {
+    setRemoteSender(async () => 'busy')
+    chats[0].busy = true
+    const info = await startRemoteView()
+    setRemoteControl(true)
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const own = { method: 'POST', origin: `http://127.0.0.1:${port}`, site: 'same-origin', form: 'text=x' }
+    const first = await Promise.all(Array.from({ length: 20 }, () => get(port, `/${token}/chat/c1/send`, own)))
+    expect(first.every((r) => r.status === 409)).toBe(true)
+    expect((await get(port, `/${token}/chat/c1/send`, own)).status).toBe(429)
+  })
+
+  it('sends a message from the form of its own page and redirects back to the chat', async () => {
+    const sent: Array<[string, string]> = []
+    setRemoteSender(async (chatId, text) => {
+      sent.push([chatId, text])
+      return 'sent'
+    })
+    chats[0].busy = false
+    const info = await startRemoteView()
+    setRemoteControl(true)
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const res = await get(port, `/${token}/chat/c1/send`, {
+      method: 'POST',
+      origin: `http://127.0.0.1:${port}`,
+      site: 'same-origin',
+      form: 'text=hello+from+the+phone'
+    })
+    expect(res.status).toBe(303)
+    expect(res.headers.location).toBe(`/${token}/chat/c1?sent=1`)
+    chats[0].busy = true
+    expect(sent).toEqual([['c1', 'hello from the phone']])
+    const back = await get(port, `/${token}/chat/c1?sent=1`)
+    expect(back.body).toContain('Message sent to the agent.')
+  })
+
+  it('refuses a POST from another site, without an Origin, or with a foreign fetch site', async () => {
+    const sent: string[] = []
+    setRemoteSender(async (_id, text) => {
+      sent.push(text)
+      return 'sent'
+    })
+    const info = await startRemoteView()
+    setRemoteControl(true)
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const results = await Promise.all([
+      get(port, `/${token}/chat/c1/send`, { method: 'POST', origin: 'https://evil.example', form: 'text=x' }),
+      get(port, `/${token}/chat/c1/send`, { method: 'POST', form: 'text=x' }),
+      get(port, `/${token}/chat/c1/send`, {
+        method: 'POST',
+        origin: `http://127.0.0.1:${port}`,
+        site: 'cross-site',
+        form: 'text=x'
+      })
+    ])
+    expect(results.map((r) => r.status)).toEqual([403, 403, 403])
+    expect(sent).toEqual([])
+  })
+
+  it('needs the token, a known chat and a form body', async () => {
+    setRemoteSender(async () => 'sent')
+    const info = await startRemoteView()
+    setRemoteControl(true)
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const own = { method: 'POST', origin: `http://127.0.0.1:${port}` }
+    const results = await Promise.all([
+      get(port, `/${'0'.repeat(64)}/chat/c1/send`, { ...own, form: 'text=x' }),
+      get(port, `/${token}/chat/missing/send`, { ...own, form: 'text=x' }),
+      get(port, `/${token}/chat/c1/send`, own)
+    ])
+    expect(results.map((r) => r.status)).toEqual([404, 404, 415])
+  })
+
+  it('reports a busy chat, a closed window and an empty message', async () => {
+    setRemoteSender(async () => 'no-window')
+    chats[0].busy = false
+    const info = await startRemoteView()
+    setRemoteControl(true)
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const own = { method: 'POST', origin: `http://127.0.0.1:${port}` }
+    const closed = await get(port, `/${token}/chat/c1/send`, { ...own, form: 'text=x' })
+    expect(closed.status).toBe(503)
+    expect(closed.body).toContain('The app window is closed')
+    const empty = await get(port, `/${token}/chat/c1/send`, { ...own, form: 'text=+++' })
+    expect(empty.status).toBe(503)
+    chats[0].busy = true
+    const busy = await get(port, `/${token}/chat/c1/send`, { ...own, form: 'text=x' })
+    expect(busy.status).toBe(409)
+    expect(busy.body.split('The agent is working.').length - 1).toBe(1)
+  })
 })
 
 function get(
   port: number,
   path: string,
-  opts: { method?: string; host?: string; origin?: string } = {}
+  opts: { method?: string; host?: string; origin?: string; site?: string; form?: string } = {}
 ): Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }> {
   return new Promise((resolve, reject) => {
     const headers: Record<string, string> = { host: opts.host || `127.0.0.1:${port}` }
     if (opts.origin) headers.origin = opts.origin
+    if (opts.site) headers['sec-fetch-site'] = opts.site
+    if (opts.form !== undefined) headers['content-type'] = 'application/x-www-form-urlencoded'
     const req = http.request({ host: '127.0.0.1', port, path, method: opts.method || 'GET', headers }, (res) => {
       let body = ''
       res.setEncoding('utf8')
@@ -68,7 +213,7 @@ function get(
       res.on('end', () => resolve({ status: res.statusCode || 0, body, headers: res.headers }))
     })
     req.on('error', reject)
-    req.end()
+    req.end(opts.form)
   })
 }
 
@@ -168,14 +313,14 @@ describe('remote view pages', () => {
 
 describe('remote view server', () => {
   it('is off until started and forgets its links when stopped', async () => {
-    expect(remoteViewInfo()).toEqual({ running: false, urls: [] })
+    expect(remoteViewInfo()).toEqual({ running: false, control: false, urls: [] })
     const info = await startRemoteView()
     expect(info.running).toBe(true)
     expect(info.port).toBeGreaterThan(0)
     expect(info.urls.length).toBeGreaterThan(0)
     for (const url of info.urls) expect(url).toMatch(/^http:\/\/[\d.]+:\d+\/[0-9a-f]{64}$/)
     stopRemoteView()
-    expect(remoteViewInfo()).toEqual({ running: false, urls: [] })
+    expect(remoteViewInfo()).toEqual({ running: false, control: false, urls: [] })
   })
 
   it('never listens on every interface or on a public address', async () => {
@@ -217,7 +362,7 @@ describe('remote view server', () => {
     expect(list.body).toContain('Fix &lt;login&gt;')
     expect(list.body).toContain('reviewer')
     expect(list.headers['content-security-policy']).toContain("default-src 'none'")
-    expect(list.headers['referrer-policy']).toBe('no-referrer')
+    expect(list.headers['referrer-policy']).toBe('same-origin')
     const chat = await get(port, `/${token}/chat/c1`)
     expect(chat.status).toBe(200)
     expect(chat.body).toContain('hello &amp; &lt;b&gt;world&lt;/b&gt;')
@@ -236,14 +381,14 @@ describe('remote view server', () => {
     expect((await get(port, `/${token.slice(0, 63)}`)).status).toBe(404)
   })
 
-  it('answers nothing but GET and HEAD, and refuses a foreign Host or an Origin header', async () => {
+  it('answers nothing but GET, HEAD and the send form, and refuses a foreign Host or an Origin header', async () => {
     const info = await startRemoteView()
     const port = info.port as number
     const token = info.urls[0].split('/').pop() as string
     const writes = await Promise.all(
       ['POST', 'PUT', 'DELETE', 'PATCH'].map((method) => get(port, `/${token}`, { method }))
     )
-    expect(writes.map((r) => r.status)).toEqual([405, 405, 405, 405])
+    expect(writes.map((r) => r.status)).toEqual([403, 405, 405, 405])
     const head = await get(port, `/${token}`, { method: 'HEAD' })
     expect(head.status).toBe(200)
     expect(head.body).toBe('')
