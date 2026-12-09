@@ -30,6 +30,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Changed
 
+- **README in the template order.** The opening text comes before the clip, "Support" is part of Authors and the navigation follows the sections; the shared checks synced; the record-only `.docs/archive/README.md` removed (the docs map links `DONE.md`).
 - Demo data: the demo mode, the screenshots in `.docs/screenshots` and the recordings in `.docs/media` now show one neutral open-source project, `transit-board` (a departures board with favourite stops, `WEB-*` tasks) beside `api-django` and `notes-api`. Test fixtures use the same neutral names.
 - Development: the vendored `@skribly/core` 0.3.0 and `@skribly/ui` 0.1.0 are packed again from the develop branches of the libraries (core `86ac32e`, ui `2260b5a`) with core's `pack-libs` for a public repository, as before. The Tracker client refuses an empty, dot or dot-dot id before sending; the kit gains `KeyValueEditor`, `RepeaterField`, `SortableList`, `SortableTree` and saved views in `DataTable`, keeps the Select option list inside its popover and adds the marks of Claude, Cursor and Gemini to the icon set. No code of the app changed.
 - Performance: each chat message is a memoized row, and the turn of every message is found in one pass (`userTurns` in `src/shared/chat-rewind.ts`), so a streamed answer re-renders only its own row. With a saved chat of 2000 messages, the median time of one streamed update fell from about 248 ms to about 34 ms.
