@@ -5,3 +5,6 @@ title = "Skribly gitleaks configuration"
 
 [extend]
 useDefault = true
+
+# --- Repository allow list: sync-tools keeps everything below this line. ---
+# Path-scoped [[allowlists]] only, each saying why the flagged text is not a secret.
