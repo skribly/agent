@@ -1,9 +1,10 @@
 /*
- * The Settings card of the read-only remote view in the "Sesje i sterowanie" section.
+ * The Settings card of the remote view in the "Sesje i sterowanie" section.
  *
  * A switch starts and stops the local-network server of the main process; while it runs, the card lists the links with
- * the secret token that a phone or a browser on the same network opens. The switch is not saved: the view is off at
- * every start of the app. The link is copied with the browser clipboard of the window.
+ * the secret token that a phone or a browser on the same network opens, and a second switch for control from the phone
+ * (sending to a chat), which is off every time the view starts. The switch is not saved: the view is off at every start
+ * of the app. The link is copied with the browser clipboard of the window.
  */
 import { useEffect, useState } from 'react'
 import type { RemoteInfo } from '@shared/remote-view'
@@ -19,7 +20,7 @@ const copy = (text: string) =>
   )
 
 export function RemoteViewSettings() {
-  const [info, setInfo] = useState<RemoteInfo>({ running: false, urls: [] })
+  const [info, setInfo] = useState<RemoteInfo>({ running: false, control: false, urls: [] })
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     void api
@@ -35,6 +36,10 @@ export function RemoteViewSettings() {
     } finally {
       setBusy(false)
     }
+  }
+  const toggleControl = async (on: boolean) => {
+    const next = await attempt(() => api.remoteViewControl(on))
+    if (next) setInfo(next)
   }
   return (
     <>
@@ -57,6 +62,22 @@ export function RemoteViewSettings() {
             <Switch on={info.running} onChange={(on) => !busy && toggle(on)} label="Podgląd zdalny" />
           </div>
         </div>
+        {info.running && (
+          <div className="setting">
+            <div className="text">
+              <strong>Sterowanie z telefonu</strong>
+              <span>
+                Pozwala wysyłać z linku polecenia agentom, które działają na tym komputerze. Jest wyłączone po każdym
+                włączeniu podglądu. Strony idą zwykłym HTTP, więc włączaj je tylko w sieci, której ufasz.
+              </span>
+            </div>
+            <Switch
+              on={info.control === true}
+              onChange={(on) => void toggleControl(on)}
+              label="Sterowanie z telefonu"
+            />
+          </div>
+        )}
         {info.running &&
           info.urls.map((url) => (
             <div key={url} className="setting">
