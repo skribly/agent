@@ -98,10 +98,28 @@ With viewing, sending and approving, the remote view covers **Remote control whi
 carries a random 32-byte token in its path, so share the link only with people you trust. The pages travel as plain
 HTTP, not HTTPS, so anyone who can read the traffic of the network can read the link: use the view only on a network
 you trust, such as your home Wi-Fi. More than 30 wrong links from one address in a minute are answered with 429 until
-the minute ends, and one address can send at most 20 forms a minute. A request whose `Host` header is not an address or
+the minute ends, and one address can send at most 30 forms a minute. A request whose `Host` header is not an address or
 the host name of this computer is refused. GET and HEAD are refused when they carry an `Origin` header. The form POST
 is accepted only from a page of this server: `Sec-Fetch-Site` must be `same-origin` when the browser sends it, and the
 `Origin` header must equal the `Host`. The pages use the referrer policy `same-origin`, so their own form sends its
 origin and the link with the token is not sent to another site. The switches are not saved: the view is off at every
 start of the app and stops when the app quits. It uses no Skribly cloud relay. The privacy sheet lists it under
 [Privacy](../reference/privacy.md).
+
+## Share a thread with a guest, locally
+
+The share button in the chat composer toolbar (**Udostępnij gościowi**) starts a guest link for that one chat thread.
+If the remote view is off, the share runs the same local-network server on its own (the same private addresses, peer
+check and limits), but it does not turn the remote view on: the remote-view links do not exist until you turn the view
+on in Settings, so that server answers only the guest links. The button shows the links (one per address of the local
+network), a copy button and **Zakończ udostępnianie**. A guest link is `http://<lan-ip>:<port>/guest/<64-hex token>` and
+has its own token, different from the remote-view links: it shows only that thread, never the list of chats and panes,
+and it cannot send to the agent or answer an approval. The guest sees the whole thread, tool output included, so share
+only a thread you are happy to show.
+
+On the guest page, **Propose** sends a proposal to the person at the computer. The proposals appear below the
+conversation of that chat as **Propozycja gościa** with **Wyślij** (sends it through the chat's own send) and
+**Odrzuć**; nothing a guest proposes reaches the agent until you press **Wyślij**. At most 20 proposals wait for one
+share. The proposal POST has the same same-origin check and the same limit of 30 forms a minute per address as the
+other forms. Shares and proposals live in memory only: stopping the last share stops a server the remote view does not
+use, and turning the remote view off or closing the app ends every share.

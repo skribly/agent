@@ -97,6 +97,10 @@ import {
 } from './services/pty'
 import { controlInfo, syncControl } from './services/control'
 import {
+  guestProposalResolve,
+  guestShareInfo,
+  guestShareStart,
+  guestShareStop,
   remoteSendDone,
   remoteViewInfo,
   setRemoteControl,
@@ -439,6 +443,10 @@ const handlers: Api = {
   },
   remoteViewControl: async (on) => setRemoteControl(on === true),
   remoteSendDone: async (requestId, ok) => remoteSendDone(requestId, ok === true),
+  guestShareInfo: async () => guestShareInfo(),
+  guestShareStart: async (chatId) => guestShareStart(chatId),
+  guestShareStop: async (shareId) => guestShareStop(shareId),
+  guestProposalResolve: async (proposalId) => guestProposalResolve(proposalId),
   controlInstallCli: async () => installCli(),
   skillInstallSkribly: async (projectId) => installSkriblySkill(projectId),
 

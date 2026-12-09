@@ -8,6 +8,8 @@
  */
 import http from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('electron', () => import('./helpers/electron'))
 import {
   createLimiter,
   escapeHtml,
@@ -26,6 +28,9 @@ import {
   setRemoteControl,
   setRemoteSender,
   setRemoteAnswerer,
+  guestShareInfo,
+  guestShareStart,
+  guestShareStop,
   remoteViewInfo,
   setRemoteBindHosts,
   setRemoteSources,
@@ -216,7 +221,7 @@ describe('remote view sending', () => {
     chats[0].busy = true
   })
 
-  it('takes at most 20 writes a minute from one address', async () => {
+  it('takes at most 30 writes a minute from one address', async () => {
     setRemoteSender(async () => 'busy')
     chats[0].busy = true
     const info = await startRemoteView()
@@ -224,7 +229,7 @@ describe('remote view sending', () => {
     const port = info.port as number
     const token = info.urls[0].split('/').pop() as string
     const own = { method: 'POST', origin: `http://127.0.0.1:${port}`, site: 'same-origin', form: 'text=x' }
-    const first = await Promise.all(Array.from({ length: 20 }, () => get(port, `/${token}/chat/c1/send`, own)))
+    const first = await Promise.all(Array.from({ length: 30 }, () => get(port, `/${token}/chat/c1/send`, own)))
     expect(first.every((r) => r.status === 409)).toBe(true)
     expect((await get(port, `/${token}/chat/c1/send`, own)).status).toBe(429)
   })
@@ -519,5 +524,95 @@ describe('remote view server', () => {
     const token = info.urls[0].split('/').pop() as string
     stopRemoteView()
     await expect(get(port, `/${token}`)).rejects.toThrow(/ECONNREFUSED/)
+  })
+})
+
+describe('guest share', () => {
+  it('gives a guest link for one chat, shows only that chat and takes proposals', async () => {
+    const info = await guestShareStart('c1')
+    expect(info.shares).toHaveLength(1)
+    const share = info.shares[0]
+    expect(share.chatId).toBe('c1')
+    expect(share.urls[0]).toMatch(/\/guest\/[0-9a-f]{64}$/)
+    const port = Number(new URL(share.urls[0]).port)
+    const path = new URL(share.urls[0]).pathname
+    const page = await get(port, path)
+    expect(page.status).toBe(200)
+    expect(page.body).toContain('Fix &lt;login&gt;')
+    expect(page.body).toContain('You are a guest.')
+    expect(page.body).not.toContain('reviewer')
+    expect(page.body).not.toContain('/send"')
+    const propose = await get(port, `${path}/propose`, {
+      method: 'POST',
+      origin: `http://127.0.0.1:${port}`,
+      site: 'same-origin',
+      form: 'text=try+the+other+test'
+    })
+    expect(propose.status).toBe(303)
+    expect(propose.headers.location).toBe(`${path}/?proposed=1`)
+    expect(guestShareInfo().proposals.map((p) => [p.chatId, p.text])).toEqual([['c1', 'try the other test']])
+    expect((await get(port, `${path}/?proposed=1`)).body).toContain('Proposal sent.')
+  })
+
+  it('refuses a proposal from another site, an unknown guest link and the control routes', async () => {
+    const info = await guestShareStart('c1')
+    const port = Number(new URL(info.shares[0].urls[0]).port)
+    const path = new URL(info.shares[0].urls[0]).pathname
+    const guestToken = path.split('/').pop() as string
+    const results = await Promise.all([
+      get(port, `${path}/propose`, { method: 'POST', origin: 'https://evil.example', form: 'text=x' }),
+      get(port, `/guest/${'0'.repeat(64)}`),
+      get(port, `/${guestToken}`),
+      get(port, `/${guestToken}/chat/c1`)
+    ])
+    expect(results.map((r) => r.status)).toEqual([403, 404, 404, 404])
+  })
+
+  it('keeps one share per chat, drops its proposals when stopped, and ends all shares with the server', async () => {
+    const a = await guestShareStart('c1')
+    const b = await guestShareStart('c1')
+    expect(b.shares).toHaveLength(1)
+    expect(b.shares[0].id).toBe(a.shares[0].id)
+    const port = Number(new URL(a.shares[0].urls[0]).port)
+    const path = new URL(a.shares[0].urls[0]).pathname
+    await get(port, `${path}/propose`, { method: 'POST', origin: `http://127.0.0.1:${port}`, form: 'text=one' })
+    expect(guestShareInfo().proposals).toHaveLength(1)
+    const stopped = guestShareStop(a.shares[0].id)
+    expect(stopped).toEqual({ shares: [], proposals: [] })
+    await expect(get(port, path)).rejects.toThrow(/ECONNREFUSED/)
+    await guestShareStart('c1')
+    await startRemoteView()
+    stopRemoteView()
+    expect(guestShareInfo()).toEqual({ shares: [], proposals: [] })
+  })
+
+  it('runs a guest-only server that never turns the remote view on or answers its routes', async () => {
+    const info = await guestShareStart('c1')
+    expect(remoteViewInfo()).toEqual({ running: false, control: false, urls: [] })
+    expect(setRemoteControl(true).control).toBe(false)
+    const port = Number(new URL(info.shares[0].urls[0]).port)
+    const results = await Promise.all([get(port, '/'), get(port, `/${'a'.repeat(64)}`), get(port, '/state.json')])
+    expect(results.map((r) => r.status)).toEqual([404, 404, 404])
+    const view = await startRemoteView()
+    expect(view.running).toBe(true)
+    expect(view.port).toBe(port)
+    const token = view.urls[0].split('/').pop() as string
+    expect((await get(port, `/${token}`)).status).toBe(200)
+    expect(guestShareInfo().shares).toHaveLength(1)
+  })
+
+  it('limits the proposals waiting for one share', async () => {
+    const info = await guestShareStart('c1')
+    const port = Number(new URL(info.shares[0].urls[0]).port)
+    const path = new URL(info.shares[0].urls[0]).pathname
+    const own = { method: 'POST', origin: `http://127.0.0.1:${port}` }
+    await Array.from({ length: 20 }).reduce<Promise<unknown>>(
+      (chain, _item, i) => chain.then(() => get(port, `${path}/propose`, { ...own, form: `text=p${i}` })),
+      Promise.resolve()
+    )
+    const extra = await get(port, `${path}/propose`, { ...own, form: 'text=extra' })
+    expect(extra.status).toBe(429)
+    expect(extra.body).toContain('Too many proposals are waiting')
+    expect(guestShareInfo().proposals).toHaveLength(20)
   })
 })
