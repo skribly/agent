@@ -1,17 +1,21 @@
 /*
- * This test file verifies the read-only remote view: the pages it renders and the local-network HTTP server.
+ * This test file verifies the remote view: the pages it renders and the local-network HTTP server.
  *
  * The server runs on a real port on this computer, with the chat and pane data replaced by fixed sources. The tests
- * check that it is off until started, that every link needs the token, that only GET and HEAD are answered, and that a
- * request with a foreign Host header or an Origin header is refused.
+ * check that it is off until started, that every link needs the token, that only GET and HEAD are answered, that a
+ * request with a foreign Host header or an Origin header is refused, that it never listens on every interface or on a
+ * public address, and that too many wrong links from one address are answered with 429.
  */
 import http from 'node:http'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  createLimiter,
   escapeHtml,
+  isPrivateIPv4,
   lanAddresses,
   pageLanguage,
   parseRemoteChats,
+  peerAllowed,
   renderChat,
   renderList,
   renderPane,
@@ -19,13 +23,17 @@ import {
 } from '../src/shared/remote-view'
 import {
   hostAllowed,
+  setRemoteControl,
   setRemoteSender,
   setRemoteAnswerer,
   remoteViewInfo,
+  setRemoteBindHosts,
   setRemoteSources,
   startRemoteView,
   stopRemoteView
 } from '../src/main/services/remote-view'
+
+vi.mock('../src/main/services/ui-language', () => ({ mt: (text: string) => text, uiLanguage: () => 'en' }))
 
 const chats = [
   {
@@ -44,12 +52,14 @@ const panes: Array<RemotePane> = [
 ]
 
 setRemoteSources({ chats: () => chats, panes: () => panes, uiLanguage: () => 'en' })
+setRemoteBindHosts(() => ['127.0.0.1'])
 
 afterEach(() => {
   stopRemoteView()
   setRemoteSender(undefined)
   setRemoteAnswerer(undefined)
   delete panes[0].approval
+  setRemoteBindHosts(() => ['127.0.0.1'])
 })
 
 describe('remote view approvals', () => {
@@ -64,14 +74,38 @@ describe('remote view approvals', () => {
   }
 
   it('shows the question, the command and the choices of a waiting approval', () => {
-    const html = renderPane('en', '/tok', { ...panes[0], approval })
+    const html = renderPane('en', '/tok', { ...panes[0], approval }, undefined, true)
     expect(html).toContain('The agent is waiting for your approval')
     expect(html).toContain('rm -rf &lt;build&gt;')
     expect(html).toContain('action="/tok/pane/p1/answer"')
     expect(html).toContain('name="fingerprint" value="fp-1"')
     expect(html).toContain('name="kind" value="yes"')
     expect(html).toContain('name="kind" value="no"')
-    expect(renderPane('en', '/tok', panes[0])).not.toContain('<form')
+    expect(renderPane('en', '/tok', panes[0], undefined, true)).not.toContain('<form')
+    const off = renderPane('en', '/tok', { ...panes[0], approval })
+    expect(off).not.toContain('<form')
+    expect(off).toContain('Control from the phone is off.')
+  })
+
+  it('refuses an answer while control from the phone is off', async () => {
+    const answers: string[] = []
+    setRemoteAnswerer(async (_id, _fp, kind) => {
+      answers.push(kind)
+      return { ok: true }
+    })
+    panes[0].approval = approval
+    const info = await startRemoteView()
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const res = await get(port, `/${token}/pane/p1/answer`, {
+      method: 'POST',
+      origin: `http://127.0.0.1:${port}`,
+      site: 'same-origin',
+      form: 'kind=yes&fingerprint=fp-1'
+    })
+    expect(res.status).toBe(403)
+    expect((await get(port, `/${token}/pane/p1`)).body).not.toContain('<form')
+    expect(answers).toEqual([])
   })
 
   it('answers a waiting approval with its fingerprint and redirects back', async () => {
@@ -82,6 +116,7 @@ describe('remote view approvals', () => {
     })
     panes[0].approval = approval
     const info = await startRemoteView()
+    setRemoteControl(true)
     const port = info.port as number
     const token = info.urls[0].split('/').pop() as string
     const res = await get(port, `/${token}/pane/p1/answer`, {
@@ -103,6 +138,7 @@ describe('remote view approvals', () => {
       return { ok: true }
     })
     const info = await startRemoteView()
+    setRemoteControl(true)
     const port = info.port as number
     const token = info.urls[0].split('/').pop() as string
     const results = await Promise.all([
@@ -125,6 +161,7 @@ describe('remote view approvals', () => {
   it('says when the question was already answered', async () => {
     setRemoteAnswerer(async () => ({ ok: false, reason: 'already-answered' }))
     const info = await startRemoteView()
+    setRemoteControl(true)
     const port = info.port as number
     const token = info.urls[0].split('/').pop() as string
     const res = await get(port, `/${token}/pane/p1/answer`, {
@@ -139,12 +176,57 @@ describe('remote view approvals', () => {
 
 describe('remote view sending', () => {
   it('shows the form on an idle chat and hides it while the agent works', () => {
-    const idle = renderChat('en', '/tok', { ...chats[0], busy: false })
+    const idle = renderChat('en', '/tok', { ...chats[0], busy: false }, undefined, true)
     expect(idle).toContain('action="/tok/chat/c1/send"')
     expect(idle).toContain('<textarea id="text" name="text"')
     expect(idle).not.toContain('http-equiv="refresh"')
-    const busy = renderChat('en', '/tok', { ...chats[0], busy: true })
+    const busy = renderChat('en', '/tok', { ...chats[0], busy: true }, undefined, true)
     expect(busy).not.toContain('<form')
+    const off = renderChat('en', '/tok', { ...chats[0], busy: false })
+    expect(off).not.toContain('<form')
+    expect(off).toContain('Control from the phone is off.')
+  })
+
+  it('keeps control from the phone off at every start and refuses a send while it is off', async () => {
+    const sent: string[] = []
+    setRemoteSender(async (_id, text) => {
+      sent.push(text)
+      return 'sent'
+    })
+    chats[0].busy = false
+    expect(setRemoteControl(true).control).toBe(false)
+    const info = await startRemoteView()
+    expect(info.control).toBe(false)
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const own = { method: 'POST', origin: `http://127.0.0.1:${port}`, site: 'same-origin', form: 'text=x' }
+    expect((await get(port, `/${token}/chat/c1/send`, own)).status).toBe(403)
+    expect((await get(port, `/${token}/chat/c1`)).body).not.toContain('<form')
+    expect(setRemoteControl(true).control).toBe(true)
+    expect((await get(port, `/${token}/chat/c1`)).body).toContain('<form')
+    expect((await get(port, `/${token}/chat/c1/send`, own)).status).toBe(303)
+    stopRemoteView()
+    const again = await startRemoteView()
+    expect(again.control).toBe(false)
+    const fresh = again.urls[0].split('/').pop() as string
+    const port2 = again.port as number
+    const own2 = { ...own, origin: `http://127.0.0.1:${port2}` }
+    expect((await get(port2, `/${fresh}/chat/c1/send`, own2)).status).toBe(403)
+    expect(sent).toEqual(['x'])
+    chats[0].busy = true
+  })
+
+  it('takes at most 20 writes a minute from one address', async () => {
+    setRemoteSender(async () => 'busy')
+    chats[0].busy = true
+    const info = await startRemoteView()
+    setRemoteControl(true)
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const own = { method: 'POST', origin: `http://127.0.0.1:${port}`, site: 'same-origin', form: 'text=x' }
+    const first = await Promise.all(Array.from({ length: 20 }, () => get(port, `/${token}/chat/c1/send`, own)))
+    expect(first.every((r) => r.status === 409)).toBe(true)
+    expect((await get(port, `/${token}/chat/c1/send`, own)).status).toBe(429)
   })
 
   it('sends a message from the form of its own page and redirects back to the chat', async () => {
@@ -155,6 +237,7 @@ describe('remote view sending', () => {
     })
     chats[0].busy = false
     const info = await startRemoteView()
+    setRemoteControl(true)
     const port = info.port as number
     const token = info.urls[0].split('/').pop() as string
     const res = await get(port, `/${token}/chat/c1/send`, {
@@ -178,6 +261,7 @@ describe('remote view sending', () => {
       return 'sent'
     })
     const info = await startRemoteView()
+    setRemoteControl(true)
     const port = info.port as number
     const token = info.urls[0].split('/').pop() as string
     const results = await Promise.all([
@@ -197,6 +281,7 @@ describe('remote view sending', () => {
   it('needs the token, a known chat and a form body', async () => {
     setRemoteSender(async () => 'sent')
     const info = await startRemoteView()
+    setRemoteControl(true)
     const port = info.port as number
     const token = info.urls[0].split('/').pop() as string
     const own = { method: 'POST', origin: `http://127.0.0.1:${port}` }
@@ -212,6 +297,7 @@ describe('remote view sending', () => {
     setRemoteSender(async () => 'no-window')
     chats[0].busy = false
     const info = await startRemoteView()
+    setRemoteControl(true)
     const port = info.port as number
     const token = info.urls[0].split('/').pop() as string
     const own = { method: 'POST', origin: `http://127.0.0.1:${port}` }
@@ -287,7 +373,7 @@ describe('remote view pages', () => {
     expect(pageLanguage(undefined, 'de')).toBe('en')
   })
 
-  it('lists the IPv4 addresses of the local network, without loopback and link-local', () => {
+  it('lists the private IPv4 addresses of the local network, without loopback, link-local and public ones', () => {
     expect(
       lanAddresses({
         lo: [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
@@ -295,9 +381,40 @@ describe('remote view pages', () => {
           { address: '192.168.1.20', family: 'IPv4', internal: false },
           { address: 'fe80::1', family: 'IPv6', internal: false }
         ],
-        wlan0: [{ address: '169.254.3.4', family: 'IPv4', internal: false }]
+        wlan0: [{ address: '169.254.3.4', family: 'IPv4', internal: false }],
+        en1: [
+          { address: '10.1.2.3', family: 4, internal: false },
+          { address: '172.20.0.5', family: 'IPv4', internal: false }
+        ],
+        utun3: [{ address: '100.64.1.1', family: 'IPv4', internal: false }],
+        wan: [{ address: '203.0.113.5', family: 'IPv4', internal: false }]
       })
-    ).toEqual(['192.168.1.20'])
+    ).toEqual(['192.168.1.20', '10.1.2.3', '172.20.0.5'])
+  })
+
+  it('treats only 10/8, 172.16/12 and 192.168/16 as private, and answers only private or loopback peers', () => {
+    expect(['10.0.0.1', '172.16.0.1', '172.31.255.255', '192.168.0.1'].every(isPrivateIPv4)).toBe(true)
+    expect(
+      ['172.15.0.1', '172.32.0.1', '192.169.0.1', '8.8.8.8', '0.0.0.0', '10.0.0.256', 'x'].some(isPrivateIPv4)
+    ).toBe(false)
+    expect(peerAllowed('192.168.1.7')).toBe(true)
+    expect(peerAllowed('::ffff:10.0.0.7')).toBe(true)
+    expect(peerAllowed('127.0.0.1')).toBe(true)
+    expect(peerAllowed('::1')).toBe(true)
+    expect(peerAllowed('8.8.8.8')).toBe(false)
+    expect(peerAllowed('::ffff:203.0.113.5')).toBe(false)
+    expect(peerAllowed('2001:db8::1')).toBe(false)
+    expect(peerAllowed(undefined)).toBe(false)
+  })
+
+  it('counts per key within a window and forgets the counts when the window ends', () => {
+    let now = 0
+    const limiter = createLimiter(3, 1000, () => now)
+    for (let i = 0; i < 3; i++) limiter.count('a')
+    expect(limiter.over('a')).toBe(true)
+    expect(limiter.over('b')).toBe(false)
+    now = 1000
+    expect(limiter.over('a')).toBe(false)
   })
 
   it('accepts only the addresses and the host name of this computer in the Host header', () => {
@@ -313,14 +430,37 @@ describe('remote view pages', () => {
 
 describe('remote view server', () => {
   it('is off until started and forgets its links when stopped', async () => {
-    expect(remoteViewInfo()).toEqual({ running: false, urls: [] })
+    expect(remoteViewInfo()).toEqual({ running: false, control: false, urls: [] })
     const info = await startRemoteView()
     expect(info.running).toBe(true)
     expect(info.port).toBeGreaterThan(0)
     expect(info.urls.length).toBeGreaterThan(0)
     for (const url of info.urls) expect(url).toMatch(/^http:\/\/[\d.]+:\d+\/[0-9a-f]{64}$/)
     stopRemoteView()
-    expect(remoteViewInfo()).toEqual({ running: false, urls: [] })
+    expect(remoteViewInfo()).toEqual({ running: false, control: false, urls: [] })
+  })
+
+  it('never listens on every interface or on a public address', async () => {
+    setRemoteBindHosts(() => ['0.0.0.0', '203.0.113.5', '127.0.0.1'])
+    const info = await startRemoteView()
+    expect(info.urls).toEqual([`http://127.0.0.1:${info.port}/${info.urls[0].split('/').pop()}`])
+    stopRemoteView()
+    setRemoteBindHosts(() => ['0.0.0.0', '8.8.8.8'])
+    await expect(startRemoteView()).rejects.toThrow(/sieci lokalnej/)
+    expect(remoteViewInfo().running).toBe(false)
+  })
+
+  it('answers 429 to an address that sent too many wrong links, for the rest of the minute', async () => {
+    const info = await startRemoteView()
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const wrong = await Promise.all(Array.from({ length: 30 }, () => get(port, `/${'f'.repeat(64)}`)))
+    expect(wrong.every((r) => r.status === 404)).toBe(true)
+    expect((await get(port, `/${token}`)).status).toBe(429)
+    stopRemoteView()
+    const again = await startRemoteView()
+    const fresh = again.urls[0].split('/').pop() as string
+    expect((await get(again.port as number, `/${fresh}`)).status).toBe(200)
   })
 
   it('gives a new token every time it starts', async () => {

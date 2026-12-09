@@ -1307,6 +1307,7 @@ export interface Api {
   remoteViewInfo(): Promise<RemoteInfo>
   remoteViewStart(): Promise<RemoteInfo>
   remoteViewStop(): Promise<RemoteInfo>
+  remoteViewControl(on: boolean): Promise<RemoteInfo>
   remoteSendDone(requestId: string, ok: boolean): Promise<void>
   controlInstallCli(): Promise<string>
   skillInstallSkribly(projectId: string): Promise<string[]>

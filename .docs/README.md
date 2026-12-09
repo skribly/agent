@@ -58,10 +58,10 @@ This is the full documentation for Skribly Agent, a desktop IDE built around AI 
 
 ## Roadmap and archive
 
-| Page                         | What it covers                              |
-| ---------------------------- | ------------------------------------------- |
-| [TODO](TODO.md)              | The roadmap of this repository (generated). |
-| [Archive](archive/README.md) | Old plans, dated.                           |
+| Page                       | What it covers                              |
+| -------------------------- | ------------------------------------------- |
+| [TODO](TODO.md)            | The roadmap of this repository (generated). |
+| [Archive](archive/DONE.md) | Finished work, dated.                       |
 
 ## Conventions in these docs
 
