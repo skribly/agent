@@ -131,6 +131,12 @@ What happens:
 …
 ```
 
+For an agent that does not read `AGENTS.md` on its own, `TASK.md` also gets a section **Zasady projektu (AGENTS.md)**
+with a copy of the project's `AGENTS.md` (up to 12 000 characters, cut with a note), before the extension rules. That is
+Claude Code when `CLAUDE.md` has no `@AGENTS.md` line, Gemini CLI, Aider, Copilot, Qwen, Goose and Crush. Codex,
+Cursor, OpenCode, Amp, Droid and Kimi read the file themselves and get no copy, so no tokens are spent twice. A link or
+a path that leaves the project is never read.
+
 ### Changes in the tracker
 
 Skribly watches the tasks assigned to you and the tasks you started. It asks each tracker only for what changed since the
@@ -146,7 +152,8 @@ When something changed that you did not do yourself:
 
 - the task shows a **changed in tracker** badge in **Tasks**, and opening it shows what changed (new comments, a changed
   description, a changed status) until you open another task;
-- `TASK.md` of a started task is rewritten (the extension rules at its end stay); `STATE.md` is never touched;
+- `TASK.md` of a started task is rewritten (the `AGENTS.md` copy and the extension rules at its end stay); `STATE.md`
+  is never touched;
 - a notification appears when the window has no focus and notifications are on.
 
 There are two separate "seen up to" markers. The app's marker moves when you open the task in **Tasks** and only clears
