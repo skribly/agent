@@ -5,7 +5,7 @@
  * a failed editor detection never blocks the start. Every request waits for the startup promise of startup.ts, so it
  * runs with the login shell's PATH and after the panes from before a restart are back; editor detection runs first.
  */
-import { app, dialog, ipcMain, shell, BrowserWindow } from 'electron'
+import { app, desktopCapturer, dialog, ipcMain, shell, systemPreferences, BrowserWindow } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Api, ApiMethod } from '@shared/types'
@@ -27,6 +27,7 @@ import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/
 import { fork, forkSourcePick } from './plugin-host/fork'
 import { afterReady } from './startup'
 import { dataDir, readJson, writeJson } from './store'
+import { captureWindow, listWindows, type CaptureDeps } from './services/window-capture'
 import { detectAgents } from './services/agents'
 import { agentCliUpdates } from './services/cli-update'
 import { auditSecurity } from './services/audits/security'
@@ -484,6 +485,8 @@ const handlers: Api = {
   pickFiles: async (title) => pickFiles(title),
   expandAttachments: async (paths) => expandAttachments(paths),
   attachmentSave: async (name, base64) => saveAttachment(name, base64),
+  windowCaptureList: async () => listWindows(windowCaptureDeps()),
+  windowCaptureSave: async (id) => captureWindow(windowCaptureDeps(), id),
   imageDataUrl: async (file) => imageDataUrl(file),
   vcsCloneUrl: async ({ url, parentDir, branch }) => {
     writeJson('vcs-clone', { dir: parentDir })
@@ -1007,6 +1010,16 @@ function imageDataUrl(file: string): string {
   const buffer = fs.readFileSync(full)
   if (buffer.length > ATTACHMENT_LIMIT) throw new Error('Plik jest za duży (limit 25 MB).')
   return `data:${type};base64,${buffer.toString('base64')}`
+}
+
+function windowCaptureDeps(): CaptureDeps {
+  return {
+    capturer: desktopCapturer,
+    screenAccess: () => systemPreferences.getMediaAccessStatus('screen'),
+    platform: process.platform,
+    attachmentsDir: () => nodePath.join(dataDir(), 'attachments'),
+    translate: mt
+  }
 }
 
 function saveAttachment(name: string, base64: string): string {

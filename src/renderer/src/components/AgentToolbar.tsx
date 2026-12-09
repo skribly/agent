@@ -9,7 +9,7 @@
  * ContextStat warns when the session is at or above the compact threshold, or 80% of a known context window.
  * TaskListStat shows the agent's own task list (Claude Code's TodoWrite) beside the subagents and the context. The
  * paperclip offers files or a whole folder; a dropped or picked folder is expanded to its files, skipping
- * dependency, build, hidden and cache directories, up to a cap (src/shared/attach-folder.ts). An attached image
+ * dependency, build, hidden and cache directories, up to a cap (src/shared/attach-folder.ts). Okno… lists the windows open on the desktop and attaches a snapshot of the chosen one (ADR 0006, step 1). An attached image
  * can be marked with a pen, arrows and boxes before it is sent; the marked copy replaces the original in the list
  * of files.
  */
@@ -34,6 +34,7 @@ import { annotatedName, isImagePath } from '@shared/image-annotate'
 import { tr } from '../i18n'
 import { api } from '../lib/api'
 import { ImageAnnotate } from './ImageAnnotate'
+import { WindowCaptureDialog } from './WindowCaptureDialog'
 import { formatDuration, formatTokens, matchCommands } from '../lib/session'
 import { contextFill, overCompactThreshold } from '@shared/compact'
 import { todoProgress, type AgentTodo } from '@shared/agent-todos'
@@ -322,6 +323,7 @@ export async function expandPicked(paths: string[]): Promise<string[]> {
 }
 
 export function AttachButton({ onFiles }: { onFiles: (paths: string[]) => void }) {
+  const [windows, setWindows] = useState(false)
   const pick = (kind: 'files' | 'folder', close: () => void) =>
     void attempt(async () => {
       close()
@@ -333,18 +335,31 @@ export function AttachButton({ onFiles }: { onFiles: (paths: string[]) => void }
       if (files.length) onFiles(files)
     })
   return (
-    <Popover label="Dołącz" width={180} button={<Paperclip size={13} />}>
-      {(close) => (
-        <div className="col" style={{ gap: 2, padding: 4 }}>
-          <Button variant="ghost" size="sm" onPress={() => pick('files', close)}>
-            Pliki
-          </Button>
-          <Button variant="ghost" size="sm" onPress={() => pick('folder', close)}>
-            Folder
-          </Button>
-        </div>
-      )}
-    </Popover>
+    <>
+      <Popover label="Dołącz" width={180} button={<Paperclip size={13} />}>
+        {(close) => (
+          <div className="col" style={{ gap: 2, padding: 4 }}>
+            <Button variant="ghost" size="sm" onPress={() => pick('files', close)}>
+              Pliki
+            </Button>
+            <Button variant="ghost" size="sm" onPress={() => pick('folder', close)}>
+              Folder
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => {
+                close()
+                setWindows(true)
+              }}
+            >
+              {tr('Okno…')}
+            </Button>
+          </div>
+        )}
+      </Popover>
+      {windows && <WindowCaptureDialog onPick={(file) => onFiles([file])} onClose={() => setWindows(false)} />}
+    </>
   )
 }
 

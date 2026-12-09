@@ -568,5 +568,10 @@ export const UNREACHED_BY_SWITCH = [
     id: 'external-links',
     title: 'Odnośniki',
     text: 'Odnośnik otwiera się w systemowej przeglądarce dopiero po Twoim kliknięciu.'
+  },
+  {
+    id: 'window-capture',
+    title: 'Zrzut okna',
+    text: 'Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.'
   }
 ] as const satisfies readonly Unreached[]

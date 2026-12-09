@@ -4461,5 +4461,15 @@
   "github.com/skribly/agent, rejestr npm (registry.npmjs.org) i github.com przez GitHub CLI": "github.com/skribly/agent、npm レジストリ (registry.npmjs.org)、GitHub CLI 経由の github.com",
   "Na Twoje polecenie klonuje publiczne repozytorium skribly/agent do folderu danych aplikacji (albo dodaje worktree i gałąź fork/<nazwa> w Twoim klonie) i pobiera jego develop, gdy tworzysz zmianę. Budowanie uruchamia npm ci, które pobiera pakiety z rejestru npm. Szkic pull requesta: GitHub CLI sprawdza logowanie i prawo zapisu, w razie potrzeby tworzy Twój fork skribly/agent, git wypycha gałąź z poświadczeniem z gh, a gh tworzy szkic pull requesta. Używa logowania, które ma gh; aplikacja nie przekazuje tokenu.": "求めに応じて公開リポジトリ skribly/agent をアプリのデータフォルダーにクローンし (または自分のクローンに worktree とブランチ fork/<名前> を追加し)、変更を作るときにその develop を取得します。ビルドは npm ci を実行し、npm レジストリからパッケージをダウンロードします。プルリクエストの下書き: GitHub CLI がログインと書き込み権限を確認し、必要なら skribly/agent のフォークを作成し、git が gh の認証情報でブランチを push し、gh がプルリクエストの下書きを作成します。gh のログインを使い、アプリはトークンを渡しません。",
   "Tylko po kliknięciu klonowania, utworzenia zmiany, budowania albo utworzenia szkicu pull requesta w części Głębsze zmiany strony Rozbuduj agenta.": "「エージェントを拡張」ページの「より深い変更」で、クローン、変更の作成、ビルド、プルリクエストの下書き作成をクリックしたときだけ。",
-  "Żeby głębszą zmianę aplikacji zrobić i wypróbować w osobnej wersji deweloperskiej i zaproponować ją jako szkic pull requesta.": "アプリのより深い変更を別の開発版で作って試し、プルリクエストの下書きとして提案できるようにするため。"
+  "Żeby głębszą zmianę aplikacji zrobić i wypróbować w osobnej wersji deweloperskiej i zaproponować ją jako szkic pull requesta.": "アプリのより深い変更を別の開発版で作って試し、プルリクエストの下書きとして提案できるようにするため。",
+  "Okno…": "ウィンドウ…",
+  "Dołącz zrzut okna": "ウィンドウのスナップショットを添付",
+  "Odczytywanie okien…": "ウィンドウを読み込んでいます…",
+  "Nie ma otwartych okien do przechwycenia.": "キャプチャできる開いているウィンドウはありません。",
+  "Okno bez nazwy": "無題のウィンドウ",
+  "Nie udało się odczytać listy okien.": "ウィンドウの一覧を読み込めませんでした。",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "画面収録の許可がありません。macOS では、システム設定の「プライバシーとセキュリティ」の「画面収録」で Skribly の許可をオンにしてください。",
+  "Tego okna już nie ma. Odśwież listę okien.": "このウィンドウはもうありません。ウィンドウの一覧を更新してください。",
+  "Zrzut okna": "ウィンドウのスナップショット",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "クリップ、ウィンドウ… はデスクトップで開いているウィンドウを一覧表示し、選んだウィンドウのスナップショットをアプリのデータフォルダーに下書きの添付として保存します。その一覧を開くまで何もキャプチャされず、スナップショットがこのコンピューターから出るのは下書きを送信したときだけです。macOS ではシステムが画面収録の許可を求めます。"
 }

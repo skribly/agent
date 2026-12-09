@@ -1249,6 +1249,15 @@ export interface UserLanguage {
   from: 'shipped' | 'machine' | 'file' | 'new'
 }
 
+export interface WindowCapture {
+  id: string
+  name: string
+  thumbnail: string
+}
+
+export type WindowCaptureList =
+  { status: 'ok'; windows: WindowCapture[] } | { status: 'denied' | 'failed'; message: string }
+
 export interface Api {
   appInfo(): Promise<AppInfo>
   settingsGet(): Promise<Settings>
@@ -1323,6 +1332,8 @@ export interface Api {
   pickFiles(title?: string): Promise<string[]>
   expandAttachments(paths: string[]): Promise<ExpandedAttachments>
   attachmentSave(name: string, base64: string): Promise<string>
+  windowCaptureList(): Promise<WindowCaptureList>
+  windowCaptureSave(id: string): Promise<string>
   imageDataUrl(path: string): Promise<string>
   vcsCloneUrl(opts: { url: string; parentDir: string; branch?: string }): Promise<Project>
   vcsCloneCancel(): Promise<void>

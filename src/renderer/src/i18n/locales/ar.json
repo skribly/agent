@@ -4461,5 +4461,15 @@
   "github.com/skribly/agent, rejestr npm (registry.npmjs.org) i github.com przez GitHub CLI": "github.com/skribly/agent وسجل npm (registry.npmjs.org) وgithub.com عبر GitHub CLI",
   "Na Twoje polecenie klonuje publiczne repozytorium skribly/agent do folderu danych aplikacji (albo dodaje worktree i gałąź fork/<nazwa> w Twoim klonie) i pobiera jego develop, gdy tworzysz zmianę. Budowanie uruchamia npm ci, które pobiera pakiety z rejestru npm. Szkic pull requesta: GitHub CLI sprawdza logowanie i prawo zapisu, w razie potrzeby tworzy Twój fork skribly/agent, git wypycha gałąź z poświadczeniem z gh, a gh tworzy szkic pull requesta. Używa logowania, które ma gh; aplikacja nie przekazuje tokenu.": "عند طلبك يستنسخ المستودع العام skribly/agent إلى مجلد بيانات التطبيق (أو يضيف شجرة عمل والفرع fork/<الاسم> في نسختك المستنسخة) ويجلب develop الخاص به عند إنشاء تغيير. يشغّل البناء npm ci الذي ينزّل الحزم من سجل npm. مسودة طلب السحب: تتحقق GitHub CLI من تسجيل الدخول وحق الكتابة، وتنشئ نسختك المتفرعة من skribly/agent عند الحاجة، ويدفع git الفرع ببيانات اعتماد gh، وينشئ gh مسودة طلب السحب. يستخدم تسجيل الدخول الذي لدى gh؛ ولا يمرّر التطبيق أي رمز.",
   "Tylko po kliknięciu klonowania, utworzenia zmiany, budowania albo utworzenia szkicu pull requesta w części Głębsze zmiany strony Rozbuduj agenta.": "فقط بعد النقر على الاستنساخ أو إنشاء تغيير أو البناء أو إنشاء مسودة طلب السحب في قسم تغييرات أعمق من صفحة توسيع الوكيل.",
-  "Żeby głębszą zmianę aplikacji zrobić i wypróbować w osobnej wersji deweloperskiej i zaproponować ją jako szkic pull requesta.": "لإجراء تغيير أعمق في التطبيق وتجربته في نسخة تطوير منفصلة واقتراحه كمسودة طلب سحب."
+  "Żeby głębszą zmianę aplikacji zrobić i wypróbować w osobnej wersji deweloperskiej i zaproponować ją jako szkic pull requesta.": "لإجراء تغيير أعمق في التطبيق وتجربته في نسخة تطوير منفصلة واقتراحه كمسودة طلب سحب.",
+  "Okno…": "نافذة…",
+  "Dołącz zrzut okna": "إرفاق لقطة نافذة",
+  "Odczytywanie okien…": "جارٍ قراءة النوافذ…",
+  "Nie ma otwartych okien do przechwycenia.": "لا توجد نوافذ مفتوحة لالتقاطها.",
+  "Okno bez nazwy": "نافذة بلا عنوان",
+  "Nie udało się odczytać listy okien.": "تعذّرت قراءة قائمة النوافذ.",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "لا يوجد إذن لتسجيل الشاشة. على macOS فعّله لـ Skribly في إعدادات النظام، ضمن الخصوصية والأمان، تسجيل الشاشة.",
+  "Tego okna już nie ma. Odśwież listę okien.": "لم تعد هذه النافذة موجودة. حدّث قائمة النوافذ.",
+  "Zrzut okna": "لقطة نافذة",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "مشبك الورق، نافذة… يعرض النوافذ المفتوحة على سطح المكتب ويحفظ لقطة للنافذة المختارة في مجلد بيانات التطبيق كمرفق للمسودة. لا يتم التقاط أي شيء حتى تفتح تلك القائمة، ولا تغادر اللقطة هذا الحاسوب إلا عند إرسال المسودة. على macOS يطلب النظام إذن تسجيل الشاشة."
 }

@@ -146,6 +146,7 @@ One module per feature of the main process.
 - `user-languages.ts`: User languages: the translations a user added or fixed in Settings, "Translate the Agent".
 - `vcs.ts`: This service manages Git hosting accounts, repositories, and contribution data.
 - `visual-store.ts`: The screenshots of the visual regression check, kept in the app's data folder under `visual/<project>/`: one baseline per page and width (`<page>-<width>.png`, taken before a release) and the latest capture next to it (`<page>-<width>.after.png`).
+- `window-capture.ts`: Lists the windows open on the desktop and saves a snapshot of one as an attachment of the draft.
 - `worktree-board.ts`: Reads the worktrees of every project for the Worktrees view and removes one only after checking it again.
 - `worktree-pool.ts`: Busy-folder detection and the pool of prepared worktrees.
 - `worktrees.ts`: This service creates, lists, and removes Git worktrees for project agents.
@@ -427,6 +428,7 @@ Shared React components.
 - `UsageBoard.tsx`: The usage board: token use per day, agent and project for a chosen period, opened from the token chart.
 - `VcsSettings.tsx`: Provides account, repository, folder, and author identity settings for Git services.
 - `VisualRegression.tsx`: The visual regression tab of the Audits view.
+- `WindowCaptureDialog.tsx`: Shows the windows open on the desktop so the person can attach a snapshot of one to the draft.
 - `WorktreePool.tsx`: The interface of busy-folder detection and the pool of prepared worktrees: the "main folder is busy" notice in the start dialog with "Pracuj równolegle", the first-worktree questions (setup command, local files to copy, "Nie czekaj"), the project settings for them, and the "Usuń wolne worktree" button.
 - `ui.tsx`: Contains shared renderer controls such as modals, empty states, badges, and toggles.
 
