@@ -6,7 +6,8 @@
  * and, for a code repository, also .docs/adr, the guard hooks in .tools/hooks,
  * .claude/agents and the uniform npm scripts (setup, check, format, format:check;
  * setup installs the hooks). Two further checks (ADR 0044) are warnings until
- * --strict makes them fail: checkClutter (files nobody needs) and checkRoot (the
+ * --strict makes them fail: checkClutter (files nobody needs; a local agent folder
+ * or file that git ignores, such as installed skills in .agents/, passes) and checkRoot (the
  * root entries a kind of repository may have, read from "skribly": { "kind" } in
  * package.json).
  * Inside a git repository --links reads the Markdown files git lists (tracked,
@@ -14,16 +15,35 @@
  * reported; outside one the folder is walked. Windows has no executable bit, so
  * there a hook counts as executable when the git index records it with mode
  * 100755; elsewhere the file system's mode is read.
- * Usage: node .tools/check-standard.mjs [dir] [--docs-only] [--links] [--strict] [--help]
+ * The root entries a kind of repository may have (ROOT_KIND) are the ones the Skribly repositories really keep at
+ * their root, read from .tools/repos.json and the folders of the id, tracker, agent and api repositories and the app
+ * template; the names of the older layout (ROOT_PENDING) stay allowed until every repository has moved off it.
+ * An app may keep npm workspaces in `packages/` at its root (the MCP repository ships its conformance kit there).
+ * The quality gate of knowledge/quality.md in the starter (checkGate) is read from files only, nothing is run: every
+ * repository runs the agent-skills rules check (a package.json script or a workflow step); a site also has test:e2e
+ * with an axe check, lighthouse-budget.json and an seo.spec test; an app has test:e2e with an axe check and API tests
+ * under test/api/, and an app that serves no pages ("skribly": { "ui": false }, such as an API, an MCP server or a bot)
+ * needs no axe check. In one repository the gate is a warning until --gate makes it fail; --all reads every repository
+ * of .tools/repos.json and repos.private.json, names each one that lacks its gate and exits 1, and --rows prints
+ * those repositories as the rows of .docs/plan/standard-gaps.md. An edition (`editions` of a repository, a worktree
+ * of it on another branch) is read from its `dir` (the Laravel edition's is `_wt/cms-laravel`, whatever branch that
+ * worktree has checked out), or, when that folder is missing, from the worktree that `git worktree list` of the
+ * repository names for its branch, which is where the starter leaves an edition whose branch is already checked out
+ * elsewhere.
+ * Usage: node .tools/check-standard.mjs [dir] [--docs-only] [--links] [--strict] [--gate] [--help]
+ *        node .tools/check-standard.mjs --all [--rows] [--root <dir>] [--config <repos.json>] [--private <file>]
  * Zero dependencies, Node 26.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { homedir } from 'node:os'
+import { dirname, join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const HELP = `check-standard.mjs: verify the Skribly repository standard.
 
-Usage: node .tools/check-standard.mjs [dir] [--docs-only] [--links] [--strict]
+Usage: node .tools/check-standard.mjs [dir] [--docs-only] [--links] [--strict] [--gate]
+       node .tools/check-standard.mjs --all [--rows] [--root <dir>] [--config <repos.json>] [--private <file>]
 
   dir          the repository folder (default: the current folder)
   --docs-only  check only the files scaffold-repo.mjs writes (README, AGENTS.md,
@@ -34,24 +54,51 @@ Usage: node .tools/check-standard.mjs [dir] [--docs-only] [--links] [--strict]
                untracked files that .gitignore does not exclude)
   --strict     fail on the clutter and root-entry findings too; without it they are
                printed as warnings and the exit code does not change
+  --gate       fail when the quality gate of the repository's kind is missing; without
+               it the gate is printed as warnings (--docs-only skips the gate)
+  --all        check only the quality gate, in every repository of .tools/repos.json and
+               .tools/repos.private.json; exit 1 when one lacks its gate
+  --rows       with --all, print the repositories that lack their gate as the rows of
+               .docs/plan/standard-gaps.md (Repository | Standard | Task | Evidence)
+  --root <dir> with --all, the folder that holds the repositories (default: repos.json root)
+  --config <f> with --all, another repos.json; --private <f> another private list (default:
+               repos.private.json beside the config, when it exists)
   --help       print this text
+
+Quality gate (knowledge/quality.md in the starter), read from files only, nothing is run:
+  every repository  the agent-skills rules check: a package.json script or a step in
+                    .github/workflows/*.yml that runs "agent-skills rules ... --check"
+  site              a "test:e2e" script in the root package.json; an axe check in the e2e
+                    tests (AxeBuilder or an axe-core import in an e2e file: a file in an
+                    e2e/ folder, with e2e in its name, or named by a test:e2e script; or
+                    @axe-core/playwright in the dependencies); lighthouse-budget.json (a
+                    Lighthouse budget array) at the root or in a workspace; an SEO test
+                    named seo.spec.*, seo.test.* or seo.e2e.* that names title,
+                    description, canonical and hreflang
+  app               "test:e2e" with the axe check as above; API tests: a *.test.* or
+                    *.spec.* file under a test/api/ folder; an app that serves no pages
+                    says "skribly": { "kind": "app", "ui": false } and needs no axe check
+The kind is "skribly": { "kind" } in package.json; with --all a repository without it takes
+the kind of repos.json (a template, cli, tool or infrastructure needs the rules check only).
 
 Clutter (ADR 0044): .agents/, a .claude/skills/ folder that the generator's lock
 .skribly/agent-files.json records (a copy; any other skill folder is hand-written and
-passes), GEMINI.md, .skribly/agent-files.json, a .mcp.json with no server.
+passes), GEMINI.md, .skribly/agent-files.json, a .mcp.json with no server. Inside a git
+repository the local agent files that git ignores (.agents/, GEMINI.md, the lock and the
+skill copies it records) are someone's installed skills, not kept files, and pass.
 Root entries: package.json carries "skribly": { "kind": "library" | "app" | "site" | "docs" };
 without a package.json the kind is docs. Every root entry (files git lists, or the
 folder's entries outside git) must be on the allowlist of that kind; an entry off it is
-named. Some names of the old layout stay allowed until the moves of the hygiene plan
-(V1, V2) and the merges (M2, M3) land.
+named. Some names of the older layout stay allowed until every repository has moved
+off it.
 
 README.md must open with a "# Name" line, or with a centred logo block (<p align="center">
 holding an image) followed by the name as an <h1> element. There is exactly one top-level
 title, and it comes before the first "## " section. The file holds the "## " sections of the README template
 in order: Quick start, Features, Part of the Skribly ecosystem, Development, Documentation,
 Changelog, Authors (the five names, in order), Licence. A documentation-only repository, as
-scaffold-repo.mjs writes it, has no Features and no Changelog and names the ecosystem before
-the quick start.
+scaffold-repo.mjs writes it, has no Features and no Changelog; the other sections keep
+the same order.
 
 A code repository must also have .docs/adr/, the hooks of .tools/hooks, .claude/agents/
 and in package.json the scripts setup (which sets core.hooksPath), check, format and
@@ -83,8 +130,8 @@ const README_SECTIONS = [
   ['licence', true]
 ]
 const DOCS_ONLY_SECTIONS = [
-  ['part of the skribly ecosystem', true],
   ['quick start', true],
+  ['part of the skribly ecosystem', true],
   ['development', true],
   ['documentation', true],
   ['authors', true],
@@ -287,43 +334,19 @@ const ROOT_CODE = [
   'test',
   'scripts'
 ]
-// Each name added below holds something the plan's repositories really keep at their root
-// (read from .tools/repos.json and the folders of skribly/id, tracker, agent, api and the app template).
 const ROOT_KIND = {
   docs: [],
-  library: [
-    'presets',
-    'generated',
-    'css',
-    'astro',
-    'fonts',
-    'tokens',
-    'site',
-    // core ships the platform SQL migrations as package files (migrations/*.sql, exported by package.json)
-    'migrations',
-    // core holds the compatibility matrix of the release train (release-train.md 9.2)
-    'compat.json'
-  ],
+  library: ['presets', 'generated', 'css', 'astro', 'fonts', 'tokens', 'site', 'migrations', 'compat.json', 'patterns'],
   app: [
-    // the app's own SQL migrations (skribly/id and the template keep them at the root, beside drizzle.config.ts)
     'migrations',
-    // generated schema and contract files an app commits (skribly/id, template)
     'generated',
-    // the host configuration of an app whose product is an edge server (skribly/api serves nginx/api.conf)
     'nginx',
-    // vendored @skribly tarballs until the packages are published to the registry (every Next.js app, the agent, the tracker)
     'vendor',
-    // Polish and English language files of an app (tracker, template)
     'lang',
-    // browser tests of an app, beside its Playwright config (template)
     'e2e',
-    // the local stack file of an app (skribly/id, template); docker-compose.yml below is the older spelling
     'compose.yaml',
-    // the architecture boundary rules (mechanism 8), synced from core with the dependency-cruiser hook
     '.dependency-cruiser.cjs',
-    // the migration linter configuration of an app with a database
     '.squawk.toml',
-    // line-ending and diff rules of a repository with binary or generated files (tracker, agent)
     '.gitattributes',
     'app',
     'build',
@@ -334,11 +357,16 @@ const ROOT_KIND = {
     'docker-compose.yml',
     '.dockerignore',
     '.env.example',
-    'electron-builder.yml'
+    'electron-builder.yml',
+    'electron.vite.config.ts',
+    '.gitleaksignore',
+    'assets',
+    'storage',
+    'lighthouse-budget.json',
+    'packages'
   ],
-  site: ['vendor', 'public']
+  site: ['vendor', 'public', 'e2e', 'lighthouse-budget.json']
 }
-// Names of the old layout, allowed until the plan's moves and merges land (V1, V2, M2, M3, T1).
 const ROOT_PENDING = {
   library: [
     'oxlint',
@@ -354,6 +382,9 @@ const ROOT_PENDING = {
   app: ['.prettierrc.json', 'VERSION'],
   site: ['.prettierrc.json', 'VERSION'],
   docs: []
+}
+const ROOT_PATTERN = {
+  library: /^(?:[\w-]+\.css|icons(?:-[\w-]+)?\.(?:css|json|svg))$/
 }
 const ROOT_PENDING_ALL = ['.cursor', '.mcp.json']
 const ROOT_CONFIG = /^(?:tsconfig(?:\.[\w-]+)?\.json|[\w-]+\.config\.(?:ts|mts|cts|js|mjs|cjs))$/
@@ -375,11 +406,21 @@ function rootEntries(dir) {
   return readdirSync(dir).filter((name) => !SKIP_DIRS.has(name))
 }
 
+function isIgnored(dir, rel) {
+  try {
+    git(['check-ignore', '-q', '--', rel], dir)
+    return true
+  } catch {
+    return false
+  }
+}
+
 function checkClutter(dir, advice) {
-  if (existsSync(join(dir, '.agents'))) advice.push('clutter: .agents/ is not kept (ADR 0044)')
-  if (existsSync(join(dir, 'GEMINI.md'))) advice.push('clutter: GEMINI.md is not kept (ADR 0044)')
+  const kept = (rel) => existsSync(join(dir, rel)) && !isIgnored(dir, rel)
+  if (kept('.agents')) advice.push('clutter: .agents/ is not kept (ADR 0044)')
+  if (kept('GEMINI.md')) advice.push('clutter: GEMINI.md is not kept (ADR 0044)')
   const lock = join(dir, '.skribly', 'agent-files.json')
-  if (isFile(lock)) {
+  if (isFile(lock) && !isIgnored(dir, '.skribly/agent-files.json')) {
     advice.push('clutter: .skribly/agent-files.json is not kept (ADR 0044)')
     let recorded = []
     try {
@@ -388,7 +429,7 @@ function checkClutter(dir, advice) {
       advice.push('clutter: .skribly/agent-files.json is not valid JSON')
     }
     for (const name of recorded) {
-      if (/^\.claude\/skills\/[^/]+$/.test(name) && existsSync(join(dir, name)))
+      if (/^\.claude\/skills\/[^/]+$/.test(name) && kept(name))
         advice.push(`clutter: ${name}/ is a generated skill copy (ADR 0044)`)
     }
   }
@@ -424,9 +465,223 @@ function checkRoot(dir, advice) {
     ...ROOT_PENDING_ALL
   ])
   for (const name of rootEntries(dir).toSorted()) {
-    if (!allowed.has(name) && !(kind !== 'docs' && ROOT_CONFIG.test(name)))
+    if (!allowed.has(name) && !(kind !== 'docs' && ROOT_CONFIG.test(name)) && !ROOT_PATTERN[kind]?.test(name))
       advice.push(`root: ${name} is not on the allowlist of a ${kind} repository`)
   }
+}
+
+const GATE_SKIP = new Set([
+  ...SKIP_DIRS,
+  'vendor',
+  '.docs',
+  'public',
+  'storage',
+  'test-results',
+  'playwright-report',
+  'out',
+  'release'
+])
+const CODE_FILE = /\.[cm]?[jt]sx?$/
+const RULES_CALL = /\bagent-skills(?:\.mjs)?\s+rules\b[^\n;&|]*--check\b/
+const AXE_USE = /AxeBuilder|['"]@?axe-core\b/
+const SEO_FILE = /^seo\.(?:spec|test|e2e)\.[cm]?[jt]sx?$/
+const SEO_WORDS = ['title', 'description', 'canonical', 'hreflang']
+const API_TEST = /(?:^|\/)test\/api\/(?:.+\/)?[^/]+\.(?:test|spec)\.[cm]?[jt]sx?$/
+const BUDGET = 'lighthouse-budget.json'
+const GATE = {
+  e2e: 'a `test:e2e` script',
+  axe: 'an axe check in the e2e tests',
+  budget: '`lighthouse-budget.json`',
+  seo: 'an `seo.spec` test of title, description, canonical and hreflang',
+  api: 'API tests under `test/api/`',
+  rules: 'the `agent-skills rules --check` script'
+}
+const GATE_KIND = {
+  site: ['e2e', 'axe', 'budget', 'seo', 'rules'],
+  app: ['e2e', 'axe', 'api', 'rules']
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(read(file))
+  } catch {
+    return null
+  }
+}
+
+function workspaceDirs(dir, manifest) {
+  const patterns = Array.isArray(manifest?.workspaces) ? manifest.workspaces : (manifest?.workspaces?.packages ?? [])
+  const found = []
+  for (const pattern of patterns) {
+    if (typeof pattern !== 'string') continue
+    if (pattern.endsWith('/*')) {
+      const base = join(dir, pattern.slice(0, -2))
+      if (isDir(base)) for (const name of readdirSync(base)) if (isDir(join(base, name))) found.push(join(base, name))
+    } else if (isDir(join(dir, pattern))) found.push(join(dir, pattern))
+  }
+  return found
+}
+
+function walkFiles(dir, root, found) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      if (!GATE_SKIP.has(entry.name)) walkFiles(full, root, found)
+    } else if (entry.isFile()) found.push(relative(root, full).split(sep).join('/'))
+  }
+}
+
+function e2eFiles(dir, files, packages) {
+  const named = new Set()
+  for (const { at, manifest } of packages) {
+    const script = manifest?.scripts?.['test:e2e']
+    if (typeof script !== 'string') continue
+    for (const match of script.matchAll(/[\w./-]+\.[cm]?[jt]sx?\b/g)) {
+      const rel = relative(dir, join(at, match[0])).split(sep).join('/')
+      if (isFile(join(dir, rel))) named.add(rel)
+    }
+  }
+  return files.filter((rel) => {
+    if (!CODE_FILE.test(rel)) return false
+    const parts = rel.split('/')
+    return named.has(rel) || parts.includes('e2e') || parts.at(-1).toLowerCase().includes('e2e')
+  })
+}
+
+function hasRulesCheck(dir, manifest) {
+  if (Object.values(manifest?.scripts ?? {}).some((script) => typeof script === 'string' && RULES_CALL.test(script)))
+    return true
+  const workflows = join(dir, '.github', 'workflows')
+  if (!isDir(workflows)) return false
+  return readdirSync(workflows).some(
+    (name) => /\.ya?ml$/.test(name) && isFile(join(workflows, name)) && RULES_CALL.test(read(join(workflows, name)))
+  )
+}
+
+function budgetGap(dirs, dir) {
+  const files = dirs.map((at) => join(at, BUDGET)).filter(isFile)
+  if (files.length === 0) return `no ${BUDGET} at the root or in a workspace`
+  for (const file of files) {
+    const budget = readJson(file)
+    const valid =
+      Array.isArray(budget) &&
+      budget.length > 0 &&
+      budget.every((entry) => entry && typeof entry === 'object') &&
+      budget.some((entry) => entry.timings || entry.resourceSizes || entry.resourceCounts)
+    if (!valid)
+      return `${relative(dir, file).split(sep).join('/')} is not a Lighthouse budget array (timings, resourceSizes or resourceCounts)`
+  }
+  return null
+}
+
+function seoGap(dir, files) {
+  const tests = files.filter((rel) => SEO_FILE.test(rel.split('/').at(-1)))
+  if (tests.length === 0) return 'no seo.spec, seo.test or seo.e2e test file'
+  for (const rel of tests) {
+    const text = read(join(dir, rel)).toLowerCase()
+    if (SEO_WORDS.every((word) => text.includes(word))) return null
+  }
+  const text = read(join(dir, tests[0])).toLowerCase()
+  return `${tests[0]} does not name ${SEO_WORDS.filter((word) => !text.includes(word)).join(', ')}`
+}
+
+function checkGate(dir, kind) {
+  const manifest = readJson(join(dir, 'package.json'))
+  const dirs = [dir, ...workspaceDirs(dir, manifest)]
+  const packages = dirs.map((at) => ({ at, manifest: at === dir ? manifest : readJson(join(at, 'package.json')) }))
+  const noPages = kind === 'app' && manifest?.skribly?.ui === false
+  const needs = (GATE_KIND[kind] ?? ['rules']).filter((key) => !(noPages && key === 'axe'))
+  const files = []
+  if (needs.length > 1) walkFiles(dir, dir, files)
+  const gaps = []
+  const gap = (key, evidence) => gaps.push({ key, task: GATE[key], evidence })
+  if (needs.includes('e2e') && typeof manifest?.scripts?.['test:e2e'] !== 'string')
+    gap('e2e', manifest ? 'package.json has no test:e2e script' : 'no package.json')
+  if (needs.includes('axe')) {
+    const dependency = packages.some(({ manifest: entry }) =>
+      Boolean(entry?.dependencies?.['@axe-core/playwright'] ?? entry?.devDependencies?.['@axe-core/playwright'])
+    )
+    const used = e2eFiles(dir, files, packages).some((rel) => AXE_USE.test(read(join(dir, rel))))
+    if (!dependency && !used) gap('axe', 'no AxeBuilder or axe-core in the e2e files and no @axe-core/playwright')
+  }
+  if (needs.includes('budget')) {
+    const evidence = budgetGap(dirs, dir)
+    if (evidence) gap('budget', evidence)
+  }
+  if (needs.includes('seo')) {
+    const evidence = seoGap(dir, files)
+    if (evidence) gap('seo', evidence)
+  }
+  if (needs.includes('api') && !files.some((rel) => API_TEST.test(rel)))
+    gap('api', 'no test file under a test/api/ folder')
+  if (!hasRulesCheck(dir, manifest)) gap('rules', 'no script or workflow step runs agent-skills rules --check')
+  return gaps
+}
+
+function gateRow(entry) {
+  const what = GATE_KIND[entry.kind]
+    ? `the quality gate of ${entry.kind === 'app' ? 'an' : 'a'} ${entry.kind}`
+    : 'the quality gate'
+  const task = `Add ${what}: ${entry.gaps.map((gap) => gap.task).join('; ')}.`
+  const evidence = `${entry.gaps.map((gap) => gap.evidence).join('; ')} (\`check-standard --all\`).`
+  return `| ${entry.id} | gate | ${task} | ${evidence.charAt(0).toUpperCase()}${evidence.slice(1)} |`
+}
+
+function repoDir(root, repo) {
+  const dir = join(root, repo.dir)
+  if (isDir(dir) || repo.worktreeOf === undefined || !isDir(join(root, repo.worktreeOf))) return dir
+  try {
+    const block = git(['worktree', 'list', '--porcelain'], join(root, repo.worktreeOf))
+      .replace(/\r\n?/g, '\n')
+      .split('\n\n')
+      .find((entry) => entry.split('\n').includes(`branch refs/heads/${repo.branch}`))
+    return block === undefined ? dir : block.split('\n')[0].replace(/^worktree /, '')
+  } catch {
+    return dir
+  }
+}
+
+function gateAll(options) {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const configFile = resolve(options.config ?? join(here, 'repos.json'))
+  const config = readJson(configFile)
+  if (!config || !Array.isArray(config.repos)) {
+    err(`check-standard: ${configFile} is not a repos.json with "repos"`)
+    return 2
+  }
+  const privateFile = resolve(options.private ?? join(dirname(configFile), 'repos.private.json'))
+  const extra = isFile(privateFile) ? (readJson(privateFile)?.repos ?? []) : []
+  const root = resolve(options.root ?? String(config.root ?? '.').replace(/^~(?=$|\/)/, homedir()))
+  const repos = []
+  for (const repo of [...config.repos, ...extra]) {
+    repos.push(repo)
+    for (const edition of repo.editions ?? []) repos.push({ ...repo, ...edition, editions: [], worktreeOf: repo.dir })
+  }
+  const lacking = []
+  let skipped = 0
+  for (const repo of repos) {
+    const dir = repoDir(root, repo)
+    if (!isDir(dir)) {
+      skipped += 1
+      if (!options.rows) out(`gate: ${repo.id}: folder ${repo.dir} not found, skipped`)
+      continue
+    }
+    const own = readJson(join(dir, 'package.json'))?.skribly?.kind
+    const kind = KINDS.has(own) ? own : repo.kind
+    const gaps = checkGate(dir, kind)
+    if (gaps.length === 0) {
+      if (!options.rows) out(`gate: ${repo.id} (${kind}): ok`)
+      continue
+    }
+    lacking.push({ id: repo.id, kind, gaps })
+    if (!options.rows) out(`gate: ${repo.id} (${kind}): ${gaps.map((gap) => gap.evidence).join('; ')}`)
+  }
+  if (options.rows) for (const entry of lacking) out(gateRow(entry))
+  else {
+    const note = skipped > 0 ? `, ${skipped} skipped (no folder)` : ''
+    out(`check-standard --all: ${lacking.length} of ${repos.length - skipped} repositories lack their gate${note}`)
+  }
+  return lacking.length > 0 ? 1 : 0
 }
 
 function walkMarkdown(dir, found) {
@@ -478,36 +733,78 @@ function checkLinks(dir, problems) {
   }
 }
 
+const FLAGS = new Set(['--docs-only', '--links', '--strict', '--gate', '--all', '--rows'])
+const VALUES = new Set(['--root', '--config', '--private'])
+
+function parse(argv) {
+  const flags = new Set()
+  const values = {}
+  const rest = []
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]
+    if (FLAGS.has(arg)) flags.add(arg)
+    else if (VALUES.has(arg)) {
+      const value = argv[index + 1]
+      if (value === undefined || value.startsWith('--')) return { error: `${arg} needs a value` }
+      values[arg.slice(2)] = value
+      index += 1
+    } else if (arg.startsWith('--')) return { error: `unknown option ${arg}` }
+    else rest.push(arg)
+  }
+  return { flags, values, rest }
+}
+
 function main(argv) {
   if (argv.includes('--help') || argv.includes('-h')) {
     process.stdout.write(HELP)
     return 0
   }
-  const known = new Set(['--docs-only', '--links', '--strict'])
-  const unknown = argv.find((arg) => arg.startsWith('--') && !known.has(arg))
-  if (unknown) {
-    err(`check-standard: unknown option ${unknown}`)
+  const parsed = parse(argv)
+  if (parsed.error) {
+    err(`check-standard: ${parsed.error}`)
     return 2
   }
-  const dir = resolve(argv.find((arg) => !arg.startsWith('--')) ?? '.')
+  const { flags, values, rest } = parsed
+  if (flags.has('--all')) {
+    if (rest.length > 0) {
+      err('check-standard: --all takes no folder; --root names the folder of the repositories')
+      return 2
+    }
+    return gateAll({ ...values, rows: flags.has('--rows') })
+  }
+  if (flags.has('--rows') || Object.keys(values).length > 0) {
+    err('check-standard: --rows, --root, --config and --private go with --all')
+    return 2
+  }
+  const dir = resolve(rest[0] ?? '.')
   if (!isDir(dir)) {
     err(`check-standard: ${dir} is not a folder`)
     return 2
   }
-  const docsOnly = argv.includes('--docs-only')
+  const docsOnly = flags.has('--docs-only')
   const problems = []
   checkDocs(dir, problems)
   checkReadme(dir, problems, docsOnly)
   if (!docsOnly) checkCode(dir, problems)
-  if (argv.includes('--links')) checkLinks(dir, problems)
+  if (flags.has('--links')) checkLinks(dir, problems)
   const advice = []
   checkClutter(dir, advice)
   checkRoot(dir, advice)
-  const strict = argv.includes('--strict')
+  const kind = readKind(dir).kind
+  const gaps = docsOnly
+    ? []
+    : checkGate(dir, kind).map((gap) => `gate: ${gap.evidence}; a ${kind} repository needs ${gap.task}`)
+  const strict = flags.has('--strict')
+  const gate = flags.has('--gate')
   if (strict) problems.push(...advice)
+  if (gate) problems.push(...gaps)
   for (const problem of problems) out(`standard: ${problem}`)
   if (!strict) for (const warning of advice) out(`standard: warning: ${warning}`)
-  const note = !strict && advice.length > 0 ? ` and ${advice.length} warnings (--strict makes them fail)` : ''
+  if (!gate) for (const warning of gaps) out(`standard: warning: ${warning}`)
+  const notes = []
+  if (!strict && advice.length > 0) notes.push(`${advice.length} warnings (--strict makes them fail)`)
+  if (!gate && gaps.length > 0) notes.push(`${gaps.length} gate gaps (--gate makes them fail)`)
+  const note = notes.length > 0 ? ` and ${notes.join(' and ')}` : ''
   out(`check-standard: ${dir} (${docsOnly ? 'docs only' : 'code repository'}) has ${problems.length} problems${note}`)
   return problems.length > 0 ? 1 : 0
 }

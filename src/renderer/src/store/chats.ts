@@ -389,6 +389,16 @@ function update(id: string, fn: (c: Chat) => Chat) {
   useChats.setState({ chats: useChats.getState().chats.map((c) => (c.id === id ? fn(c) : c)) })
 }
 
+on('remote:send', ({ requestId, chatId, text }) => {
+  const chats = useChats.getState()
+  const chat = chats.chats.find((c) => c.id === chatId)
+  if (!chat || chat.busy) return void api.remoteSendDone(requestId, false).catch(() => undefined)
+  void chats
+    .send(chatId, text)
+    .then(() => api.remoteSendDone(requestId, true))
+    .catch(() => api.remoteSendDone(requestId, false))
+})
+
 on('chat:event', ({ chatId, event }) => {
   let next: QueuedMessage | undefined
   update(chatId, (c) => {

@@ -21,19 +21,17 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features</a> ·
+  <a href="#part-of-the-skribly-ecosystem">Ecosystem</a> ·
   <a href="#development">Development</a> ·
   <a href="#documentation">Documentation</a> ·
-  <a href="#part-of-the-skribly-ecosystem">Ecosystem</a> ·
   <a href="#authors">Authors</a>
 </p>
+
+**Skribly Agent** (the _Skribly Agent_ desktop app) puts Claude Code, Codex, Cursor Agent, Gemini and nine more side by side like in a terminal multiplexer, with tracker tasks, git, pipelines, skills, audits and a preview browser in one window. It replaces five terminals, task descriptions copy-pasted from Jira into a chat and one agent's output pasted into another — and it never adds a `Co-Authored-By` trailer nobody asked for. Everything runs locally, on macOS, Windows and Linux.
 
 <p align="center">
   <img src=".docs/media/agents.gif" width="100%" alt="Agents in split panes: a prompt is sent, the pane switches to working, Ctrl+B splits the tab" />
 </p>
-
-## What it is
-
-**Skribly Agent** (the _Skribly Agent_ desktop app) puts Claude Code, Codex, Cursor Agent, Gemini and nine more side by side like in a terminal multiplexer, with tracker tasks, git, pipelines, skills, audits and a preview browser in one window. It replaces five terminals, task descriptions copy-pasted from Jira into a chat and one agent's output pasted into another — and it never adds a `Co-Authored-By` trailer nobody asked for. Everything runs locally, on macOS, Windows and Linux.
 
 ## Quick start
 
@@ -98,6 +96,7 @@ npm run dev
         <li>Worktree per agent, SSH machines, resume after restart (<code>claude --resume</code>, <code>codex resume</code>), broadcast to selected panes, hand-off through <code>STATE.md</code>, and a chat mode.</li>
         <li><b>Agent panel on the right</b>, open over any view (<code>⌘⇧A</code>): pick the agent and model, use <code>/</code> commands, plugins and Remote Control, attach files, and see session time, subagents and context. Terminal sessions get the same tools in a bar under the pane.</li>
         <li><b>Sessions that keep up</b>: pin or snooze a session, stash a half-written prompt (<code>⌘S</code>), rewind to a message, keep a goal on a session, compact a large context by hand or automatically, see when a usage limit resets, and watch a pull request until it merges.</li>
+        <li><b>Chat tools</b> (next release): hide the agent's work behind counted rows and read every tool call in one tool log, start a new agent context in the same thread, get a suggested next message on request, open a side chat or a chat without a project, mention another session, a pull request or a model with <code>@</code> or <code>#</code>, attach files to an approval, settle a finished session, and open a past session from the history as a chat.</li>
         <li><b>Limits you set</b>: named concurrency pools cap how many runs of a kind work at once, and a managed policy file caps permission modes for every project on the machine or in a team.</li>
       </ul>
     </td>
@@ -141,6 +140,7 @@ npm run dev
       <ul>
         <li>Changes and index, branches, push and pull, history graph of all branches, pull requests through GitHub CLI.</li>
         <li><b>Commit suggestions without a model</b>: the pattern is learned from your history (<code>feat(scope): …</code>, <code>[KEY] …</code>, <code>KEY: …</code>, <code>#123 - …</code>), with language, type and scope from the files and the key from the branch.</li>
+        <li><b>Pull and merge requests</b> (next release): create one as a draft and amend its title or body later, send a session for review in one step (commit, push, open the pull request), watch a pull request from a session until it merges, get an agent-written review tour, and do the same on GitLab through <code>glab</code>.</li>
         <li><b>A commit hook strips AI trailers</b> such as <code>Co-Authored-By</code> and "Generated with…", including from commits made by agents.</li>
       </ul>
     </td>
@@ -412,7 +412,7 @@ Every notable change is recorded in [CHANGELOG.md](CHANGELOG.md).
 </tr>
 </table>
 
-## Support
+### Support
 
 If Skribly Agent saves you time and you want to support its development, pick whichever suits you: [GitHub Sponsors](https://github.com/sponsors/dawidolko) or [Buy Coffee](https://buycoffee.to/dawidolko).
 

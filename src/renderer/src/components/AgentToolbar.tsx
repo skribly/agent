@@ -9,9 +9,9 @@
  * ContextStat warns when the session is at or above the compact threshold, or 80% of a known context window.
  * TaskListStat shows the agent's own task list (Claude Code's TodoWrite) beside the subagents and the context. The
  * paperclip offers files or a whole folder; a dropped or picked folder is expanded to its files, skipping
- * dependency, build, hidden and cache directories, up to a cap (src/shared/attach-folder.ts). Okno… lists the windows open on the desktop and attaches a snapshot of the chosen one (ADR 0006, step 1). An attached image
- * can be marked with a pen, arrows and boxes before it is sent; the marked copy replaces the original in the list
- * of files.
+ * dependency, build, hidden and cache directories, up to a cap (src/shared/attach-folder.ts). Okno… lists the
+ * windows open on the desktop and attaches a snapshot of the chosen one (ADR 0006, step 1). An attached image can be
+ * marked with a pen, arrows and boxes before it is sent; the marked copy replaces the original in the list of files.
  */
 import {
   Bot,
