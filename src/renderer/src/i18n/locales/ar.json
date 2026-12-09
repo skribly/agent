@@ -4479,5 +4479,15 @@
   "Propozycja gościa": "اقتراح الضيف",
   "Udostępnij ten wątek gościowi w sieci lokalnej: gość go śledzi i proponuje wiadomości": "شارك هذه المحادثة مع ضيف على الشبكة المحلية: يتابعها الضيف ويقترح رسائل",
   "Nie ma takiego wątku.": "لا توجد محادثة كهذه.",
-  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "رابط للضيف (الشبكة المحلية نفسها). يرى الضيف هذه المحادثة فقط ويمكنه اقتراح رسالة؛ ترسلها أو ترفضها هنا. تنتهي المشاركة عند إغلاق التطبيق."
+  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "رابط للضيف (الشبكة المحلية نفسها). يرى الضيف هذه المحادثة فقط ويمكنه اقتراح رسالة؛ ترسلها أو ترفضها هنا. تنتهي المشاركة عند إغلاق التطبيق.",
+  "Okno…": "نافذة…",
+  "Dołącz zrzut okna": "إرفاق لقطة نافذة",
+  "Odczytywanie okien…": "جارٍ قراءة النوافذ…",
+  "Nie ma otwartych okien do przechwycenia.": "لا توجد نوافذ مفتوحة لالتقاطها.",
+  "Okno bez nazwy": "نافذة بلا عنوان",
+  "Nie udało się odczytać listy okien.": "تعذّرت قراءة قائمة النوافذ.",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "لا يوجد إذن لتسجيل الشاشة. على macOS فعّله لـ Skribly في إعدادات النظام، ضمن الخصوصية والأمان، تسجيل الشاشة.",
+  "Tego okna już nie ma. Odśwież listę okien.": "لم تعد هذه النافذة موجودة. حدّث قائمة النوافذ.",
+  "Zrzut okna": "لقطة نافذة",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "مشبك الورق، نافذة… يعرض النوافذ المفتوحة على سطح المكتب ويحفظ لقطة للنافذة المختارة في مجلد بيانات التطبيق كمرفق للمسودة. لا يتم التقاط أي شيء حتى تفتح تلك القائمة، ولا تغادر اللقطة هذا الحاسوب إلا عند إرسال المسودة. على macOS يطلب النظام إذن تسجيل الشاشة."
 }

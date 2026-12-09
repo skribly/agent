@@ -5170,6 +5170,11 @@ function themeInfo(t: FakeTheme): ThemeInfo {
   }
 }
 
+function demoWindow(title: string, color: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="${color}"/><rect x="0" y="0" width="320" height="24" fill="#00000033"/><text x="12" y="17" font-family="Inter,Arial,sans-serif" font-size="12" fill="#fff">${title}</text></svg>`
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
+
 function svgIcon(letter: string, bg: string, fg: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${bg}"/><text x="32" y="43" font-family="Inter,Arial,sans-serif" font-size="30" font-weight="700" text-anchor="middle" fill="${fg}">${letter}</text></svg>`
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
@@ -7025,6 +7030,19 @@ export const mockApi: Api = {
   },
   async attachmentSave(name) {
     return `/tmp/${name}`
+  },
+  async windowCaptureList() {
+    return {
+      status: 'ok' as const,
+      windows: [
+        { id: 'window:1:0', name: 'Ustawienia – Przeglądarka', thumbnail: demoWindow('Ustawienia', '#3b5bdb') },
+        { id: 'window:2:0', name: 'Terminal', thumbnail: demoWindow('Terminal', '#2b2d42') },
+        { id: 'window:3:0', name: 'Dokumentacja', thumbnail: demoWindow('Dokumentacja', '#2f9e44') }
+      ]
+    }
+  },
+  async windowCaptureSave(id) {
+    return `/tmp/${id.replace(/[^\w]+/g, '-')}-okno.png`
   },
   async imageDataUrl() {
     return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='

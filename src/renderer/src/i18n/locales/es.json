@@ -4479,5 +4479,15 @@
   "Propozycja gościa": "Propuesta del invitado",
   "Udostępnij ten wątek gościowi w sieci lokalnej: gość go śledzi i proponuje wiadomości": "Comparte este hilo con un invitado en la red local: el invitado lo sigue y propone mensajes",
   "Nie ma takiego wątku.": "No existe ese hilo.",
-  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Enlace para el invitado (misma red local). El invitado ve solo este hilo y puede proponer un mensaje; aquí lo envías o lo descartas. El uso compartido termina al cerrar la aplicación."
+  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Enlace para el invitado (misma red local). El invitado ve solo este hilo y puede proponer un mensaje; aquí lo envías o lo descartas. El uso compartido termina al cerrar la aplicación.",
+  "Okno…": "Ventana…",
+  "Dołącz zrzut okna": "Adjuntar una captura de ventana",
+  "Odczytywanie okien…": "Leyendo las ventanas…",
+  "Nie ma otwartych okien do przechwycenia.": "No hay ventanas abiertas para capturar.",
+  "Okno bez nazwy": "Ventana sin título",
+  "Nie udało się odczytać listy okien.": "No se pudo leer la lista de ventanas.",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "No hay permiso para grabar la pantalla. En macOS, actívalo para Skribly en Ajustes del Sistema, en Privacidad y seguridad, Grabación de pantalla.",
+  "Tego okna już nie ma. Odśwież listę okien.": "Esta ventana ya no existe. Actualiza la lista de ventanas.",
+  "Zrzut okna": "Captura de ventana",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "Clip, Ventana… muestra las ventanas abiertas en el escritorio y guarda una captura de la ventana elegida en la carpeta de datos de la aplicación, como adjunto del borrador. No se captura nada hasta que abres esa lista, y la captura solo sale de este ordenador cuando envías el borrador. En macOS el sistema pide el permiso de grabación de pantalla."
 }

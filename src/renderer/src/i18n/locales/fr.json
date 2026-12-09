@@ -4479,5 +4479,15 @@
   "Propozycja gościa": "Proposition de l’invité",
   "Udostępnij ten wątek gościowi w sieci lokalnej: gość go śledzi i proponuje wiadomości": "Partager ce fil avec un invité sur le réseau local : l’invité le suit et propose des messages",
   "Nie ma takiego wątku.": "Ce fil n’existe pas.",
-  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Lien pour l’invité (même réseau local). L’invité ne voit que ce fil et peut proposer un message ; vous l’envoyez ou le rejetez ici. Le partage prend fin à la fermeture de l’application."
+  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Lien pour l’invité (même réseau local). L’invité ne voit que ce fil et peut proposer un message ; vous l’envoyez ou le rejetez ici. Le partage prend fin à la fermeture de l’application.",
+  "Okno…": "Fenêtre…",
+  "Dołącz zrzut okna": "Joindre une capture de fenêtre",
+  "Odczytywanie okien…": "Lecture des fenêtres…",
+  "Nie ma otwartych okien do przechwycenia.": "Aucune fenêtre ouverte à capturer.",
+  "Okno bez nazwy": "Fenêtre sans titre",
+  "Nie udało się odczytać listy okien.": "La liste des fenêtres n’a pas pu être lue.",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "Pas d’autorisation d’enregistrer l’écran. Sur macOS, activez-la pour Skribly dans Réglages Système, sous Confidentialité et sécurité, Enregistrement de l’écran.",
+  "Tego okna już nie ma. Odśwież listę okien.": "Cette fenêtre n’existe plus. Actualisez la liste des fenêtres.",
+  "Zrzut okna": "Capture de fenêtre",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "Trombone, Fenêtre… affiche les fenêtres ouvertes sur le bureau et enregistre une capture de la fenêtre choisie dans le dossier de données de l’application, comme pièce jointe du brouillon. Rien n’est capturé tant que vous n’ouvrez pas cette liste, et la capture ne quitte cet ordinateur que lorsque vous envoyez le brouillon. Sur macOS, le système demande l’autorisation d’enregistrement de l’écran."
 }

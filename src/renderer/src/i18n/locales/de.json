@@ -4479,5 +4479,15 @@
   "Propozycja gościa": "Vorschlag des Gastes",
   "Udostępnij ten wątek gościowi w sieci lokalnej: gość go śledzi i proponuje wiadomości": "Diesen Thread mit einem Gast im lokalen Netzwerk teilen: Der Gast verfolgt ihn und schlägt Nachrichten vor",
   "Nie ma takiego wątku.": "Diesen Thread gibt es nicht.",
-  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Link für den Gast (dasselbe lokale Netzwerk). Der Gast sieht nur diesen Thread und kann eine Nachricht vorschlagen; du sendest oder verwirfst sie hier. Das Teilen endet, wenn die App geschlossen wird."
+  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Link für den Gast (dasselbe lokale Netzwerk). Der Gast sieht nur diesen Thread und kann eine Nachricht vorschlagen; du sendest oder verwirfst sie hier. Das Teilen endet, wenn die App geschlossen wird.",
+  "Okno…": "Fenster…",
+  "Dołącz zrzut okna": "Fensteraufnahme anhängen",
+  "Odczytywanie okien…": "Fenster werden gelesen…",
+  "Nie ma otwartych okien do przechwycenia.": "Es sind keine offenen Fenster zum Aufnehmen vorhanden.",
+  "Okno bez nazwy": "Fenster ohne Titel",
+  "Nie udało się odczytać listy okien.": "Die Liste der Fenster konnte nicht gelesen werden.",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "Keine Berechtigung zur Bildschirmaufnahme. Aktiviere sie unter macOS für Skribly in den Systemeinstellungen unter Datenschutz & Sicherheit, Bildschirmaufnahme.",
+  "Tego okna już nie ma. Odśwież listę okien.": "Dieses Fenster gibt es nicht mehr. Aktualisiere die Liste der Fenster.",
+  "Zrzut okna": "Fensteraufnahme",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "Büroklammer, Fenster… zeigt die auf dem Schreibtisch geöffneten Fenster und speichert eine Aufnahme des gewählten Fensters im Datenordner der App als Anhang des Entwurfs. Nichts wird aufgenommen, bevor du diese Liste öffnest, und die Aufnahme verlässt diesen Computer nur, wenn du den Entwurf sendest. Unter macOS fragt das System nach der Berechtigung zur Bildschirmaufnahme."
 }

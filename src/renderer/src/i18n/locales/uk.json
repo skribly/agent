@@ -4479,5 +4479,15 @@
   "Propozycja gościa": "Пропозиція гостя",
   "Udostępnij ten wątek gościowi w sieci lokalnej: gość go śledzi i proponuje wiadomości": "Поділіться цією гілкою з гостем у локальній мережі: гість стежить за нею та пропонує повідомлення",
   "Nie ma takiego wątku.": "Такої гілки немає.",
-  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Посилання для гостя (та сама локальна мережа). Гість бачить лише цю гілку й може запропонувати повідомлення; тут ви його надсилаєте або відхиляєте. Спільний доступ закінчується із закриттям застосунку."
+  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Посилання для гостя (та сама локальна мережа). Гість бачить лише цю гілку й може запропонувати повідомлення; тут ви його надсилаєте або відхиляєте. Спільний доступ закінчується із закриттям застосунку.",
+  "Okno…": "Вікно…",
+  "Dołącz zrzut okna": "Долучити знімок вікна",
+  "Odczytywanie okien…": "Зчитування вікон…",
+  "Nie ma otwartych okien do przechwycenia.": "Немає відкритих вікон для захоплення.",
+  "Okno bez nazwy": "Вікно без назви",
+  "Nie udało się odczytać listy okien.": "Не вдалося зчитати список вікон.",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "Немає дозволу на запис екрана. У macOS увімкни його для Skribly в Системних параметрах, у розділі Конфіденційність і безпека, Запис екрана.",
+  "Tego okna już nie ma. Odśwież listę okien.": "Цього вікна вже немає. Онови список вікон.",
+  "Zrzut okna": "Знімок вікна",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "Скріпка, Вікно… показує вікна, відкриті на робочому столі, і зберігає знімок вибраного вікна в папці даних застосунку як вкладення чернетки. Нічого не захоплюється, доки ти не відкриєш цей список, а знімок залишає цей комп’ютер лише тоді, коли ти надсилаєш чернетку. У macOS система запитує дозвіл на запис екрана."
 }

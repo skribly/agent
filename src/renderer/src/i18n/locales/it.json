@@ -4479,5 +4479,15 @@
   "Propozycja gościa": "Proposta dell’ospite",
   "Udostępnij ten wątek gościowi w sieci lokalnej: gość go śledzi i proponuje wiadomości": "Condividi questa conversazione con un ospite nella rete locale: l’ospite la segue e propone messaggi",
   "Nie ma takiego wątku.": "Questa conversazione non esiste.",
-  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Link per l’ospite (stessa rete locale). L’ospite vede solo questa conversazione e può proporre un messaggio; qui lo invii o lo scarti. La condivisione termina alla chiusura dell’app."
+  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Link per l’ospite (stessa rete locale). L’ospite vede solo questa conversazione e può proporre un messaggio; qui lo invii o lo scarti. La condivisione termina alla chiusura dell’app.",
+  "Okno…": "Finestra…",
+  "Dołącz zrzut okna": "Allega un’istantanea della finestra",
+  "Odczytywanie okien…": "Lettura delle finestre…",
+  "Nie ma otwartych okien do przechwycenia.": "Non ci sono finestre aperte da catturare.",
+  "Okno bez nazwy": "Finestra senza titolo",
+  "Nie udało się odczytać listy okien.": "Non è stato possibile leggere l’elenco delle finestre.",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "Manca il permesso di registrare lo schermo. Su macOS attivalo per Skribly in Impostazioni di Sistema, in Privacy e sicurezza, Registrazione schermo.",
+  "Tego okna już nie ma. Odśwież listę okien.": "Questa finestra non esiste più. Aggiorna l’elenco delle finestre.",
+  "Zrzut okna": "Istantanea della finestra",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "Graffetta, Finestra… mostra le finestre aperte sulla scrivania e salva un’istantanea della finestra scelta nella cartella dati dell’app, come allegato della bozza. Nulla viene catturato finché non apri quell’elenco, e l’istantanea lascia questo computer solo quando invii la bozza. Su macOS il sistema chiede il permesso di registrazione dello schermo."
 }

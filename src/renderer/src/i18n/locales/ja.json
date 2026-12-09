@@ -4479,5 +4479,15 @@
   "Propozycja gościa": "ゲストの提案",
   "Udostępnij ten wątek gościowi w sieci lokalnej: gość go śledzi i proponuje wiadomości": "このスレッドをローカルネットワーク上のゲストと共有します。ゲストはスレッドを追い、メッセージを提案できます",
   "Nie ma takiego wątku.": "そのスレッドはありません。",
-  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "ゲスト用のリンク（同じローカルネットワーク）。ゲストはこのスレッドだけを見ることができ、メッセージを提案できます。ここで送信するか却下します。共有はアプリを閉じると終わります。"
+  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "ゲスト用のリンク（同じローカルネットワーク）。ゲストはこのスレッドだけを見ることができ、メッセージを提案できます。ここで送信するか却下します。共有はアプリを閉じると終わります。",
+  "Okno…": "ウィンドウ…",
+  "Dołącz zrzut okna": "ウィンドウのスナップショットを添付",
+  "Odczytywanie okien…": "ウィンドウを読み込んでいます…",
+  "Nie ma otwartych okien do przechwycenia.": "キャプチャできる開いているウィンドウはありません。",
+  "Okno bez nazwy": "無題のウィンドウ",
+  "Nie udało się odczytać listy okien.": "ウィンドウの一覧を読み込めませんでした。",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "画面収録の許可がありません。macOS では、システム設定の「プライバシーとセキュリティ」の「画面収録」で Skribly の許可をオンにしてください。",
+  "Tego okna już nie ma. Odśwież listę okien.": "このウィンドウはもうありません。ウィンドウの一覧を更新してください。",
+  "Zrzut okna": "ウィンドウのスナップショット",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "クリップ、ウィンドウ… はデスクトップで開いているウィンドウを一覧表示し、選んだウィンドウのスナップショットをアプリのデータフォルダーに下書きの添付として保存します。その一覧を開くまで何もキャプチャされず、スナップショットがこのコンピューターから出るのは下書きを送信したときだけです。macOS ではシステムが画面収録の許可を求めます。"
 }

@@ -4479,5 +4479,15 @@
   "Propozycja gościa": "Návrh hosta",
   "Udostępnij ten wątek gościowi w sieci lokalnej: gość go śledzi i proponuje wiadomości": "Sdílejte toto vlákno s hostem v místní síti: host ho sleduje a navrhuje zprávy",
   "Nie ma takiego wątku.": "Takové vlákno neexistuje.",
-  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Odkaz pro hosta (stejná místní síť). Host vidí jen toto vlákno a může navrhnout zprávu; tady ji odešlete nebo zamítnete. Sdílení skončí se zavřením aplikace."
+  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Odkaz pro hosta (stejná místní síť). Host vidí jen toto vlákno a může navrhnout zprávu; tady ji odešlete nebo zamítnete. Sdílení skončí se zavřením aplikace.",
+  "Okno…": "Okno…",
+  "Dołącz zrzut okna": "Přiložit snímek okna",
+  "Odczytywanie okien…": "Načítání oken…",
+  "Nie ma otwartych okien do przechwycenia.": "Nejsou otevřená žádná okna k zachycení.",
+  "Okno bez nazwy": "Okno bez názvu",
+  "Nie udało się odczytać listy okien.": "Seznam oken se nepodařilo načíst.",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "Chybí oprávnění k nahrávání obrazovky. V macOS ho pro Skribly zapni v Nastavení systému, v části Soukromí a zabezpečení, Nahrávání obrazovky.",
+  "Tego okna już nie ma. Odśwież listę okien.": "Toto okno už neexistuje. Obnov seznam oken.",
+  "Zrzut okna": "Snímek okna",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "Sponka, Okno… zobrazí okna otevřená na ploše a uloží snímek vybraného okna do datové složky aplikace jako přílohu konceptu. Nic se nezachytí, dokud tento seznam neotevřeš, a snímek opustí tento počítač jen tehdy, když koncept odešleš. V macOS se systém zeptá na oprávnění k nahrávání obrazovky."
 }

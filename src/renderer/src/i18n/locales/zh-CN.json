@@ -4479,5 +4479,15 @@
   "Propozycja gościa": "访客的提议",
   "Udostępnij ten wątek gościowi w sieci lokalnej: gość go śledzi i proponuje wiadomości": "在局域网内与访客共享此对话：访客可以查看对话并提出消息",
   "Nie ma takiego wątku.": "没有这个对话。",
-  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "访客链接（同一局域网）。访客只能看到这个对话，并可以提出消息；你在这里发送或忽略它。共享在应用关闭时结束。"
+  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "访客链接（同一局域网）。访客只能看到这个对话，并可以提出消息；你在这里发送或忽略它。共享在应用关闭时结束。",
+  "Okno…": "窗口…",
+  "Dołącz zrzut okna": "附加窗口快照",
+  "Odczytywanie okien…": "正在读取窗口…",
+  "Nie ma otwartych okien do przechwycenia.": "没有可捕获的已打开窗口。",
+  "Okno bez nazwy": "无标题窗口",
+  "Nie udało się odczytać listy okien.": "无法读取窗口列表。",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "没有录制屏幕的权限。在 macOS 上，请在系统设置的“隐私与安全性”、“屏幕录制”中为 Skribly 开启该权限。",
+  "Tego okna już nie ma. Odśwież listę okien.": "此窗口已不存在。请刷新窗口列表。",
+  "Zrzut okna": "窗口快照",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "回形针、窗口… 会列出桌面上打开的窗口，并将所选窗口的快照保存到应用的数据文件夹中，作为草稿的附件。在你打开该列表之前不会捕获任何内容，快照只有在你发送草稿时才会离开这台电脑。在 macOS 上，系统会请求屏幕录制权限。"
 }

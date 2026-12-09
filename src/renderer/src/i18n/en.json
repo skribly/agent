@@ -4479,5 +4479,15 @@
   "Propozycja gościa": "Guest proposal",
   "Udostępnij ten wątek gościowi w sieci lokalnej: gość go śledzi i proponuje wiadomości": "Share this thread with a guest on the local network: the guest follows it and proposes messages",
   "Nie ma takiego wątku.": "There is no such thread.",
-  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Link for the guest (same local network). The guest sees only this thread and can propose a message; you send or dismiss it here. The share ends when the app closes."
+  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Link for the guest (same local network). The guest sees only this thread and can propose a message; you send or dismiss it here. The share ends when the app closes.",
+  "Okno…": "Window…",
+  "Dołącz zrzut okna": "Attach a window snapshot",
+  "Odczytywanie okien…": "Reading the windows…",
+  "Nie ma otwartych okien do przechwycenia.": "There are no open windows to capture.",
+  "Okno bez nazwy": "Untitled window",
+  "Nie udało się odczytać listy okien.": "The list of windows could not be read.",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "No permission to record the screen. On macOS, turn it on for Skribly in System Settings, under Privacy & Security, Screen Recording.",
+  "Tego okna już nie ma. Odśwież listę okien.": "This window is gone. Refresh the list of windows.",
+  "Zrzut okna": "Window snapshot",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "Paperclip, Window… lists the windows open on the desktop and saves a snapshot of the chosen window in the app's data folder, as an attachment of the draft. Nothing is captured until you open that list, and the snapshot leaves this computer only when you send the draft. On macOS the system asks for the Screen Recording permission."
 }

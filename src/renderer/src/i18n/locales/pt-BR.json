@@ -4479,5 +4479,15 @@
   "Propozycja gościa": "Proposta do convidado",
   "Udostępnij ten wątek gościowi w sieci lokalnej: gość go śledzi i proponuje wiadomości": "Compartilhe esta conversa com um convidado na rede local: o convidado a acompanha e propõe mensagens",
   "Nie ma takiego wątku.": "Essa conversa não existe.",
-  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Link para o convidado (mesma rede local). O convidado vê apenas esta conversa e pode propor uma mensagem; você a envia ou descarta aqui. O compartilhamento termina quando o aplicativo é fechado."
+  "Link dla gościa (ta sama sieć lokalna). Gość widzi tylko ten wątek i może zaproponować wiadomość; wyślesz ją albo odrzucisz tutaj. Udostępnienie kończy się z zamknięciem aplikacji.": "Link para o convidado (mesma rede local). O convidado vê apenas esta conversa e pode propor uma mensagem; você a envia ou descarta aqui. O compartilhamento termina quando o aplicativo é fechado.",
+  "Okno…": "Janela…",
+  "Dołącz zrzut okna": "Anexar uma captura de janela",
+  "Odczytywanie okien…": "Lendo as janelas…",
+  "Nie ma otwartych okien do przechwycenia.": "Não há janelas abertas para capturar.",
+  "Okno bez nazwy": "Janela sem título",
+  "Nie udało się odczytać listy okien.": "Não foi possível ler a lista de janelas.",
+  "Brak zgody na nagrywanie ekranu. Na macOS włącz ją dla Skribly w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu.": "Sem permissão para gravar a tela. No macOS, ative-a para o Skribly em Ajustes do Sistema, em Privacidade e Segurança, Gravação de Tela.",
+  "Tego okna już nie ma. Odśwież listę okien.": "Esta janela não existe mais. Atualize a lista de janelas.",
+  "Zrzut okna": "Captura de janela",
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.": "Clipe, Janela… mostra as janelas abertas na área de trabalho e salva uma captura da janela escolhida na pasta de dados do aplicativo, como anexo do rascunho. Nada é capturado até você abrir essa lista, e a captura só sai deste computador quando você envia o rascunho. No macOS o sistema pede a permissão de gravação de tela."
 }
