@@ -51,7 +51,6 @@ Chosen option (accepted by the owner on 2026-12-09): **System text recognition, 
 - The text and the image stay on this computer; they go to an agent only as part of the draft the person sends.
 - The privacy sheet gets an entry for the screen capture when step 1 is built.
 
-
 ### Consequences
 
 - Good, because the app stays without a new dependency and without large language data files.
