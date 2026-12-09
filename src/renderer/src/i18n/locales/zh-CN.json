@@ -2147,7 +2147,6 @@
   "Uruchamia polecenie edytora (code, cursor, windsurf) z opcją --install-extension. Rozszerzenie pobiera sam edytor ze swojego rynku.": "使用 --install-extension 选项运行编辑器的命令（code、cursor、windsurf）。扩展由编辑器自行从其市场下载。",
   "Tylko po kliknięciu instalacji rozszerzenia w edytorze.": "仅当你点击在编辑器中安装扩展时。",
   "Żeby zainstalować rozszerzenie bez otwierania edytora.": "无需打开编辑器即可安装扩展。",
-  "adres każdego trackera dodanego w Ustawieniach": "在“设置”中添加的每个任务跟踪器的地址",
   "Gdy otwierasz zadania, wybierasz zadanie, komentujesz, zmieniasz status albo testujesz połączenie w Ustawieniach. Przy włączonym przełączniku „Śledź zmiany w trackerze” także w tle: co 30 s, gdy okno ma fokus, co 5 min, gdy jest widoczne bez fokusu, wcale, gdy jest ukryte; pytanie dotyczy tylko zadań zmienionych od ostatniego sprawdzenia.": "当你在设置中打开任务、选择任务、评论、更改状态或测试连接时。开启“监视跟踪器的变更”开关后，也会在后台进行：窗口有焦点时每 30 秒一次，可见但无焦点时每 5 分钟一次，隐藏时不进行；请求只询问自上次检查以来有变更的任务。",
   "Żeby agent dostał treść zadania, a Ty nie musiał jej przepisywać.": "让智能体获得任务的内容，而你无需重新输入。",
   "Konta Git i aktywność": "Git 账户和活动",
@@ -3642,7 +3641,6 @@
   "Ten tracker nie przyjmuje plików przez API: zrzuty zostają w drafts/e2e/.": "此跟踪器不通过 API 接收文件：截图保留在 drafts/e2e/ 中。",
   "Zrzut ekranu zniknął z folderu zadania.": "任务文件夹中的一张截图不见了。",
   "Lista zrzutów ekranu się zmieniła: otwórz okno ponownie.": "截图列表已变化：请重新打开对话框。",
-  "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry albo Redmine’a tylko wtedy, gdy potwierdzisz komentarz z nimi.": "读取并修改你自己添加的任务跟踪器中的任务：列表、详情、评论、状态和工作时间，并在开始任务时把任务的附件也下载到任务文件夹。令牌只会发送给该跟踪器，放在请求头中。位于 localhost 地址的 Skribly Tracker 不会离开你的电脑。 只有在你确认包含 e2e 测试报告截图的评论时，才会把这些截图发送到 GitLab、Jira 或 Redmine。",
   "Przypnij sesję": "置顶会话",
   "Odepnij sesję": "取消置顶",
   "Odłóż sesję": "稍后处理会话",
@@ -4492,5 +4490,9 @@
   "Na tym komputerze nie ma rozpoznawania tekstu: na macOS potrzebne są narzędzia wiersza poleceń Xcode (swift), na Windowsie zainstalowany język OCR, na Linuksie tesseract. Zrzut okna dołączono bez tekstu.": "此计算机上没有文字识别功能：macOS 需要 Xcode 命令行工具（swift），Windows 需要已安装的 OCR 语言，Linux 需要 tesseract。窗口快照已在不带文字的情况下附加。",
   "Rozpoznawanie tekstu nie znalazło tekstu na tym oknie.": "文字识别未在此窗口中找到文字。",
   "Nie udało się odczytać tekstu z tego okna. Zrzut okna dołączono bez tekstu.": "无法读取此窗口的文字。窗口快照已在不带文字的情况下附加。",
-  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu. Tekst widoczny na zrzucie odczytuje na tym komputerze systemowe rozpoznawanie tekstu (na macOS Vision, na Windowsie Windows.Media.Ocr, na Linuksie tesseract, jeśli jest zainstalowany) i zapisuje go obok zrzutu jako plik tekstowy, który też trafia do szkicu.": "回形针、窗口… 会列出桌面上打开的窗口，并将所选窗口的快照保存到应用的数据文件夹中，作为草稿的附件。在你打开该列表之前不会捕获任何内容，快照只有在你发送草稿时才会离开这台电脑。在 macOS 上，系统会请求屏幕录制权限。 快照中显示的文字由系统的文字识别功能在这台电脑上读取（macOS 上为 Vision，Windows 上为 Windows.Media.Ocr，Linux 上为已安装的 tesseract），并作为文本文件保存在快照旁边，该文件也会添加到草稿中。"
+  "Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu. Tekst widoczny na zrzucie odczytuje na tym komputerze systemowe rozpoznawanie tekstu (na macOS Vision, na Windowsie Windows.Media.Ocr, na Linuksie tesseract, jeśli jest zainstalowany) i zapisuje go obok zrzutu jako plik tekstowy, który też trafia do szkicu.": "回形针、窗口… 会列出桌面上打开的窗口，并将所选窗口的快照保存到应用的数据文件夹中，作为草稿的附件。在你打开该列表之前不会捕获任何内容，快照只有在你发送草稿时才会离开这台电脑。在 macOS 上，系统会请求屏幕录制权限。 快照中显示的文字由系统的文字识别功能在这台电脑上读取（macOS 上为 Vision，Windows 上为 Windows.Media.Ocr，Linux 上为已安装的 tesseract），并作为文本文件保存在快照旁边，该文件也会添加到草稿中。",
+  "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "读取并修改你自己添加的任务跟踪器中的任务：列表、详情、评论、状态和工作时间，并在开始任务时把任务的附件也下载到任务文件夹。令牌只会发送给该跟踪器，放在请求头中。位于 localhost 地址的 Skribly Tracker 不会离开你的电脑。 只有在你确认包含 e2e 测试报告截图的评论时，才会把这些截图发送到 GitLab、Jira、Redmine 或 Linear。Linear 将上传的文件保存在 uploads.linear.app：应用会把文件发送到 Linear 在响应中给出的地址，不带 Linear 令牌。",
+  "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "在“设置”中添加的每个任务跟踪器的地址，Linear 文件还包括 uploads.linear.app",
+  "Linear nie zwrócił adresu do przesłania pliku.": "Linear 未返回用于上传文件的地址。",
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear 返回了 linear.app 之外的上传地址。"
 }
