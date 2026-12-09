@@ -6,6 +6,8 @@
  * The page is plain HTML with a meta refresh, so it needs no script and allows a strict Content-Security-Policy.
  * Every text that comes from a chat or a terminal is escaped before it is written into the page. The page speaks Polish
  * when the browser asks for Polish first, otherwise English; the buttons of the Settings page use the interface texts.
+ * The network rules live here too: only private IPv4 addresses (10/8, 172.16/12, 192.168/16) count as the local
+ * network, a request is answered only from such an address or loopback, and a small limiter counts wrong links.
  */
 
 export type RemoteRole = 'user' | 'agent' | 'tool' | 'error'
@@ -224,6 +226,14 @@ ${pane.screen.trim() ? `<pre class="screen">${escapeHtml(clip(pane.screen))}</pr
   return page(lang, pane.title, true, body)
 }
 
+export function isPrivateIPv4(address: string): boolean {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(address)
+  if (!m) return false
+  const [a, b] = [Number(m[1]), Number(m[2])]
+  if ([a, b, Number(m[3]), Number(m[4])].some((n) => n > 255)) return false
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+}
+
 export function lanAddresses(
   interfaces: Record<string, Array<{ address: string; family: string | number; internal: boolean }> | undefined>
 ): string[] {
@@ -231,9 +241,42 @@ export function lanAddresses(
   for (const list of Object.values(interfaces)) {
     for (const net of list || []) {
       const v4 = net.family === 'IPv4' || net.family === 4
-      if (!v4 || net.internal || net.address.startsWith('169.254.')) continue
+      if (!v4 || net.internal || !isPrivateIPv4(net.address)) continue
       if (!out.includes(net.address)) out.push(net.address)
     }
   }
   return out
+}
+
+export function peerAllowed(remote: string | undefined): boolean {
+  if (!remote) return false
+  const address = remote.toLowerCase().startsWith('::ffff:') ? remote.slice(7) : remote
+  return address === '::1' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(address) || isPrivateIPv4(address)
+}
+
+export interface Limiter {
+  count(key: string): void
+  over(key: string): boolean
+}
+
+export function createLimiter(max: number, windowMs: number, now: () => number = Date.now): Limiter {
+  let windowStart = now()
+  let counts = new Map<string, number>()
+  const roll = (): void => {
+    if (now() - windowStart >= windowMs) {
+      windowStart = now()
+      counts = new Map()
+    }
+  }
+  return {
+    count(key) {
+      roll()
+      if (counts.size >= 10_000 && !counts.has(key)) return
+      counts.set(key, (counts.get(key) || 0) + 1)
+    },
+    over(key) {
+      roll()
+      return (counts.get(key) || 0) >= max
+    }
+  }
 }

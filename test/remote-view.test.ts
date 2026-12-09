@@ -2,19 +2,32 @@
  * This test file verifies the read-only remote view: the pages it renders and the local-network HTTP server.
  *
  * The server runs on a real port on this computer, with the chat and pane data replaced by fixed sources. The tests
- * check that it is off until started, that every link needs the token, that only GET and HEAD are answered, and that a
- * request with a foreign Host header or an Origin header is refused.
+ * check that it is off until started, that every link needs the token, that only GET and HEAD are answered, that a
+ * request with a foreign Host header or an Origin header is refused, that it never listens on every interface or on a
+ * public address, and that too many wrong links from one address are answered with 429.
  */
 import http from 'node:http'
-import { afterEach, describe, expect, it } from 'vitest'
-import { escapeHtml, lanAddresses, pageLanguage, parseRemoteChats, renderList } from '../src/shared/remote-view'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  createLimiter,
+  escapeHtml,
+  isPrivateIPv4,
+  lanAddresses,
+  pageLanguage,
+  parseRemoteChats,
+  peerAllowed,
+  renderList
+} from '../src/shared/remote-view'
 import {
   hostAllowed,
   remoteViewInfo,
+  setRemoteBindHosts,
   setRemoteSources,
   startRemoteView,
   stopRemoteView
 } from '../src/main/services/remote-view'
+
+vi.mock('../src/main/services/ui-language', () => ({ mt: (text: string) => text, uiLanguage: () => 'en' }))
 
 const chats = [
   {
@@ -33,8 +46,12 @@ const panes = [
 ]
 
 setRemoteSources({ chats: () => chats, panes: () => panes, uiLanguage: () => 'en' })
+setRemoteBindHosts(() => ['127.0.0.1'])
 
-afterEach(() => stopRemoteView())
+afterEach(() => {
+  stopRemoteView()
+  setRemoteBindHosts(() => ['127.0.0.1'])
+})
 
 function get(
   port: number,
@@ -94,7 +111,7 @@ describe('remote view pages', () => {
     expect(pageLanguage(undefined, 'de')).toBe('en')
   })
 
-  it('lists the IPv4 addresses of the local network, without loopback and link-local', () => {
+  it('lists the private IPv4 addresses of the local network, without loopback, link-local and public ones', () => {
     expect(
       lanAddresses({
         lo: [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
@@ -102,9 +119,40 @@ describe('remote view pages', () => {
           { address: '192.168.1.20', family: 'IPv4', internal: false },
           { address: 'fe80::1', family: 'IPv6', internal: false }
         ],
-        wlan0: [{ address: '169.254.3.4', family: 'IPv4', internal: false }]
+        wlan0: [{ address: '169.254.3.4', family: 'IPv4', internal: false }],
+        en1: [
+          { address: '10.1.2.3', family: 4, internal: false },
+          { address: '172.20.0.5', family: 'IPv4', internal: false }
+        ],
+        utun3: [{ address: '100.64.1.1', family: 'IPv4', internal: false }],
+        wan: [{ address: '203.0.113.5', family: 'IPv4', internal: false }]
       })
-    ).toEqual(['192.168.1.20'])
+    ).toEqual(['192.168.1.20', '10.1.2.3', '172.20.0.5'])
+  })
+
+  it('treats only 10/8, 172.16/12 and 192.168/16 as private, and answers only private or loopback peers', () => {
+    expect(['10.0.0.1', '172.16.0.1', '172.31.255.255', '192.168.0.1'].every(isPrivateIPv4)).toBe(true)
+    expect(
+      ['172.15.0.1', '172.32.0.1', '192.169.0.1', '8.8.8.8', '0.0.0.0', '10.0.0.256', 'x'].some(isPrivateIPv4)
+    ).toBe(false)
+    expect(peerAllowed('192.168.1.7')).toBe(true)
+    expect(peerAllowed('::ffff:10.0.0.7')).toBe(true)
+    expect(peerAllowed('127.0.0.1')).toBe(true)
+    expect(peerAllowed('::1')).toBe(true)
+    expect(peerAllowed('8.8.8.8')).toBe(false)
+    expect(peerAllowed('::ffff:203.0.113.5')).toBe(false)
+    expect(peerAllowed('2001:db8::1')).toBe(false)
+    expect(peerAllowed(undefined)).toBe(false)
+  })
+
+  it('counts per key within a window and forgets the counts when the window ends', () => {
+    let now = 0
+    const limiter = createLimiter(3, 1000, () => now)
+    for (let i = 0; i < 3; i++) limiter.count('a')
+    expect(limiter.over('a')).toBe(true)
+    expect(limiter.over('b')).toBe(false)
+    now = 1000
+    expect(limiter.over('a')).toBe(false)
   })
 
   it('accepts only the addresses and the host name of this computer in the Host header', () => {
@@ -128,6 +176,29 @@ describe('remote view server', () => {
     for (const url of info.urls) expect(url).toMatch(/^http:\/\/[\d.]+:\d+\/[0-9a-f]{64}$/)
     stopRemoteView()
     expect(remoteViewInfo()).toEqual({ running: false, urls: [] })
+  })
+
+  it('never listens on every interface or on a public address', async () => {
+    setRemoteBindHosts(() => ['0.0.0.0', '203.0.113.5', '127.0.0.1'])
+    const info = await startRemoteView()
+    expect(info.urls).toEqual([`http://127.0.0.1:${info.port}/${info.urls[0].split('/').pop()}`])
+    stopRemoteView()
+    setRemoteBindHosts(() => ['0.0.0.0', '8.8.8.8'])
+    await expect(startRemoteView()).rejects.toThrow(/sieci lokalnej/)
+    expect(remoteViewInfo().running).toBe(false)
+  })
+
+  it('answers 429 to an address that sent too many wrong links, for the rest of the minute', async () => {
+    const info = await startRemoteView()
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const wrong = await Promise.all(Array.from({ length: 30 }, () => get(port, `/${'f'.repeat(64)}`)))
+    expect(wrong.every((r) => r.status === 404)).toBe(true)
+    expect((await get(port, `/${token}`)).status).toBe(429)
+    stopRemoteView()
+    const again = await startRemoteView()
+    const fresh = again.urls[0].split('/').pop() as string
+    expect((await get(again.port as number, `/${fresh}`)).status).toBe(200)
   })
 
   it('gives a new token every time it starts', async () => {

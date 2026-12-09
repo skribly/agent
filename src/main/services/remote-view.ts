@@ -4,7 +4,11 @@
  * message and answering an approval come in later steps.
  *
  * The server is off at every start and is not remembered: the person turns it on in Settings and it stops when the app
- * quits. Every link carries a random 32-byte token in its path, compared in constant time. Only GET and HEAD are
+ * quits. It listens only on the private IPv4 addresses of this computer (10/8, 172.16/12, 192.168/16, or loopback when
+ * there is none), never on every interface, and answers only requests that come from a private or loopback address.
+ * More than 30 wrong links from one address in a minute get 429 until the minute ends. The pages travel as plain HTTP,
+ * so the view is meant for a network the person trusts. Every link carries a random 32-byte token in its path,
+ * compared in constant time. Only GET and HEAD are
  * answered; nothing can be changed through it. The Host header must name an address of this computer (an IP literal
  * or its host name), so a web page that points its own domain at this computer (DNS rebinding) gets nothing, and a
  * request with an Origin header is refused. The data comes from the saved chats (the interface saves them within a
@@ -14,10 +18,12 @@ import { randomBytes, timingSafeEqual } from 'node:crypto'
 import http from 'node:http'
 import os from 'node:os'
 import {
+  createLimiter,
   isRemoteId,
   lanAddresses,
   pageLanguage,
   parseRemoteChats,
+  peerAllowed,
   renderChat,
   renderList,
   renderPane,
@@ -29,7 +35,7 @@ import {
 import { readJson } from '../store'
 import { chatSteerState } from './chat'
 import { listTerminals, readTerminal } from './pty'
-import { uiLanguage } from './ui-language'
+import { mt, uiLanguage } from './ui-language'
 
 export interface RemoteSources {
   chats(): RemoteChat[]
@@ -56,13 +62,25 @@ const defaultSources: RemoteSources = {
   uiLanguage
 }
 
+const defaultBindHosts = (): string[] => {
+  const addresses = lanAddresses(os.networkInterfaces())
+  return addresses.length ? addresses : ['127.0.0.1']
+}
+
 let sources: RemoteSources = defaultSources
-let server: http.Server | undefined
+let bindHosts: () => string[] = defaultBindHosts
+let servers: http.Server[] = []
+let boundHosts: string[] = []
 let token = ''
 let port: number | undefined
+let failures = createLimiter(30, 60_000)
 
 export function setRemoteSources(next: RemoteSources | undefined): void {
   sources = next || defaultSources
+}
+
+export function setRemoteBindHosts(next: (() => string[]) | undefined): void {
+  bindHosts = next || defaultBindHosts
 }
 
 const sameToken = (given: string): boolean => {
@@ -146,10 +164,11 @@ export function routeRemote(
 
 function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
   const head = req.method === 'HEAD'
-  const addresses = lanAddresses(os.networkInterfaces())
-  if (req.headers.origin || !hostAllowed(req.headers.host, addresses, os.hostname())) {
+  const peer = req.socket.remoteAddress || ''
+  if (!peerAllowed(peer) || req.headers.origin || !hostAllowed(req.headers.host, boundHosts, os.hostname())) {
     return reply(res, 403, 'text/plain; charset=utf-8', 'forbidden', head)
   }
+  if (failures.over(peer)) return reply(res, 429, 'text/plain; charset=utf-8', 'too many requests', head)
   let out: { status: number; type: string; body: string }
   try {
     const lang = pageLanguage(req.headers['accept-language'], sources.uiLanguage())
@@ -157,36 +176,57 @@ function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
   } catch {
     out = { status: 400, type: 'text/plain; charset=utf-8', body: 'bad request' }
   }
+  if (out.status === 404) failures.count(peer)
   reply(res, out.status, out.type, out.body, head)
 }
 
+function listen(host: string, at: number): Promise<http.Server | undefined> {
+  const srv = http.createServer(handle)
+  srv.headersTimeout = 30_000
+  srv.requestTimeout = 60_000
+  return new Promise((resolve) => {
+    srv.once('error', () => resolve(undefined))
+    srv.listen(at, host, () => resolve(srv))
+  })
+}
+
+async function listenFirst(hosts: string[]): Promise<{ srv: http.Server; host: string; rest: string[] } | undefined> {
+  if (!hosts.length) return undefined
+  const srv = await listen(hosts[0], 0)
+  return srv ? { srv, host: hosts[0], rest: hosts.slice(1) } : listenFirst(hosts.slice(1))
+}
+
 export async function startRemoteView(): Promise<RemoteInfo> {
-  if (!server) {
+  if (!servers.length) {
+    const first = await listenFirst(bindHosts().filter((h) => h === '127.0.0.1' || peerAllowed(h)))
+    if (!first) throw new Error(mt('Nie udało się uruchomić podglądu zdalnego na adresie sieci lokalnej.'))
+    const at = (first.srv.address() as { port: number }).port
+    const others = await Promise.all(first.rest.map(async (host) => ({ host, srv: await listen(host, at) })))
+    const started = [{ host: first.host, srv: first.srv }, ...others].filter(
+      (s): s is { host: string; srv: http.Server } => Boolean(s.srv)
+    )
     token = randomBytes(32).toString('hex')
-    const srv = http.createServer(handle)
-    srv.headersTimeout = 30_000
-    await new Promise<void>((resolve, reject) => {
-      srv.once('error', reject)
-      srv.listen(0, '0.0.0.0', () => resolve())
-    })
-    server = srv
-    port = (srv.address() as { port: number }).port
+    failures = createLimiter(30, 60_000)
+    servers = started.map((s) => s.srv)
+    boundHosts = started.map((s) => s.host)
+    port = at
   }
   return remoteViewInfo()
 }
 
 export function stopRemoteView(): void {
-  if (!server) return
-  server.close()
-  server.closeAllConnections?.()
-  server = undefined
+  if (!servers.length) return
+  for (const srv of servers) {
+    srv.close()
+    srv.closeAllConnections?.()
+  }
+  servers = []
+  boundHosts = []
   port = undefined
   token = ''
 }
 
 export function remoteViewInfo(): RemoteInfo {
-  if (!server || !port) return { running: false, urls: [] }
-  const addresses = lanAddresses(os.networkInterfaces())
-  const hosts = addresses.length ? addresses : ['127.0.0.1']
-  return { running: true, port, urls: hosts.map((h) => `http://${h}:${port}/${token}`) }
+  if (!servers.length || !port) return { running: false, urls: [] }
+  return { running: true, port, urls: boundHosts.map((h) => `http://${h}:${port}/${token}`) }
 }

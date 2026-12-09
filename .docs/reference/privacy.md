@@ -430,7 +430,7 @@ Every network call of the app goes through one small module, `src/main/services/
 
 ### Remote view on the local network (`remote-view`)
 
-- **Address:** 0.0.0.0, random port
+- **Address:** this computer's private IPv4 addresses, random port
 - **What:** An HTTP server that shows the chat threads and terminal panes in a phone or computer browser on the same local network. Read-only: it accepts only GET and HEAD. Every link contains a random 32-byte token, and a request whose Host header is not an address of this computer, or that has an Origin header, is refused.
 - **When:** Only when you turn it on in Settings → Sessions & control, until you turn it off or close the app. It is off after a restart.
 - **Why:** So that you can follow the agents’ work from a phone while the app is open.
