@@ -8,6 +8,8 @@
  * folder) are not scanned: the files that hold private terms on purpose. sync-tools never copies or removes that
  * file. Author and committer addresses are checked only when the remote is a public repository: one marked
  * "public": true in .tools/repos.json, named in its "publicRepos", or recorded as public in .tools/synced-from.json.
+ * A record marked public without the repository's name (an older sync-tools wrote it so) makes every GitHub remote
+ * count as public: the repository itself is public, so its addresses are checked wherever it is pushed.
  * A hit names the commit, the file and line (or the message or address) and the term's position in the list, never
  * the term. Without the private list there is nothing to compare with, so the scan says so and passes.
  * Usage: node .tools/check-push-terms.mjs <remote> [<url>] --tips <sha,...> [--terms <file>]
@@ -112,6 +114,13 @@ export function publicRepos(root) {
   return names
 }
 
+export function addressesChecked(root, remoteRepo) {
+  if (remoteRepo === null) return false
+  if (publicRepos(root).has(remoteRepo)) return true
+  const record = readJson(join(root, '.tools', 'synced-from.json'))
+  return record?.public === true && !record.repo
+}
+
 const MARK = '\u0001commit '
 
 export function scanLog(log, { matchers, allow, checkAddresses }) {
@@ -206,7 +215,7 @@ function main(argv) {
     }
   }
   const remoteRepo = repoOfUrl(url)
-  const checkAddresses = remoteRepo !== null && publicRepos(root).has(remoteRepo)
+  const checkAddresses = addressesChecked(root, remoteRepo)
   const log = git(
     'log',
     '-p',
