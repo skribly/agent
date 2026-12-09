@@ -21,19 +21,17 @@
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features</a> ·
+  <a href="#part-of-the-skribly-ecosystem">Ecosystem</a> ·
   <a href="#development">Development</a> ·
   <a href="#documentation">Documentation</a> ·
-  <a href="#part-of-the-skribly-ecosystem">Ecosystem</a> ·
   <a href="#authors">Authors</a>
 </p>
+
+**Skribly Agent** (the _Skribly Agent_ desktop app) puts Claude Code, Codex, Cursor Agent, Gemini and nine more side by side like in a terminal multiplexer, with tracker tasks, git, pipelines, skills, audits and a preview browser in one window. It replaces five terminals, task descriptions copy-pasted from Jira into a chat and one agent's output pasted into another — and it never adds a `Co-Authored-By` trailer nobody asked for. Everything runs locally, on macOS, Windows and Linux.
 
 <p align="center">
   <img src=".docs/media/agents.gif" width="100%" alt="Agents in split panes: a prompt is sent, the pane switches to working, Ctrl+B splits the tab" />
 </p>
-
-## What it is
-
-**Skribly Agent** (the _Skribly Agent_ desktop app) puts Claude Code, Codex, Cursor Agent, Gemini and nine more side by side like in a terminal multiplexer, with tracker tasks, git, pipelines, skills, audits and a preview browser in one window. It replaces five terminals, task descriptions copy-pasted from Jira into a chat and one agent's output pasted into another — and it never adds a `Co-Authored-By` trailer nobody asked for. Everything runs locally, on macOS, Windows and Linux.
 
 ## Quick start
 
@@ -412,7 +410,7 @@ Every notable change is recorded in [CHANGELOG.md](CHANGELOG.md).
 </tr>
 </table>
 
-## Support
+### Support
 
 If Skribly Agent saves you time and you want to support its development, pick whichever suits you: [GitHub Sponsors](https://github.com/sponsors/dawidolko) or [Buy Coffee](https://buycoffee.to/dawidolko).
 
