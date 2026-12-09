@@ -65,8 +65,8 @@ export const NETWORK_CALLS = [
     id: 'trackers',
     title: 'Trackery zadań',
     files: ['src/main/services/trackers/http.ts', 'src/main/services/trackers/skribly.ts'],
-    hosts: 'adres każdego trackera dodanego w Ustawieniach',
-    what: 'Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry albo Redmine’a tylko wtedy, gdy potwierdzisz komentarz z nimi.',
+    hosts: 'adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app',
+    what: 'Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.',
     when: 'Gdy otwierasz zadania, wybierasz zadanie, komentujesz, zmieniasz status albo testujesz połączenie w Ustawieniach. Przy włączonym przełączniku „Śledź zmiany w trackerze” także w tle: co 30 s, gdy okno ma fokus, co 5 min, gdy jest widoczne bez fokusu, wcale, gdy jest ukryte; pytanie dotyczy tylko zadań zmienionych od ostatniego sprawdzenia.',
     why: 'Żeby agent dostał treść zadania, a Ty nie musiał jej przepisywać.',
     token: true

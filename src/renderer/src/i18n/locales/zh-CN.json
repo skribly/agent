@@ -2147,7 +2147,6 @@
   "Uruchamia polecenie edytora (code, cursor, windsurf) z opcją --install-extension. Rozszerzenie pobiera sam edytor ze swojego rynku.": "使用 --install-extension 选项运行编辑器的命令（code、cursor、windsurf）。扩展由编辑器自行从其市场下载。",
   "Tylko po kliknięciu instalacji rozszerzenia w edytorze.": "仅当你点击在编辑器中安装扩展时。",
   "Żeby zainstalować rozszerzenie bez otwierania edytora.": "无需打开编辑器即可安装扩展。",
-  "adres każdego trackera dodanego w Ustawieniach": "在“设置”中添加的每个任务跟踪器的地址",
   "Gdy otwierasz zadania, wybierasz zadanie, komentujesz, zmieniasz status albo testujesz połączenie w Ustawieniach. Przy włączonym przełączniku „Śledź zmiany w trackerze” także w tle: co 30 s, gdy okno ma fokus, co 5 min, gdy jest widoczne bez fokusu, wcale, gdy jest ukryte; pytanie dotyczy tylko zadań zmienionych od ostatniego sprawdzenia.": "当你在设置中打开任务、选择任务、评论、更改状态或测试连接时。开启“监视跟踪器的变更”开关后，也会在后台进行：窗口有焦点时每 30 秒一次，可见但无焦点时每 5 分钟一次，隐藏时不进行；请求只询问自上次检查以来有变更的任务。",
   "Żeby agent dostał treść zadania, a Ty nie musiał jej przepisywać.": "让智能体获得任务的内容，而你无需重新输入。",
   "Konta Git i aktywność": "Git 账户和活动",
@@ -3630,7 +3629,6 @@
   "Ten tracker nie przyjmuje plików przez API: zrzuty zostają w drafts/e2e/.": "此跟踪器不通过 API 接收文件：截图保留在 drafts/e2e/ 中。",
   "Zrzut ekranu zniknął z folderu zadania.": "任务文件夹中的一张截图不见了。",
   "Lista zrzutów ekranu się zmieniła: otwórz okno ponownie.": "截图列表已变化：请重新打开对话框。",
-  "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry albo Redmine’a tylko wtedy, gdy potwierdzisz komentarz z nimi.": "读取并修改你自己添加的任务跟踪器中的任务：列表、详情、评论、状态和工作时间，并在开始任务时把任务的附件也下载到任务文件夹。令牌只会发送给该跟踪器，放在请求头中。位于 localhost 地址的 Skribly Tracker 不会离开你的电脑。 只有在你确认包含 e2e 测试报告截图的评论时，才会把这些截图发送到 GitLab、Jira 或 Redmine。",
   "Przypnij sesję": "置顶会话",
   "Odepnij sesję": "取消置顶",
   "Odłóż sesję": "稍后处理会话",
@@ -4461,5 +4459,9 @@
   "github.com/skribly/agent, rejestr npm (registry.npmjs.org) i github.com przez GitHub CLI": "github.com/skribly/agent、npm 注册表（registry.npmjs.org）以及通过 GitHub CLI 访问的 github.com",
   "Na Twoje polecenie klonuje publiczne repozytorium skribly/agent do folderu danych aplikacji (albo dodaje worktree i gałąź fork/<nazwa> w Twoim klonie) i pobiera jego develop, gdy tworzysz zmianę. Budowanie uruchamia npm ci, które pobiera pakiety z rejestru npm. Szkic pull requesta: GitHub CLI sprawdza logowanie i prawo zapisu, w razie potrzeby tworzy Twój fork skribly/agent, git wypycha gałąź z poświadczeniem z gh, a gh tworzy szkic pull requesta. Używa logowania, które ma gh; aplikacja nie przekazuje tokenu.": "在你要求时，将公共仓库 skribly/agent 克隆到应用的数据文件夹（或在你的克隆中添加 worktree 和分支 fork/<名称>），并在你创建更改时获取它的 develop。构建会运行 npm ci，从 npm 注册表下载软件包。拉取请求草稿：GitHub CLI 检查登录和写入权限，必要时创建你的 skribly/agent fork，git 使用 gh 的凭据推送分支，gh 创建拉取请求草稿。使用 gh 已有的登录；应用不传递任何令牌。",
   "Tylko po kliknięciu klonowania, utworzenia zmiany, budowania albo utworzenia szkicu pull requesta w części Głębsze zmiany strony Rozbuduj agenta.": "仅在你于“扩展智能体”页面的“更深层的更改”部分点击克隆、创建更改、构建或创建拉取请求草稿之后。",
-  "Żeby głębszą zmianę aplikacji zrobić i wypróbować w osobnej wersji deweloperskiej i zaproponować ją jako szkic pull requesta.": "以便在单独的开发版本中完成并试用对应用的更深层更改，并将其作为拉取请求草稿提出。"
+  "Żeby głębszą zmianę aplikacji zrobić i wypróbować w osobnej wersji deweloperskiej i zaproponować ją jako szkic pull requesta.": "以便在单独的开发版本中完成并试用对应用的更深层更改，并将其作为拉取请求草稿提出。",
+  "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "读取并修改你自己添加的任务跟踪器中的任务：列表、详情、评论、状态和工作时间，并在开始任务时把任务的附件也下载到任务文件夹。令牌只会发送给该跟踪器，放在请求头中。位于 localhost 地址的 Skribly Tracker 不会离开你的电脑。 只有在你确认包含 e2e 测试报告截图的评论时，才会把这些截图发送到 GitLab、Jira、Redmine 或 Linear。Linear 将上传的文件保存在 uploads.linear.app：应用会把文件发送到 Linear 在响应中给出的地址，不带 Linear 令牌。",
+  "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "在“设置”中添加的每个任务跟踪器的地址，Linear 文件还包括 uploads.linear.app",
+  "Linear nie zwrócił adresu do przesłania pliku.": "Linear 未返回用于上传文件的地址。",
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear 返回了 linear.app 之外的上传地址。"
 }

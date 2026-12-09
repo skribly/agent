@@ -68,7 +68,7 @@ export const CAPABILITIES: Record<TrackerKind, TrackerCapabilities> = {
   jira: { ...ALL, logTime: true, activities: false, types: true, priority: true, labels: true, attach: true },
   github: { ...ALL, logTime: false, activities: false, types: false, priority: false, labels: true, attach: false },
   gitlab: { ...ALL, logTime: true, activities: false, types: true, priority: false, labels: true, attach: true },
-  linear: { ...ALL, logTime: false, activities: false, types: false, priority: true, labels: true, attach: false }
+  linear: { ...ALL, logTime: false, activities: false, types: false, priority: true, labels: true, attach: true }
 }
 
 export interface Credentials {

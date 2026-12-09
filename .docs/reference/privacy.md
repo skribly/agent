@@ -59,8 +59,8 @@ Every network call of the app goes through one small module, `src/main/services/
 
 ### Task trackers (`trackers`)
 
-- **To:** the address of each tracker added in Settings
-- **What:** Reads and changes tasks in a tracker you added yourself: the list, details, comments, statuses and time spent, and when a task is started also its attachments into the task folder. The token goes only to that tracker, in the request header. Skribly Tracker at a localhost address does not leave the computer. It sends the screenshots of the e2e test report to GitLab, Jira or Redmine only when you confirm the comment with them.
+- **To:** the address of each tracker added in Settings, and for Linear files also uploads.linear.app
+- **What:** Reads and changes tasks in a tracker you added yourself: the list, details, comments, statuses and time spent, and when a task is started also its attachments into the task folder. The token goes only to that tracker, in the request header. Skribly Tracker at a localhost address does not leave the computer. It sends the screenshots of the e2e test report to GitLab, Jira, Redmine or Linear only when you confirm the comment with them. Linear keeps uploaded files on uploads.linear.app: the app sends the file there to the address Linear gave in its answer, without the Linear token.
 - **When:** When you open tasks, pick a task, comment, change a status or test the connection in Settings. While the "Watch trackers for changes" switch is on, also in the background: every 30 s while the window has focus, every 5 min while it is visible without focus, never while it is hidden; the request asks only for tasks changed since the last check.
 - **Why:** So that the agent gets the text of the task and you do not have to retype it.
 - **Carries a token:** yes, only to the server named above
