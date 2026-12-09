@@ -3,9 +3,20 @@ kind: Component
 metadata:
   name: agent
   title: Skribly Agent
-  description: 'The desktop workbench for AI coding agents: runs the agents a developer already has side by side, with tasks, git, pipelines, skills and audits in one window.'
+  description: The desktop workbench for AI coding agents.
+  annotations:
+    github.com/project-slug: skribly/agent
+    backstage.io/source-location: 'url:https://github.com/skribly/agent'
+    skribly.pl/product-id: agent
+    skribly.pl/kind: app
+    skribly.pl/visibility: public
+    skribly.pl/enabled: 'true'
+    skribly.pl/wave: W1
+  links:
+    - url: 'https://agent.skribly.pl'
+      title: agent.skribly.pl
 spec:
-  type: app
-  lifecycle: experimental
-  owner: dawid-olko
-  system: skribly
+  type: service
+  lifecycle: production
+  owner: 'user:dawid-olko'
+  system: agent
