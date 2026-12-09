@@ -581,6 +581,6 @@ export const UNREACHED_BY_SWITCH = [
   {
     id: 'window-capture',
     title: 'Zrzut okna',
-    text: 'Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu.'
+    text: 'Spinacz, Okno… pokazuje listę okien otwartych na pulpicie i zapisuje zrzut wybranego okna w folderze danych aplikacji, jako załącznik szkicu. Nic nie jest przechwytywane, dopóki nie otworzysz tej listy, a zrzut opuszcza ten komputer tylko wtedy, gdy wyślesz szkic. Na macOS system pyta o zgodę na nagrywanie ekranu. Tekst widoczny na zrzucie odczytuje na tym komputerze systemowe rozpoznawanie tekstu (na macOS Vision, na Windowsie Windows.Media.Ocr, na Linuksie tesseract, jeśli jest zainstalowany) i zapisuje go obok zrzutu jako plik tekstowy, który też trafia do szkicu.'
   }
 ] as const satisfies readonly Unreached[]

@@ -18,7 +18,7 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Terminals and SSH.** The shell, commands and SSH connections in panes work as in an ordinary terminal.
 - **Browser preview.** The pages you open in the preview are loaded by the browser itself, as in any other. Text that is not an address goes to the DuckDuckGo search engine.
 - **Links.** A link opens in the system browser only after you click it.
-- **Window snapshot.** Paperclip, Window… lists the windows open on the desktop and saves a snapshot of the chosen window in the app's data folder, as an attachment of the draft. Nothing is captured until you open that list, and the snapshot leaves this computer only when you send the draft. On macOS the system asks for the Screen Recording permission.
+- **Window snapshot.** Paperclip, Window… lists the windows open on the desktop and saves a snapshot of the chosen window in the app's data folder, as an attachment of the draft. Nothing is captured until you open that list, and the snapshot leaves this computer only when you send the draft. On macOS the system asks for the Screen Recording permission. The text shown in the snapshot is read on this computer by the system text recognition (Vision on macOS, Windows.Media.Ocr on Windows, tesseract on Linux if installed) and saved next to the snapshot as a text file, which is added to the draft too.
 
 ## Network calls
 

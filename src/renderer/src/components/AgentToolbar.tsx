@@ -358,7 +358,7 @@ export function AttachButton({ onFiles }: { onFiles: (paths: string[]) => void }
           </div>
         )}
       </Popover>
-      {windows && <WindowCaptureDialog onPick={(file) => onFiles([file])} onClose={() => setWindows(false)} />}
+      {windows && <WindowCaptureDialog onPick={(files) => onFiles(files)} onClose={() => setWindows(false)} />}
     </>
   )
 }

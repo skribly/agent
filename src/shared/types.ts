@@ -1258,6 +1258,12 @@ export interface WindowCapture {
   thumbnail: string
 }
 
+export interface WindowCaptureSaved {
+  files: string[]
+  text?: 'ok' | 'empty' | 'unavailable' | 'failed'
+  message?: string
+}
+
 export type WindowCaptureList =
   { status: 'ok'; windows: WindowCapture[] } | { status: 'denied' | 'failed'; message: string }
 
@@ -1345,7 +1351,7 @@ export interface Api {
   expandAttachments(paths: string[]): Promise<ExpandedAttachments>
   attachmentSave(name: string, base64: string): Promise<string>
   windowCaptureList(): Promise<WindowCaptureList>
-  windowCaptureSave(id: string): Promise<string>
+  windowCaptureSave(id: string): Promise<WindowCaptureSaved>
   imageDataUrl(path: string): Promise<string>
   vcsCloneUrl(opts: { url: string; parentDir: string; branch?: string }): Promise<Project>
   vcsCloneCancel(): Promise<void>
