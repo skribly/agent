@@ -1,0 +1,261 @@
+/*
+ * This test file verifies the read-only remote view: the pages it renders and the local-network HTTP server.
+ *
+ * The server runs on a real port on this computer, with the chat and pane data replaced by fixed sources. The tests
+ * check that it is off until started, that every link needs the token, that only GET and HEAD are answered, that a
+ * request with a foreign Host header or an Origin header is refused, that it never listens on every interface or on a
+ * public address, and that too many wrong links from one address are answered with 429.
+ */
+import http from 'node:http'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  createLimiter,
+  escapeHtml,
+  isPrivateIPv4,
+  lanAddresses,
+  pageLanguage,
+  parseRemoteChats,
+  peerAllowed,
+  renderList
+} from '../src/shared/remote-view'
+import {
+  hostAllowed,
+  remoteViewInfo,
+  setRemoteBindHosts,
+  setRemoteSources,
+  startRemoteView,
+  stopRemoteView
+} from '../src/main/services/remote-view'
+
+vi.mock('../src/main/services/ui-language', () => ({ mt: (text: string) => text, uiLanguage: () => 'en' }))
+
+const chats = [
+  {
+    id: 'c1',
+    title: 'Fix <login>',
+    agent: 'claude',
+    busy: true,
+    messages: [
+      { role: 'user' as const, text: 'hello & <b>world</b>' },
+      { role: 'agent' as const, text: 'done' }
+    ]
+  }
+]
+const panes = [
+  { id: 'p1', title: 'reviewer', kind: 'codex', status: 'working', screen: '<script>alert(1)</script>\n$' }
+]
+
+setRemoteSources({ chats: () => chats, panes: () => panes, uiLanguage: () => 'en' })
+setRemoteBindHosts(() => ['127.0.0.1'])
+
+afterEach(() => {
+  stopRemoteView()
+  setRemoteBindHosts(() => ['127.0.0.1'])
+})
+
+function get(
+  port: number,
+  path: string,
+  opts: { method?: string; host?: string; origin?: string } = {}
+): Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }> {
+  return new Promise((resolve, reject) => {
+    const headers: Record<string, string> = { host: opts.host || `127.0.0.1:${port}` }
+    if (opts.origin) headers.origin = opts.origin
+    const req = http.request({ host: '127.0.0.1', port, path, method: opts.method || 'GET', headers }, (res) => {
+      let body = ''
+      res.setEncoding('utf8')
+      res.on('data', (c) => (body += c))
+      res.on('end', () => resolve({ status: res.statusCode || 0, body, headers: res.headers }))
+    })
+    req.on('error', reject)
+    req.end()
+  })
+}
+
+describe('remote view pages', () => {
+  it('reads saved chats defensively and marks busy chats', () => {
+    const parsed = parseRemoteChats(
+      [
+        {
+          id: 'a',
+          title: 'A',
+          agent: 'codex',
+          messages: [{ role: 'user', text: 'x' }, { role: 'weird', text: 'y' }, 5]
+        },
+        { id: '../x', title: 'bad' },
+        null,
+        'nope'
+      ],
+      (id) => id === 'a'
+    )
+    expect(parsed).toEqual([
+      { id: 'a', title: 'A', agent: 'codex', busy: true, messages: [{ role: 'user', text: 'x' }] }
+    ])
+    expect(parseRemoteChats({}, () => false)).toEqual([])
+  })
+
+  it('escapes chat and terminal text in the page', () => {
+    expect(escapeHtml(`<a href="x">'&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;')
+    const html = renderList('en', '/tok', chats, panes)
+    expect(html).toContain('Fix &lt;login&gt;')
+    expect(html).not.toContain('<login>')
+    expect(html).toContain('href="/tok/chat/c1"')
+    expect(html).toContain('href="/tok/pane/p1"')
+  })
+
+  it('picks Polish only when the browser asks for it first', () => {
+    expect(pageLanguage('pl-PL,pl;q=0.9,en;q=0.8', 'en')).toBe('pl')
+    expect(pageLanguage('en-US,pl;q=0.5', 'pl')).toBe('en')
+    expect(pageLanguage('de-DE,pl;q=0.5', 'pl')).toBe('en')
+    expect(pageLanguage(undefined, 'pl')).toBe('pl')
+    expect(pageLanguage(undefined, 'de')).toBe('en')
+  })
+
+  it('lists the private IPv4 addresses of the local network, without loopback, link-local and public ones', () => {
+    expect(
+      lanAddresses({
+        lo: [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
+        eth0: [
+          { address: '192.168.1.20', family: 'IPv4', internal: false },
+          { address: 'fe80::1', family: 'IPv6', internal: false }
+        ],
+        wlan0: [{ address: '169.254.3.4', family: 'IPv4', internal: false }],
+        en1: [
+          { address: '10.1.2.3', family: 4, internal: false },
+          { address: '172.20.0.5', family: 'IPv4', internal: false }
+        ],
+        utun3: [{ address: '100.64.1.1', family: 'IPv4', internal: false }],
+        wan: [{ address: '203.0.113.5', family: 'IPv4', internal: false }]
+      })
+    ).toEqual(['192.168.1.20', '10.1.2.3', '172.20.0.5'])
+  })
+
+  it('treats only 10/8, 172.16/12 and 192.168/16 as private, and answers only private or loopback peers', () => {
+    expect(['10.0.0.1', '172.16.0.1', '172.31.255.255', '192.168.0.1'].every(isPrivateIPv4)).toBe(true)
+    expect(
+      ['172.15.0.1', '172.32.0.1', '192.169.0.1', '8.8.8.8', '0.0.0.0', '10.0.0.256', 'x'].some(isPrivateIPv4)
+    ).toBe(false)
+    expect(peerAllowed('192.168.1.7')).toBe(true)
+    expect(peerAllowed('::ffff:10.0.0.7')).toBe(true)
+    expect(peerAllowed('127.0.0.1')).toBe(true)
+    expect(peerAllowed('::1')).toBe(true)
+    expect(peerAllowed('8.8.8.8')).toBe(false)
+    expect(peerAllowed('::ffff:203.0.113.5')).toBe(false)
+    expect(peerAllowed('2001:db8::1')).toBe(false)
+    expect(peerAllowed(undefined)).toBe(false)
+  })
+
+  it('counts per key within a window and forgets the counts when the window ends', () => {
+    let now = 0
+    const limiter = createLimiter(3, 1000, () => now)
+    for (let i = 0; i < 3; i++) limiter.count('a')
+    expect(limiter.over('a')).toBe(true)
+    expect(limiter.over('b')).toBe(false)
+    now = 1000
+    expect(limiter.over('a')).toBe(false)
+  })
+
+  it('accepts only the addresses and the host name of this computer in the Host header', () => {
+    expect(hostAllowed('192.168.1.20:5000', ['192.168.1.20'], 'box')).toBe(true)
+    expect(hostAllowed('127.0.0.1:5000', [], 'box')).toBe(true)
+    expect(hostAllowed('box.local:5000', [], 'box')).toBe(true)
+    expect(hostAllowed('[::1]:5000', [], 'box')).toBe(true)
+    expect(hostAllowed('10.0.0.9:5000', ['192.168.1.20'], 'box')).toBe(false)
+    expect(hostAllowed('evil.example:5000', ['192.168.1.20'], 'box')).toBe(false)
+    expect(hostAllowed(undefined, [], 'box')).toBe(false)
+  })
+})
+
+describe('remote view server', () => {
+  it('is off until started and forgets its links when stopped', async () => {
+    expect(remoteViewInfo()).toEqual({ running: false, urls: [] })
+    const info = await startRemoteView()
+    expect(info.running).toBe(true)
+    expect(info.port).toBeGreaterThan(0)
+    expect(info.urls.length).toBeGreaterThan(0)
+    for (const url of info.urls) expect(url).toMatch(/^http:\/\/[\d.]+:\d+\/[0-9a-f]{64}$/)
+    stopRemoteView()
+    expect(remoteViewInfo()).toEqual({ running: false, urls: [] })
+  })
+
+  it('never listens on every interface or on a public address', async () => {
+    setRemoteBindHosts(() => ['0.0.0.0', '203.0.113.5', '127.0.0.1'])
+    const info = await startRemoteView()
+    expect(info.urls).toEqual([`http://127.0.0.1:${info.port}/${info.urls[0].split('/').pop()}`])
+    stopRemoteView()
+    setRemoteBindHosts(() => ['0.0.0.0', '8.8.8.8'])
+    await expect(startRemoteView()).rejects.toThrow(/sieci lokalnej/)
+    expect(remoteViewInfo().running).toBe(false)
+  })
+
+  it('answers 429 to an address that sent too many wrong links, for the rest of the minute', async () => {
+    const info = await startRemoteView()
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const wrong = await Promise.all(Array.from({ length: 30 }, () => get(port, `/${'f'.repeat(64)}`)))
+    expect(wrong.every((r) => r.status === 404)).toBe(true)
+    expect((await get(port, `/${token}`)).status).toBe(429)
+    stopRemoteView()
+    const again = await startRemoteView()
+    const fresh = again.urls[0].split('/').pop() as string
+    expect((await get(again.port as number, `/${fresh}`)).status).toBe(200)
+  })
+
+  it('gives a new token every time it starts', async () => {
+    const a = await startRemoteView()
+    stopRemoteView()
+    const b = await startRemoteView()
+    expect(a.urls[0].split('/').pop()).not.toBe(b.urls[0].split('/').pop())
+  })
+
+  it('shows the list, a chat and a pane only with the token', async () => {
+    const info = await startRemoteView()
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const list = await get(port, `/${token}`)
+    expect(list.status).toBe(200)
+    expect(list.body).toContain('Fix &lt;login&gt;')
+    expect(list.body).toContain('reviewer')
+    expect(list.headers['content-security-policy']).toContain("default-src 'none'")
+    expect(list.headers['referrer-policy']).toBe('no-referrer')
+    const chat = await get(port, `/${token}/chat/c1`)
+    expect(chat.status).toBe(200)
+    expect(chat.body).toContain('hello &amp; &lt;b&gt;world&lt;/b&gt;')
+    const pane = await get(port, `/${token}/pane/p1`)
+    expect(pane.status).toBe(200)
+    expect(pane.body).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+    expect(pane.body).not.toContain('<script>')
+    const state = await get(port, `/${token}/state.json`)
+    expect(JSON.parse(state.body)).toEqual({
+      chats: [{ id: 'c1', title: 'Fix <login>', agent: 'claude', busy: true }],
+      panes: [{ id: 'p1', title: 'reviewer', kind: 'codex', status: 'working' }]
+    })
+    expect((await get(port, `/${token}/chat/missing`)).status).toBe(404)
+    expect((await get(port, '/')).status).toBe(404)
+    expect((await get(port, `/${'0'.repeat(64)}`)).status).toBe(404)
+    expect((await get(port, `/${token.slice(0, 63)}`)).status).toBe(404)
+  })
+
+  it('answers nothing but GET and HEAD, and refuses a foreign Host or an Origin header', async () => {
+    const info = await startRemoteView()
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    const writes = await Promise.all(
+      ['POST', 'PUT', 'DELETE', 'PATCH'].map((method) => get(port, `/${token}`, { method }))
+    )
+    expect(writes.map((r) => r.status)).toEqual([405, 405, 405, 405])
+    const head = await get(port, `/${token}`, { method: 'HEAD' })
+    expect(head.status).toBe(200)
+    expect(head.body).toBe('')
+    expect((await get(port, `/${token}`, { host: `evil.example:${port}` })).status).toBe(403)
+    expect((await get(port, `/${token}`, { origin: 'https://evil.example' })).status).toBe(403)
+  })
+
+  it('stops answering after it is stopped', async () => {
+    const info = await startRemoteView()
+    const port = info.port as number
+    const token = info.urls[0].split('/').pop() as string
+    stopRemoteView()
+    await expect(get(port, `/${token}`)).rejects.toThrow(/ECONNREFUSED/)
+  })
+})

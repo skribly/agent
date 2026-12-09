@@ -274,6 +274,15 @@ export const LOCAL_LISTENERS = [
     what: 'Port debugowania Chromium, przez który agenci sterują podglądem przeglądarki. Nie ma uwierzytelnienia: ma do niego dostęp każdy program na tym komputerze.',
     when: 'Tylko gdy włączysz udostępnianie przeglądarki agentom, od następnego uruchomienia aplikacji.',
     why: 'Żeby agent mógł oglądać i obsługiwać stronę w podglądzie.'
+  },
+  {
+    id: 'remote-view',
+    title: 'Podgląd zdalny w sieci lokalnej',
+    files: ['src/main/services/remote-view.ts'],
+    address: 'prywatne adresy IPv4 tego komputera, losowy port',
+    what: 'Serwer HTTP, który w przeglądarce telefonu albo komputera w tej samej sieci lokalnej pokazuje wątki czatu i panele terminala. Tylko odczyt: przyjmuje wyłącznie GET i HEAD. Każdy link zawiera losowy 32-bajtowy token, a żądanie z nagłówkiem Host spoza adresów tego komputera albo z nagłówkiem Origin jest odrzucane.',
+    when: 'Tylko gdy włączysz go w Ustawieniach → Sesje i sterowanie, do wyłączenia albo zamknięcia aplikacji. Po restarcie jest wyłączony.',
+    why: 'Żeby śledzić pracę agentów z telefonu, dopóki aplikacja jest otwarta.'
   }
 ] as const satisfies readonly LocalListener[]
 

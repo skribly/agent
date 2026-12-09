@@ -71,6 +71,7 @@ import { Segmented } from '@skribly/ui/navigation'
 import { AccessibilitySettings } from '../components/AccessibilitySettings'
 import { AppearanceSettings } from '../components/AppearanceSettings'
 import { DockerSettings } from '../components/DockerSettings'
+import { RemoteViewSettings } from '../components/RemoteViewSettings'
 import { AgentGuardSettings } from '../components/AgentGuardSettings'
 import { OpencodeProvider } from '../components/OpencodeProvider'
 import { StageModelSettings } from '../components/StageModelSettings'
@@ -1615,6 +1616,8 @@ function Control({ settings }: { settings: Settings }) {
           text={JSON.stringify({ mcpServers: { skribly: { command: cli, args: mcpArgs } } }, null, 2)}
         />
       </div>
+
+      <RemoteViewSettings />
     </>
   )
 }
