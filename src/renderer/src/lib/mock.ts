@@ -337,7 +337,7 @@ function writeStored(key: string, value: unknown): void {
 }
 
 let settings: Settings = { ...DEFAULT_SETTINGS, ...readStored<Partial<Settings>>(SETTINGS_KEY) }
-let remoteView: RemoteInfo = { running: false, urls: [] }
+let remoteView: RemoteInfo = { running: false, control: false, urls: [] }
 let guestShares: GuestShareInfo = { shares: [], proposals: [] }
 settings = migrateSettings(settings) ?? settings
 settings.accessibility = normalizeAccessibility(settings.accessibility)
@@ -7158,6 +7158,7 @@ export const mockApi: Api = {
     await tick()
     remoteView = {
       running: true,
+      control: false,
       port: 48210,
       urls: ['http://192.168.1.20:48210/8f3a1c9e2b7d4a60c5e8f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6']
     }
@@ -7165,7 +7166,12 @@ export const mockApi: Api = {
   },
   async remoteViewStop() {
     await tick()
-    remoteView = { running: false, urls: [] }
+    remoteView = { running: false, control: false, urls: [] }
+    return remoteView
+  },
+  async remoteViewControl(on) {
+    await tick()
+    remoteView = { ...remoteView, control: remoteView.running && on }
     return remoteView
   },
   async remoteSendDone() {

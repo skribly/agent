@@ -15,17 +15,11 @@
  * nothing outside app/ imports Next.js. An app adjusts the lists through the options of createConfig.
  */
 const DEFAULTS = {
-  // packages a module may import; a vendor SDK is not one of them
   modulePackages: ['@skribly/core', 'zod', 'drizzle-orm', 'hono'],
-  // the test runner, allowed in a module's test files only
   testPackages: ['vitest'],
-  // packages the page layer (app/) may import
   pagePackages: ['next', 'react', 'react-dom', '@skribly/ui', '@skribly/core'],
-  // files outside src/modules that may reach into a module (an operator script, for example)
   moduleReaders: [],
-  // files outside app/ that may import Next.js (its config and the browser tests)
   nextFiles: ['^next\\.config\\.ts$', '^playwright\\.config\\.ts$', '^e2e/'],
-  // folders dependency-cruiser does not read
   exclude: ['\\.next', 'vendor', '\\.tools', '\\.data']
 }
 

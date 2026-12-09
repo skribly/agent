@@ -71,42 +71,55 @@ The decision is in [ADR 0004](../adr/0004-managed-policy.md).
 
 ## Remote view on the local network
 
-Settings → Sessions & control → **Remote view** starts a small HTTP server on this computer's addresses in the local
-network, on a random port. The card lists one link per address; open one on a phone or in a browser on the same network.
-The page lists the chat threads and terminal panes; a chat shows its last messages, a pane its screen. The list
-refreshes every 4 seconds; a chat or a pane page has a refresh link instead, so a refresh never clears a message you are
-typing. The pages speak Polish when the browser asks for Polish first, otherwise English.
+Settings → Sessions & control → **Remote view** starts a small HTTP server on this computer's private IPv4 addresses
+in the local network (10.x, 172.16–31.x, 192.168.x), on a random port. It never listens on every interface or on a
+public address, and it answers only devices with a private or loopback address. The card lists one link per address;
+open one on a phone or in a browser on the same network. If the computer moves to another network, turn the view off
+and on again to get the new links. The page lists the chat threads and terminal panes; a chat shows its last messages,
+a pane its screen. The list refreshes every 4 seconds; a chat or a pane page has a refresh link instead, so a refresh
+never clears a message you are typing. The pages speak Polish when the browser asks for Polish first, otherwise English.
 
-**Sending a message.** A chat page that is not busy has a message box and **Send**. The message goes to the app window,
-which sends it the same way as the composer (with the chat's goal and its permission mode). The phone then sees the chat
-again with "Message sent to the agent". While the agent works, the form is hidden and the page says so; when the app
-window is closed, the message is refused and the page says to open the Skribly window on the computer.
+**Control from the phone.** Sending and approving need a second switch on the same card, **Control from the phone**. It is off every
+time the view starts; while it is off, the pages only read and a POST is refused. With it on, a chat page that is not
+busy has a message box and **Send**. The message goes to the app window, which sends it the same way as the composer
+(with the chat's goal and its permission mode), so anyone with the link can give the agents work: turn it on only
+while you use it. The phone then sees the chat again with "Message sent to the agent". While the agent works, the form
+is hidden and the page says so; when the app window is closed, the message is refused and the page says to open the
+Skribly window on the computer.
 
-**Answering an approval.** When a terminal pane waits for an approval and the prompt was read whole, the pane page shows
-the question, the command and the agent's own choices as buttons, except "always" (do not ask again), which stays on the
-computer. The buttons carry the fingerprint of the prompt, and the answer goes through the same check as the pane's own
-buttons (`guardAnswer`): if the screen changed in the meantime, nothing is typed and the page says the question is no
-longer waiting. An approval whose command could not be read whole offers no buttons, as on a notification.
+**Answering an approval.** With **Control from the phone** on, when a terminal pane waits for an approval and the
+prompt was read whole, the pane page shows the question, the command and the agent's own choices as buttons, except
+"always" (do not ask again), which stays on the computer. The buttons carry the fingerprint of the prompt, and the
+answer goes through the same check as the pane's own buttons (`guardAnswer`): if the screen changed in the meantime,
+nothing is typed and the page says the question is no longer waiting. An approval whose command could not be read whole
+offers no buttons, as on a notification. With the switch off, the page only says that the agent is waiting.
 
-With viewing, sending and approving, the remote view covers **Remote control while the app is open**. Every
-link carries a random 32-byte token in its path, so share the link only with people you trust. A request whose `Host`
-header is not an address or the host name of this computer is refused. GET and HEAD are refused when they carry an
-`Origin` header. The form POST is accepted only from a page of this server: `Sec-Fetch-Site` must be `same-origin` when
-the browser sends it, and the `Origin` header must equal the `Host`. The pages use the referrer policy `same-origin`, so
-their own form sends its origin and the link with the token is not sent to another site. The switch is not saved: the
-view is off at every start of the app and stops when the app quits. It uses no Skribly cloud relay. The privacy sheet
-lists it under [Privacy](../reference/privacy.md).
+With viewing, sending and approving, the remote view covers **Remote control while the app is open**. Every link
+carries a random 32-byte token in its path, so share the link only with people you trust. The pages travel as plain
+HTTP, not HTTPS, so anyone who can read the traffic of the network can read the link: use the view only on a network
+you trust, such as your home Wi-Fi. More than 30 wrong links from one address in a minute are answered with 429 until
+the minute ends, and one address can send at most 30 forms a minute. A request whose `Host` header is not an address or
+the host name of this computer is refused. GET and HEAD are refused when they carry an `Origin` header. The form POST
+is accepted only from a page of this server: `Sec-Fetch-Site` must be `same-origin` when the browser sends it, and the
+`Origin` header must equal the `Host`. The pages use the referrer policy `same-origin`, so their own form sends its
+origin and the link with the token is not sent to another site. The switches are not saved: the view is off at every
+start of the app and stops when the app quits. It uses no Skribly cloud relay. The privacy sheet lists it under
+[Privacy](../reference/privacy.md).
 
 ## Share a thread with a guest, locally
 
-The share button in the chat composer toolbar (**Udostępnij gościowi**) starts a guest link for that one chat thread
-and starts the remote-view server if it is off. The button shows the links (one per address of the local network), a
-copy button and **Zakończ udostępnianie**. A guest link is `http://<lan-ip>:<port>/guest/<64-hex token>` and has its
-own token, different from the remote-view links: it shows only that thread, never the list of chats and panes, and it
-cannot send to the agent or answer an approval.
+The share button in the chat composer toolbar (**Udostępnij gościowi**) starts a guest link for that one chat thread.
+If the remote view is off, the share runs the same local-network server on its own (the same private addresses, peer
+check and limits), but it does not turn the remote view on: the remote-view links do not exist until you turn the view
+on in Settings, so that server answers only the guest links. The button shows the links (one per address of the local
+network), a copy button and **Zakończ udostępnianie**. A guest link is `http://<lan-ip>:<port>/guest/<64-hex token>` and
+has its own token, different from the remote-view links: it shows only that thread, never the list of chats and panes,
+and it cannot send to the agent or answer an approval. The guest sees the whole thread, tool output included, so share
+only a thread you are happy to show.
 
 On the guest page, **Propose** sends a proposal to the person at the computer. The proposals appear below the
 conversation of that chat as **Propozycja gościa** with **Wyślij** (sends it through the chat's own send) and
-**Odrzuć**. At most 20 proposals wait for one share. The proposal POST has the same same-origin check as the other
-forms. Shares and proposals live in memory only: stopping the share, stopping the remote view or closing the app ends
-them.
+**Odrzuć**; nothing a guest proposes reaches the agent until you press **Wyślij**. At most 20 proposals wait for one
+share. The proposal POST has the same same-origin check and the same limit of 30 forms a minute per address as the
+other forms. Shares and proposals live in memory only: stopping the last share stops a server the remote view does not
+use, and turning the remote view off or closing the app ends every share.

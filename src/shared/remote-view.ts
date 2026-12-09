@@ -1,12 +1,15 @@
 /*
  * The pages of the remote view: a phone or a browser on the same local network opens a link with a secret token and
- * follows the chat threads and terminal panes of this computer, and sends a message to a chat thread with a plain form.
- * This module only shapes and renders the data, without Electron or the network, so it is tested on plain Node.
+ * follows the chat threads and terminal panes of this computer, and sends a message to a chat thread with a plain form
+ * while control from the phone is on. This module only shapes and renders the data, without Electron or the network,
+ * so it is tested on plain Node.
  *
  * The list page is plain HTML with a meta refresh; the chat and pane pages have a refresh link instead, so a refresh
  * never clears a message being typed. No page needs a script, so they allow a strict Content-Security-Policy.
  * Every text that comes from a chat or a terminal is escaped before it is written into the page. The page speaks Polish
  * when the browser asks for Polish first, otherwise English; the buttons of the Settings page use the interface texts.
+ * The network rules live here too: only private IPv4 addresses (10/8, 172.16/12, 192.168/16) count as the local
+ * network, a request is answered only from such an address or loopback, and a small limiter counts wrong links.
  */
 
 export type RemoteRole = 'user' | 'agent' | 'tool' | 'error'
@@ -53,6 +56,7 @@ export interface RemotePane extends RemotePaneSummary {
 
 export interface RemoteInfo {
   running: boolean
+  control?: boolean
   port?: number
   urls: string[]
 }
@@ -155,7 +159,8 @@ const WORDS = {
     proposeLabel: 'Propozycja wiadomości',
     proposed: 'Propozycja wysłana. Osoba przy komputerze ją wyśle albo odrzuci.',
     proposeFull: 'Za dużo propozycji czeka na decyzję. Spróbuj później.',
-    proposeFailed: 'Nie udało się wysłać propozycji.'
+    proposeFailed: 'Nie udało się wysłać propozycji.',
+    controlOff: 'Sterowanie z telefonu jest wyłączone. Można je włączyć w Ustawieniach aplikacji na komputerze.'
   },
   en: {
     title: 'Skribly — remote view',
@@ -190,7 +195,8 @@ const WORDS = {
     proposeLabel: 'Proposed message',
     proposed: 'Proposal sent. The person at the computer will send or dismiss it.',
     proposeFull: 'Too many proposals are waiting for a decision. Try again later.',
-    proposeFailed: 'The proposal could not be sent.'
+    proposeFailed: 'The proposal could not be sent.',
+    controlOff: 'Control from the phone is off. It can be turned on in the app settings on the computer.'
   }
 } as const
 
@@ -272,7 +278,13 @@ export type RemoteNotice = 'sent' | 'busy' | 'no-window' | 'failed'
 const refreshLink = (lang: PageLang, path: string): string =>
   `<a class="refresh" href="${escapeHtml(path)}">↻ ${escapeHtml(WORDS[lang].refresh)}</a>`
 
-export function renderChat(lang: PageLang, base: string, chat: RemoteChat, notice?: RemoteNotice): string {
+export function renderChat(
+  lang: PageLang,
+  base: string,
+  chat: RemoteChat,
+  notice?: RemoteNotice,
+  control = false
+): string {
   const w = WORDS[lang]
   const label: Record<RemoteRole, string> = { user: w.you, agent: w.agent, tool: w.tool, error: w.error }
   const messages = chat.messages
@@ -283,11 +295,13 @@ export function renderChat(lang: PageLang, base: string, chat: RemoteChat, notic
 ${messages || `<p class="badge">${escapeHtml(w.empty)}</p>`}
 ${notice ? `<p class="notice ${notice === 'sent' ? 'ok' : 'warn'}">${escapeHtml(notice === 'sent' ? w.sent : notice === 'busy' ? w.sendBusy : notice === 'no-window' ? w.sendNoWindow : w.sendFailed)}</p>` : ''}
 ${
-  chat.busy
-    ? notice === 'busy'
-      ? ''
-      : `<p class="badge">${escapeHtml(w.sendBusy)}</p>`
-    : `<form class="send" method="post" action="${href(base, `/chat/${encodeURIComponent(chat.id)}/send`)}">
+  !control
+    ? `<p class="badge">${escapeHtml(w.controlOff)}</p>`
+    : chat.busy
+      ? notice === 'busy'
+        ? ''
+        : `<p class="badge">${escapeHtml(w.sendBusy)}</p>`
+      : `<form class="send" method="post" action="${href(base, `/chat/${encodeURIComponent(chat.id)}/send`)}">
 <label for="text">${escapeHtml(w.sendLabel)}</label>
 <textarea id="text" name="text" rows="3" maxlength="${MAX_SEND}" placeholder="${escapeHtml(w.sendPlaceholder)}" required></textarea>
 <button type="submit">${escapeHtml(w.send)}</button>
@@ -316,15 +330,29 @@ ${buttons}
 </section>`
 }
 
-export function renderPane(lang: PageLang, base: string, pane: RemotePane, notice?: RemoteAnswerNotice): string {
+export function renderPane(
+  lang: PageLang,
+  base: string,
+  pane: RemotePane,
+  notice?: RemoteAnswerNotice,
+  control = false
+): string {
   const w = WORDS[lang]
   const body = `<a class="back" href="${href(base, '/')}">← ${escapeHtml(w.back)}</a>
 <h1>${escapeHtml(pane.title)} <span class="badge">${escapeHtml(pane.status)}</span></h1>
 ${pane.screen.trim() ? `<pre class="screen">${escapeHtml(clip(pane.screen))}</pre>` : `<p class="badge">${escapeHtml(w.empty)}</p>`}
 ${notice ? `<p class="notice ${notice === 'answered' ? 'ok' : 'warn'}">${escapeHtml(notice === 'answered' ? w.answered : notice === 'gone' ? w.approvalGone : w.approvalFailed)}</p>` : ''}
-${pane.approval ? approvalForm(lang, base, pane.id, pane.approval) : ''}
+${pane.approval ? (control ? approvalForm(lang, base, pane.id, pane.approval) : `<p class="badge">${escapeHtml(w.approval)}. ${escapeHtml(w.controlOff)}</p>`) : ''}
 ${refreshLink(lang, `${base}/pane/${encodeURIComponent(pane.id)}`)}`
   return page(lang, pane.title, false, body)
+}
+
+export function isPrivateIPv4(address: string): boolean {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(address)
+  if (!m) return false
+  const [a, b] = [Number(m[1]), Number(m[2])]
+  if ([a, b, Number(m[3]), Number(m[4])].some((n) => n > 255)) return false
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
 }
 
 export function lanAddresses(
@@ -334,7 +362,7 @@ export function lanAddresses(
   for (const list of Object.values(interfaces)) {
     for (const net of list || []) {
       const v4 = net.family === 'IPv4' || net.family === 4
-      if (!v4 || net.internal || net.address.startsWith('169.254.')) continue
+      if (!v4 || net.internal || !isPrivateIPv4(net.address)) continue
       if (!out.includes(net.address)) out.push(net.address)
     }
   }
@@ -381,4 +409,37 @@ export interface GuestProposal {
 export interface GuestShareInfo {
   shares: GuestShare[]
   proposals: GuestProposal[]
+}
+
+export function peerAllowed(remote: string | undefined): boolean {
+  if (!remote) return false
+  const address = remote.toLowerCase().startsWith('::ffff:') ? remote.slice(7) : remote
+  return address === '::1' || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(address) || isPrivateIPv4(address)
+}
+
+export interface Limiter {
+  count(key: string): void
+  over(key: string): boolean
+}
+
+export function createLimiter(max: number, windowMs: number, now: () => number = Date.now): Limiter {
+  let windowStart = now()
+  let counts = new Map<string, number>()
+  const roll = (): void => {
+    if (now() - windowStart >= windowMs) {
+      windowStart = now()
+      counts = new Map()
+    }
+  }
+  return {
+    count(key) {
+      roll()
+      if (counts.size >= 10_000 && !counts.has(key)) return
+      counts.set(key, (counts.get(key) || 0) + 1)
+    },
+    over(key) {
+      roll()
+      return (counts.get(key) || 0) >= max
+    }
+  }
 }

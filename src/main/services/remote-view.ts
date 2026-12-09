@@ -6,21 +6,31 @@
  * Guest share: the share button of a chat starts a guest link `/guest/<token>` with its own token for that one chat.
  * The guest page shows only that thread and a form that proposes a message. A proposal is kept in memory and sent to the
  * app window as the event guest:proposals; the person there sends it through the chat or dismisses it. At most 20
- * proposals wait for one share. Shares end when the share is stopped, the server stops or the app quits.
+ * proposals wait for one share, and one address can post at most 30 forms a minute. A share runs the server on its own
+ * when the remote view is off, but never turns the remote view on: the owner's token exists only while the person has
+ * turned the view on in Settings, so a guest-only server answers nothing but the guest links. Shares end when the share
+ * is stopped, the remote view is turned off (that stops the server and every share) or the app quits.
  *
  * The server is off at every start and is not remembered: the person turns it on in Settings and it stops when the app
- * quits. Every link carries a random 32-byte token in its path, compared in constant time. The Host header must name an
- * address of this computer (an IP literal or its host name), so a web page that points its own domain at this computer
- * (DNS rebinding) gets nothing. GET and HEAD are refused when they carry an Origin header. The only writes are two form
- * POSTs: sending a message to a chat and answering an approval of a terminal pane. Both are accepted only from a page of
- * this server (Sec-Fetch-Site same-origin when sent, and an Origin header equal to the Host), and the pages use the
- * referrer policy same-origin so that their own form sends its Origin and the link with the token never leaves for
- * another site. An answer carries the fingerprint of the prompt and goes through answerApproval, which reads the screen
- * again and types the keys only while the same prompt is still there; "always" is never offered. A sent message is not run by the
- * server itself: it is handed to the app window as the event remote:send, and the window sends it through the same chat
- * path as the composer (goal, queue rules, attachments) and answers with remoteSendDone. Without an open window the
- * message is refused. The data comes from the saved chats (the interface saves them within a second of a change) and
- * the terminal screens kept by the pane service.
+ * quits. It listens only on the private IPv4 addresses of this computer (10/8, 172.16/12, 192.168/16, or loopback when
+ * there is none), never on every interface, and answers only requests that come from a private or loopback address.
+ * More than 30 wrong links from one address in a minute get 429 until the minute ends. The pages travel as plain HTTP,
+ * so the view is meant for a network the person trusts. Every link carries a random 32-byte token in its path,
+ * compared in constant time. The Host header must name an address of this computer (an IP literal or its host name), so
+ * a web page that points its own domain at this computer (DNS rebinding) gets nothing. GET and HEAD are refused when
+ * they carry an Origin header.
+ *
+ * The only writes are two form POSTs: sending a message to a chat and answering an approval of a terminal pane. They
+ * work only while the person has also turned on control from the phone in Settings: that second switch is off every
+ * time the view starts, and without it the pages show no form and a POST gets 403. A POST is accepted only from a page
+ * of this server (Sec-Fetch-Site same-origin when sent, and an Origin header equal to the Host), at most 30 a minute from
+ * one address, and the pages use the referrer policy same-origin so that their own form sends its Origin and the link
+ * with the token never leaves for another site. An answer carries the fingerprint of the prompt and goes through
+ * answerApproval, which reads the screen again and types the keys only while the same prompt is still there; "always"
+ * is never offered. A sent message is not run by the server itself: it is handed to the app window as the event
+ * remote:send, and the window sends it through the same chat path as the composer (goal, queue rules, attachments) and
+ * answers with remoteSendDone. Without an open window the message is refused. The data comes from the saved chats (the
+ * interface saves them within a second of a change) and the terminal screens kept by the pane service.
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { BrowserWindow } from 'electron'
@@ -28,10 +38,12 @@ import http from 'node:http'
 import os from 'node:os'
 import {
   MAX_SEND,
+  createLimiter,
   isRemoteId,
   lanAddresses,
   pageLanguage,
   parseRemoteChats,
+  peerAllowed,
   renderChat,
   renderList,
   renderGuestChat,
@@ -98,13 +110,28 @@ const defaultSources: RemoteSources = {
   uiLanguage
 }
 
+const defaultBindHosts = (): string[] => {
+  const addresses = lanAddresses(os.networkInterfaces())
+  return addresses.length ? addresses : ['127.0.0.1']
+}
+
 let sources: RemoteSources = defaultSources
-let server: http.Server | undefined
+let bindHosts: () => string[] = defaultBindHosts
+let servers: http.Server[] = []
+let boundHosts: string[] = []
 let token = ''
 let port: number | undefined
+let failures = createLimiter(30, 60_000)
+let writes = createLimiter(30, 60_000)
+let control = false
+let remoteOn = false
 
 export function setRemoteSources(next: RemoteSources | undefined): void {
   sources = next || defaultSources
+}
+
+export function setRemoteBindHosts(next: (() => string[]) | undefined): void {
+  bindHosts = next || defaultBindHosts
 }
 
 const sameToken = (given: string): boolean => {
@@ -177,7 +204,7 @@ export function routeRemote(
       ? {
           status: 200,
           type: html,
-          body: renderChat(lang, base, chat, parsed.searchParams.get('sent') === '1' ? 'sent' : undefined)
+          body: renderChat(lang, base, chat, parsed.searchParams.get('sent') === '1' ? 'sent' : undefined, control)
         }
       : { status: 404, type: text, body: 'not found' }
   }
@@ -187,7 +214,13 @@ export function routeRemote(
       ? {
           status: 200,
           type: html,
-          body: renderPane(lang, base, pane, parsed.searchParams.get('answered') === '1' ? 'answered' : undefined)
+          body: renderPane(
+            lang,
+            base,
+            pane,
+            parsed.searchParams.get('answered') === '1' ? 'answered' : undefined,
+            control
+          )
         }
       : { status: 404, type: text, body: 'not found' }
   }
@@ -292,7 +325,12 @@ async function handleSend(
     return
   }
   const fresh = sources.chats().find((c) => c.id === chatId) || chat
-  reply(res, result === 'busy' ? 409 : 503, html, renderChat(lang, base, fresh, result), false)
+  reply(res, result === 'busy' ? 409 : 503, html, renderChat(lang, base, fresh, result, control), false)
+}
+
+function failed(res: http.ServerResponse): void {
+  if (res.headersSent) res.destroy()
+  else reply(res, 500, 'text/plain; charset=utf-8', 'server error', false)
 }
 
 export type RemoteAnswerer = (paneId: string, fingerprint: string, kind: 'yes' | 'no') => Promise<ApprovalResult>
@@ -334,7 +372,7 @@ async function handleAnswer(
   }
   const fresh = sources.panes().find((p) => p.id === paneId) || pane
   const gone = result.reason === 'already-answered'
-  reply(res, gone ? 409 : 503, html, renderPane(lang, base, fresh, gone ? 'gone' : 'failed'), false)
+  reply(res, gone ? 409 : 503, html, renderPane(lang, base, fresh, gone ? 'gone' : 'failed', control), false)
 }
 
 const MAX_PROPOSALS = 20
@@ -342,10 +380,8 @@ const shares = new Map<string, { id: string; chatId: string; token: string }>()
 let proposals: GuestProposal[] = []
 
 const shareUrls = (guestToken: string): string[] => {
-  if (!server || !port) return []
-  const addresses = lanAddresses(os.networkInterfaces())
-  const hosts = addresses.length ? addresses : ['127.0.0.1']
-  return hosts.map((h) => `http://${h}:${port}/guest/${guestToken}`)
+  if (!servers.length || !port) return []
+  return boundHosts.map((h) => `http://${h}:${port}/guest/${guestToken}`)
 }
 
 const shareView = (s: { id: string; chatId: string; token: string }): GuestShare => ({
@@ -364,7 +400,7 @@ function notifyGuests(): void {
 
 export async function guestShareStart(chatId: string): Promise<GuestShareInfo> {
   if (!isRemoteId(chatId)) throw new Error(mt('Nie ma takiego wątku.'))
-  await startRemoteView()
+  await ensureServer()
   const existing = [...shares.values()].find((s) => s.chatId === chatId)
   if (!existing) {
     const id = randomBytes(6).toString('hex')
@@ -377,6 +413,7 @@ export async function guestShareStart(chatId: string): Promise<GuestShareInfo> {
 export function guestShareStop(shareId: string): GuestShareInfo {
   if (shares.delete(shareId)) {
     proposals = proposals.filter((p) => p.shareId !== shareId)
+    if (!shares.size && !remoteOn) closeServers()
     notifyGuests()
   }
   return guestShareInfo()
@@ -435,12 +472,13 @@ async function handlePropose(
 function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
   const head = req.method === 'HEAD'
   const method = req.method || 'GET'
-  const addresses = lanAddresses(os.networkInterfaces())
+  const peer = req.socket.remoteAddress || ''
   const post = method === 'POST'
   const originOk = post ? sameOriginPost(req.headers) : !req.headers.origin
-  if (!originOk || !hostAllowed(req.headers.host, addresses, os.hostname())) {
+  if (!peerAllowed(peer) || !originOk || !hostAllowed(req.headers.host, boundHosts, os.hostname())) {
     return reply(res, 403, 'text/plain; charset=utf-8', 'forbidden', head)
   }
+  if (failures.over(peer)) return reply(res, 429, 'text/plain; charset=utf-8', 'too many requests', head)
   if (post) {
     try {
       const parsed = new URL(req.url || '/', 'http://remote.invalid')
@@ -449,34 +487,32 @@ function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
         .filter(Boolean)
         .map((p) => decodeURIComponent(p))
       const lang = pageLanguage(req.headers['accept-language'], sources.uiLanguage())
-      if (
-        parts.length === 4 &&
-        sameToken(parts[0]) &&
-        parts[1] === 'chat' &&
-        parts[3] === 'send' &&
-        isRemoteId(parts[2])
-      ) {
-        void handleSend(req, res, lang, `/${encodeURIComponent(parts[0])}`, parts[2])
-        return
-      }
-      if (
-        parts.length === 4 &&
-        sameToken(parts[0]) &&
-        parts[1] === 'pane' &&
-        parts[3] === 'answer' &&
-        isRemoteId(parts[2])
-      ) {
-        void handleAnswer(req, res, lang, `/${encodeURIComponent(parts[0])}`, parts[2])
+      const route =
+        parts.length === 4 && sameToken(parts[0]) && isRemoteId(parts[2])
+          ? parts[1] === 'chat' && parts[3] === 'send'
+            ? handleSend
+            : parts[1] === 'pane' && parts[3] === 'answer'
+              ? handleAnswer
+              : undefined
+          : undefined
+      if (route) {
+        if (!control) return reply(res, 403, 'text/plain; charset=utf-8', 'control from the phone is off', false)
+        if (writes.over(peer)) return reply(res, 429, 'text/plain; charset=utf-8', 'too many requests', false)
+        writes.count(peer)
+        void route(req, res, lang, `/${encodeURIComponent(parts[0])}`, parts[2]).catch(() => failed(res))
         return
       }
       if (parts.length === 3 && parts[0] === 'guest' && parts[2] === 'propose') {
         const share = guestShareOf(parts[1])
         if (share) {
-          void handlePropose(req, res, lang, share)
+          if (writes.over(peer)) return reply(res, 429, 'text/plain; charset=utf-8', 'too many requests', false)
+          writes.count(peer)
+          void handlePropose(req, res, lang, share).catch(() => failed(res))
           return
         }
       }
     } catch {}
+    failures.count(peer)
     return reply(res, 404, 'text/plain; charset=utf-8', 'not found', false)
   }
   try {
@@ -491,6 +527,7 @@ function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
       const page = share
         ? guestPage(lang, share, parsed.searchParams.get('proposed') === '1' ? 'proposed' : undefined)
         : ''
+      if (!page) failures.count(peer)
       return reply(
         res,
         page ? 200 : 404,
@@ -507,31 +544,67 @@ function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
   } catch {
     out = { status: 400, type: 'text/plain; charset=utf-8', body: 'bad request' }
   }
+  if (out.status === 404) failures.count(peer)
   reply(res, out.status, out.type, out.body, head)
 }
 
+function listen(host: string, at: number): Promise<http.Server | undefined> {
+  const srv = http.createServer(handle)
+  srv.headersTimeout = 30_000
+  srv.requestTimeout = 60_000
+  return new Promise((resolve) => {
+    srv.once('error', () => resolve(undefined))
+    srv.listen(at, host, () => resolve(srv))
+  })
+}
+
+async function listenFirst(hosts: string[]): Promise<{ srv: http.Server; host: string; rest: string[] } | undefined> {
+  if (!hosts.length) return undefined
+  const srv = await listen(hosts[0], 0)
+  return srv ? { srv, host: hosts[0], rest: hosts.slice(1) } : listenFirst(hosts.slice(1))
+}
+
+async function ensureServer(): Promise<void> {
+  if (servers.length) return
+  const first = await listenFirst(bindHosts().filter((h) => h === '127.0.0.1' || peerAllowed(h)))
+  if (!first) throw new Error(mt('Nie udało się uruchomić podglądu zdalnego na adresie sieci lokalnej.'))
+  const at = (first.srv.address() as { port: number }).port
+  const others = await Promise.all(first.rest.map(async (host) => ({ host, srv: await listen(host, at) })))
+  const started = [{ host: first.host, srv: first.srv }, ...others].filter(
+    (s): s is { host: string; srv: http.Server } => Boolean(s.srv)
+  )
+  failures = createLimiter(30, 60_000)
+  writes = createLimiter(30, 60_000)
+  servers = started.map((s) => s.srv)
+  boundHosts = started.map((s) => s.host)
+  port = at
+}
+
+function closeServers(): void {
+  for (const srv of servers) {
+    srv.close()
+    srv.closeAllConnections?.()
+  }
+  servers = []
+  boundHosts = []
+  port = undefined
+}
+
 export async function startRemoteView(): Promise<RemoteInfo> {
-  if (!server) {
+  await ensureServer()
+  if (!remoteOn) {
+    remoteOn = true
     token = randomBytes(32).toString('hex')
-    const srv = http.createServer(handle)
-    srv.headersTimeout = 30_000
-    await new Promise<void>((resolve, reject) => {
-      srv.once('error', reject)
-      srv.listen(0, '0.0.0.0', () => resolve())
-    })
-    server = srv
-    port = (srv.address() as { port: number }).port
+    control = false
   }
   return remoteViewInfo()
 }
 
 export function stopRemoteView(): void {
-  if (!server) return
-  server.close()
-  server.closeAllConnections?.()
-  server = undefined
-  port = undefined
+  remoteOn = false
   token = ''
+  control = false
+  closeServers()
   if (shares.size || proposals.length) {
     shares.clear()
     proposals = []
@@ -539,9 +612,12 @@ export function stopRemoteView(): void {
   }
 }
 
+export function setRemoteControl(on: boolean): RemoteInfo {
+  control = Boolean(on) && remoteOn
+  return remoteViewInfo()
+}
+
 export function remoteViewInfo(): RemoteInfo {
-  if (!server || !port) return { running: false, urls: [] }
-  const addresses = lanAddresses(os.networkInterfaces())
-  const hosts = addresses.length ? addresses : ['127.0.0.1']
-  return { running: true, port, urls: hosts.map((h) => `http://${h}:${port}/${token}`) }
+  if (!remoteOn || !servers.length || !port) return { running: false, control: false, urls: [] }
+  return { running: true, control, port, urls: boundHosts.map((h) => `http://${h}:${port}/${token}`) }
 }

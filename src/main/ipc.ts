@@ -103,6 +103,7 @@ import {
   guestShareStop,
   remoteSendDone,
   remoteViewInfo,
+  setRemoteControl,
   startRemoteView,
   stopRemoteView
 } from './services/remote-view'
@@ -440,6 +441,7 @@ const handlers: Api = {
     stopRemoteView()
     return remoteViewInfo()
   },
+  remoteViewControl: async (on) => setRemoteControl(on === true),
   remoteSendDone: async (requestId, ok) => remoteSendDone(requestId, ok === true),
   guestShareInfo: async () => guestShareInfo(),
   guestShareStart: async (chatId) => guestShareStart(chatId),

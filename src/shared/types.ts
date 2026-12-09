@@ -1308,6 +1308,7 @@ export interface Api {
   remoteViewInfo(): Promise<RemoteInfo>
   remoteViewStart(): Promise<RemoteInfo>
   remoteViewStop(): Promise<RemoteInfo>
+  remoteViewControl(on: boolean): Promise<RemoteInfo>
   remoteSendDone(requestId: string, ok: boolean): Promise<void>
   guestShareInfo(): Promise<GuestShareInfo>
   guestShareStart(chatId: string): Promise<GuestShareInfo>

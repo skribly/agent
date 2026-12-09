@@ -27,7 +27,6 @@ const SKIP_DIRS = new Set([
   '.wrangler',
   'vendor',
   '.react-router',
-  // build output of other tools: Electron (out, release), Vite and Vercel caches, test reports, Storybook
   'out',
   'release',
   '.vite',
