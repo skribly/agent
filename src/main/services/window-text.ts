@@ -5,11 +5,16 @@
  * resources/ocr/windows-ocr.ps1, run by Windows PowerShell 5.1 from its absolute path under %SystemRoot%; Linux has no
  * system OCR, so it uses the person's tesseract only when it is on the PATH. A program is looked for only in absolute
  * PATH folders, so a file planted in the working folder is never run. The programs run without a shell, with a time
- * limit and an output cap. When no engine is there or it fails, the snapshot is attached without text and the reason is
- * returned in plain words. The text stays on this computer like the snapshot.
+ * limit and an output cap. On macOS /usr/bin/swift is only a stub that opens the system's "install the command line
+ * developer tools" dialog when the tools are missing, so swift is used only when the developer tools are installed
+ * (/Library/Developer/CommandLineTools or a folder chosen with xcode-select). When no engine is there or it fails, the
+ * snapshot is attached without text and the reason is returned in plain words. A recognised line that looks like a
+ * secret (a key, a token, a password assignment) is replaced with a mask in the text file; the image itself is not
+ * changed. The text stays on this computer like the snapshot.
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { maskText } from '@shared/transfer'
 import { run } from '../env'
 
 export type TextEngine = 'macos-vision' | 'windows-ocr' | 'tesseract'
@@ -34,8 +39,13 @@ export interface TextDeps {
   find?: (command: string) => string | undefined
   run?: (file: string, args: string[]) => Promise<TextRun>
   systemRoot?: string
+  developerTools?: () => boolean
   translate?: (text: string) => string
 }
+
+export const DEVELOPER_TOOLS = ['/Library/Developer/CommandLineTools/usr/bin/swift', '/var/db/xcode_select_link']
+
+export const macDeveloperTools = (): boolean => DEVELOPER_TOOLS.some((p) => fs.existsSync(p))
 
 const NO_ENGINE =
   'Na tym komputerze nie ma rozpoznawania tekstu: na macOS potrzebne są narzędzia wiersza poleceń Xcode (swift), na Windowsie zainstalowany język OCR, na Linuksie tesseract. Zrzut okna dołączono bez tekstu.'
@@ -74,6 +84,7 @@ export interface EngineCall {
 export function engineCall(deps: TextDeps, image: string): EngineCall | undefined {
   const find = deps.find ?? ((command: string) => findAbsolute(command, process.env, deps.platform))
   if (deps.platform === 'darwin') {
+    if (!(deps.developerTools ?? macDeveloperTools)()) return undefined
     const swift = find('swift')
     const script = path.join(deps.resourcesDir, 'ocr', 'macos-vision.swift')
     return swift && fs.existsSync(script) ? { engine: 'macos-vision', file: swift, args: [script, image] } : undefined
@@ -101,7 +112,7 @@ export function cleanText(stdout: string): string {
     .replace(/^\uFEFF/, '')
     .replace(/\r\n?/g, '\n')
     .split('\n')
-    .map((line) => line.replace(/[ \t]+$/g, ''))
+    .map((line) => maskText(line.replace(/[ \t]+$/g, '')))
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()

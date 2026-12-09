@@ -104,6 +104,9 @@ import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
 import type { SteerReason } from './chat-steer'
+import type { GuestShareInfo, RemoteInfo } from './remote-view'
+export type { GuestShareInfo }
+export type { RemoteInfo }
 import type { ProjectRepo } from './project-repos'
 import type { PipelineAnswer, PipelineQuestion, WaitingPipelineQuestion } from './pipeline-questions'
 import type { RunSubject } from './run-links'
@@ -1317,6 +1320,15 @@ export interface Api {
   worktreeRemove(opts: { projectId: string; path: string; force?: boolean }): Promise<void>
 
   controlInfo(): Promise<ControlInfo>
+  remoteViewInfo(): Promise<RemoteInfo>
+  remoteViewStart(): Promise<RemoteInfo>
+  remoteViewStop(): Promise<RemoteInfo>
+  remoteViewControl(on: boolean): Promise<RemoteInfo>
+  remoteSendDone(requestId: string, ok: boolean): Promise<void>
+  guestShareInfo(): Promise<GuestShareInfo>
+  guestShareStart(chatId: string): Promise<GuestShareInfo>
+  guestShareStop(shareId: string): Promise<GuestShareInfo>
+  guestProposalResolve(proposalId: string): Promise<GuestShareInfo>
   controlInstallCli(): Promise<string>
   skillInstallSkribly(projectId: string): Promise<string[]>
 
@@ -1766,6 +1778,8 @@ export interface Events {
   'schedule:list': AppSchedule[]
   'schedule:run': AppSchedule
   'schedule:error': { id: string; message: string }
+  'remote:send': { requestId: string; chatId: string; text: string }
+  'guest:proposals': GuestShareInfo
 }
 
 export type EventName = keyof Events

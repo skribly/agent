@@ -25,15 +25,42 @@ const runner = (result: TextRun, calls: Array<[string, string[]]> = []) => {
 
 describe('engineCall', () => {
   it('uses the swift interpreter with the Vision script on macOS', () => {
-    const call = engineCall({ platform: 'darwin', resourcesDir: resources, find: () => '/usr/bin/swift' }, '/tmp/a.png')
+    const call = engineCall(
+      { platform: 'darwin', resourcesDir: resources, find: () => '/usr/bin/swift', developerTools: () => true },
+      '/tmp/a.png'
+    )
     expect(call).toEqual({
       engine: 'macos-vision',
       file: '/usr/bin/swift',
       args: [path.join(resources, 'ocr', 'macos-vision.swift'), '/tmp/a.png']
     })
     expect(
-      engineCall({ platform: 'darwin', resourcesDir: resources, find: () => undefined }, '/tmp/a.png')
+      engineCall(
+        { platform: 'darwin', resourcesDir: resources, find: () => undefined, developerTools: () => true },
+        '/tmp/a.png'
+      )
     ).toBeUndefined()
+  })
+
+  it('never runs the macOS swift stub when the developer tools are missing, so no install dialog opens', async () => {
+    const calls: Array<[string, string[]]> = []
+    const deps = {
+      platform: 'darwin' as const,
+      resourcesDir: resources,
+      find: () => '/usr/bin/swift',
+      developerTools: () => false,
+      run: runner({ code: 0, stdout: 'x', stderr: '' }, calls)
+    }
+    expect(engineCall(deps, '/tmp/a.png')).toBeUndefined()
+    expect((await readWindowText(deps, '/tmp/a.png')).status).toBe('unavailable')
+    expect(calls).toEqual([])
+  })
+
+  it('masks a recognised line that looks like a secret and keeps the others', () => {
+    const key = ['sk', 'ant', 'api03', 'x'.repeat(40)].join('-')
+    const text = cleanText(`Settings\nAPI_KEY=${key}\nSave`)
+    expect(text.split('\n')).toEqual(['Settings', '••••••', 'Save'])
+    expect(text).not.toContain(key)
   })
 
   it('uses Windows PowerShell with the OCR script on Windows', () => {

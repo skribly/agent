@@ -35,6 +35,7 @@ import { registerIpc } from './ipc'
 import { startup } from './startup'
 import { initDesignDownloads } from './services/integrations'
 import { setConfirmWindow, startControl, stopControl } from './services/control'
+import { stopRemoteView } from './services/remote-view'
 import { announceAttention, onAttention, pruneAttention } from './services/attention'
 import { pruneParks } from './services/session-park'
 import { killAll, listTerminals, restoreSessions } from './services/pty'
@@ -288,6 +289,7 @@ function startApp(): void {
     void fork.stopAll()
     killAll()
     stopControl()
+    stopRemoteView()
     stopDockerWatcher()
     stopTrackerWatcher()
     stopPrWatcher()
