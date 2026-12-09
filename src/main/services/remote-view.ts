@@ -1,7 +1,7 @@
 /*
  * The remote view: an opt-in HTTP server on the local network that shows the chat threads and terminal panes of this
  * computer in a phone or a browser, and sends a message to a chat thread. It is part of remote control while the app is
- * open; answering an approval comes in a later step.
+ * open, together with answering an approval of a terminal pane.
  *
  * The server is off at every start and is not remembered: the person turns it on in Settings and it stops when the app
  * quits. It listens only on the private IPv4 addresses of this computer (10/8, 172.16/12, 192.168/16, or loopback when
@@ -12,15 +12,17 @@
  * a web page that points its own domain at this computer (DNS rebinding) gets nothing. GET and HEAD are refused when
  * they carry an Origin header.
  *
- * The only write is the form POST that sends a message to a chat, and it works only while the person has also turned on
- * control from the phone in Settings: that second switch is off every time the view starts, and without it the pages
- * show no form and a POST gets 403. A POST is accepted only from a page of this server (Sec-Fetch-Site same-origin when
- * sent, and an Origin header equal to the Host), at most 20 a minute from one address, and the pages use the referrer
- * policy same-origin so that their own form sends its Origin and the link with the token never leaves for another site.
- * A sent message is not run by the server itself: it is handed to the app window as the event remote:send, and the
- * window sends it through the same chat path as the composer (goal, queue rules, attachments) and answers with
- * remoteSendDone. Without an open window the message is refused. The data comes from the saved chats (the interface
- * saves them within a second of a change) and the terminal screens kept by the pane service.
+ * The only writes are two form POSTs: sending a message to a chat and answering an approval of a terminal pane. They
+ * work only while the person has also turned on control from the phone in Settings: that second switch is off every
+ * time the view starts, and without it the pages show no form and a POST gets 403. A POST is accepted only from a page
+ * of this server (Sec-Fetch-Site same-origin when sent, and an Origin header equal to the Host), at most 20 a minute from
+ * one address, and the pages use the referrer policy same-origin so that their own form sends its Origin and the link
+ * with the token never leaves for another site. An answer carries the fingerprint of the prompt and goes through
+ * answerApproval, which reads the screen again and types the keys only while the same prompt is still there; "always"
+ * is never offered. A sent message is not run by the server itself: it is handed to the app window as the event
+ * remote:send, and the window sends it through the same chat path as the composer (goal, queue rules, attachments) and
+ * answers with remoteSendDone. Without an open window the message is refused. The data comes from the saved chats (the
+ * interface saves them within a second of a change) and the terminal screens kept by the pane service.
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { BrowserWindow } from 'electron'
@@ -43,7 +45,9 @@ import {
   type RemotePane
 } from '@shared/remote-view'
 import { emit } from '../bus'
+import { notificationOptions, type ApprovalResult } from '@shared/approval'
 import { readJson } from '../store'
+import { answerApproval, approvalOf } from './approvals'
 import { chatSteerState } from './chat'
 import { listTerminals, readTerminal } from './pty'
 import { mt, uiLanguage } from './ui-language'
@@ -68,7 +72,27 @@ const defaultSources: RemoteSources = {
         } catch {
           screen = ''
         }
-        return { id: t.id, title: t.name || t.title || t.id, kind: t.agent || t.kind, status: t.status, screen }
+        const approval = approvalOf(t.id)
+        const options = approval
+          ? notificationOptions(approval)
+              .filter((o) => o.kind === 'yes' || o.kind === 'no')
+              .map((o) => ({ label: o.label, kind: o.kind as 'yes' | 'no' }))
+          : []
+        const pane: RemotePane = {
+          id: t.id,
+          title: t.name || t.title || t.id,
+          kind: t.agent || t.kind,
+          status: t.status,
+          screen
+        }
+        if (approval && options.length)
+          pane.approval = {
+            question: approval.question,
+            ...(approval.command ? { command: approval.command } : {}),
+            fingerprint: approval.fingerprint,
+            options
+          }
+        return pane
       }),
   uiLanguage
 }
@@ -173,7 +197,17 @@ export function routeRemote(
   if (rest.length === 2 && rest[0] === 'pane' && isRemoteId(rest[1])) {
     const pane = sources.panes().find((p) => p.id === rest[1])
     return pane
-      ? { status: 200, type: html, body: renderPane(lang, base, pane) }
+      ? {
+          status: 200,
+          type: html,
+          body: renderPane(
+            lang,
+            base,
+            pane,
+            parsed.searchParams.get('answered') === '1' ? 'answered' : undefined,
+            control
+          )
+        }
       : { status: 404, type: text, body: 'not found' }
   }
   return { status: 404, type: text, body: 'not found' }
@@ -285,6 +319,48 @@ function failed(res: http.ServerResponse): void {
   else reply(res, 500, 'text/plain; charset=utf-8', 'server error', false)
 }
 
+export type RemoteAnswerer = (paneId: string, fingerprint: string, kind: 'yes' | 'no') => Promise<ApprovalResult>
+
+let answerer: RemoteAnswerer = answerApproval
+
+export function setRemoteAnswerer(next: RemoteAnswerer | undefined): void {
+  answerer = next || answerApproval
+}
+
+async function handleAnswer(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  lang: PageLang,
+  base: string,
+  paneId: string
+): Promise<void> {
+  const html = 'text/html; charset=utf-8'
+  const pane = sources.panes().find((p) => p.id === paneId)
+  if (!pane) return reply(res, 404, 'text/plain; charset=utf-8', 'not found', false)
+  const type = String(req.headers['content-type'] || '')
+  if (!type.toLowerCase().startsWith('application/x-www-form-urlencoded'))
+    return reply(res, 415, 'text/plain; charset=utf-8', 'unsupported media type', false)
+  const body = await readBody(req)
+  if (body === undefined) return reply(res, 413, 'text/plain; charset=utf-8', 'too large', false)
+  const form = new URLSearchParams(body)
+  const kind = form.get('kind')
+  const fingerprint = form.get('fingerprint') || ''
+  if ((kind !== 'yes' && kind !== 'no') || !fingerprint)
+    return reply(res, 400, 'text/plain; charset=utf-8', 'bad request', false)
+  const result = await answerer(paneId, fingerprint, kind).catch(() => ({
+    ok: false as const,
+    reason: 'unavailable' as const
+  }))
+  if (result.ok) {
+    res.writeHead(303, { location: `${base}/pane/${encodeURIComponent(paneId)}?answered=1`, ...SECURITY_HEADERS })
+    res.end()
+    return
+  }
+  const fresh = sources.panes().find((p) => p.id === paneId) || pane
+  const gone = result.reason === 'already-answered'
+  reply(res, gone ? 409 : 503, html, renderPane(lang, base, fresh, gone ? 'gone' : 'failed', control), false)
+}
+
 function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
   const head = req.method === 'HEAD'
   const method = req.method || 'GET'
@@ -303,17 +379,19 @@ function handle(req: http.IncomingMessage, res: http.ServerResponse): void {
         .filter(Boolean)
         .map((p) => decodeURIComponent(p))
       const lang = pageLanguage(req.headers['accept-language'], sources.uiLanguage())
-      if (
-        parts.length === 4 &&
-        sameToken(parts[0]) &&
-        parts[1] === 'chat' &&
-        parts[3] === 'send' &&
-        isRemoteId(parts[2])
-      ) {
+      const route =
+        parts.length === 4 && sameToken(parts[0]) && isRemoteId(parts[2])
+          ? parts[1] === 'chat' && parts[3] === 'send'
+            ? handleSend
+            : parts[1] === 'pane' && parts[3] === 'answer'
+              ? handleAnswer
+              : undefined
+          : undefined
+      if (route) {
         if (!control) return reply(res, 403, 'text/plain; charset=utf-8', 'control from the phone is off', false)
         if (writes.over(peer)) return reply(res, 429, 'text/plain; charset=utf-8', 'too many requests', false)
         writes.count(peer)
-        void handleSend(req, res, lang, `/${encodeURIComponent(parts[0])}`, parts[2]).catch(() => failed(res))
+        void route(req, res, lang, `/${encodeURIComponent(parts[0])}`, parts[2]).catch(() => failed(res))
         return
       }
     } catch {}

@@ -37,8 +37,21 @@ export interface RemotePaneSummary {
   status: string
 }
 
+export interface RemoteApprovalOption {
+  label: string
+  kind: 'yes' | 'no'
+}
+
+export interface RemoteApproval {
+  question: string
+  command?: string
+  fingerprint: string
+  options: RemoteApprovalOption[]
+}
+
 export interface RemotePane extends RemotePaneSummary {
   screen: string
+  approval?: RemoteApproval
 }
 
 export interface RemoteInfo {
@@ -135,6 +148,10 @@ const WORDS = {
     sendNoWindow:
       'Okno aplikacji jest zamknięte, więc wiadomości nie da się wysłać. Otwórz okno Skribly na komputerze.',
     sendFailed: 'Nie udało się wysłać wiadomości.',
+    approval: 'Agent czeka na Twoją zgodę',
+    answered: 'Odpowiedź wysłana do agenta.',
+    approvalGone: 'To pytanie już nie czeka na odpowiedź. Odśwież stronę.',
+    approvalFailed: 'Nie udało się wysłać odpowiedzi.',
     controlOff: 'Sterowanie z telefonu jest wyłączone. Można je włączyć w Ustawieniach aplikacji na komputerze.'
   },
   en: {
@@ -159,6 +176,10 @@ const WORDS = {
     sent: 'Message sent to the agent.',
     sendNoWindow: 'The app window is closed, so the message cannot be sent. Open the Skribly window on the computer.',
     sendFailed: 'The message could not be sent.',
+    approval: 'The agent is waiting for your approval',
+    answered: 'Answer sent to the agent.',
+    approvalGone: 'This question is no longer waiting for an answer. Refresh the page.',
+    approvalFailed: 'The answer could not be sent.',
     controlOff: 'Control from the phone is off. It can be turned on in the app settings on the computer.'
   }
 } as const
@@ -179,6 +200,7 @@ li a{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;borde
 pre{white-space:pre-wrap;word-break:break-word;margin:0;font:inherit}
 pre.screen{font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;background:#000;color:#ddd;padding:12px;border-radius:10px;overflow-x:auto}
 .note{font-size:13px;color:var(--muted);margin-top:24px}a.back,a.refresh{color:var(--accent);font-size:14px}a.refresh{display:inline-block;margin-top:14px}
+section.approval{margin-top:18px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}section.approval h2{margin-top:0}section.approval form{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}section.approval button{font:inherit;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}section.approval button.yes{background:var(--accent);border-color:var(--accent);color:#fff}
 .notice{padding:10px 12px;border-radius:10px;background:var(--card)}.notice.ok{border-left:3px solid #2a8}.notice.warn{border-left:3px solid #c80}
 form.send{display:grid;gap:8px;margin-top:18px}form.send label{font-size:14px;color:var(--muted)}
 form.send textarea{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);resize:vertical}
@@ -273,11 +295,38 @@ ${refreshLink(lang, `${base}/chat/${encodeURIComponent(chat.id)}`)}`
   return page(lang, chat.title, false, body)
 }
 
-export function renderPane(lang: PageLang, base: string, pane: RemotePane): string {
+export type RemoteAnswerNotice = 'answered' | 'gone' | 'failed'
+
+function approvalForm(lang: PageLang, base: string, paneId: string, approval: RemoteApproval): string {
+  const w = WORDS[lang]
+  const action = href(base, `/pane/${encodeURIComponent(paneId)}/answer`)
+  const buttons = approval.options
+    .map((o) => `<button type="submit" name="kind" value="${o.kind}" class="${o.kind}">${escapeHtml(o.label)}</button>`)
+    .join('\n')
+  return `<section class="approval">
+<h2>${escapeHtml(w.approval)}</h2>
+<p>${escapeHtml(approval.question)}</p>
+${approval.command ? `<pre class="screen">${escapeHtml(approval.command)}</pre>` : ''}
+<form method="post" action="${action}">
+<input type="hidden" name="fingerprint" value="${escapeHtml(approval.fingerprint)}">
+${buttons}
+</form>
+</section>`
+}
+
+export function renderPane(
+  lang: PageLang,
+  base: string,
+  pane: RemotePane,
+  notice?: RemoteAnswerNotice,
+  control = false
+): string {
   const w = WORDS[lang]
   const body = `<a class="back" href="${href(base, '/')}">← ${escapeHtml(w.back)}</a>
 <h1>${escapeHtml(pane.title)} <span class="badge">${escapeHtml(pane.status)}</span></h1>
 ${pane.screen.trim() ? `<pre class="screen">${escapeHtml(clip(pane.screen))}</pre>` : `<p class="badge">${escapeHtml(w.empty)}</p>`}
+${notice ? `<p class="notice ${notice === 'answered' ? 'ok' : 'warn'}">${escapeHtml(notice === 'answered' ? w.answered : notice === 'gone' ? w.approvalGone : w.approvalFailed)}</p>` : ''}
+${pane.approval ? (control ? approvalForm(lang, base, pane.id, pane.approval) : `<p class="badge">${escapeHtml(w.approval)}. ${escapeHtml(w.controlOff)}</p>`) : ''}
 ${refreshLink(lang, `${base}/pane/${encodeURIComponent(pane.id)}`)}`
   return page(lang, pane.title, false, body)
 }

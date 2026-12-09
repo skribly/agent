@@ -50,9 +50,9 @@ export function RemoteViewSettings() {
             <strong>Podgląd zdalny</strong>
             <span>
               Otwórz link na telefonie albo w przeglądarce w tej samej sieci lokalnej, żeby śledzić wątki czatu i panele
-              terminala i wysłać wiadomość do wątku czatu. Zatwierdzić nic się stąd nie da. Link zawiera tajny token:
-              udostępniaj go tylko osobom, którym ufasz. Działa, dopóki aplikacja jest otwarta, i jest wyłączony po
-              każdym starcie.
+              terminala, wysłać wiadomość do wątku czatu i odpowiedzieć na pytanie agenta o zgodę w panelu terminala.
+              Link zawiera tajny token: udostępniaj go tylko osobom, którym ufasz. Działa, dopóki aplikacja jest
+              otwarta, i jest wyłączony po każdym starcie.
             </span>
           </div>
           <div className="row">
