@@ -2,8 +2,11 @@
 # pre-commit: refuses a commit on main unless a merge of develop is in progress,
 # refuses staged changes to .claude/settings.json and .claude/settings.local.json
 # (a person who must change them commits with --no-verify; agents never do),
-# runs gitleaks on the staged files when it is installed, and runs check-headers on
-# the staged content. Installed by npm run setup.
+# runs gitleaks on the staged files when it is installed, runs check-headers on
+# the staged content, and then runs .tools/hooks/pre-commit.local when the
+# repository has one: the local extension point (infra runs check-secrets.sh
+# there). That file is the repository's own; sync-tools never copies or removes
+# it. Installed by npm run setup.
 
 root=$(git rev-parse --show-toplevel) || exit 1
 . "$root/.tools/hooks/guard-lib.sh"
@@ -35,4 +38,10 @@ if [ -f "$root/.tools/check-headers.mjs" ] && command -v node >/dev/null 2>&1; t
   if ! node "$root/.tools/check-headers.mjs" --staged; then
     guard_fail "add the header block comment (what the file is for) to the files listed above."
   fi
+fi
+
+local_hook="$root/.tools/hooks/pre-commit.local"
+if [ -f "$local_hook" ]; then
+  [ -x "$local_hook" ] || guard_fail ".tools/hooks/pre-commit.local is not executable; run chmod +x on it."
+  "$local_hook" "$@" || guard_fail ".tools/hooks/pre-commit.local refused the commit (see above)."
 fi
