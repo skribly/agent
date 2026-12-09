@@ -30,6 +30,9 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Changed
 
+- Dependencies: lucide-react 1.87.0 and motion 15 (`THIRD_PARTY_NOTICES.md` regenerated); prettier 3.10.2 for development.
+- `SECURITY.md` names 1.2.x as the supported release and 1.1.x and older as unsupported, and the release how-tos record that the repository went public on 2026-12-05 and that a 1.0.x install moves to the latest release once by hand.
+- README: a Support part with GitHub Sponsors and Buy Coffee, and `.github/FUNDING.yml` for the repository's Sponsor button.
 - **README in the template order.** The opening text comes before the clip, "Support" is part of Authors and the navigation follows the sections; the shared checks synced; the record-only `.docs/archive/README.md` removed (the docs map links `DONE.md`).
 - Demo data: the demo mode, the screenshots in `.docs/screenshots` and the recordings in `.docs/media` now show one neutral open-source project, `transit-board` (a departures board with favourite stops, `WEB-*` tasks) beside `api-django` and `notes-api`. Test fixtures use the same neutral names.
 - Development: the vendored `@skribly/core` 0.3.0 and `@skribly/ui` 0.1.0 are packed again from the develop branches of the libraries (core `86ac32e`, ui `2260b5a`) with core's `pack-libs` for a public repository, as before. The Tracker client refuses an empty, dot or dot-dot id before sending; the kit gains `KeyValueEditor`, `RepeaterField`, `SortableList`, `SortableTree` and saved views in `DataTable`, keeps the Select option list inside its popover and adds the marks of Claude, Cursor and Gemini to the icon set. No code of the app changed.
