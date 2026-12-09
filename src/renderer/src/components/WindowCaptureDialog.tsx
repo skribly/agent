@@ -3,7 +3,9 @@
  *
  * The list comes from the main process (desktopCapturer, ADR 0006 step 1) and shows a small thumbnail with the
  * window title. Picking a window saves a larger snapshot into the attachments folder and hands its path to the
- * caller, which adds it to the draft like a picked file. A refused Screen Recording permission on macOS, a failed
+ * caller, which adds it to the draft like a picked file. Step 2 also attaches a text file with the on-screen
+ * text read by the system's text recognition; when there is none, the dialog stays open with a short note that
+ * says why, and the snapshot is already attached. A refused Screen Recording permission on macOS, a failed
  * list and an empty desktop are each said in the dialog. Nothing is captured until the dialog is opened, and the
  * snapshot stays on this computer until the person sends the draft. The text of step 2 is not shown yet.
  */
@@ -16,9 +18,16 @@ import { attempt } from '../store/app'
 import { Button } from '@skribly/ui/actions'
 import { Modal, Spinner } from './ui'
 
-export function WindowCaptureDialog({ onPick, onClose }: { onPick: (path: string) => void; onClose: () => void }) {
+export function WindowCaptureDialog({
+  onPick,
+  onClose
+}: {
+  onPick: (paths: string[], note?: string) => void
+  onClose: () => void
+}) {
   const [list, setList] = useState<WindowCaptureList | undefined>()
   const [saving, setSaving] = useState<string | undefined>()
+  const [note, setNote] = useState<string | undefined>()
   const load = useCallback(() => {
     void attempt(() => api.windowCaptureList()).then((next) =>
       setList(next ?? { status: 'failed', message: tr('Nie udało się odczytać listy okien.') })
@@ -31,8 +40,11 @@ export function WindowCaptureDialog({ onPick, onClose }: { onPick: (path: string
     void attempt(async () => {
       setSaving(win.id)
       try {
-        onPick(await api.windowCaptureSave(win.id))
-        onClose()
+        const saved = await api.windowCaptureSave(win.id)
+        const message = saved.text && saved.text !== 'ok' ? saved.message : undefined
+        onPick(saved.files, message)
+        if (message) setNote(message)
+        else onClose()
       } finally {
         setSaving(undefined)
       }
@@ -63,6 +75,7 @@ export function WindowCaptureDialog({ onPick, onClose }: { onPick: (path: string
           )}
         </div>
       )}
+      {note && <p className="window-capture-note">{note}</p>}
       {list?.status === 'ok' && !list.windows.length && <p>{tr('Nie ma otwartych okien do przechwycenia.')}</p>}
       {list?.status === 'ok' && list.windows.length > 0 && (
         <div

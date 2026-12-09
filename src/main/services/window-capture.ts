@@ -6,13 +6,16 @@
  * the snapshot asks again with a large thumbnail size and picks the same window id. On macOS the system asks
  * for the Screen Recording permission on the first capture, and a refused permission is reported in plain words
  * instead of an empty list. The image is written to the attachments folder of the app's data folder, like a
- * pasted image, and leaves this computer only when the person sends the draft. The text of step 2 is not read
- * here. Electron is passed in, so tests use a fake capturer.
+ * pasted image, and leaves this computer only when the person sends the draft. Step 2 reads the on-screen text
+ * of the snapshot with the system's text recognition (window-text.ts) and writes it next to the image as a
+ * text file, which is attached to the draft too; when no engine is there, only the image is attached.
+ * Electron is passed in, so tests use a fake capturer.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
-import type { WindowCapture, WindowCaptureList } from '@shared/types'
+import type { WindowCapture, WindowCaptureList, WindowCaptureSaved } from '@shared/types'
+import { readWindowText, type TextDeps } from './window-text'
 
 export const LIST_THUMBNAIL = { width: 320, height: 200 }
 export const SNAPSHOT_SIZE = { width: 2560, height: 1600 }
@@ -42,6 +45,7 @@ export interface CaptureDeps {
   platform: NodeJS.Platform
   attachmentsDir: () => string
   translate?: (text: string) => string
+  text?: Omit<TextDeps, 'platform' | 'translate'>
 }
 
 const REFUSED =
@@ -81,7 +85,7 @@ export function windowFileName(name: string): string {
   return `okno-${clean || 'window'}.png`
 }
 
-export async function captureWindow(deps: CaptureDeps, id: string): Promise<string> {
+export async function captureWindow(deps: CaptureDeps, id: string): Promise<WindowCaptureSaved> {
   const t = deps.translate ?? ((text: string) => text)
   if (typeof id !== 'string' || !id.startsWith('window:')) throw new Error(t(GONE))
   let sources: CaptureSource[]
@@ -96,5 +100,10 @@ export async function captureWindow(deps: CaptureDeps, id: string): Promise<stri
   fs.mkdirSync(dir, { recursive: true })
   const file = path.join(dir, `${randomUUID().slice(0, 8)}-${windowFileName(source.name)}`)
   fs.writeFileSync(file, source.thumbnail.toPNG())
-  return file
+  if (!deps.text) return { files: [file] }
+  const read = await readWindowText({ ...deps.text, platform: deps.platform, translate: deps.translate }, file)
+  if (read.status !== 'ok') return { files: [file], text: read.status, message: read.message }
+  const textFile = file.replace(/\.png$/, '') + '.txt'
+  fs.writeFileSync(textFile, `${read.text}\n`)
+  return { files: [file, textFile], text: 'ok' }
 }

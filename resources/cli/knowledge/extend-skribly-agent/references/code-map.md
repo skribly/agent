@@ -147,6 +147,7 @@ One module per feature of the main process.
 - `vcs.ts`: This service manages Git hosting accounts, repositories, and contribution data.
 - `visual-store.ts`: The screenshots of the visual regression check, kept in the app's data folder under `visual/<project>/`: one baseline per page and width (`<page>-<width>.png`, taken before a release) and the latest capture next to it (`<page>-<width>.after.png`).
 - `window-capture.ts`: Lists the windows open on the desktop and saves a snapshot of one as an attachment of the draft.
+- `window-text.ts`: Reads the on-screen text of a window snapshot with the system's own text recognition (ADR 0006, step 2), with no OCR library added.
 - `worktree-board.ts`: Reads the worktrees of every project for the Worktrees view and removes one only after checking it again.
 - `worktree-pool.ts`: Busy-folder detection and the pool of prepared worktrees.
 - `worktrees.ts`: This service creates, lists, and removes Git worktrees for project agents.

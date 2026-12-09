@@ -1018,8 +1018,13 @@ function windowCaptureDeps(): CaptureDeps {
     screenAccess: () => systemPreferences.getMediaAccessStatus('screen'),
     platform: process.platform,
     attachmentsDir: () => nodePath.join(dataDir(), 'attachments'),
-    translate: mt
+    translate: mt,
+    text: { resourcesDir: ocrResourcesDir() }
   }
+}
+
+function ocrResourcesDir(): string {
+  return app.isPackaged ? process.resourcesPath : nodePath.join(app.getAppPath(), 'resources')
 }
 
 function saveAttachment(name: string, base64: string): string {

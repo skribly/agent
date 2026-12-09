@@ -7038,7 +7038,8 @@ export const mockApi: Api = {
     }
   },
   async windowCaptureSave(id) {
-    return `/tmp/${id.replace(/[^\w]+/g, '-')}-okno.png`
+    const base = `/tmp/${id.replace(/[^\w]+/g, '-')}-okno`
+    return { files: [`${base}.png`, `${base}.txt`], text: 'ok' as const }
   },
   async imageDataUrl() {
     return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='

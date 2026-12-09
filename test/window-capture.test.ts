@@ -83,7 +83,9 @@ describe('captureWindow', () => {
   it('saves a large snapshot of the chosen window into the attachments folder', async () => {
     const calls: Array<{ width: number; height: number }> = []
     const big = windows.map((w) => ({ ...w, thumbnail: image(`big-${w.id}`) }))
-    const file = await captureWindow(deps({ capturer: fake(big, calls) }), 'window:11:0')
+    const saved = await captureWindow(deps({ capturer: fake(big, calls) }), 'window:11:0')
+    const [file] = saved.files
+    expect(saved).toEqual({ files: [file] })
     expect(calls).toEqual([SNAPSHOT_SIZE])
     expect(path.dirname(file)).toBe(path.join(dir, 'attachments'))
     expect(path.basename(file)).toMatch(/^[0-9a-f]{8}-okno-Ustawienia-Przeglądarka\.png$/)
