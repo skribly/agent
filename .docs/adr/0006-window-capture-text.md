@@ -1,7 +1,7 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-08
-decision-makers: proposal only, written by the working agent; the owner decides
+decision-makers: the owner, who accepted the proposal on 2026-12-09
 ---
 
 # Capture a window with its on-screen text: use the system's text recognition, and add no OCR dependency for now
@@ -42,7 +42,7 @@ ways to get it:
 
 ## Decision Outcome
 
-Proposed option: **System text recognition, no new dependency**, with the snapshot from `desktopCapturer`.
+Chosen option (accepted by the owner on 2026-12-09): **System text recognition, no new dependency**, with the snapshot from `desktopCapturer`.
 
 - The feature is split in two steps. Step 1 attaches the window snapshot only (no new dependency, can start now). Step 2
   adds the text from the system's engine on macOS and Windows; on Linux it uses `tesseract` only when the person has it.
@@ -51,7 +51,6 @@ Proposed option: **System text recognition, no new dependency**, with the snapsh
 - The text and the image stay on this computer; they go to an agent only as part of the draft the person sends.
 - The privacy sheet gets an entry for the screen capture when step 1 is built.
 
-This record is a proposal: nothing is implemented by it.
 
 ### Consequences
 
