@@ -2,13 +2,13 @@
 
 The desktop workbench for AI coding agents. Repository `skribly/agent`, an app repository.
 
-Generated on 2026-12-08 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-09 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
 - Skribly Agent 1.1.0 was released on 2026-12-05 for macOS, Windows and Linux, and the repository is public under the MIT licence: About and authors, MIT notices, the public update feed and self-update, the release workflow, prompt suggestions and the plugin manifest (about 2,100 tests).
 - Extending the Agent with your own features comes next.
-- Progress, estimated: 83% (118 of 142 tasks done: plan 33 of 47, local 85 of 95; every task counts as one).
+- Progress, estimated: 85% (120 of 142 tasks done: plan 35 of 47, local 85 of 95; every task counts as one).
 
 ## Next
 
@@ -20,8 +20,6 @@ Generated on 2026-12-08 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **Auto-update proven on every system.**
 - [ ] **Old installs find the new home.**
 - [ ] **Review and enable.**
-- [ ] **Extension profiles.**
-- [ ] **Deeper changes through a fork path.**
 - [ ] **Extension safety and cost.**
 - [ ] **The whole Agent tested.**
 - [ ] **Community files of both repositories.**
