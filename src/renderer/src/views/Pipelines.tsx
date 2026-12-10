@@ -8,7 +8,6 @@
  */
 
 import {
-  applyNodeChanges,
   Background,
   Controls,
   Handle,
@@ -18,10 +17,10 @@ import {
   ReactFlow,
   type Edge,
   type Node,
-  type NodeChange,
+  type NodeChangeset,
   type NodeProps
 } from '@xyflow/react'
-import '@xyflow/react/dist/style.css'
+import '@xyflow/react/style.css'
 import {
   CheckCircle2,
   CircleDashed,
@@ -683,7 +682,7 @@ export default function Pipelines() {
     )
   }, [shownRun, step])
   const onNodesChange = useCallback(
-    (changes: NodeChange<Node<StepData>>[]) => setNodes((prev) => applyNodeChanges(changes, prev)),
+    (changes: NodeChangeset<Node<StepData>>) => setNodes((prev) => changes.applyTo(prev)),
     []
   )
 
@@ -1099,12 +1098,12 @@ export default function Pipelines() {
                   disableKeyboardA11y
                   edgesFocusable={false}
                   fitView
-                  fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
+                  fitViewOptions={{ padding: '8.33%', maxZoom: 1 }}
                   proOptions={{ hideAttribution: true }}
                   ariaLabelConfig={FLOW_LABELS}
                   onNodeClick={(_, n) => setStep(n.id)}
                   nodesConnectable={false}
-                  colorMode={themeType === 'light' ? 'light' : 'dark'}
+                  forceColorMode={themeType === 'light' ? 'light' : 'dark'}
                 >
                   <Background gap={22} size={1.2} />
                   <Controls showInteractive={false} />
