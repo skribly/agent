@@ -4,6 +4,7 @@ Finished work that has left `.docs/TODO.md`, newest first, one dated line each. 
 
 ## Local tasks
 
+- 2026-12-10 **Skill report next to the diff.** Show the audit or review report of a skill beside the diff in the review view, with its rules and lines, once agent-skills writes a findings file with a fixed format (path, rule, file, line); today no skill writes one, so the Agent would have to invent a second format.
 - 2026-12-08 **Messages while the agent works in chat.** A message sent during a chat turn waits until the agent's current tool calls finish instead of aborting the running answer (`chatSend` in `src/main/services/chat.ts`); a terminal pane already allows it.
 - 2026-12-08 **Small chat helpers.** Attach a whole folder, open a `.md` file from the file tree as a rendered preview, and copy a table from an answer as text, an image or HTML.
 - 2026-12-08 **Low disk and machine load, also for agents.** Warn when the disk runs short as well as the memory, and tell running agents the machine's load (through MCP or the prompt context), so they can skip a full build while it is busy.

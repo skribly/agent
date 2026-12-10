@@ -2,13 +2,13 @@
 
 The desktop workbench for AI coding agents. Repository `skribly/agent`, an app repository.
 
-Generated on 2026-12-09 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-10 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
 - Skribly Agent 1.1.0 was released on 2026-12-05 for macOS, Windows and Linux, and the repository is public under the MIT licence: About and authors, MIT notices, the public update feed and self-update, the release workflow, prompt suggestions and the plugin manifest (about 2,100 tests).
 - Extending the Agent with your own features comes next.
-- Progress, estimated: 85% (120 of 142 tasks done: plan 35 of 47, local 85 of 95; every task counts as one).
+- Progress, estimated: 85% (121 of 142 tasks done: plan 35 of 47, local 86 of 95; every task counts as one).
 
 ## Next
 
@@ -23,6 +23,7 @@ Generated on 2026-12-09 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **Extension safety and cost.**
 - [ ] **The whole Agent tested.**
 - [ ] **Community files of both repositories.**
+- [ ] **Name the repository's kind in `package.json`: `"skribly": { "kind": "app" }`.**
 
 ## Standards
 
@@ -43,8 +44,6 @@ Generated on 2026-12-09 from the Skribly roadmap. Everything above "Local tasks"
 The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two sentences.` under `###` headings. A ticked task moves to `.docs/archive/DONE.md` with the date on the next run.
 
 ### Skills
-
-- [ ] **Skill report next to the diff.** Show the audit or review report of a skill beside the diff in the review view, with its rules and lines, once agent-skills writes a findings file with a fixed format (path, rule, file, line); today no skill writes one, so the Agent would have to invent a second format.
 
 ### Plugin sandbox
 
