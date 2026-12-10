@@ -11,9 +11,11 @@
  * (data-rac): a button without a background utility (a segmented option, a small icon button) is transparent instead
  * of the browser's grey. The sidebar's parts (the rail with its levels and the drawer) get the rest of what they take from
  * Preflight, only inside them: borders start as 0 solid (the `border` utilities only set a width), lists have no
- * bullets, and margins and paddings start at 0. It is in the base layer, so the kit's utilities still win.
+ * bullets, and margins and paddings start at 0. It is in the base layer, so the kit's utilities still win. The layer
+ * order names `xyflow`, the layer the pipeline canvas styles of @xyflow/react 13 sit in, between base and components,
+ * as its migration guide asks of a Tailwind app; main.tsx imports those styles after this file so the order holds.
  */
-@layer theme, base, components, utilities;
+@layer theme, base, xyflow, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import '@skribly/ui/tokens.css';

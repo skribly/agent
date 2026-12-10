@@ -36,6 +36,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Changed
 
+- **Pipeline canvas on @xyflow/react 13.0.3.** The pipeline view moves to the v13 API: `onNodesChange` gets a `NodeChangeset` and applies it with `changes.applyTo` (v13 removed `applyNodeChanges`), the colour scheme is set with `forceColorMode` (the `colorMode` prop is gone), and the fit padding is written as `8.33%`, the margin the old unitless `0.2` gave, since v13 reads a bare number as pixels. The library's styles are imported from `@xyflow/react/style.css` after the kit's CSS, and `styles/kit.css` puts their new `xyflow` layer between `base` and `components`, as the migration guide asks of a Tailwind app.
 - Dependencies: lucide-react 1.87.0 and motion 15 (`THIRD_PARTY_NOTICES.md` regenerated); prettier 3.10.2 for development.
 - `SECURITY.md` names 1.2.x as the supported release and 1.1.x and older as unsupported, and the release how-tos record that the repository went public on 2026-12-05 and that a 1.0.x install moves to the latest release once by hand.
 - README: a Support part with GitHub Sponsors and Buy Coffee, and `.github/FUNDING.yml` for the repository's Sponsor button.

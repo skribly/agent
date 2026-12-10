@@ -66,28 +66,28 @@ The packages the source imports and the build bundles into the app code, with wh
 | `@xterm/addon-fit` | 0.11.0 | MIT |
 | `@xterm/addon-web-links` | 0.12.0 | MIT |
 | `@xterm/xterm` | 6.0.0 | MIT |
-| `@xyflow/react` | 12.12.0 | MIT |
-| `@xyflow/system` | 0.0.83 | MIT |
+| `@xyflow/react` | 13.0.3 | MIT |
+| `@xyflow/system` | 1.0.1 | MIT |
 | `aria-hidden` | 1.2.6 | MIT |
 | `classcat` | 5.0.5 | MIT |
 | `client-only` | 0.0.1 | MIT |
 | `clsx` | 2.1.1 | MIT |
 | `d3-array` | 3.2.5 | ISC |
 | `d3-color` | 3.1.0 | ISC |
-| `d3-dispatch` | 3.0.1 | ISC |
-| `d3-drag` | 3.0.0 | ISC |
+| `d3-dispatch` | 3.0.2 | ISC |
+| `d3-drag` | 3.0.1 | ISC |
 | `d3-ease` | 3.0.1 | BSD-3-Clause |
 | `d3-format` | 3.1.3 | ISC |
 | `d3-interpolate` | 3.0.1 | ISC |
 | `d3-path` | 3.1.1 | ISC |
 | `d3-scale` | 4.0.3 | ISC |
-| `d3-selection` | 3.0.0 | ISC |
+| `d3-selection` | 3.0.1 | ISC |
 | `d3-shape` | 3.2.1 | ISC |
 | `d3-time` | 3.1.1 | ISC |
 | `d3-time-format` | 4.1.1 | ISC |
 | `d3-timer` | 3.0.1 | ISC |
-| `d3-transition` | 3.0.1 | ISC |
-| `d3-zoom` | 3.0.0 | ISC |
+| `d3-transition` | 3.0.2 | ISC |
+| `d3-zoom` | 3.0.1 | ISC |
 | `decimal.js-light` | 2.5.1 | MIT |
 | `dompurify` | 3.4.17 | (MPL-2.0 OR Apache-2.0) |
 | `dompurify` | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
@@ -102,6 +102,7 @@ The packages the source imports and the build bundles into the app code, with wh
 | `react` | 19.3.1 | MIT |
 | `react-aria` | 3.54.0 | Apache-2.0 |
 | `react-aria-components` | 1.23.0 | Apache-2.0 |
+| `react-compiler-runtime` | 1.0.0 | MIT |
 | `react-dom` | 19.3.1 | MIT |
 | `react-redux` | 9.3.1 | MIT |
 | `react-stately` | 3.52.0 | Apache-2.0 |
@@ -118,7 +119,6 @@ The packages the source imports and the build bundles into the app code, with wh
 | `use-sync-external-store` | 1.7.0 | MIT |
 | `victory-vendor` | 38.1.1 | MIT AND ISC AND BSD-3-Clause |
 | `zod` | 4.6.7 | MIT |
-| `zustand` | 4.5.7 | MIT |
 | `zustand` | 5.1.0 | MIT |
 
 ## Licence texts
@@ -873,11 +873,16 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ### ISC
 
 - d3-array@3.2.5
+- d3-dispatch@3.0.2
+- d3-drag@3.0.1
 - d3-format@3.1.3
 - d3-scale@4.0.3
+- d3-selection@3.0.1
 - d3-shape@3.2.1
 - d3-time-format@4.1.1
 - d3-time@3.1.1
+- d3-transition@3.0.2
+- d3-zoom@3.0.1
 
 ````text
 Copyright 2010-2026 Mike Bostock
@@ -917,13 +922,8 @@ THIS SOFTWARE.
 
 ### ISC
 
-- d3-dispatch@3.0.1
-- d3-drag@3.0.0
 - d3-interpolate@3.0.1
-- d3-selection@3.0.0
 - d3-timer@3.0.1
-- d3-transition@3.0.1
-- d3-zoom@3.0.0
 
 ````text
 Copyright 2010-2021 Mike Bostock
@@ -1423,6 +1423,7 @@ THE SOFTWARE.
 - @xterm/headless@6.0.0
 - client-only@0.0.1
 - lazy-val@1.0.5
+- react-compiler-runtime@1.0.0
 
 ````text
 No licence file in the package. Licence field: MIT.
@@ -1458,8 +1459,8 @@ THE SOFTWARE.
 
 ### MIT
 
-- @xyflow/react@12.12.0
-- @xyflow/system@0.0.83
+- @xyflow/react@13.0.3
+- @xyflow/system@1.0.1
 
 ````text
 MIT License
@@ -2369,7 +2370,6 @@ SOFTWARE.
 
 ### MIT
 
-- zustand@4.5.7
 - zustand@5.1.0
 
 ````text
