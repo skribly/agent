@@ -39,7 +39,8 @@
     "recordings": "node scripts/recordings.mjs",
     "measure": "node scripts/measure.mjs",
     "lint": "oxlint --deny-warnings",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "supply-chain": "node ../skriblyGithub/.tools/supply-chain.mjs . --offline"
   },
   "dependencies": {
     "@lydell/node-pty": "^1.2.0-beta.18",
