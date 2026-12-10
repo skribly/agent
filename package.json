@@ -2,6 +2,9 @@
   "name": "skribly-agent",
   "productName": "Skribly Agent",
   "version": "1.2.0",
+  "skribly": {
+    "kind": "app"
+  },
   "description": "Desktopowe centrum pracy z agentami AI: Claude Code, Codex, Cursor, Gemini i inni w jednym oknie, z zadaniami z trackerów, skillami, audytami i podglądem przeglądarki.",
   "author": "Dawid Olko (https://github.com/dawidolko)",
   "contributors": [
