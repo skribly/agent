@@ -131,6 +131,12 @@ What happens:
 …
 ```
 
+For an agent that does not read `AGENTS.md` on its own, `TASK.md` also gets a section **Zasady projektu (AGENTS.md)**
+with a copy of the project's `AGENTS.md` (up to 12 000 characters, cut with a note), before the extension rules. That is
+Claude Code when `CLAUDE.md` has no `@AGENTS.md` line, Gemini CLI, Aider, Copilot, Qwen, Goose and Crush. Codex,
+Cursor, OpenCode, Amp, Droid and Kimi read the file themselves and get no copy, so no tokens are spent twice. A link or
+a path that leaves the project is never read.
+
 ### Changes in the tracker
 
 Skribly watches the tasks assigned to you and the tasks you started. It asks each tracker only for what changed since the
@@ -146,7 +152,8 @@ When something changed that you did not do yourself:
 
 - the task shows a **changed in tracker** badge in **Tasks**, and opening it shows what changed (new comments, a changed
   description, a changed status) until you open another task;
-- `TASK.md` of a started task is rewritten (the extension rules at its end stay); `STATE.md` is never touched;
+- `TASK.md` of a started task is rewritten (the `AGENTS.md` copy and the extension rules at its end stay); `STATE.md`
+  is never touched;
 - a notification appears when the window has no focus and notifications are on.
 
 There are two separate "seen up to" markers. The app's marker moves when you open the task in **Tasks** and only clears
@@ -222,9 +229,11 @@ a report to `drafts/e2e.md`: per criterion the test, the steps, the result and a
 installs nothing (without Playwright in the project the tests stay a draft in `drafts/e2e/`) and commits nothing; you
 decide which tests to keep, and the report can go to the issue as a comment after you confirm.
 The confirmation dialog of the report lists the screenshots in `drafts/e2e/` (PNG, JPEG or WebP, at most 10 of up to
-5 MB). On GitLab, Jira and Redmine, **Dołącz zrzuty ekranu** (attach the screenshots, ticked by default) uploads them when you
-press **Wyślij komentarz** and shows them under "Zrzuty ekranu" in the comment; other trackers take no files through
-their API, so the screenshots stay in the task folder. "Recorded size" means the `Rozmiar:` line, or medium when there is none.
+5 MB). On GitLab, Jira, Redmine and Linear, **Dołącz zrzuty ekranu** (attach the screenshots, ticked by default)
+uploads them when you press **Wyślij komentarz** and shows them under "Zrzuty ekranu" in the comment; nothing is sent
+before that press. Linear keeps the files on `uploads.linear.app`: the app asks Linear for an upload address with your
+Linear token and sends the file there without the token, only when both the upload and the image address are https on
+linear.app. Other trackers take no files through their API, so the screenshots stay in the task folder. "Recorded size" means the `Rozmiar:` line, or medium when there is none.
 
 Pick the agent next to the size badge. The model and effort come from **Settings → Agents → Models by task size**:
 for each installed agent that accepts a model, choose **By size** (a model and effort for small, medium and large

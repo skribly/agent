@@ -3,14 +3,23 @@
 # (check-branch-flow.mjs), refuses a force push (a branch update that is not a
 # fast-forward) and the deletion of main or develop. A fast-forward of main to a
 # develop that is already pushed passes. A new branch and a fast-forward push of
-# develop or of any short branch are never blocked. Installed by npm run setup.
+# develop or of any short branch are never blocked. Then check-push-terms.mjs
+# scans what the push publishes for the first time, through every ref it updates
+# (branches, tags and any other ref), for the words of the private list
+# (~/.skribly/private-terms.json): every added line outside the paths of the
+# repository's own .tools/private-terms.allow, every commit and tag message, and
+# the author, committer and tagger addresses unless the remote is known private.
+# Without node or without the list the scan is skipped; a list that exists but
+# cannot be read refuses the push. Installed by npm run setup.
 
 root=$(git rev-parse --show-toplevel) || exit 1
 . "$root/.tools/hooks/guard-lib.sh"
 
 remote=$1
+url=$2
 input=$(cat)
 develops=""
+tips=""
 
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ -n "$local_ref" ] || continue
@@ -23,6 +32,9 @@ EOF2
 
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ -n "$local_ref" ] || continue
+  if ! printf '%s' "$local_sha" | grep -Eq '^0+$'; then
+    tips="$tips${tips:+,}$local_sha"
+  fi
   case "$remote_ref" in
     refs/heads/*) ;;
     *) continue ;;
@@ -57,3 +69,17 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 done <<EOF2
 $input
 EOF2
+
+if [ -n "$tips" ] && [ -f "$root/.tools/check-push-terms.mjs" ]; then
+  if command -v node >/dev/null 2>&1; then
+    node "$root/.tools/check-push-terms.mjs" "$remote" "$url" --tips "$tips"
+    status=$?
+    if [ "$status" -eq 3 ]; then
+      guard_fail "the private term list cannot be used (see above), so the push is not scanned and is refused."
+    elif [ "$status" -ne 0 ]; then
+      guard_fail "the push publishes a private term (listed above). Remove it, or list a file that holds it on purpose in .tools/private-terms.allow."
+    fi
+  else
+    printf 'guard: node was not found, so the private-term scan of this push was skipped.\n' >&2
+  fi
+fi

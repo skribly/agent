@@ -8,7 +8,7 @@
  * set again whenever a window or the screen lock changes, a check runs at once when the app is shown after a long
  * time. Snapshots live in tracker-watch.json in the data folder (no secrets, only hashes, times and short previews of
  * new comments). On a change the file of a started task is rewritten fresh, never through a link (TASK.md and
- * ticket.json; STATE.md and the agent's marker stay untouched), the renderer gets `tracker:changes`, and a system notification appears when the window has no
+ * ticket.json; STATE.md, the agent's marker, the AGENTS.md copy and the extension rules stay untouched), the renderer gets `tracker:changes`, and a system notification appears when the window has no
  * focus, notifications are on and a tracker change is not the person's own.
  */
 import fs from 'node:fs'
@@ -21,6 +21,7 @@ import { client, listAccounts } from './trackers'
 import { isNetworkOff, isNetworkSwitchOn } from './network'
 import { getSettings, onSettingsChange } from './settings'
 import { localTasks, taskMarkdown } from './tasks'
+import { keptTail, PROJECT_RULES_HEADING } from './project-rules'
 import { saveTicket } from './ticket-seen'
 import { writeFresh } from './task-files'
 import { mt } from './ui-language'
@@ -51,9 +52,8 @@ function rewriteTaskFile(started: StartedTask, task: Task): void {
   const file = path.join(started.dir, 'TASK.md')
   let rules = ''
   try {
-    const old = fs.readFileSync(file, 'utf8')
-    const at = old.indexOf(RULES_HEADING)
-    if (at >= 0) rules = `\n\n${old.slice(at).trimEnd()}`
+    const tail = keptTail(fs.readFileSync(file, 'utf8'), [PROJECT_RULES_HEADING, RULES_HEADING])
+    if (tail) rules = `\n\n${tail}`
   } catch {}
   const body = taskMarkdown(task).trimEnd()
   writeFresh(file, `${body}${rules}\n`)

@@ -3,6 +3,9 @@
  * It maps Linear issues to application tasks and performs issue mutations and queries.
  * Linear GraphQL: mutations take an identifier (ABC-12) or the task UUID; the team is where tasks are created.
  * searchIssues replaced the deprecated issueSearch, older schemas are handled as a fallback.
+ * A file for a comment goes through the fileUpload mutation, which answers an upload address and the asset address;
+ * the bytes go with PUT to the upload address only when it and the asset address are https on linear.app, without the
+ * Linear token, and the Markdown shows the image at the asset address (uploads.linear.app).
  */
 import type { Task } from '@shared/types'
 import type { Credentials, TrackerClient } from './index'
@@ -48,6 +51,15 @@ interface LinearLabel {
 
 interface LinearSuccess {
   success?: boolean
+}
+
+export function onLinear(address: string): boolean {
+  try {
+    const url = new URL(address)
+    return url.protocol === 'https:' && (url.hostname === 'linear.app' || url.hostname.endsWith('.linear.app'))
+  } catch {
+    return false
+  }
 }
 
 export function linear({ account, secret }: Credentials): TrackerClient {
@@ -104,6 +116,32 @@ export function linear({ account, secret }: Credentials): TrackerClient {
       return d.viewer.assignedIssues.nodes.map(map)
     },
     get,
+    async upload(_key, file) {
+      const d = await gql<{
+        fileUpload?: {
+          success?: boolean
+          uploadFile?: { uploadUrl?: string; assetUrl?: string; headers?: Array<{ key: string; value: string }> }
+        }
+      }>(
+        'mutation($contentType: String!, $filename: String!, $size: Int!) { fileUpload(contentType: $contentType, filename: $filename, size: $size) { success uploadFile { uploadUrl assetUrl headers { key value } } } }',
+        { contentType: file.type || 'application/octet-stream', filename: file.name, size: file.data.byteLength }
+      )
+      const target = d.fileUpload?.uploadFile
+      if (!d.fileUpload?.success || !target?.uploadUrl || !target.assetUrl)
+        throw new Error('Linear nie zwrócił adresu do przesłania pliku.')
+      if (!onLinear(target.uploadUrl) || !onLinear(target.assetUrl))
+        throw new Error('Linear zwrócił adres przesyłania spoza linear.app.')
+      const headers: Record<string, string> = { 'Content-Type': file.type || 'application/octet-stream' }
+      for (const h of target.headers ?? []) headers[h.key] = h.value
+      await request<unknown>(target.uploadUrl, {
+        method: 'PUT',
+        body: new Uint8Array(file.data),
+        headers,
+        timeoutMs: 60_000
+      })
+      const label = file.name.replace(/[[\]]/g, '')
+      return `![${label}](${target.assetUrl})`
+    },
     async comment(key, markdown) {
       const { issue } = await gql<{ issue: { id: string } }>('query($id: String!) { issue(id: $id) { id } }', {
         id: key

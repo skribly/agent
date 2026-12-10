@@ -225,7 +225,13 @@ function loadList(path) {
         source = `${before}${escaped}${after}`
       }
       try {
-        entries.push({ group, term: shown, kind: item.match, scope: item.in ?? 'all', regex: new RegExp(source, flags) })
+        entries.push({
+          group,
+          term: shown,
+          kind: item.match,
+          scope: item.in ?? 'all',
+          regex: new RegExp(source, flags)
+        })
       } catch (error) {
         throw new UsageError(`term "${shown}" of "${group}" is not a valid pattern: ${error.message}`)
       }
