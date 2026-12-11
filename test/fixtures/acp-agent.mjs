@@ -1,73 +1,136 @@
 /*
- * Fake ACP agent over stdio used by test/acp.test.ts (W3-A-T15).
- * Speaks newline-delimited JSON-RPC 2.0: answers initialize and session/new, emits a plan,
- * tool call, permission request (waiting for the client's decision), message chunk, and
- * session_finished notification.
+ * Fake ACP v1 stdio agent fixture for unit tests (W3-A-T15). Speaks the real ACP v1 JSON-RPC 2.0 wire format:
+ * initialize (protocolVersion: 1), session/new (cwd, mcpServers), session/prompt (content blocks -> stopReason),
+ * session/update (agent_message_chunk, plan, tool_call, tool_call_update), and session/request_permission.
  */
 import readline from 'node:readline'
 
-const write = (msg) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`)
+const rl = readline.createInterface({ input: process.stdin })
 
-let activePromptId = null
+function send(msg) {
+  process.stdout.write(`${JSON.stringify(msg)}\n`)
+}
 
-const rl = readline.createInterface({ input: process.stdin, terminal: false })
+let pendingPromptId = null
+const activeSessionId = 'acp-sess-1'
+
 rl.on('line', (line) => {
   const trimmed = line.trim()
   if (!trimmed) return
-  const msg = JSON.parse(trimmed)
+  let msg
+  try {
+    msg = JSON.parse(trimmed)
+  } catch {
+    return
+  }
 
   if (msg.method === 'initialize') {
-    write({ id: msg.id, result: { protocolVersion: '1', serverInfo: { name: 'fake-acp', version: '0.1.0' } } })
+    if (msg.params?.protocolVersion !== 1 || !msg.params?.clientCapabilities) {
+      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: 'Invalid initialize params' } })
+      return
+    }
+    send({
+      jsonrpc: '2.0',
+      id: msg.id,
+      result: { protocolVersion: 1, agentCapabilities: { loadSession: false } }
+    })
     return
   }
 
   if (msg.method === 'session/new') {
-    write({ id: msg.id, result: { sessionId: 'fake-acp-1' } })
+    if (typeof msg.params?.cwd !== 'string' || !Array.isArray(msg.params?.mcpServers)) {
+      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: 'Invalid session/new params' } })
+      return
+    }
+    send({ jsonrpc: '2.0', id: msg.id, result: { sessionId: activeSessionId } })
     return
   }
 
   if (msg.method === 'session/prompt') {
-    activePromptId = msg.id
-    write({
+    const blocks = msg.params?.prompt
+    if (!Array.isArray(blocks) || blocks.length === 0 || blocks[0]?.type !== 'text') {
+      send({ jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: 'Invalid session/prompt params' } })
+      return
+    }
+    const text = String(blocks[0].text ?? '')
+    send({
+      jsonrpc: '2.0',
       method: 'session/update',
       params: {
-        kind: 'plan',
-        steps: [
-          { title: 'Inspect repository', state: 'doing' },
-          { title: 'Run tests', state: 'pending' }
-        ]
+        sessionId: activeSessionId,
+        update: {
+          sessionUpdate: 'plan',
+          entries: [{ content: 'Inspect files', priority: 'high', status: 'in_progress' }]
+        }
       }
     })
-    write({
+    send({
+      jsonrpc: '2.0',
       method: 'session/update',
-      params: { kind: 'tool_call', id: 'tc-1', name: 'run_tests', status: 'running' }
-    })
-    write({
-      id: 9001,
-      method: 'session/request_permission',
       params: {
-        sessionId: 'fake-acp-1',
-        tool: 'run_tests',
-        reason: 'Execute unit test suite',
-        args: { command: 'npm test' }
+        sessionId: activeSessionId,
+        update: {
+          sessionUpdate: 'tool_call',
+          toolCallId: 'tc-1',
+          title: 'Read README.md',
+          kind: 'read',
+          status: 'in_progress'
+        }
       }
     })
+    if (text.includes('ask-permission')) {
+      pendingPromptId = msg.id
+      send({
+        jsonrpc: '2.0',
+        id: 900,
+        method: 'session/request_permission',
+        params: {
+          sessionId: activeSessionId,
+          toolCall: { toolCallId: 'tc-1', title: 'Run tests', kind: 'execute' },
+          options: [
+            { optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' },
+            { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' }
+          ]
+        }
+      })
+      return
+    }
+    send({
+      jsonrpc: '2.0',
+      method: 'session/update',
+      params: {
+        sessionId: activeSessionId,
+        update: {
+          sessionUpdate: 'agent_message_chunk',
+          content: { type: 'text', text: `Echo: ${text}` }
+        }
+      }
+    })
+    send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } })
     return
   }
 
-  if (msg.id === 9001 && msg.result) {
-    const decision = msg.result.decision
-    write({
+  if (msg.id === 900 && pendingPromptId !== null) {
+    const outcome = msg.result?.outcome
+    const approved = outcome?.outcome === 'selected' && outcome?.optionId === 'allow-once'
+    send({
+      jsonrpc: '2.0',
       method: 'session/update',
-      params: { kind: 'agent_message_chunk', text: `Permission ${decision}: completed.` }
+      params: {
+        sessionId: activeSessionId,
+        update: {
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'tc-1',
+          status: approved ? 'completed' : 'failed'
+        }
+      }
     })
-    write({
-      method: 'session/update',
-      params: { kind: 'session_finished' }
+    const replyId = pendingPromptId
+    pendingPromptId = null
+    send({
+      jsonrpc: '2.0',
+      id: replyId,
+      result: { stopReason: approved ? 'end_turn' : 'cancelled' }
     })
-    if (activePromptId !== null) {
-      write({ id: activePromptId, result: { ok: true } })
-      activePromptId = null
-    }
   }
 })

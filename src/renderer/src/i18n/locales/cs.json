@@ -4499,5 +4499,10 @@
   "Konwencje": "Konvence",
   "Plik profilu nie jest poprawny, więc Skribly go pomija.": "Soubor profilu není platný, proto ho Skribly přeskočí.",
   "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly tento popis čte a přidává ho do souboru úkolu každého agenta. Soubory skillů zůstávají beze změny.",
-  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Tento projekt zatím nemá profil. Zapíše ho tlačítko instalace skillů v panelu projektu (agent-skills init)."
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Tento projekt zatím nemá profil. Zapíše ho tlačítko instalace skillů v panelu projektu (agent-skills init).",
+  "Rejestr agentów ACP": "ACP Agent Registry",
+  "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
+  "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Fetches the list of Agent Client Protocol agents with their source and install command preview (read-only text only). No script ever runs automatically.",
+  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Only when you open the ACP agents list in Settings.",
+  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "So you can choose agents that speak the Agent Client Protocol."
 }

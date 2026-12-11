@@ -11,3 +11,4 @@ Decisions for the whole Skribly ecosystem are kept with the shared Skribly tooli
 - [0005](0005-extension-runtime-and-review.md) Run, build, review and limit plugins of the extension API (accepted, 2026-12-04; accepts 0003, amends 0002 with the page convention and the data paths).
 - [0006](0006-window-capture-text.md) Capture a window with its on-screen text: use the system's text recognition, and add no OCR dependency for now (accepted, 2026-12-09).
 - [0007](0007-agent-state-hooks-and-local-endpoint.md) Local hook endpoint and non-destructive hook installation for agent state reporting (proposed, 2026-12-11).
+- [0008](0008-acp-client-protocol-v1.md) Zero-dependency Agent Client Protocol (ACP) v1 stdio client (proposed, 2026-12-11).

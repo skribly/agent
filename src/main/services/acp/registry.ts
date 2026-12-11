@@ -1,89 +1,91 @@
 /*
- * ACP Registry client for discovering and preparing installation of ACP-compatible agents
- * (W3-A-T16). Reads the registry JSON through the network gate (`acp-registry` entry in the
- * privacy sheet), validates each agent entry with its source URL, and requires explicit user
- * confirmation with full install script preview before any install action is allowed.
+ * ACP Registry loader (W3-A-T16): fetches the official Agent Client Protocol registry JSON through netFetch
+ * (honouring the "no network calls" privacy switch), validates entries, and exposes install instructions strictly as
+ * read-only display text — never as executable commands.
  */
 import { netFetch } from '../network'
 
-export const DEFAULT_ACP_REGISTRY_URL = 'https://registry.agentclientprotocol.com/agents.json'
+export const ACP_REGISTRY_URL = 'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json'
 
-export interface AcpRegistryEntry {
+export interface AcpRegistryAgent {
   id: string
   name: string
-  source: string
-  command: string
-  args: string[]
-  installScript?: string
+  version: string
+  description: string
+  repository?: string
+  installCommandText?: string
 }
 
-export interface AcpInstallPlan {
-  allowed: boolean
-  agentId: string
-  source: string
-  preview: string
-  reason?: string
-}
-
-export type RegistryFetcher = (url: string) => Promise<Response>
-
-export function parseAcpRegistry(raw: string): AcpRegistryEntry[] {
-  const parsed = JSON.parse(raw) as { agents?: unknown }
-  if (!Array.isArray(parsed.agents)) {
-    throw new Error('ACP registry payload must contain an agents array.')
-  }
-  const out: AcpRegistryEntry[] = []
-  for (const item of parsed.agents) {
-    if (typeof item !== 'object' || item === null) continue
-    const rec = item as Record<string, unknown>
-    if (
-      typeof rec.id !== 'string' ||
-      typeof rec.name !== 'string' ||
-      typeof rec.source !== 'string' ||
-      typeof rec.command !== 'string'
-    ) {
-      continue
+export const RECORDED_ACP_REGISTRY_FIXTURE = {
+  version: '1.0.0',
+  agents: [
+    {
+      id: 'claude-acp',
+      name: 'Claude Code (ACP)',
+      version: '0.1.0',
+      description: 'Claude Code exposed over Agent Client Protocol v1',
+      repository: 'https://github.com/zed-industries/claude-code-acp',
+      distribution: {
+        npx: {
+          package: '@zed-industries/claude-code-acp'
+        }
+      }
     }
-    const args = Array.isArray(rec.args) ? rec.args.filter((a): a is string => typeof a === 'string') : []
-    const installScript = typeof rec.installScript === 'string' ? rec.installScript : undefined
+  ]
+} as const
+
+function isSafeHttpsUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  try {
+    const parsed = new URL(value)
+    return parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+function formatInstallText(distribution: unknown): string | undefined {
+  if (!distribution || typeof distribution !== 'object') return undefined
+  const dist = distribution as Record<string, unknown>
+  const npx = dist.npx as { package?: unknown } | undefined
+  if (npx && typeof npx.package === 'string' && /^[@A-Za-z0-9._/-]+$/.test(npx.package)) {
+    return `npx ${npx.package}`
+  }
+  const uvx = dist.uvx as { package?: unknown } | undefined
+  if (uvx && typeof uvx.package === 'string' && /^[A-Za-z0-9._-]+$/.test(uvx.package)) {
+    return `uvx ${uvx.package}`
+  }
+  return undefined
+}
+
+export function parseAcpRegistry(raw: unknown): AcpRegistryAgent[] {
+  if (!raw || typeof raw !== 'object') return []
+  const list = (raw as { agents?: unknown }).agents
+  if (!Array.isArray(list)) return []
+  const out: AcpRegistryAgent[] = []
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue
+    const rec = item as Record<string, unknown>
+    if (typeof rec.id !== 'string' || !/^[a-z0-9._-]{1,64}$/i.test(rec.id)) continue
+    if (typeof rec.name !== 'string' || !rec.name.trim()) continue
+    const installCommandText = formatInstallText(rec.distribution)
     out.push({
       id: rec.id,
-      name: rec.name,
-      source: rec.source,
-      command: rec.command,
-      args,
-      ...(installScript ? { installScript } : {})
+      name: rec.name.trim(),
+      version: typeof rec.version === 'string' ? rec.version : '0.0.0',
+      description: typeof rec.description === 'string' ? rec.description.trim() : '',
+      ...(isSafeHttpsUrl(rec.repository) ? { repository: rec.repository } : {}),
+      ...(installCommandText ? { installCommandText } : {})
     })
   }
   return out
 }
 
 export async function fetchAcpRegistry(
-  url: string = DEFAULT_ACP_REGISTRY_URL,
-  fetcher?: RegistryFetcher
-): Promise<AcpRegistryEntry[]> {
-  const response = fetcher ? await fetcher(url) : await netFetch('acp-registry', url, { method: 'GET' })
-  if (!response.ok) {
-    throw new Error(`ACP registry request failed with HTTP ${response.status}`)
-  }
-  return parseAcpRegistry(await response.text())
-}
-
-export function prepareAcpInstall(entry: AcpRegistryEntry, confirmed: boolean): AcpInstallPlan {
-  const preview = entry.installScript ?? `${entry.command} ${entry.args.join(' ')}`.trim()
-  if (!confirmed) {
-    return {
-      allowed: false,
-      agentId: entry.id,
-      source: entry.source,
-      preview,
-      reason: 'User confirmation is required after reviewing the install command.'
-    }
-  }
-  return {
-    allowed: true,
-    agentId: entry.id,
-    source: entry.source,
-    preview
-  }
+  transport?: (input: string | URL, init?: RequestInit) => Promise<Response>
+): Promise<AcpRegistryAgent[]> {
+  const res = await netFetch('acp-registry', ACP_REGISTRY_URL, { headers: { accept: 'application/json' } }, transport)
+  if (!res.ok) throw new Error(`ACP registry HTTP ${res.status}`)
+  const data = (await res.json()) as unknown
+  return parseAcpRegistry(data)
 }

@@ -4495,7 +4495,7 @@
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "the address of each tracker added in Settings, and for Linear files also uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear did not return an address to upload the file.",
   "Linear zwrócił adres przesyłania spoza linear.app.": "Linear returned an upload address outside linear.app.",
-  "Rejestr agentów ACP": "ACP agent registry",
+  "Rejestr agentów ACP": "ACP Agent Registry",
   "registry.agentclientprotocol.com": "registry.agentclientprotocol.com",
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji. Żaden skrypt nie uruchamia się bez Twojego potwierdzenia.": "Downloads the list of Agent Client Protocol agents with their source and install command preview. No script runs without your confirmation.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Only when you open the ACP agents list in Settings.",
@@ -4504,5 +4504,8 @@
   "Konwencje": "Conventions",
   "Plik profilu nie jest poprawny, więc Skribly go pomija.": "The profile file is not valid, so Skribly skips it.",
   "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly reads this description and adds it to every agent's task file. Skill files stay unchanged.",
-  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "This project has no profile yet. The skills install button in the project panel writes it (agent-skills init)."
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "This project has no profile yet. The skills install button in the project panel writes it (agent-skills init).",
+  "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
+  "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Fetches the list of Agent Client Protocol agents with their source and install command preview (read-only text only). No script ever runs automatically.",
+  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "So you can choose agents that speak the Agent Client Protocol."
 }

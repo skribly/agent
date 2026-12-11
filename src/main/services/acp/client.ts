@@ -1,135 +1,171 @@
 /*
- * Agent Client Protocol (ACP) stdio client for Skribly Agent (W3-A-T15).
- * Spawns an ACP-speaking agent over stdio using newline-delimited JSON-RPC 2.0, manages session
- * initialization and prompts, maps ACP session updates (messages, plan, tool calls, permission
- * requests, completion) to Skribly Agent pane states (`started`, `working`, `waiting`, `finished`,
- * `failed`), and routes permission requests through the caller's approval callback.
+ * Minimal zero-dependency Agent Client Protocol (ACP) v1 stdio client for Skribly Agent (W3-A-T15, ADR 0008).
+ * Speaks newline-delimited JSON-RPC 2.0 pinned to protocolVersion 1: `initialize`, `session/new`, `session/prompt`
+ * (returning `stopReason`), incoming `session/update` notifications (`agent_message_chunk`, `plan`, `tool_call`,
+ * `tool_call_update`), and incoming `session/request_permission` requests returning `{ outcome: { outcome: 'selected',
+ * optionId } }` or `{ outcome: { outcome: 'cancelled' } }`.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
+import { EventEmitter } from 'node:events'
 import readline from 'node:readline'
 
-export type AcpPaneState = 'started' | 'working' | 'waiting' | 'finished' | 'failed'
+export const ACP_PROTOCOL_VERSION = 1
+
+export interface AcpClientCapabilities {
+  fs?: {
+    readTextFile?: boolean
+    writeTextFile?: boolean
+  }
+  terminal?: boolean
+}
+
+export interface AcpContentBlock {
+  type: 'text'
+  text: string
+}
 
 export interface AcpPlanEntry {
-  title: string
-  state: 'pending' | 'doing' | 'done'
+  content: string
+  priority?: 'high' | 'medium' | 'low'
+  status: 'pending' | 'in_progress' | 'completed'
+}
+
+export type AcpSessionUpdatePayload =
+  | { sessionUpdate: 'agent_message_chunk'; content: AcpContentBlock }
+  | { sessionUpdate: 'plan'; entries: AcpPlanEntry[] }
+  | { sessionUpdate: 'tool_call'; toolCallId: string; title: string; kind?: string; status?: string }
+  | { sessionUpdate: 'tool_call_update'; toolCallId: string; status: string; title?: string }
+
+export interface AcpSessionUpdateNotification {
+  sessionId: string
+  update: AcpSessionUpdatePayload
+}
+
+export interface AcpPermissionOption {
+  optionId: string
+  name: string
+  kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always'
 }
 
 export interface AcpPermissionRequest {
-  requestId: number | string
   sessionId: string
-  tool: string
-  reason: string
-  args?: Record<string, unknown>
+  toolCall: {
+    toolCallId: string
+    title?: string
+    kind?: string
+  }
+  options: AcpPermissionOption[]
 }
 
-export type AcpPermissionDecision = 'allow' | 'deny'
+export type AcpPermissionResponse =
+  { outcome: { outcome: 'selected'; optionId: string } } | { outcome: { outcome: 'cancelled' } }
 
-export type AcpSessionEvent =
-  | { type: 'state'; state: AcpPaneState }
-  | { type: 'message'; text: string }
-  | { type: 'plan'; steps: AcpPlanEntry[] }
-  | { type: 'tool_call'; id: string; name: string; status: string }
-  | { type: 'permission_requested'; request: AcpPermissionRequest }
+export type AcpStopReason = 'end_turn' | 'max_tokens' | 'max_turn_requests' | 'refusal' | 'cancelled'
 
-export interface StartAcpSessionOptions {
+export interface AcpPromptResult {
+  stopReason: AcpStopReason
+}
+
+export interface AcpSessionOptions {
   command: string
   args?: string[]
   cwd: string
-  env?: NodeJS.ProcessEnv
-  onEvent?: (event: AcpSessionEvent) => void
-  onPermissionRequest: (request: AcpPermissionRequest) => Promise<AcpPermissionDecision> | AcpPermissionDecision
-}
-
-export interface AcpSessionHandle {
-  readonly sessionId: string
-  readonly state: () => AcpPaneState
-  prompt: (text: string) => Promise<void>
-  close: () => Promise<void>
+  env?: Record<string, string>
+  mcpServers?: ReadonlyArray<Record<string, unknown>>
+  clientCapabilities?: AcpClientCapabilities
+  onPermission?: (request: AcpPermissionRequest) => Promise<AcpPermissionResponse> | AcpPermissionResponse
 }
 
 interface JsonRpcMessage {
-  jsonrpc?: string
-  id?: number | string
+  jsonrpc: '2.0'
+  id?: number
   method?: string
   params?: Record<string, unknown>
-  result?: unknown
+  result?: Record<string, unknown>
   error?: { code: number; message: string }
 }
 
-export async function startAcpSession(options: StartAcpSessionOptions): Promise<AcpSessionHandle> {
-  const child: ChildProcessWithoutNullStreams = spawn(options.command, options.args ?? [], {
-    cwd: options.cwd,
-    env: options.env ?? process.env,
-    stdio: ['pipe', 'pipe', 'pipe']
-  })
+export class AcpClient extends EventEmitter {
+  private readonly child: ChildProcessWithoutNullStreams
+  private readonly pending = new Map<
+    number,
+    { resolve: (value: Record<string, unknown>) => void; reject: (err: Error) => void }
+  >()
+  private nextId = 1
+  private closed = false
+  private sessionId = ''
 
-  let nextId = 1
-  let currentState: AcpPaneState = 'started'
-  let sessionId = ''
-  const pending = new Map<number, { resolve: (value: unknown) => void; reject: (err: Error) => void }>()
+  constructor(private readonly options: AcpSessionOptions) {
+    super()
+    this.child = spawn(options.command, options.args ?? [], {
+      cwd: options.cwd,
+      env: { ...process.env, ...options.env },
+      stdio: ['pipe', 'pipe', 'pipe']
+    })
 
-  const setState = (next: AcpPaneState): void => {
-    if (currentState === next) return
-    currentState = next
-    options.onEvent?.({ type: 'state', state: next })
-  }
+    const rl = readline.createInterface({ input: this.child.stdout })
+    rl.on('line', (line) => this.handleLine(line))
 
-  const writeMsg = (msg: Record<string, unknown>): void => {
-    if (!child.stdin.destroyed) {
-      child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...msg })}\n`)
-    }
-  }
-
-  const request = (method: string, params: Record<string, unknown>): Promise<unknown> => {
-    const id = nextId
-    nextId += 1
-    return new Promise((resolve, reject) => {
-      pending.set(id, { resolve, reject })
-      writeMsg({ id, method, params })
+    this.child.on('exit', (code, signal) => {
+      this.closed = true
+      const err = new Error(`ACP process exited (code=${String(code)}, signal=${String(signal)})`)
+      for (const [, waiter] of this.pending) waiter.reject(err)
+      this.pending.clear()
+      this.emit('exit', { code, signal })
     })
   }
 
-  const handleUpdate = (params: Record<string, unknown>): void => {
-    const kind = typeof params.kind === 'string' ? params.kind : ''
-    if (kind === 'agent_message_chunk' && typeof params.text === 'string') {
-      setState('working')
-      options.onEvent?.({ type: 'message', text: params.text })
-      return
-    }
-    if (kind === 'plan' && Array.isArray(params.steps)) {
-      setState('working')
-      const steps = params.steps.filter(
-        (step): step is AcpPlanEntry =>
-          typeof step === 'object' &&
-          step !== null &&
-          typeof (step as { title?: unknown }).title === 'string' &&
-          typeof (step as { state?: unknown }).state === 'string'
-      )
-      options.onEvent?.({ type: 'plan', steps })
-      return
-    }
-    if ((kind === 'tool_call' || kind === 'tool_call_update') && typeof params.name === 'string') {
-      setState('working')
-      options.onEvent?.({
-        type: 'tool_call',
-        id: String(params.id ?? ''),
-        name: params.name,
-        status: String(params.status ?? 'running')
-      })
-      return
-    }
-    if (kind === 'session_finished') {
-      setState('finished')
-      return
-    }
-    if (kind === 'session_failed') {
-      setState('failed')
-    }
+  async initialize(): Promise<Record<string, unknown>> {
+    return this.request('initialize', {
+      protocolVersion: ACP_PROTOCOL_VERSION,
+      clientCapabilities: this.options.clientCapabilities ?? {
+        fs: { readTextFile: false, writeTextFile: false },
+        terminal: false
+      }
+    })
   }
 
-  const rl = readline.createInterface({ input: child.stdout, terminal: false })
-  rl.on('line', (line) => {
+  async newSession(): Promise<string> {
+    const res = await this.request('session/new', {
+      cwd: this.options.cwd,
+      mcpServers: this.options.mcpServers ?? []
+    })
+    const id = typeof res.sessionId === 'string' ? res.sessionId : ''
+    if (!id) throw new Error('ACP session/new response missing sessionId')
+    this.sessionId = id
+    return id
+  }
+
+  async prompt(text: string): Promise<AcpPromptResult> {
+    if (!this.sessionId) throw new Error('ACP session has not been created yet')
+    const res = await this.request('session/prompt', {
+      sessionId: this.sessionId,
+      prompt: [{ type: 'text', text }]
+    })
+    const stopReason = typeof res.stopReason === 'string' ? (res.stopReason as AcpStopReason) : 'end_turn'
+    return { stopReason }
+  }
+
+  async close(): Promise<void> {
+    if (this.closed) return
+    this.closed = true
+    this.child.kill()
+  }
+
+  private request(method: string, params: Record<string, unknown>): Promise<Record<string, unknown>> {
+    if (this.closed) return Promise.reject(new Error('ACP client is closed'))
+    const id = this.nextId++
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject })
+      this.send({ jsonrpc: '2.0', id, method, params })
+    })
+  }
+
+  private send(message: JsonRpcMessage): void {
+    this.child.stdin.write(`${JSON.stringify(message)}\n`)
+  }
+
+  private handleLine(line: string): void {
     const trimmed = line.trim()
     if (!trimmed) return
     let msg: JsonRpcMessage
@@ -139,74 +175,44 @@ export async function startAcpSession(options: StartAcpSessionOptions): Promise<
       return
     }
 
-    if (msg.id !== undefined && msg.method === undefined) {
-      const waiter = pending.get(Number(msg.id))
+    if (typeof msg.id === 'number' && !msg.method) {
+      const waiter = this.pending.get(msg.id)
       if (!waiter) return
-      pending.delete(Number(msg.id))
+      this.pending.delete(msg.id)
       if (msg.error) waiter.reject(new Error(msg.error.message))
-      else waiter.resolve(msg.result)
+      else waiter.resolve(msg.result ?? {})
       return
     }
 
     if (msg.method === 'session/update' && msg.params) {
-      handleUpdate(msg.params)
+      this.emit('update', msg.params as unknown as AcpSessionUpdateNotification)
       return
     }
 
-    if (msg.method === 'session/request_permission' && msg.id !== undefined && msg.params) {
-      const permReq: AcpPermissionRequest = {
-        requestId: msg.id,
-        sessionId: String(msg.params.sessionId ?? sessionId),
-        tool: String(msg.params.tool ?? 'unknown'),
-        reason: String(msg.params.reason ?? ''),
-        args:
-          typeof msg.params.args === 'object' && msg.params.args !== null
-            ? (msg.params.args as Record<string, unknown>)
-            : undefined
-      }
-      setState('waiting')
-      options.onEvent?.({ type: 'permission_requested', request: permReq })
-      Promise.resolve(options.onPermissionRequest(permReq))
-        .then((decision) => {
-          writeMsg({ id: msg.id, result: { decision } })
-          setState('working')
-          return decision
-        })
-        .catch(() => {
-          writeMsg({ id: msg.id, result: { decision: 'deny' } })
-          setState('working')
-        })
-    }
-  })
-
-  child.on('exit', (code) => {
-    for (const [, waiter] of pending) {
-      waiter.reject(new Error(`ACP agent exited with code ${code ?? 'null'}`))
-    }
-    pending.clear()
-    if (currentState !== 'finished' && currentState !== 'failed') {
-      setState(code === 0 ? 'finished' : 'failed')
-    }
-  })
-
-  await request('initialize', { protocolVersion: '1', clientInfo: { name: 'skribly-agent', version: '1.2.0' } })
-  const created = (await request('session/new', { cwd: options.cwd })) as { sessionId?: string }
-  sessionId = typeof created?.sessionId === 'string' && created.sessionId ? created.sessionId : 'acp-session-1'
-  options.onEvent?.({ type: 'state', state: 'started' })
-
-  return {
-    sessionId,
-    state: () => currentState,
-    async prompt(text: string): Promise<void> {
-      setState('working')
-      await request('session/prompt', { sessionId, prompt: text })
-    },
-    async close(): Promise<void> {
-      rl.close()
-      if (!child.killed) {
-        child.stdin.end()
-        child.kill()
-      }
+    if (msg.method === 'session/request_permission' && typeof msg.id === 'number' && msg.params) {
+      void this.handlePermissionRequest(msg.id, msg.params as unknown as AcpPermissionRequest)
     }
   }
+
+  private async handlePermissionRequest(reqId: number, req: AcpPermissionRequest): Promise<void> {
+    try {
+      const result = this.options.onPermission
+        ? await this.options.onPermission(req)
+        : ({ outcome: { outcome: 'cancelled' } } as const)
+      this.send({ jsonrpc: '2.0', id: reqId, result: result as unknown as Record<string, unknown> })
+    } catch {
+      this.send({
+        jsonrpc: '2.0',
+        id: reqId,
+        result: { outcome: { outcome: 'cancelled' } }
+      })
+    }
+  }
+}
+
+export async function startAcpSession(options: AcpSessionOptions): Promise<{ client: AcpClient; sessionId: string }> {
+  const client = new AcpClient(options)
+  await client.initialize()
+  const sessionId = await client.newSession()
+  return { client, sessionId }
 }

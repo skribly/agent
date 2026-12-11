@@ -1,82 +1,87 @@
 /*
- * Integration tests for the ACP stdio client (W3-A-T15) against test/fixtures/acp-agent.mjs
- * and unit tests for the ACP Registry client (W3-A-T16) against a recorded registry payload.
+ * Tests the ACP v1 stdio client (W3-A-T15) against the real-wire fake agent fixture and the ACP Registry loader
+ * (W3-A-T16) against the recorded official registry fixture.
  */
 import path from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
-import { startAcpSession, type AcpPermissionRequest, type AcpSessionEvent } from '../src/main/services/acp/client'
-import { fetchAcpRegistry, prepareAcpInstall, type RegistryFetcher } from '../src/main/services/acp/registry'
+import { describe, expect, it } from 'vitest'
+import { startAcpSession, type AcpSessionUpdateNotification } from '../src/main/services/acp/client'
+import {
+  ACP_REGISTRY_URL,
+  fetchAcpRegistry,
+  parseAcpRegistry,
+  RECORDED_ACP_REGISTRY_FIXTURE
+} from '../src/main/services/acp/registry'
 
-const FAKE_AGENT = path.resolve(__dirname, 'fixtures/acp-agent.mjs')
+const fixture = path.resolve(process.cwd(), 'test/fixtures/acp-agent.mjs')
 
-const RECORDED_REGISTRY = JSON.stringify({
-  agents: [
-    {
-      id: 'codex-acp',
-      name: 'Codex ACP',
-      source: 'https://github.com/openai/codex',
-      command: 'codex',
-      args: ['--acp'],
-      installScript: 'npm install -g @openai/codex'
-    }
-  ]
-})
-
-describe('ACP stdio client (W3-A-T15)', () => {
-  it('starts a session, routes permission requests to approval queue, and transitions to finished', async () => {
-    const events: AcpSessionEvent[] = []
-    const approvals: AcpPermissionRequest[] = []
-
-    const session = await startAcpSession({
+describe('ACP v1 stdio client (W3-A-T15)', () => {
+  it('completes initialize, session/new, session/update, and session/prompt with stopReason', async () => {
+    const updates: AcpSessionUpdateNotification[] = []
+    const { client, sessionId } = await startAcpSession({
       command: process.execPath,
-      args: [FAKE_AGENT],
+      args: [fixture],
+      cwd: process.cwd()
+    })
+    client.on('update', (u: AcpSessionUpdateNotification) => updates.push(u))
+
+    try {
+      expect(sessionId).toBe('acp-sess-1')
+      const result = await client.prompt('hello acp')
+      expect(result).toEqual({ stopReason: 'end_turn' })
+      expect(updates.map((u) => u.update.sessionUpdate)).toEqual(['plan', 'tool_call', 'agent_message_chunk'])
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('handles session/request_permission with selected optionId and cancelled outcomes', async () => {
+    const { client: approving } = await startAcpSession({
+      command: process.execPath,
+      args: [fixture],
       cwd: process.cwd(),
-      onEvent: (ev) => events.push(ev),
-      onPermissionRequest: async (req) => {
-        approvals.push(req)
-        return 'allow' as const
-      }
+      onPermission: (req) => ({
+        outcome: { outcome: 'selected', optionId: req.options[0]?.optionId ?? 'allow-once' }
+      })
     })
+    try {
+      const res = await approving.prompt('please ask-permission')
+      expect(res).toEqual({ stopReason: 'end_turn' })
+    } finally {
+      await approving.close()
+    }
 
-    expect(session.sessionId).toBe('fake-acp-1')
-    expect(session.state()).toBe('started')
-
-    await session.prompt('Run unit tests')
-    expect(session.state()).toBe('finished')
-    expect(approvals).toHaveLength(1)
-    expect(approvals[0]).toMatchObject({
-      sessionId: 'fake-acp-1',
-      tool: 'run_tests',
-      reason: 'Execute unit test suite'
+    const { client: cancelling } = await startAcpSession({
+      command: process.execPath,
+      args: [fixture],
+      cwd: process.cwd()
     })
-    expect(events.some((e) => e.type === 'state' && e.state === 'waiting')).toBe(true)
-    expect(events.some((e) => e.type === 'plan')).toBe(true)
-    expect(events.some((e) => e.type === 'tool_call' && e.name === 'run_tests')).toBe(true)
-    expect(events.some((e) => e.type === 'message' && e.text.includes('Permission allow'))).toBe(true)
-    expect(events.some((e) => e.type === 'state' && e.state === 'finished')).toBe(true)
-
-    await session.close()
+    try {
+      const res = await cancelling.prompt('please ask-permission')
+      expect(res).toEqual({ stopReason: 'cancelled' })
+    } finally {
+      await cancelling.close()
+    }
   })
 })
 
-describe('ACP Registry client (W3-A-T16)', () => {
-  it('loads recorded registry entries and refuses installation without confirmation and preview', async () => {
-    const fetcher = vi.fn<RegistryFetcher>(
-      async () => new Response(RECORDED_REGISTRY, { status: 200, headers: { 'content-type': 'application/json' } })
+describe('ACP registry loader (W3-A-T16)', () => {
+  it('parses the recorded official registry fixture with read-only install text only', async () => {
+    expect(ACP_REGISTRY_URL).toBe('https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json')
+    const parsed = parseAcpRegistry(RECORDED_ACP_REGISTRY_FIXTURE)
+    expect(parsed).toEqual([
+      {
+        id: 'claude-acp',
+        name: 'Claude Code (ACP)',
+        version: '0.1.0',
+        description: 'Claude Code exposed over Agent Client Protocol v1',
+        repository: 'https://github.com/zed-industries/claude-code-acp',
+        installCommandText: 'npx @zed-industries/claude-code-acp'
+      }
+    ])
+
+    const fetched = await fetchAcpRegistry(
+      async () => new Response(JSON.stringify(RECORDED_ACP_REGISTRY_FIXTURE), { status: 200 })
     )
-    const agents = await fetchAcpRegistry('https://registry.agentclientprotocol.com/agents.json', fetcher)
-    expect(agents).toHaveLength(1)
-    expect(agents[0]).toMatchObject({
-      id: 'codex-acp',
-      source: 'https://github.com/openai/codex'
-    })
-
-    const blocked = prepareAcpInstall(agents[0], false)
-    expect(blocked.allowed).toBe(false)
-    expect(blocked.preview).toBe('npm install -g @openai/codex')
-
-    const approved = prepareAcpInstall(agents[0], true)
-    expect(approved.allowed).toBe(true)
-    expect(approved.preview).toBe('npm install -g @openai/codex')
+    expect(fetched).toEqual(parsed)
   })
 })
