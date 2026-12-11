@@ -24,6 +24,8 @@ import {
   secureSession,
   withContentSecurityPolicy
 } from '../src/main/window-security'
+import { registerNetworkSwitch } from '../src/main/services/network'
+import { NETWORK_CALLS } from '../src/shared/privacy'
 
 const FILE_APP = 'file:///Applications/Skribly%20Agent.app/Contents/Resources/app.asar/out/renderer/index.html'
 const DEV_APP = 'http://localhost:5173/'
@@ -261,6 +263,22 @@ describe('the switch "no network calls by the app" on the app page', () => {
     built.calls.before?.(image, answer)
     built.calls.before?.({ url: 'https://example.com/latest-mac.yml' }, answer)
     expect(answer.mock.calls.map(([r]) => r.cancel)).toEqual([false, true, false])
+  })
+
+  it('follows the app switch through the gate of its privacy entry when no reader is given', () => {
+    const built = fakeSession()
+    secureAppSession(built.ses, FILE_APP)
+    const image = { url: 'https://example.com/pixel.png', webContentsId: 1 }
+    const answer = vi.fn<(response: { cancel: boolean }) => void>()
+    try {
+      built.calls.before?.(image, answer)
+      registerNetworkSwitch(() => true)
+      built.calls.before?.(image, answer)
+    } finally {
+      registerNetworkSwitch(() => false)
+    }
+    expect(answer.mock.calls.map(([r]) => r.cancel)).toEqual([false, true])
+    expect(NETWORK_CALLS.find((c) => c.id === 'page-images')?.files).toEqual(['src/main/window-security.ts'])
   })
 })
 

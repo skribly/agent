@@ -136,6 +136,15 @@ Demo settings and layout are kept in `localStorage` (`skribly.demo.*`). The stat
 You run it by starting the interface's Vite server without Electron. `scripts/demo.mjs` does exactly that
 (`startDemo(port)`, root `src/renderer`, aliases as above) and is shared by the screenshot and recording scripts.
 
+The people, tracker project names and labels of the demo come from the shared demo cast of every Skribly app, so the
+Agent's screenshots show the same invented people and projects as the Tracker's and Skribly ID's.
+`src/renderer/src/lib/demo-cast.json` is a copy of core's `src/server/seed/cast.ts`, and `mock-cast.ts` reads it. The
+Agent does not import core's seed entry: its vendored core is pruned to what the Agent uses, and that entry brings the
+database layer of the server apps. After the cast changes in core, run `node scripts/demo-cast.mjs` (core from
+`--core <dir>`, `$SKRIBLY_CORE` or `../skriblyCore`) and `npx prettier --write src/renderer/src/lib/demo-cast.json`;
+`test/demo-cast.test.ts` compares the copy with core whenever a core checkout is found, and checks that tasks,
+comments, commits, issues and labels of the demo name only cast people, projects and labels.
+
 A new `Api` method also needs an implementation in `mockApi`, otherwise demo mode throws an error when it's called.
 
 ## Screenshots and recordings

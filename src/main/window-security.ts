@@ -11,11 +11,12 @@
  * them equal); it is also sent as a header for the dev server, because file: pages carry no headers. IPC is
  * answered only for a frame that shows the app's own page. While the switch "no network calls by the app" is on, the
  * app session cancels every request a page of it starts to an address off this computer (a remote image in a task's
- * Markdown, a README badge in the editor preview, an avatar); requests of the main process itself are gated by
- * network.ts, and the browser panel, the plugins and the web audits run in sessions of their own.
+ * Markdown, a README badge in the editor preview, an avatar), through the gate of the privacy sheet's entry
+ * page-images; requests of the main process itself are gated by network.ts, and the browser panel, the plugins and
+ * the web audits run in sessions of their own.
  */
 import type { Session, WebContents, WebPreferences } from 'electron'
-import { isLoopback } from './services/network'
+import { isLoopback, networkBlocked } from './services/network'
 
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -129,7 +130,11 @@ export function secureSession(ses: Session, appUrl: string): void {
   )
 }
 
-export function secureAppSession(ses: Session, appUrl: string, networkOff: () => boolean = () => false): void {
+export function secureAppSession(
+  ses: Session,
+  appUrl: string,
+  networkOff: () => boolean = () => networkBlocked('page-images')
+): void {
   secureSession(ses, appUrl)
   ses.webRequest.onBeforeRequest({ urls: NETWORK_URLS }, (details, callback) =>
     callback({ cancel: pageRequestBlocked(details.url, details.webContentsId !== undefined, networkOff()) })

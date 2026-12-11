@@ -1,0 +1,318 @@
+{
+  "people": [
+    {
+      "key": "anna",
+      "id": "45af5c97-6e95-89f6-8000-000000000001",
+      "name": "Anna Nowak",
+      "email": "anna.nowak@demo.skribly.test",
+      "initials": "AN",
+      "locale": "pl",
+      "timeZone": "Europe/Warsaw",
+      "title": {
+        "pl": "Kierowniczka produktu",
+        "en": "Product lead"
+      }
+    },
+    {
+      "key": "ben",
+      "id": "45af5c97-6e95-89f6-8000-000000000002",
+      "name": "Ben Carter",
+      "email": "ben.carter@demo.skribly.test",
+      "initials": "BC",
+      "locale": "en",
+      "timeZone": "Europe/London",
+      "title": {
+        "pl": "Kierownik zespołu programistów",
+        "en": "Engineering manager"
+      }
+    },
+    {
+      "key": "celina",
+      "id": "45af5c97-6e95-89f6-8000-000000000003",
+      "name": "Celina Wójcik",
+      "email": "celina.wojcik@demo.skribly.test",
+      "initials": "CW",
+      "locale": "pl",
+      "timeZone": "Europe/Warsaw",
+      "title": {
+        "pl": "Projektantka interfejsów",
+        "en": "Interface designer"
+      }
+    },
+    {
+      "key": "daniel",
+      "id": "45af5c97-6e95-89f6-8000-000000000004",
+      "name": "Daniel Brooks",
+      "email": "daniel.brooks@demo.skribly.test",
+      "initials": "DB",
+      "locale": "en",
+      "timeZone": "Europe/London",
+      "title": {
+        "pl": "Analityk danych",
+        "en": "Data analyst"
+      }
+    },
+    {
+      "key": "ewa",
+      "id": "45af5c97-6e95-89f6-8000-000000000005",
+      "name": "Ewa Zielińska",
+      "email": "ewa.zielinska@demo.skribly.test",
+      "initials": "EZ",
+      "locale": "pl",
+      "timeZone": "Europe/Warsaw",
+      "title": {
+        "pl": "Dyrektorka studia",
+        "en": "Studio director"
+      }
+    },
+    {
+      "key": "frank",
+      "id": "45af5c97-6e95-89f6-8000-000000000006",
+      "name": "Frank Miller",
+      "email": "frank.miller@demo.skribly.test",
+      "initials": "FM",
+      "locale": "en",
+      "timeZone": "Europe/London",
+      "title": {
+        "pl": "Programista frontendu",
+        "en": "Frontend developer"
+      }
+    },
+    {
+      "key": "marta",
+      "id": "45af5c97-6e95-89f6-8000-000000000007",
+      "name": "Marta Lis",
+      "email": "marta.lis@demo.skribly.test",
+      "initials": "ML",
+      "locale": "pl",
+      "timeZone": "Europe/Warsaw",
+      "title": {
+        "pl": "Programistka",
+        "en": "Software developer"
+      }
+    },
+    {
+      "key": "oliver",
+      "id": "45af5c97-6e95-89f6-8000-000000000008",
+      "name": "Oliver Hughes",
+      "email": "oliver.hughes@demo.skribly.test",
+      "initials": "OH",
+      "locale": "en",
+      "timeZone": "Europe/London",
+      "title": {
+        "pl": "Kierownik operacji",
+        "en": "Operations lead"
+      }
+    }
+  ],
+  "organisations": [
+    {
+      "key": "lipowa",
+      "id": "0b580ee3-ef1f-86dd-8000-000000000001",
+      "slug": "pracownia-lipowa",
+      "name": "Pracownia Lipowa",
+      "locale": "pl",
+      "timeZone": "Europe/Warsaw",
+      "workspace": {
+        "pl": "Produkt",
+        "en": "Product"
+      }
+    },
+    {
+      "key": "fernway",
+      "id": "0b580ee3-ef1f-86dd-8000-000000000002",
+      "slug": "fernway-studio",
+      "name": "Fernway Studio",
+      "locale": "en",
+      "timeZone": "Europe/London",
+      "workspace": {
+        "pl": "Operacje",
+        "en": "Operations"
+      }
+    }
+  ],
+  "memberships": [
+    {
+      "person": "anna",
+      "organisation": "lipowa",
+      "role": "owner"
+    },
+    {
+      "person": "ben",
+      "organisation": "lipowa",
+      "role": "admin"
+    },
+    {
+      "person": "celina",
+      "organisation": "lipowa",
+      "role": "member"
+    },
+    {
+      "person": "daniel",
+      "organisation": "lipowa",
+      "role": "viewer"
+    },
+    {
+      "person": "ewa",
+      "organisation": "fernway",
+      "role": "owner"
+    },
+    {
+      "person": "frank",
+      "organisation": "fernway",
+      "role": "member"
+    },
+    {
+      "person": "marta",
+      "organisation": "lipowa",
+      "role": "member"
+    },
+    {
+      "person": "oliver",
+      "organisation": "fernway",
+      "role": "admin"
+    },
+    {
+      "person": "daniel",
+      "organisation": "fernway",
+      "role": "member"
+    }
+  ],
+  "projects": [
+    {
+      "key": "website-refresh",
+      "id": "38c18cbf-e9f3-8454-8000-000000000001",
+      "organisation": "lipowa",
+      "app": "tracker",
+      "slug": "website-refresh",
+      "name": {
+        "pl": "Odświeżenie strony",
+        "en": "Website refresh"
+      },
+      "description": {
+        "pl": "Nowy układ strony głównej, szybsze ładowanie i lepsza dostępność.",
+        "en": "A new home page layout, faster loading and better accessibility."
+      },
+      "lead": "anna",
+      "members": ["anna", "ben", "celina", "marta"]
+    },
+    {
+      "key": "mobile-app",
+      "id": "38c18cbf-e9f3-8454-8000-000000000002",
+      "organisation": "lipowa",
+      "app": "tracker",
+      "slug": "mobile-app",
+      "name": {
+        "pl": "Aplikacja mobilna",
+        "en": "Mobile app"
+      },
+      "description": {
+        "pl": "Pierwsza wersja aplikacji na telefon: logowanie, lista zadań i powiadomienia.",
+        "en": "The first phone release: sign-in, the task list and notifications."
+      },
+      "lead": "ben",
+      "members": ["ben", "marta", "daniel"]
+    },
+    {
+      "key": "team-handbook",
+      "id": "38c18cbf-e9f3-8454-8000-000000000003",
+      "organisation": "lipowa",
+      "app": "tracker",
+      "slug": "team-handbook",
+      "name": {
+        "pl": "Podręcznik zespołu",
+        "en": "Team handbook"
+      },
+      "description": {
+        "pl": "Zasady pracy, wdrożenie nowych osób i odpowiedzi na częste pytania.",
+        "en": "How the team works, onboarding new people and answers to common questions."
+      },
+      "lead": "celina",
+      "members": ["celina", "anna"]
+    },
+    {
+      "key": "brand-refresh",
+      "id": "38c18cbf-e9f3-8454-8000-000000000004",
+      "organisation": "fernway",
+      "app": "tracker",
+      "slug": "brand-refresh",
+      "name": {
+        "pl": "Nowa identyfikacja wizualna",
+        "en": "Brand refresh"
+      },
+      "description": {
+        "pl": "Logo, kolory i szablony dokumentów w jednym spójnym zestawie.",
+        "en": "The logo, colours and document templates as one consistent set."
+      },
+      "lead": "ewa",
+      "members": ["ewa", "oliver", "frank"]
+    },
+    {
+      "key": "support-desk",
+      "id": "38c18cbf-e9f3-8454-8000-000000000005",
+      "organisation": "fernway",
+      "app": "tracker",
+      "slug": "support-desk",
+      "name": {
+        "pl": "Obsługa zgłoszeń",
+        "en": "Support desk"
+      },
+      "description": {
+        "pl": "Jedno miejsce na pytania i zgłoszenia, z czasem odpowiedzi widocznym dla zespołu.",
+        "en": "One place for questions and requests, with response times the team can see."
+      },
+      "lead": "oliver",
+      "members": ["oliver", "frank", "daniel"]
+    }
+  ],
+  "labels": [
+    {
+      "key": "bug",
+      "name": {
+        "pl": "Błąd",
+        "en": "Bug"
+      },
+      "tone": "danger"
+    },
+    {
+      "key": "feature",
+      "name": {
+        "pl": "Nowa funkcja",
+        "en": "Feature"
+      },
+      "tone": "info"
+    },
+    {
+      "key": "design",
+      "name": {
+        "pl": "Wygląd",
+        "en": "Design"
+      },
+      "tone": "neutral"
+    },
+    {
+      "key": "docs",
+      "name": {
+        "pl": "Dokumentacja",
+        "en": "Docs"
+      },
+      "tone": "neutral"
+    },
+    {
+      "key": "accessibility",
+      "name": {
+        "pl": "Dostępność",
+        "en": "Accessibility"
+      },
+      "tone": "ok"
+    },
+    {
+      "key": "urgent",
+      "name": {
+        "pl": "Pilne",
+        "en": "Urgent"
+      },
+      "tone": "warn"
+    }
+  ]
+}
