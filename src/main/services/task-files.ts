@@ -214,3 +214,90 @@ export function refreshTaskMarkdown(dir: string, prefix: string): void {
         : text
   if (next !== text) fs.writeFileSync(file, next)
 }
+
+export interface ProjectProfileContext {
+  agentsMd?: string
+  profile?: Record<string, unknown>
+  workflow?: string
+  workflowSource?: '.skribly/workflow.md' | '.tasks/workflow.md'
+}
+
+const CONTEXT_MAX_CHARS = 12_000
+
+function readSafeProjectFile(projectPath: string, segments: string[]): string | undefined {
+  let cursor = projectPath
+  for (const segment of segments) {
+    cursor = path.join(cursor, segment)
+    if (isLink(cursor)) return undefined
+  }
+  try {
+    const stat = fs.statSync(cursor)
+    if (!stat.isFile()) return undefined
+    return fs.readFileSync(cursor, 'utf8')
+  } catch {
+    return undefined
+  }
+}
+
+export function readProjectProfile(projectPath: string): ProjectProfileContext {
+  const agentsMd = readSafeProjectFile(projectPath, ['AGENTS.md'])?.trim() || undefined
+  let profile: Record<string, unknown> | undefined
+  const rawProfile = readSafeProjectFile(projectPath, ['.skribly', 'project.json'])
+  if (rawProfile) {
+    try {
+      const parsed = JSON.parse(rawProfile) as unknown
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        profile = parsed as Record<string, unknown>
+      }
+    } catch {}
+  }
+
+  const skriblyWorkflow = readSafeProjectFile(projectPath, ['.skribly', 'workflow.md'])?.trim()
+  if (skriblyWorkflow) {
+    return { agentsMd, profile, workflow: skriblyWorkflow, workflowSource: '.skribly/workflow.md' }
+  }
+  const legacyWorkflow = readSafeProjectFile(projectPath, ['.tasks', 'workflow.md'])?.trim()
+  if (legacyWorkflow) {
+    return { agentsMd, profile, workflow: legacyWorkflow, workflowSource: '.tasks/workflow.md' }
+  }
+  return { agentsMd, profile }
+}
+
+export function buildTaskContextMarkdown(projectPath: string): string {
+  const ctx = readProjectProfile(projectPath)
+  const sections: string[] = []
+  if (ctx.agentsMd) {
+    const trimmed =
+      ctx.agentsMd.length > CONTEXT_MAX_CHARS
+        ? `${ctx.agentsMd.slice(0, CONTEXT_MAX_CHARS).trimEnd()}\n\n_(przycięte do ${CONTEXT_MAX_CHARS} znaków; całość w AGENTS.md)_`
+        : ctx.agentsMd
+    sections.push(`## Zasady projektu (AGENTS.md)\n\n${trimmed}`)
+  }
+  if (ctx.profile) {
+    sections.push(
+      `## Profil projektu (.skribly/project.json)\n\n\`\`\`json\n${JSON.stringify(ctx.profile, null, 2)}\n\`\`\``
+    )
+  }
+  if (ctx.workflow && ctx.workflowSource) {
+    sections.push(`## Workflow projektu (${ctx.workflowSource})\n\n${ctx.workflow}`)
+  }
+  return sections.join('\n\n')
+}
+
+export function buildProjectProfilePrompt(projectPath: string, skills: string[]): string {
+  const ctx = readProjectProfile(projectPath)
+  const parts = [
+    `Przygotuj albo zaktualizuj profil projektu w .skribly/project.json oraz .skribly/workflow.md dla wybranych skilli (${skills.join(', ')}).`,
+    'Nie przepisuj ani nie modyfikuj zainstalowanych plików skilli (.claude/skills, .agents/skills, .cursor/rules).',
+    'Nie twórz ani nie zapisuj żadnych nowych plików w katalogu .tasks/; pliki zadań trzymaj w .skribly/tasks/<KEY>/.',
+    'Przeczytaj tylko to, co potrzebne: package.json/composer.json/pyproject, README, ostatnie 30 commitów (git log --oneline), konfigurację lintera i testów.',
+    'Na końcu wypisz listę zmian w punktach. Bez commita.'
+  ]
+  if (ctx.agentsMd) {
+    parts.push(`\nZasady projektu (AGENTS.md):\n${ctx.agentsMd.slice(0, CONTEXT_MAX_CHARS)}`)
+  }
+  if (ctx.workflow && ctx.workflowSource) {
+    parts.push(`\nObecny workflow (${ctx.workflowSource}):\n${ctx.workflow.slice(0, CONTEXT_MAX_CHARS)}`)
+  }
+  return parts.join(' ')
+}

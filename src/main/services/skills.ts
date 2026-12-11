@@ -29,6 +29,7 @@ import { getProject } from './projects'
 import { createTerminal, quote } from './pty'
 import { initCommand, initProject, projectSkills, switchSkills, trainPrompt, type SkillsCli } from './skills-cli'
 import { getSettings } from './settings'
+import { buildProjectProfilePrompt } from './task-files'
 import { eachSequential } from '../sequential'
 
 export const repoDir = skillsRepoDir
@@ -211,17 +212,12 @@ export async function skillsAdapt(opts: {
   skills: string[]
 }): Promise<TerminalInfo> {
   const project = getProject(opts.projectId)
-  const prompt = [
-    `Dopasuj skille ${opts.skills.join(', ')} zainstalowane w tym projekcie (.claude/skills, .agents/skills, .cursor/rules) do jego konwencji.`,
-    'Przeczytaj tylko to, co potrzebne: package.json/composer.json/pyproject, README, ostatnie 30 commitów (git log --oneline), konfigurację lintera i testów.',
-    'Uzupełnij w skillach części zależne od projektu: polecenia sprawdzeń, gałąź bazową, wzór gałęzi i commita, adres dev. Ogólnych procedur nie zmieniaj.',
-    'Zapisz też .tasks/workflow.md z tymi konwencjami. Na końcu wypisz listę zmian w punktach. Bez commita.'
-  ].join(' ')
+  const prompt = buildProjectProfilePrompt(project.path, opts.skills)
   return createTerminal({
     kind: opts.agent,
     cwd: project.path,
     projectId: project.id,
-    title: `Dopasowanie skilli · ${opts.agent}`,
+    title: `Profil projektu · ${opts.agent}`,
     prompt
   })
 }
