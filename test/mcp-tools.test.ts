@@ -354,7 +354,7 @@ describe('skribly mcp over stdio', () => {
     return tools
   }
 
-  it('lists the six project tools as read-only with fixed descriptions and marks the others that change things', async () => {
+  it('lists the seven project tools as read-only with fixed descriptions and marks the others that change things', async () => {
     const tools = await listed(['--allow-writes'])
     const names = [
       'skribly_project_profile',
@@ -362,7 +362,8 @@ describe('skribly mcp over stdio', () => {
       'skribly_get_task',
       'skribly_list_sessions',
       'skribly_staged_diff_summary',
-      'skribly_commit_rules'
+      'skribly_commit_rules',
+      'skribly_task_cost'
     ]
     for (const name of names) {
       const tool = must(tools.find((t) => t.name === name))
