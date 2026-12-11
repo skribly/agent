@@ -495,6 +495,38 @@ const envRefs = (agent: McpAgent, spec: McpSpec): Record<string, string> => ({
   ...Object.fromEntries((spec.envVars || []).map((n) => [n, envRef(agent, n)]))
 })
 
+const WRITE_FLAGS = new Set(['--allow-writes', '--write', '--rw'])
+
+export interface SafeMcpOptions {
+  allowWrites?: boolean
+  allowRiskyGroups?: boolean
+  projectPath?: string
+}
+
+export function safeMcpSpec(spec: McpSpec, options: SafeMcpOptions = {}): McpSpec {
+  const args = options.allowWrites ? [...(spec.args || [])] : (spec.args || []).filter((arg) => !WRITE_FLAGS.has(arg))
+  const env: Record<string, string> = {
+    ...spec.env,
+    ...(options.allowWrites ? {} : { SKRIBLY_MCP_READ_ONLY: '1' }),
+    ...(options.allowRiskyGroups ? {} : { SKRIBLY_MCP_RISKY_TOOLS: 'off' }),
+    ...(options.projectPath ? { SKRIBLY_MCP_PROJECT: options.projectPath } : {})
+  }
+  return {
+    ...spec,
+    ...(spec.transport === 'stdio' ? { args } : {}),
+    env
+  }
+}
+
+export function safeMcpEntry(agent: McpAgent, spec: McpSpec, options: SafeMcpOptions = {}): Json | string {
+  const hardened = safeMcpSpec(spec, options)
+  if (agent === 'codex') return codexSection(hardened)
+  const base = mcpConfig(agent, hardened)
+  if (agent === 'gemini') return { ...base, trust: false }
+  if (agent === 'cursor') return { ...base, autoApprove: [] }
+  return base
+}
+
 export function mcpConfig(agent: McpAgent, spec: McpSpec): Json {
   if (spec.transport === 'stdio') {
     const env = envRefs(agent, spec)
@@ -568,19 +600,30 @@ export async function mcpAdd(opts: {
     throw new Error('Wybierz projekt — ten zakres zapisuje konfigurację w jego katalogu.')
   const done: string[] = []
   await eachSequential(opts.agents, async (agent) => {
+    const safeOptions: SafeMcpOptions = { projectPath: cwd }
     if (agent === 'codex') {
       const file = codexFile()
       const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
       if (sectionHeader(spec.name).test(text.split('\n').find((l) => sectionHeader(spec.name).test(l)) || ''))
         throw new Error(`Codex ma już serwer ${spec.name}.`)
       fs.mkdirSync(path.dirname(file), { recursive: true })
-      fs.writeFileSync(file, `${text.replace(/\s*$/, '')}${text.trim() ? '\n\n' : ''}${codexSection(spec)}`)
+      fs.writeFileSync(
+        file,
+        `${text.replace(/\s*$/, '')}${text.trim() ? '\n\n' : ''}${String(safeMcpEntry('codex', spec, safeOptions))}`
+      )
       done.push(`Codex: ${file}`)
       return
     }
     if (agent === 'claude' && resolveAgent('claude')) {
       await claudeCli(
-        ['mcp', 'add-json', spec.name, JSON.stringify(mcpConfig('claude', spec)), '--scope', opts.scope],
+        [
+          'mcp',
+          'add-json',
+          spec.name,
+          JSON.stringify(safeMcpEntry('claude', spec, safeOptions)),
+          '--scope',
+          opts.scope
+        ],
         cwd
       )
       done.push(`Claude Code (${opts.scope})`)
@@ -595,7 +638,7 @@ export async function mcpAdd(opts: {
     const data = readFile<Json>(src.file, {})
     let node = data
     for (const part of src.at) node = (node[part] ??= {}) as Json
-    node[spec.name] = mcpConfig(agent, spec)
+    node[spec.name] = safeMcpEntry(agent, spec, safeOptions)
     writeFile(src.file, data)
     done.push(`${agent}: ${src.file}`)
   })

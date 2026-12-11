@@ -10,6 +10,7 @@ import {
   designPrompt,
   mcpConfig,
   parseCodexServers,
+  safeMcpEntry,
   setCodexEnabled
 } from '../src/main/services/integrations'
 
@@ -215,6 +216,71 @@ describe('MCP entries that name environment variables', () => {
       type: 'stdio',
       command: 'x',
       args: []
+    })
+  })
+})
+
+describe('safeMcpEntry defaults per agent (W3-A-T19)', () => {
+  const baseSpec = {
+    name: 'skribly',
+    transport: 'stdio' as const,
+    command: 'skribly',
+    args: ['mcp', '--allow-writes']
+  }
+  const projectPath = '/workspace/demo-repo'
+
+  it('produces read-only, project-scoped defaults for Claude Code', () => {
+    expect(safeMcpEntry('claude', baseSpec, { projectPath })).toEqual({
+      type: 'stdio',
+      command: 'skribly',
+      args: ['mcp'],
+      env: {
+        SKRIBLY_MCP_READ_ONLY: '1',
+        SKRIBLY_MCP_RISKY_TOOLS: 'off',
+        SKRIBLY_MCP_PROJECT: projectPath
+      }
+    })
+  })
+
+  it('produces read-only, project-scoped defaults for Codex', () => {
+    expect(safeMcpEntry('codex', baseSpec, { projectPath })).toBe(
+      [
+        '[mcp_servers.skribly]',
+        'command = "skribly"',
+        'args = ["mcp"]',
+        '',
+        '[mcp_servers.skribly.env]',
+        'SKRIBLY_MCP_READ_ONLY = "1"',
+        'SKRIBLY_MCP_RISKY_TOOLS = "off"',
+        'SKRIBLY_MCP_PROJECT = "/workspace/demo-repo"',
+        ''
+      ].join('\n')
+    )
+  })
+
+  it('produces read-only, untrusted, project-scoped defaults for Gemini CLI', () => {
+    expect(safeMcpEntry('gemini', baseSpec, { projectPath })).toEqual({
+      command: 'skribly',
+      args: ['mcp'],
+      trust: false,
+      env: {
+        SKRIBLY_MCP_READ_ONLY: '1',
+        SKRIBLY_MCP_RISKY_TOOLS: 'off',
+        SKRIBLY_MCP_PROJECT: projectPath
+      }
+    })
+  })
+
+  it('produces read-only, empty autoApprove, project-scoped defaults for Cursor', () => {
+    expect(safeMcpEntry('cursor', baseSpec, { projectPath })).toEqual({
+      command: 'skribly',
+      args: ['mcp'],
+      autoApprove: [],
+      env: {
+        SKRIBLY_MCP_READ_ONLY: '1',
+        SKRIBLY_MCP_RISKY_TOOLS: 'off',
+        SKRIBLY_MCP_PROJECT: projectPath
+      }
     })
   })
 })
