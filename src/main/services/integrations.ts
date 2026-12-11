@@ -13,7 +13,8 @@
  * local settings without touching the file; formats without a disabled flag put the entry in a Skribly stash and
  * restore it on switch on. Files downloaded from claude.ai in the Skribly browser go to a folder of their own, and an
  * archive with a single folder is unpacked without the extra level. A server added from the app passes the safe defaults of
- * mcp-safety.ts first (variable references, no literal secret in a project file, https for remote servers).
+ * mcp-safety.ts first (variable references, no literal secret in a project file, https for remote servers) and, for
+ * Gemini CLI and Cursor, is written with their auto-approval closed.
  */
 import { app, BrowserWindow, dialog, session } from 'electron'
 import fs from 'node:fs'
@@ -43,7 +44,7 @@ import { createTerminal } from './pty'
 import { slug } from './tasks'
 import { mt } from './ui-language'
 import { eachSequential } from '../sequential'
-import { safeMcpSpec } from './mcp-safety'
+import { agentSafeguards, safeMcpSpec } from './mcp-safety'
 
 export const home = os.homedir()
 const DIRECTORY_CACHE = path.join(home, '.claude', 'plugins', 'plugin-directory-cache-v2.json')
@@ -597,7 +598,7 @@ export async function mcpAdd(opts: {
     const data = readFile<Json>(src.file, {})
     let node = data
     for (const part of src.at) node = (node[part] ??= {}) as Json
-    node[spec.name] = mcpConfig(agent, spec)
+    node[spec.name] = { ...mcpConfig(agent, spec), ...agentSafeguards(agent) }
     writeFile(src.file, data)
     done.push(`${agent}: ${src.file}`)
   })

@@ -25,7 +25,8 @@ vi.mock('../src/main/services/projects', () => ({
   listProjects: () => [{ id: 'p1', path: project }]
 }))
 
-const { safeMcpSpec, looksLikeSecret } = await import('../src/main/services/mcp-safety')
+const { agentSafeguards, canAutoApproveUnattended, safeMcpSpec, looksLikeSecret } =
+  await import('../src/main/services/mcp-safety')
 const { mcpAdd } = await import('../src/main/services/integrations')
 
 const stdio = (env: Record<string, string>, args = ['server.js'], command = 'node') => ({
@@ -90,6 +91,24 @@ describe('safeMcpSpec', () => {
   })
 })
 
+describe('agentSafeguards and canAutoApproveUnattended', () => {
+  it('closes the auto-approval of Gemini CLI and Cursor and adds nothing for the others', () => {
+    expect(agentSafeguards('gemini')).toEqual({ trust: false })
+    expect(agentSafeguards('cursor')).toEqual({ autoApprove: [] })
+    for (const agent of ['claude', 'codex', 'opencode', 'qwen']) expect(agentSafeguards(agent)).toEqual({})
+  })
+
+  it('lets an unattended session skip the question only for a tool that reads and does not destroy', () => {
+    expect(canAutoApproveUnattended({ annotations: { readOnlyHint: true } })).toBe(true)
+    expect(canAutoApproveUnattended({ annotations: { readOnlyHint: true, destructiveHint: false } })).toBe(true)
+    expect(canAutoApproveUnattended({ annotations: { readOnlyHint: true, destructiveHint: true } })).toBe(false)
+    expect(canAutoApproveUnattended({ annotations: { readOnlyHint: false } })).toBe(false)
+    expect(canAutoApproveUnattended({ annotations: { destructiveHint: false } })).toBe(false)
+    expect(canAutoApproveUnattended({ annotations: {} })).toBe(false)
+    expect(canAutoApproveUnattended({})).toBe(false)
+  })
+})
+
 describe('mcpAdd with safe defaults', () => {
   it('writes the reference and not a value into a project file', async () => {
     fs.mkdirSync(project, { recursive: true })
@@ -99,5 +118,15 @@ describe('mcpAdd with safe defaults', () => {
     await expect(
       mcpAdd({ agents: ['gemini'], scope: 'project', projectId: 'p1', spec: stdio({ DOCS_TOKEN: 'literal-secret-1' }) })
     ).rejects.toThrow(/wygląda na sekret/)
+  })
+
+  it('writes Gemini with trust off and Cursor with an empty autoApprove, and Claude-style files without either', async () => {
+    fs.mkdirSync(project, { recursive: true })
+    await mcpAdd({ agents: ['gemini', 'cursor'], scope: 'project', projectId: 'p1', spec: remote('https://x.dev/mcp') })
+    const gemini = JSON.parse(fs.readFileSync(path.join(project, '.gemini', 'settings.json'), 'utf8'))
+    const cursor = JSON.parse(fs.readFileSync(path.join(project, '.cursor', 'mcp.json'), 'utf8'))
+    expect(gemini.mcpServers.docs.trust).toBe(false)
+    expect(cursor.mcpServers.docs.autoApprove).toEqual([])
+    expect(cursor.mcpServers.docs.trust).toBeUndefined()
   })
 })
