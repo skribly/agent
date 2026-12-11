@@ -9,9 +9,14 @@
  * request unless the app's own page asks to write the clipboard or go full screen, or a browser tab asks for the
  * same two. The Content-Security-Policy is the same string as the meta tag of src/renderer/index.html (a test keeps
  * them equal); it is also sent as a header for the dev server, because file: pages carry no headers. IPC is
- * answered only for a frame that shows the app's own page.
+ * answered only for a frame that shows the app's own page. While the switch "no network calls by the app" is on, the
+ * app session cancels every request a page of it starts to an address off this computer (a remote image in a task's
+ * Markdown, a README badge in the editor preview, an avatar), through the gate of the privacy sheet's entry
+ * page-images; requests of the main process itself are gated by network.ts, and the browser panel, the plugins and
+ * the web audits run in sessions of their own.
  */
 import type { Session, WebContents, WebPreferences } from 'electron'
+import { isLoopback, networkBlocked } from './services/network'
 
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -105,6 +110,15 @@ export function withContentSecurityPolicy(
   return { ...rest, 'Content-Security-Policy': [CONTENT_SECURITY_POLICY] }
 }
 
+export function pageRequestBlocked(url: string, fromPage: boolean, networkOff: boolean): boolean {
+  if (!networkOff || !fromPage) return false
+  const protocol = parse(url)?.protocol
+  if (protocol !== 'http:' && protocol !== 'https:' && protocol !== 'ws:' && protocol !== 'wss:') return false
+  return !isLoopback(url)
+}
+
+const NETWORK_URLS = ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*']
+
 type Opener = (url: string) => unknown
 
 export function secureSession(ses: Session, appUrl: string): void {
@@ -116,8 +130,15 @@ export function secureSession(ses: Session, appUrl: string): void {
   )
 }
 
-export function secureAppSession(ses: Session, appUrl: string): void {
+export function secureAppSession(
+  ses: Session,
+  appUrl: string,
+  networkOff: () => boolean = () => networkBlocked('page-images')
+): void {
   secureSession(ses, appUrl)
+  ses.webRequest.onBeforeRequest({ urls: NETWORK_URLS }, (details, callback) =>
+    callback({ cancel: pageRequestBlocked(details.url, details.webContentsId !== undefined, networkOff()) })
+  )
   if (!/^https?:/.test(appUrl)) return
   ses.webRequest.onHeadersReceived((details, callback) =>
     callback({ responseHeaders: withContentSecurityPolicy(details.url, appUrl, details.responseHeaders) })

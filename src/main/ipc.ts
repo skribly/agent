@@ -129,7 +129,7 @@ import { getSettings, setSettings } from './services/settings'
 import { policySnapshot, writeMachinePolicy } from './services/agent-policy'
 import { mt, uiLanguageChanged } from './services/ui-language'
 import {
-  skillsAdapt,
+  skillsProfile,
   skillsInit,
   skillsInstall,
   skillsInstalled,
@@ -297,6 +297,7 @@ import { removeWorktreeChecked, worktreeBoard } from './services/worktree-board'
 import { resourcesRead, resourcesStop } from './services/resources'
 import { planPatternsOf } from '@shared/plan'
 import { allRepos, findRepo } from '@shared/project-repos'
+import { ownMethod } from '@shared/own-method'
 import { planStamp, scanPlan } from './services/plan'
 import { docsAsset, docsIndex, docsRead, docsSearch, docsStamp } from './services/documents'
 
@@ -702,7 +703,7 @@ const handlers: Api = {
   skillsSync: async () => skillsSync().finally(forgetPromptSkills),
   skillsInstalled: async (projectId) => skillsInstalled(projectId),
   skillsInstall: async (opts) => skillsInstall(opts).finally(forgetPromptSkills),
-  skillsAdapt: async (opts) => skillsAdapt(opts).finally(forgetPromptSkills),
+  skillsProfile: async (projectId) => skillsProfile(projectId),
   skillsProject: async (projectId) => skillsProject(projectId),
   skillsInit: async (projectId) => skillsInit(projectId).finally(forgetPromptSkills),
   skillsSwitch: async (opts) => skillsSwitch(opts).finally(forgetPromptSkills),
@@ -1083,7 +1084,8 @@ export function registerIpc(appUrl: string, ready: Promise<void> = Promise.resol
   })
   ipcMain.handle('skribly:invoke', async (event, method: ApiMethod, args: unknown[]) => {
     if (!isAppUrl(event.senderFrame?.url ?? '', appUrl)) throw new Error('Odmowa: to okno nie jest stroną aplikacji.')
-    const handler = handlers[method] as (...a: unknown[]) => Promise<unknown>
+    const handler = ownMethod(handlers as unknown as Record<string, unknown>, method) as
+      ((...a: unknown[]) => Promise<unknown>) | undefined
     if (!handler) throw new Error(`Nieznana operacja: ${method}`)
     return afterReady(ready, handler)(...args)
   })

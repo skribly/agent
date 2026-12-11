@@ -1,14 +1,19 @@
 /*
  * This test file verifies macOS updater archive selection and numeric version comparison.
- * It protects update checks and package selection for macOS releases.
+ * It protects update checks and package selection for macOS releases, and runs the install script on throwaway
+ * folders whose names carry shell syntax, which must stay names and never run.
  */
 
+import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ app: {}, net: { fetch: vi.fn<(...args: unknown[]) => unknown>() } }))
 vi.mock('../src/main/env', () => ({ run: vi.fn<(...args: unknown[]) => unknown>() }))
 
-const { parseLatestMac, newer } = await import('../src/main/services/mac-updater')
+const { INSTALL_SCRIPT, installCommand, parseLatestMac, newer } = await import('../src/main/services/mac-updater')
 
 const YML = `version: 1.0.9
 files:
@@ -39,5 +44,44 @@ describe('mac-updater', () => {
     expect(newer('1.0.10', '1.0.9')).toBe(true)
     expect(newer('1.0.9', '1.0.9')).toBe(false)
     expect(newer('0.1.0', '1.0.7')).toBe(false)
+  })
+})
+
+describe('the install script after quit', () => {
+  it('is fixed text and gets every path as an argument', () => {
+    const bundle = path.join(os.tmpdir(), 'skribly-update-abc', 'app', 'Skribly Agent.app')
+    const { script, args } = installCommand(bundle, true, '/Applications/Skribly Agent.app', 42)
+    expect(script).toBe(path.join(os.tmpdir(), 'skribly-update-abc', 'app', 'install.sh'))
+    expect(args).toEqual([
+      '42',
+      '/Applications/Skribly Agent.app',
+      bundle,
+      '1',
+      path.join(os.tmpdir(), 'skribly-update-abc')
+    ])
+    expect(INSTALL_SCRIPT).not.toContain('Skribly')
+    expect(installCommand('/elsewhere/app/New.app', false, '/x.app', 1).args.slice(3)).toEqual(['0', ''])
+  })
+
+  it.skipIf(process.platform !== 'darwin')('replaces the bundle and runs nothing hidden in a folder name', () => {
+    const work = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'skribly-install-'))
+    const marker = path.join(work, 'ran')
+    const target = path.join(work, 'Old $(touch ran).app')
+    fs.mkdirSync(target)
+    fs.writeFileSync(path.join(target, 'version'), 'old')
+    const downloaded = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-update-'))
+    const bundle = path.join(downloaded, 'app', 'New"; touch "ran"; ".app')
+    fs.mkdirSync(bundle, { recursive: true })
+    fs.writeFileSync(path.join(bundle, 'version'), 'new')
+    const gone = spawnSync('/usr/bin/true').pid
+    const { script, args } = installCommand(bundle, false, target, gone)
+    fs.writeFileSync(script, INSTALL_SCRIPT, { mode: 0o755 })
+    const result = spawnSync('/bin/sh', [script, ...args], { cwd: work, encoding: 'utf8', timeout: 30_000 })
+    expect(result.status).toBe(0)
+    expect(fs.readFileSync(path.join(target, 'version'), 'utf8')).toBe('new')
+    expect(fs.existsSync(`${target}.old`)).toBe(false)
+    expect(fs.existsSync(marker)).toBe(false)
+    expect(fs.existsSync(downloaded)).toBe(false)
+    fs.rmSync(work, { recursive: true, force: true })
   })
 })

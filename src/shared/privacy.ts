@@ -250,6 +250,16 @@ export const NETWORK_CALLS = [
     when: 'Tylko gdy wpiszesz adres i model, raz na czat, po pierwszej odpowiedzi agenta.',
     why: 'Żeby nadać czatowi tytuł bez zużywania na to drogiego agenta.',
     token: false
+  },
+  {
+    id: 'page-images',
+    title: 'Obrazy w treści okna aplikacji',
+    files: ['src/main/window-security.ts'],
+    hosts: 'serwery obrazów wskazanych w wyświetlanej treści (obrazy w Markdownie, odznaki README, awatary)',
+    what: 'Okno aplikacji pobiera zdalne obrazy, które wskazuje wyświetlana treść: obraz w Markdownie zadania albo skilla, odznakę w podglądzie README, awatar. Serwer każdego takiego obrazu widzi Twój adres IP i chwilę, w której otwierasz tekst. Gdy przełącznik „Bez połączeń sieciowych aplikacji” jest włączony, aplikacja anuluje każde takie żądanie do adresu spoza tego komputera i te obrazy się nie ładują.',
+    when: 'Tylko gdy przełącznik jest wyłączony, przy wyświetlaniu treści z obrazem spoza tego komputera.',
+    why: 'Żeby treść wyglądała tak, jak napisał ją jej autor.',
+    token: false
   }
 ] as const satisfies readonly NetworkCall[]
 

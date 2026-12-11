@@ -1,16 +1,18 @@
 /*
  * This component lists agent skills, their repository state, and installation actions.
  * The renderer uses it to search, inspect, download, and manage skills for supported agents.
- * With a project open, ProjectSkills shows the same skills as the agent-skills CLI sees them for that project.
+ * With a project open, ProjectSkills shows the same skills as the agent-skills CLI sees them for that project, and the
+ * project profile dialog shows what the Agent adds to every TASK.md from `.skribly/project.json` and the workflow file.
  */
 
-import { BookOpenText, Check, Download, ExternalLink, FileText, RefreshCw, Search, Sparkles, Wand2 } from 'lucide-react'
+import { BookOpenText, Check, Download, ExternalLink, FileText, RefreshCw, Search, Sparkles } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { AgentId, SkillInfo, SkillsRepoState, SkillTarget } from '@shared/types'
 import { AgentAvatar, AGENT_NAMES, Empty, Markdown, Modal, Spinner } from '../components/ui'
 import { api } from '../lib/api'
 import { ago } from '../lib/format'
 import ProjectSkills from '../components/ProjectSkills'
+import ProjectProfileDialog from '../components/ProjectProfile'
 import { attempt, useApp } from '../store/app'
 import { Button } from '@skribly/ui/actions'
 import { Checkbox, Input } from '@skribly/ui/forms'
@@ -133,6 +135,7 @@ export default function Skills() {
   const [open, setOpen] = useState<SkillInfo>()
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [installing, setInstalling] = useState<SkillInfo[]>()
+  const [profileOpen, setProfileOpen] = useState(false)
 
   const load = useCallback(
     async () => setState(projectId ? await api.skillsInstalled(projectId) : await api.skillsState()),
@@ -223,23 +226,8 @@ export default function Skills() {
           {state.updated && <span>· zsynchronizowano {ago(state.updated)}</span>}
           {state.error && <span style={{ color: 'var(--danger)' }}>· {state.error}</span>}
           {project && (
-            <Button
-              variant="ghost"
-              size="sm"
-              isDisabled={!skills.some(countInstalled)}
-              onPress={() =>
-                void attempt(() =>
-                  startTerminal(() =>
-                    api.skillsAdapt({
-                      projectId: project.id,
-                      agent,
-                      skills: skills.filter(countInstalled).map((s) => s.name)
-                    })
-                  )
-                )
-              }
-            >
-              <Wand2 /> Dopasuj zainstalowane do projektu ({agentNameShort(agent)})
+            <Button variant="ghost" size="sm" onPress={() => setProfileOpen(true)}>
+              <FileText /> Profil projektu
             </Button>
           )}
         </div>
@@ -385,6 +373,7 @@ export default function Skills() {
           <Markdown text={(open.body || open.description).replace(/^---[\s\S]*?---\n/, '')} />
         </Modal>
       )}
+      {profileOpen && projectId && <ProjectProfileDialog projectId={projectId} onClose={() => setProfileOpen(false)} />}
       {installing && projectId && (
         <Install
           skills={installing}
