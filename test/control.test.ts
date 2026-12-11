@@ -218,6 +218,11 @@ describe('metody', () => {
 
   it('nieznana metoda', async () => {
     await expect(control.callMethod('nope')).rejects.toThrow(/Nieznana metoda/)
+    await Promise.all(
+      ['valueOf', 'constructor', 'toString', '__proto__'].map((inherited) =>
+        expect(control.callMethod(inherited)).rejects.toThrow(/Nieznana metoda/)
+      )
+    )
   })
 })
 
