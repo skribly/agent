@@ -11,6 +11,7 @@ This is the full documentation for Skribly Agent, a desktop IDE built around AI 
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Getting started](how-to/getting-started.md)           | Installing on macOS, Windows and Linux, the tour, your first project, tracker, agent and commit.                                                      |
 | [Agents and workspaces](how-to/workspaces.md)          | Workspaces, tabs, splits, `Ctrl+B` shortcuts, agent states, notifications, resuming, SSH, broadcast, handoff and chat.                                |
+| [The sidebar](how-to/sidebar.md)                       | The rail on the left edge: its sections, the panel that opens beside it, the title bar strip and the keyboard shortcuts.                              |
 | [Session tools](how-to/session-tools.md)               | Pin and snooze, draft stash, rewind, goals, compaction, usage-limit badge, pull request watch, concurrency pools and the permission policy.           |
 | [CLI and MCP](reference/cli-and-mcp.md)                | The `skribly` command and the `skribly mcp` server, which let agents launch other agents and wait for them.                                           |
 | [Tasks and trackers](how-to/tasks-and-trackers.md)     | Jira, Redmine, GitHub, GitLab and Linear: URLs, tokens, permissions, "Start with an agent", `TASK.md` and `STATE.md`.                                 |
@@ -54,8 +55,11 @@ This is the full documentation for Skribly Agent, a desktop IDE built around AI 
 | [Update test of 1.1](reference/update-test-2026-11.md)               | The automated update test of every system against a local feed, and the table of the real update between two prereleases.                                                                              |
 | [Release test of 1.1](reference/release-test-1.1.md)                 | Every check 1.1 passes before release, with its command and result, and the ones still open.                                                                                                           |
 | [Development](how-to/development.md)                                 | Environment, scripts, tests, demo mode, screenshots, adding an agent, tracker or audit rule, code style.                                                                                               |
+| [Light-app budgets](reference/budgets.md)                            | First paint, memory and polling when idle, with the limits a feature has to fit and how `npm run measure` checks them.                                                                                 |
+| [Asset provenance](reference/assets.md)                              | Where every image, icon, font and screenshot in this repository comes from.                                                                                                                            |
 | [Usage sources](reference/usage-sources.md)                          | What the usage board reads from each agent's files and what was found in each, checked on 2026-11-11.                                                                                                  |
 | [Translation glossary](reference/translation-glossary.md)            | The product terms every translation keeps in English, the fixed words of each installed language, voice and format rules.                                                                              |
+| [Architecture decisions](adr/README.md)                              | The index of the ADRs of this repository, with their status.                                                                                                                                           |
 
 ## Roadmap and archive
 
