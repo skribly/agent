@@ -436,3 +436,11 @@ Every network call of the app goes through one small module, `src/main/services/
 - **When:** Only when you turn it on in Settings → Sessions & control, until you turn it off or close the app. It is off after a restart.
 - **Why:** So that you can follow the agents’ work from a phone while the app is open.
 - **Code:** `src/main/services/remote-view.ts`
+
+### Local agent hooks endpoint (`agent-hooks`)
+
+- **Address:** 127.0.0.1, random port
+- **What:** Loopback-only HTTP server receiving agent lifecycle state events (started, working, waiting, finished, failed) authenticated with a per-pane 32-byte session token.
+- **When:** Only while the hook server is running for active agent panes.
+- **Why:** To detect agent working and waiting states accurately without scraping terminal output.
+- **Code:** `src/main/services/agent-hooks/server.ts`

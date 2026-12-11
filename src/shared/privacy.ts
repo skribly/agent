@@ -283,6 +283,15 @@ export const LOCAL_LISTENERS = [
     what: 'Serwer HTTP, który w przeglądarce telefonu albo komputera w tej samej sieci lokalnej pokazuje wątki czatu i panele terminala, wysyła wiadomość do wątku czatu przez formularz na jego stronie i odpowiada na pytanie agenta o zgodę w panelu terminala. Link gościa (/guest/…) pokazuje tylko jeden udostępniony wątek i przyjmuje propozycje wiadomości, które osoba przy komputerze wysyła albo odrzuca. Każdy link zawiera losowy 32-bajtowy token. Żądanie z nagłówkiem Host spoza adresów tego komputera jest odrzucane, podobnie jak GET z nagłówkiem Origin i POST, który nie pochodzi ze strony tego serwera.',
     when: 'Tylko gdy włączysz go w Ustawieniach → Sesje i sterowanie, do wyłączenia albo zamknięcia aplikacji. Po restarcie jest wyłączony.',
     why: 'Żeby śledzić pracę agentów z telefonu, dopóki aplikacja jest otwarta.'
+  },
+  {
+    id: 'agent-hooks',
+    title: 'Lokalny punkt hooków agentów',
+    files: ['src/main/services/agent-hooks/server.ts'],
+    address: '127.0.0.1, losowy port',
+    what: 'Serwer HTTP tylko na pętli zwrotnej, który przyjmuje zdarzenia stanu (started, working, waiting, finished, failed) od hooków agentów z 32-bajtowym tokenem sesji panelu.',
+    when: 'Tylko gdy uruchomiony jest serwer hooków dla aktywnych paneli agentów.',
+    why: 'Żeby dokładnie rozpoznawać stan pracy i oczekiwania agenta bez czytania ekranu terminala.'
   }
 ] as const satisfies readonly LocalListener[]
 
