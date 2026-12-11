@@ -190,7 +190,7 @@ All of them read the fixed names above, so a release needs no change to them:
 | `irm https://agent.skribly.pl/install.ps1 \| iex`        | `scripts/install/install.ps1`, published the same way                                                            | the same; runs the NSIS installer with `/S /currentuser`                                                                                  |
 | `brew install --cask skribly/tap/skribly-agent`          | [skribly/homebrew-tap](https://github.com/skribly/homebrew-tap)                                                  | its `bump.yml` checks every 6 hours (or `gh workflow run bump.yml -R skribly/homebrew-tap`), commits the new version and test-installs it |
 | `scoop install skribly/skribly-agent`                    | [skribly/scoop-bucket](https://github.com/skribly/scoop-bucket)                                                  | the same, with `gh workflow run bump.yml -R skribly/scoop-bucket`                                                                         |
-| `winget install Skribly.Agent`                           | `packaging/winget/`, not submitted yet ([Code signing](code-signing.md#what-the-owner-can-get-for-free))         | a new manifest per version in `microsoft/winget-pkgs`                                                                                     |
+| `winget install Skribly.Agent`                           | `build/winget/`, not submitted yet ([Code signing](code-signing.md#what-the-owner-can-get-for-free))             | a new manifest per version in `microsoft/winget-pkgs`                                                                                     |
 
 `.github/workflows/install-test.yml` runs both scripts for real on macOS, Ubuntu (deb with sudo, AppImage without),
 Fedora (rpm) and Windows (PowerShell 5.1 and 7) on every pull request that changes them, and by hand with
@@ -198,7 +198,7 @@ Fedora (rpm) and Windows (PowerShell 5.1 and 7) on every pull request that chang
 
 ### Submitting to winget
 
-The manifests for 1.1.0 are in `packaging/winget/manifests/s/Skribly/Agent/1.1.0/` (schema 1.9.0): the x64 and arm64
+The manifests for 1.1.0 are in `build/winget/manifests/s/Skribly/Agent/1.1.0/` (schema 1.9.0): the x64 and arm64
 NSIS installers, each for the user (`/currentuser`) and the machine (`/allusers`), with the SHA-256 of
 `SHA256SUMS.txt`. Nothing is submitted yet; it is the owner's call, because a manifest in `microsoft/winget-pkgs` is
 public and reviewed by Microsoft's bots and moderators. To submit, from a Windows machine:

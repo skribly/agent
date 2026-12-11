@@ -102,13 +102,19 @@ The CLI is the synced repository's own `cli/agent-skills.mjs`, run with an argum
 without it shows the catalog with a note to sync. The audit report of a skill next to the diff in the review view is
 not built yet: agent-skills has no findings file to read (see `.docs/TODO.md`, local tasks).
 
-## Adapt to the project
+## The project profile
 
-**Adapt installed to the project (<agent>)** runs the default agent in a terminal with the prompt: read only
-`package.json` / `composer.json` / `pyproject`, the README, the last 30 commits and the linter and test
-configuration, fill in the project-dependent parts of the skills (check commands, base branch, branch and commit
-patterns, dev URL), save these conventions in `.tasks/workflow.md` and list the changes. No commit. The agent doesn't
-change the general procedures.
+Skribly no longer has an agent rewrite the installed skills. `agent-skills init` (the install button of the project
+panel) writes the project profile to `.skribly/project.json`: stack, package manager, the commands to install, build,
+test, lint and format, the base branch and the commit conventions. **Project profile** in the Skills view shows what the
+Agent reads from it and from the workflow file, which is `.skribly/workflow.md` when it exists and `.tasks/workflow.md`
+otherwise.
+
+When a task starts, its `TASK.md` gets the section **Profil projektu (.skribly/project.json)** with these commands and
+conventions and the text of the workflow file (up to 8,000 characters), for every agent. The project's `AGENTS.md` is
+copied into `TASK.md` only for an agent that does not read it itself. The files come from the repository, so they are
+read as data: a link or a file outside the project is skipped, only the known fields of the profile are kept and each
+value is one line. Nothing is written to the skill files or under `.tasks/`.
 
 ## Generate .docs
 
