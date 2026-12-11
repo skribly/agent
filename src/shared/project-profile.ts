@@ -1,11 +1,13 @@
 /*
  * The project profile `.skribly/project.json` as the app reads and writes it. The fields follow the schema of
  * @skribly/core (schema/project.schema.json, src/project), which agent-skills also writes; the vendored core package
- * does not export that module yet, so the shape and the checks are kept here, field for field. profileProblems lists
- * every field that does not match, stringifyProfile writes the file the way core and agent-skills do ($schema first,
- * two-space indent, final newline) and applyProfileEdit changes only the commands and the base branch a person edited,
- * keeping every other field, unknown ones too. The app never writes `.skribly/project.detected.json`, so agent-skills
- * sees an edit made here as set by a person and never overwrites it on the next detection.
+ * does not export that module yet, so the shape and the checks are kept here, field for field, and
+ * test/project-profile-schema.test.ts fails when they differ from the copy of the schema in test/fixtures/core.
+ * profileProblems lists every field that does not match, stringifyProfile writes the file the way core and agent-skills
+ * do ($schema first, two-space indent, final newline) and applyProfileEdit changes only the commands and the base
+ * branch a person edited, keeping every other field, unknown ones too. The app never writes
+ * `.skribly/project.detected.json`, so agent-skills sees an edit made here as set by a person and never overwrites it on
+ * the next detection.
  */
 
 export const PROFILE_FILE = '.skribly/project.json'
@@ -32,6 +34,24 @@ export const PACKAGE_MANAGERS = [
 ] as const
 export const COMMIT_STYLES = ['conventional', 'gitmoji', 'free'] as const
 const COMMAND_MAX = 500
+export const PROFILE_FIELDS = [
+  '$schema',
+  'version',
+  'name',
+  'description',
+  'stack',
+  'languages',
+  'packageManager',
+  'frameworks',
+  'commands',
+  'conventions',
+  'tracker',
+  'updatedAt'
+] as const
+export const CONVENTION_FIELDS = ['commitStyle', 'commitLanguage', 'codeLanguage', 'defaultBranch', 'notes'] as const
+export const PROJECT_KEY = /^[A-Z][A-Z0-9]{0,9}$/
+export const UPDATED_AT =
+  /^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$/
 
 export type ProfileCommand = (typeof PROFILE_COMMANDS)[number]
 
@@ -138,13 +158,10 @@ export function profileProblems(value: unknown): string[] {
   }
   if (value.tracker !== undefined) {
     const t = value.tracker
-    check(
-      isRecord(t) && isUrl(t.url) && typeof t.projectKey === 'string' && /^[A-Z][A-Z0-9]{0,9}$/.test(t.projectKey),
-      'tracker'
-    )
+    check(isRecord(t) && isUrl(t.url) && typeof t.projectKey === 'string' && PROJECT_KEY.test(t.projectKey), 'tracker')
   }
   if (value.updatedAt !== undefined)
-    check(typeof value.updatedAt === 'string' && !Number.isNaN(Date.parse(value.updatedAt)), 'updatedAt')
+    check(typeof value.updatedAt === 'string' && UPDATED_AT.test(value.updatedAt), 'updatedAt')
   return bad
 }
 
