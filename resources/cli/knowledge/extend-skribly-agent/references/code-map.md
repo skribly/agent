@@ -56,6 +56,7 @@ One module per feature of the main process.
 - `cost.ts`: The cost side of the main process: the price table in force, the cost of today and of this month, the budget notifications and the optional daily rate of the European Central Bank.
 - `cursor.ts`: Integrates project settings and commands with the Cursor editor.
 - `dashboard.ts`: Builds the dashboard data shown by the renderer.
+- `deep-link.ts`: Receives "Open in Skribly Agent" links (shared/deep-link.ts) from the operating system: `open-url` on macOS, the arguments of a second start on Windows and Linux, and the arguments of the first start.
 - `detect.ts`: Detects terminal status and activity from headless terminal output.
 - `diff-notes.ts`: The store of notes on a diff, one list per project folder (a session's worktree is its own project folder).
 - `diff-summary.ts`: Turns a unified diff into a text summary that fits a character budget.
@@ -239,6 +240,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
 - `concurrency-pools.ts`: Pure helpers for named concurrency pools: each pool caps how many pipeline steps or runs work at once and lets the rest wait in order.
 - `cost.ts`: The cost estimate of token use: pure functions shared by the main process (tray, budgets), the renderer (board, chart, dashboard, toolbar, Settings) and the tests.
+- `deep-link.ts`: The "Open in Skribly Agent" link: `skribly://task/<KEY>` (and the older `skryba://` scheme), sent by a Tracker issue page or any tracker link.
 - `diff-notes.ts`: Notes on a diff: the type of one note, the checks that keep a stored note sane, the order the notes are read in and the single message that carries them to an agent.
 - `docker.ts`: This module parses Docker command output and classifies container activity and alerts.
 - `documents.ts`: The documentation a project keeps beside its code, for the Documents view: the types of the index, the front matter and title of a Markdown file, the fields of a decision record (number, title, status, date), the changelog with its unreleased part moved first, the search over the listed files, and the rule for links inside a document.
@@ -479,6 +481,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `accessibility.ts`: Applies accessibility settings, page scaling, guest zoom, and reduced-motion behavior.
 - `api.ts`: Provides the typed renderer API over the Electron preload bridge or demo mock.
 - `cost.ts`: The cost settings of the interface in one hook: the price table in force (the shipped one with the user's overrides, rebuilt only when they change), the rate of the chosen currency, whether cost is on for a place, and the functions that price a usage row and format an amount in the interface language.
+- `deep-link-open.ts`: Opens what an "Open in Skribly Agent" link names: the Tasks view of the project that holds the task, with a short notice, or the Tasks view with a notice that the task is not in any project yet.
 - `doc-render.tsx`: Renders a project's Markdown document for the Documents view as React elements, read only.
 - `fit.ts`: Keeps the app's own floating boxes inside the window: the overlays that do not come from the kit (whose React Aria popovers flip and shift on their own), such as the label menu opened at the pointer, the session peek beside the sidebar and the menus that open above a composer.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.

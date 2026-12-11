@@ -4494,5 +4494,7 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "ご自身で追加したトラッカーのタスクを取得・変更します。一覧、詳細、コメント、ステータス、作業時間に加え、タスクの開始時にはその添付ファイルもタスクのフォルダーに取り込みます。トークンはそのトラッカーにだけ、リクエストヘッダーで送られます。localhost のアドレスにある Skribly Tracker はコンピューターの外に出ません。 E2Eテストレポートのスクリーンショットは、それを含むコメントを確認したときにだけ GitLab、Jira、Redmine または Linear に送信します。Linear はアップロードされたファイルを uploads.linear.app に保存します。アプリは、Linear が応答で示したアドレスへ、Linear のトークンなしでファイルを送ります。",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "設定で追加した各トラッカーのアドレス。Linear のファイルの場合は uploads.linear.app も含む",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear がファイルのアップロード先アドレスを返しませんでした。",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear が linear.app 以外のアップロード先アドレスを返しました。"
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear が linear.app 以外のアップロード先アドレスを返しました。",
+  "Otwarto zadanie {0} z linku.": "リンクからタスク {0} を開きました。",
+  "Zadania {0} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "タスク {0} はどのプロジェクトにもありません。タスク画面でトラッカーから取得してください。"
 }

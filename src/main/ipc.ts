@@ -170,6 +170,7 @@ import { taskTokens } from './services/task-tokens'
 import { addToQueue, clearQueue, queueState } from './services/start-queue'
 import { commentWithShots, listE2eShots } from './services/task-e2e-shots'
 import { acceptOwnChange, trackerChangeSeen, trackerChanges, trackerWatchKick } from './services/tracker-watch'
+import { deepLinkTake } from './services/deep-link'
 import {
   editorCli,
   extensionInstallInEditor,
@@ -531,6 +532,7 @@ const handlers: Api = {
     trackerWatchKick()
   },
   trackerChanges: async () => trackerChanges(),
+  deepLinkTake: async () => deepLinkTake(),
   trackerChangeSeen: async (trackerId, key) => trackerChangeSeen(trackerId, key),
   trackerTest: async (id) => {
     try {

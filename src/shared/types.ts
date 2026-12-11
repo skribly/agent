@@ -563,6 +563,11 @@ export interface QueueState {
   items: QueueItem[]
 }
 
+export interface DeepLinkOpen {
+  key: string
+  projectId?: string
+}
+
 export interface LocalTask {
   key: string
   projectId: string
@@ -1440,6 +1445,7 @@ export interface Api {
   recentWorkRestore(): Promise<void>
   recentWorkWhere(opts: { projectId: string; key: string; where: ResumeWhere }): Promise<void>
   trackerChanges(): Promise<TrackerChange[]>
+  deepLinkTake(): Promise<DeepLinkOpen | null>
   trackerChangeSeen(trackerId: string, key: string): Promise<void>
 
   gitStatus(projectId: string): Promise<GitStatus>
@@ -1771,6 +1777,7 @@ export interface Events {
   'vcs:clone': { repo: string; line: string }
   'tray:open': { view?: 'settings' | 'tasks'; projectId?: string }
   'tracker:changes': { changes: TrackerChange[] }
+  'deeplink:task': DeepLinkOpen
   'pr-watch:update': { watch: PrWatch; notice: string }
   'queue:state': QueueState
   'recent-work:changed': Record<string, never>
