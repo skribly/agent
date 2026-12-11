@@ -3,7 +3,9 @@
  * It reads latest-mac.yml and the zip from the GitHub Releases of the public repository skribly/agent with no token:
  * on the stable channel from the latest release, on the beta channel from the newest tag of the releases Atom feed,
  * prereleases included (src/shared/update-feed.ts). It verifies the sha512, replaces the app bundle in place after
- * the app quits and then removes the downloaded files.
+ * the app quits and then removes the downloaded files. The install script is fixed text: the process id, the bundle
+ * paths (the new bundle's name comes from the downloaded zip) and the switches reach it as arguments, so no path is
+ * ever read by the shell as a command.
  */
 import { app, net } from 'electron'
 import { spawn } from 'node:child_process'
@@ -106,24 +108,32 @@ export async function download(release: MacRelease, progress: (pct: number) => v
 
 export const currentBundle = (): string => path.resolve(process.execPath, '..', '..', '..')
 
-export function installOnQuit(newBundle: string, relaunch: boolean): void {
-  const target = currentBundle()
+export const INSTALL_SCRIPT = `#!/bin/sh
+pid="$1"; target="$2"; bundle="$3"; relaunch="$4"; downloaded="$5"
+while kill -0 "$pid" 2>/dev/null; do sleep 0.3; done
+rm -rf "$target.old"
+mv "$target" "$target.old" && /usr/bin/ditto "$bundle" "$target" && rm -rf "$target.old" || { rm -rf "$target"; mv "$target.old" "$target"; }
+/usr/bin/xattr -dr com.apple.quarantine "$target" 2>/dev/null
+if [ "$relaunch" = 1 ]; then /usr/bin/open "$target"; fi
+if [ -n "$downloaded" ]; then rm -rf "$downloaded"; fi
+`
+
+export function installCommand(
+  newBundle: string,
+  relaunch: boolean,
+  target: string = currentBundle(),
+  pid: number = process.pid
+): { script: string; args: string[] } {
   const downloaded = path.dirname(path.dirname(newBundle))
   const ownDownload =
     path.dirname(downloaded) === path.resolve(os.tmpdir()) && path.basename(downloaded).startsWith('skribly-update-')
   const script = path.join(path.dirname(newBundle), 'install.sh')
-  fs.writeFileSync(
-    script,
-    `#!/bin/sh
-while kill -0 ${process.pid} 2>/dev/null; do sleep 0.3; done
-rm -rf "${target}.old"
-mv "${target}" "${target}.old" && /usr/bin/ditto "${newBundle}" "${target}" && rm -rf "${target}.old" || { rm -rf "${target}"; mv "${target}.old" "${target}"; }
-/usr/bin/xattr -dr com.apple.quarantine "${target}" 2>/dev/null
-${relaunch ? `/usr/bin/open "${target}"` : ''}
-${ownDownload ? `rm -rf "${downloaded}"` : ''}
-`,
-    { mode: 0o755 }
-  )
-  spawn('/bin/sh', [script], { detached: true, stdio: 'ignore' }).unref()
+  return { script, args: [String(pid), target, newBundle, relaunch ? '1' : '0', ownDownload ? downloaded : ''] }
+}
+
+export function installOnQuit(newBundle: string, relaunch: boolean): void {
+  const { script, args } = installCommand(newBundle, relaunch)
+  fs.writeFileSync(script, INSTALL_SCRIPT, { mode: 0o755 })
+  spawn('/bin/sh', [script, ...args], { detached: true, stdio: 'ignore' }).unref()
   void app
 }

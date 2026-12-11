@@ -12,13 +12,15 @@
  *   that is not a plain identifier.
  * - The database URL must point at this machine (postgres:// or postgresql:// on localhost, 127.0.0.1, ::1 or a Unix
  *   socket); anything else, a production URL among them, is refused before any command runs. Its password is never
- *   printed.
+ *   printed, in the user part or as a query parameter such as `password` or `sslpassword`.
  * - With --dump, a `.sql` file is run with psql and any other file is restored with pg_restore (--clean --if-exists
  *   --no-owner --no-acl). Without it the database is anonymised as it is.
  * - The replacement runs in one transaction with psql, with `session_replication_role = replica`, so no trigger copies
  *   an old value into a history table; that needs a superuser, which the local Docker Postgres user is, and a
- *   superuser also passes row-level security. Each value becomes a function of the md5 of the old one: equal values
- *   stay equal across tables and rows (a personal value used as a join key keeps its relations), different values stay
+ *   superuser also passes row-level security. Each value becomes a function of the md5 of a random salt and the old
+ *   value; the salt is made for each run, sent to psql on standard input only, never written or printed (the dry run
+ *   shows a placeholder), so nobody can recompute the mapping or match a hash against a list of known addresses. Within
+ *   one run equal values stay equal across tables and rows (a personal value used as a join key keeps its relations), different values stay
  *   different (a unique index holds), ids and foreign keys are not touched, and null stays null. `email` becomes
  *   `person-<12 hex>@example.invalid`, `name` `Person <6 hex>`, `phone` `+00 <9 digits>`, `ip` an address of
  *   192.0.2.0/24 (TEST-NET-1, an `inet` value; a text column takes it as `192.0.2.<n>/32`), `text` `Redacted <8 hex>`, and
@@ -28,6 +30,7 @@
  * Exits 0 when done, 1 on a refusal or a failed command, 2 on wrong usage. Zero dependencies, Node 26.
  */
 import { spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -92,7 +95,7 @@ export function readManifest(value) {
 }
 
 function replacement(column, kind) {
-  const hash = `md5(${column}::text)`
+  const hash = `md5(current_setting('anonymise.salt') || ${column}::text)`
   switch (kind) {
     case 'email':
       return `'person-' || left(${hash}, 12) || '@example.invalid'`
@@ -109,8 +112,12 @@ function replacement(column, kind) {
   }
 }
 
-export function anonymiseSql(tables) {
-  const lines = ['SET LOCAL session_replication_role = replica;']
+export function anonymiseSql(tables, salt = randomBytes(32).toString('hex')) {
+  if (!/^([0-9a-f]{64}|<random per run>)$/.test(salt)) throw new Refusal('the salt must be 64 hex characters')
+  const lines = [
+    'SET LOCAL session_replication_role = replica;',
+    `SELECT set_config('anonymise.salt', '${salt}', true);`
+  ]
   for (const [name, columns] of [...tables].toSorted(([a], [b]) => a.localeCompare(b))) {
     const [schema, relation] = name.split('.')
     const sets = [...columns]
@@ -142,6 +149,9 @@ export function localDatabase(url) {
 export function redacted(url) {
   const copy = new URL(url.href)
   if (copy.password !== '') copy.password = '***'
+  for (const name of copy.searchParams.keys().toArray()) {
+    if (/pass|secret|token/i.test(name)) copy.searchParams.set(name, '***')
+  }
   return copy.href
 }
 
@@ -193,6 +203,7 @@ export function main(argv, out = stdout, err = stderr) {
     }
     const tables = readManifest(manifest)
     const sql = anonymiseSql(tables)
+    const shownSql = anonymiseSql(tables, '<random per run>')
     const steps = []
     if (options.dump) {
       const dump = resolve(options.dump)
@@ -208,7 +219,7 @@ export function main(argv, out = stdout, err = stderr) {
       out(`${options.dryRun ? 'would run' : 'run'}: ${command} ${shown}`)
       if (!options.dryRun) run(command, args, input)
     }
-    if (options.dryRun) out(sql.trimEnd())
+    if (options.dryRun) out(shownSql.trimEnd())
     const columns = [...tables.values()].reduce((sum, table) => sum + table.size, 0)
     out(`anonymise-db: ${tables.size} tables, ${columns} columns${options.dryRun ? ' (dry run)' : ' replaced'}`)
     return 0
