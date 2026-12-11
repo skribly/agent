@@ -407,8 +407,6 @@
   "Domyślnie": "За замовчуванням",
   "domyślny": "за замовчуванням",
   "Domyślny": "За замовчуванням",
-  "Dopasuj zainstalowane do projektu": "Підібрати встановлені до проєкту",
-  "Dopasuj zainstalowane do projektu (": "Підібрати встановлені до проєкту (",
   "Dopisz": "Дописати",
   "Dopisz do": "Дописати до",
   "Dostępna jest nowa wersja.": "Доступна нова версія.",
@@ -4496,5 +4494,10 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "Отримує й змінює завдання в трекері, який ви додали самі: список, подробиці, коментарі, статуси та витрачений час, а під час початку завдання ще й його вкладення в теку завдання. Токен потрапляє лише до цього трекера, в заголовку запиту. Skribly Tracker за адресою localhost не залишає комп’ютера. Знімки звіту тестів e2e надсилає до GitLab, Jira, Redmine або Linear лише тоді, коли ви підтверджуєте коментар із ними. Linear зберігає завантажені файли на uploads.linear.app: застосунок надсилає туди файл на адресу, яку Linear указав у відповіді, без токена Linear.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "адреса кожного трекера, доданого в Налаштуваннях, а для файлів Linear також uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear не повернув адресу для завантаження файлу.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear повернув адресу завантаження поза linear.app."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear повернув адресу завантаження поза linear.app.",
+  "Profil projektu": "Профіль проєкту",
+  "Konwencje": "Домовленості",
+  "Plik profilu nie jest poprawny, więc Skribly go pomija.": "Файл профілю некоректний, тому Skribly його пропускає.",
+  "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly читає цей опис і додає його до файлу завдання кожного агента. Файли скілів лишаються без змін.",
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Цей проєкт ще не має профілю. Його запише кнопка встановлення скілів у панелі проєкту (agent-skills init)."
 }

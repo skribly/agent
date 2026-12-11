@@ -407,8 +407,6 @@
   "Domyślnie": "Default",
   "domyślny": "default",
   "Domyślny": "Default",
-  "Dopasuj zainstalowane do projektu": "Adapt installed to the project",
-  "Dopasuj zainstalowane do projektu (": "Match installed to the project (",
   "Dopisz": "Append",
   "Dopisz do": "Append to",
   "Dostępna jest nowa wersja.": "A new version is available.",
@@ -4496,5 +4494,10 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "Reads and changes tasks in a tracker you added yourself: the list, details, comments, statuses and time spent, and when a task is started also its attachments into the task folder. The token goes only to that tracker, in the request header. Skribly Tracker at a localhost address does not leave the computer. It sends the screenshots of the e2e test report to GitLab, Jira, Redmine or Linear only when you confirm the comment with them. Linear keeps uploaded files on uploads.linear.app: the app sends the file there to the address Linear gave in its answer, without the Linear token.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "the address of each tracker added in Settings, and for Linear files also uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear did not return an address to upload the file.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear returned an upload address outside linear.app."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear returned an upload address outside linear.app.",
+  "Profil projektu": "Project profile",
+  "Konwencje": "Conventions",
+  "Plik profilu nie jest poprawny, więc Skribly go pomija.": "The profile file is not valid, so Skribly skips it.",
+  "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly reads this description and adds it to every agent's task file. Skill files stay unchanged.",
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "This project has no profile yet. The skills install button in the project panel writes it (agent-skills init)."
 }

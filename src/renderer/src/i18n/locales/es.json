@@ -407,8 +407,6 @@
   "Domyślnie": "Predeterminado",
   "domyślny": "predeterminado",
   "Domyślny": "Predeterminado",
-  "Dopasuj zainstalowane do projektu": "Adaptar lo instalado al proyecto",
-  "Dopasuj zainstalowane do projektu (": "Adaptar lo instalado al proyecto (",
   "Dopisz": "Anexar",
   "Dopisz do": "Anexar a",
   "Dostępna jest nowa wersja.": "Hay una nueva versión disponible.",
@@ -4496,5 +4494,10 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "Obtiene y modifica tareas en un tracker que añadiste tú mismo: la lista, los detalles, los comentarios, los estados y el tiempo de trabajo, y al empezar una tarea también sus adjuntos en la carpeta de la tarea. El token va solo a ese tracker, en la cabecera de la petición. Skribly Tracker en una dirección localhost no sale del ordenador. Envía las capturas del informe de pruebas e2e a GitLab, Jira, Redmine o Linear solo cuando confirmas el comentario con ellas. Linear guarda los archivos subidos en uploads.linear.app: la aplicación envía allí el archivo a la dirección que Linear indicó en su respuesta, sin el token de Linear.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "la dirección de cada gestor de tareas añadido en Ajustes, y para los archivos de Linear también uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear no devolvió una dirección para subir el archivo.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear devolvió una dirección de subida fuera de linear.app."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear devolvió una dirección de subida fuera de linear.app.",
+  "Profil projektu": "Perfil del proyecto",
+  "Konwencje": "Convenciones",
+  "Plik profilu nie jest poprawny, więc Skribly go pomija.": "El archivo de perfil no es válido, así que Skribly lo omite.",
+  "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly lee esta descripción y la añade al archivo de tarea de cada agente. Los archivos de skills no cambian.",
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Este proyecto aún no tiene perfil. Lo escribe el botón de instalar skills del panel del proyecto (agent-skills init)."
 }

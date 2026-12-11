@@ -128,7 +128,7 @@ import { getSettings, setSettings } from './services/settings'
 import { policySnapshot, writeMachinePolicy } from './services/agent-policy'
 import { mt, uiLanguageChanged } from './services/ui-language'
 import {
-  skillsAdapt,
+  skillsProfile,
   skillsInit,
   skillsInstall,
   skillsInstalled,
@@ -702,7 +702,7 @@ const handlers: Api = {
   skillsSync: async () => skillsSync().finally(forgetPromptSkills),
   skillsInstalled: async (projectId) => skillsInstalled(projectId),
   skillsInstall: async (opts) => skillsInstall(opts).finally(forgetPromptSkills),
-  skillsAdapt: async (opts) => skillsAdapt(opts).finally(forgetPromptSkills),
+  skillsProfile: async (projectId) => skillsProfile(projectId),
   skillsProject: async (projectId) => skillsProject(projectId),
   skillsInit: async (projectId) => skillsInit(projectId).finally(forgetPromptSkills),
   skillsSwitch: async (opts) => skillsSwitch(opts).finally(forgetPromptSkills),

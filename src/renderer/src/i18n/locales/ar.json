@@ -407,8 +407,6 @@
   "Domyślnie": "الافتراضي",
   "domyślny": "افتراضي",
   "Domyślny": "الافتراضي",
-  "Dopasuj zainstalowane do projektu": "مواءمة المثبَّت مع المشروع",
-  "Dopasuj zainstalowane do projektu (": "مواءمة المثبَّت مع المشروع (",
   "Dopisz": "إلحاق",
   "Dopisz do": "إلحاق بـ",
   "Dostępna jest nowa wersja.": "يتوفر إصدار جديد.",
@@ -4496,5 +4494,10 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "يجلب المهام ويغيّرها في متتبّع أضفته بنفسك: القائمة والتفاصيل والتعليقات والحالات ووقت العمل، وعند بدء المهمة يجلب مرفقاتها أيضًا إلى مجلد المهمة. يذهب الرمز (token) إلى هذا المتتبّع وحده، في ترويسة الطلب. Skribly Tracker على عنوان localhost لا يغادر الحاسوب. يرسل لقطات تقرير اختبارات e2e إلى GitLab أو Jira أو Redmine أو Linear فقط عندما تؤكد التعليق الذي يتضمنها. يحتفظ Linear بالملفات المرفوعة على uploads.linear.app: يرسل التطبيق الملف إلى هناك إلى العنوان الذي أعطاه Linear في ردّه، دون رمز Linear.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "عنوان كل متتبّع أُضيف في الإعدادات، وبالنسبة إلى ملفات Linear أيضًا uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "لم يُرجع Linear عنوانًا لرفع الملف.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "أعاد Linear عنوان رفع خارج linear.app."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "أعاد Linear عنوان رفع خارج linear.app.",
+  "Profil projektu": "ملف تعريف المشروع",
+  "Konwencje": "الأعراف",
+  "Plik profilu nie jest poprawny, więc Skribly go pomija.": "ملف التعريف غير صالح، لذا يتجاهله Skribly.",
+  "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "يقرأ Skribly هذا الوصف ويضيفه إلى ملف المهمة لكل وكيل. تبقى ملفات المهارات دون تغيير.",
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "لا يملك هذا المشروع ملف تعريف بعد. يكتبه زر تثبيت المهارات في لوحة المشروع (agent-skills init)."
 }
