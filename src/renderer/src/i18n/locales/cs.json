@@ -4494,5 +4494,17 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "Načítá a mění úkoly ve správci úkolů, který jste si sami přidali: seznam, podrobnosti, komentáře, stavy a odpracovaný čas, a při zahájení úkolu také jeho přílohy do složky úkolu. Token jde jen do tohoto správce, v hlavičce požadavku. Skribly Tracker na adrese localhost počítač neopouští. Snímky zprávy testů e2e posílá do GitLabu, Jiry, Redminu nebo Linearu jen tehdy, když potvrdíš komentář s nimi. Linear ukládá nahrané soubory na uploads.linear.app: aplikace tam soubor pošle na adresu, kterou Linear uvedl v odpovědi, bez tokenu Linearu.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "adresa každého správce úkolů přidaného v Nastavení, pro soubory Linearu také uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear nevrátil adresu pro nahrání souboru.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear vrátil adresu pro nahrání mimo linear.app."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear vrátil adresu pro nahrání mimo linear.app.",
+  "Plik profilu albo folder .skribly jest dowiązaniem; aplikacja go nie czyta ani nie zapisuje.": "Soubor profilu nebo složka .skribly je odkaz; aplikace ho nečte ani nezapisuje.",
+  "Plik profilu nie jest poprawnym JSON-em.": "Soubor profilu není platný JSON.",
+  "Pole {0} nie pasuje do schematu profilu.": "Pole {0} neodpovídá schématu profilu.",
+  "Plik profilu ma błędy; popraw go albo wykryj profil ponownie, zanim go zmienisz.": "Soubor profilu obsahuje chyby; opravte ho nebo profil znovu zjistěte, než ho změníte.",
+  "Polecenie {0} jest puste, za długie albo ma znak sterujący.": "Příkaz {0} je prázdný, příliš dlouhý nebo obsahuje řídicí znak.",
+  "Nazwa gałęzi {0} nie nadaje się na gałąź bazową.": "Název větve {0} nemůže být základní větví.",
+  "Profil projektu": "Profil projektu",
+  "Plik .skribly/project.json czytają skille i agenci. Wykrywanie zachowuje wartości ustawione ręcznie.": "Soubor .skribly/project.json čtou skilly a agenti. Zjišťování zachová ručně nastavené hodnoty.",
+  "Konwencje pracy są w .tasks/workflow.md.": "Pracovní konvence jsou v .tasks/workflow.md.",
+  "Projekt nie ma jeszcze profilu. Wykryj go albo wpisz polecenia.": "Projekt zatím nemá profil. Zjistěte ho nebo zadejte příkazy.",
+  "Zapisano profil projektu.": "Profil projektu uložen.",
+  "Profil projektu jest wykryty.": "Profil projektu zjištěn."
 }

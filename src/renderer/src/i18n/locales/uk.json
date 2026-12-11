@@ -4494,5 +4494,17 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "Отримує й змінює завдання в трекері, який ви додали самі: список, подробиці, коментарі, статуси та витрачений час, а під час початку завдання ще й його вкладення в теку завдання. Токен потрапляє лише до цього трекера, в заголовку запиту. Skribly Tracker за адресою localhost не залишає комп’ютера. Знімки звіту тестів e2e надсилає до GitLab, Jira, Redmine або Linear лише тоді, коли ви підтверджуєте коментар із ними. Linear зберігає завантажені файли на uploads.linear.app: застосунок надсилає туди файл на адресу, яку Linear указав у відповіді, без токена Linear.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "адреса кожного трекера, доданого в Налаштуваннях, а для файлів Linear також uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear не повернув адресу для завантаження файлу.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear повернув адресу завантаження поза linear.app."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear повернув адресу завантаження поза linear.app.",
+  "Plik profilu albo folder .skribly jest dowiązaniem; aplikacja go nie czyta ani nie zapisuje.": "Файл профілю або тека .skribly є посиланням; застосунок не читає і не записує його.",
+  "Plik profilu nie jest poprawnym JSON-em.": "Файл профілю не є коректним JSON.",
+  "Pole {0} nie pasuje do schematu profilu.": "Поле {0} не відповідає схемі профілю.",
+  "Plik profilu ma błędy; popraw go albo wykryj profil ponownie, zanim go zmienisz.": "У файлі профілю є помилки; виправте його або визначте профіль знову, перш ніж змінювати.",
+  "Polecenie {0} jest puste, za długie albo ma znak sterujący.": "Команда {0} порожня, задовга або містить керівний символ.",
+  "Nazwa gałęzi {0} nie nadaje się na gałąź bazową.": "Назва гілки {0} не підходить як базова гілка.",
+  "Profil projektu": "Профіль проєкту",
+  "Plik .skribly/project.json czytają skille i agenci. Wykrywanie zachowuje wartości ustawione ręcznie.": "Скіли й агенти читають .skribly/project.json. Визначення зберігає значення, задані вручну.",
+  "Konwencje pracy są w .tasks/workflow.md.": "Робочі домовленості — у .tasks/workflow.md.",
+  "Projekt nie ma jeszcze profilu. Wykryj go albo wpisz polecenia.": "Проєкт ще не має профілю. Визначте його або введіть команди.",
+  "Zapisano profil projektu.": "Профіль проєкту збережено.",
+  "Profil projektu jest wykryty.": "Профіль проєкту визначено."
 }

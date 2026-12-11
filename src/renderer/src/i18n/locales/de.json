@@ -4494,5 +4494,17 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "Ruft Aufgaben in einem Tracker ab und ändert sie, den du selbst hinzugefügt hast: Liste, Details, Kommentare, Status und Arbeitszeit, und wenn eine Aufgabe gestartet wird, auch ihre Anhänge in den Aufgabenordner. Der Token geht nur an diesen Tracker, im Header der Anfrage. Skribly Tracker unter einer localhost-Adresse verlässt den Computer nicht. Die Screenshots des E2E-Testberichts sendet es nur dann an GitLab, Jira, Redmine oder Linear, wenn du den Kommentar mit ihnen bestätigst. Linear speichert hochgeladene Dateien auf uploads.linear.app: die App sendet die Datei dorthin an die Adresse, die Linear in seiner Antwort genannt hat, ohne den Linear-Token.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "die Adresse jedes in den Einstellungen hinzugefügten Trackers, für Linear-Dateien auch uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear hat keine Adresse zum Hochladen der Datei zurückgegeben.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear hat eine Upload-Adresse außerhalb von linear.app zurückgegeben."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear hat eine Upload-Adresse außerhalb von linear.app zurückgegeben.",
+  "Plik profilu albo folder .skribly jest dowiązaniem; aplikacja go nie czyta ani nie zapisuje.": "Die Profildatei oder der Ordner .skribly ist ein Link; die App liest und schreibt sie nicht.",
+  "Plik profilu nie jest poprawnym JSON-em.": "Die Profildatei ist kein gültiges JSON.",
+  "Pole {0} nie pasuje do schematu profilu.": "Das Feld {0} passt nicht zum Profilschema.",
+  "Plik profilu ma błędy; popraw go albo wykryj profil ponownie, zanim go zmienisz.": "Die Profildatei hat Fehler; korrigiere sie oder erkenne das Profil erneut, bevor du es änderst.",
+  "Polecenie {0} jest puste, za długie albo ma znak sterujący.": "Der Befehl {0} ist leer, zu lang oder enthält ein Steuerzeichen.",
+  "Nazwa gałęzi {0} nie nadaje się na gałąź bazową.": "Der Branch-Name {0} taugt nicht als Basis-Branch.",
+  "Profil projektu": "Projektprofil",
+  "Plik .skribly/project.json czytają skille i agenci. Wykrywanie zachowuje wartości ustawione ręcznie.": "Skills und Agenten lesen .skribly/project.json. Die Erkennung behält von Hand gesetzte Werte.",
+  "Konwencje pracy są w .tasks/workflow.md.": "Die Arbeitskonventionen stehen in .tasks/workflow.md.",
+  "Projekt nie ma jeszcze profilu. Wykryj go albo wpisz polecenia.": "Das Projekt hat noch kein Profil. Erkenne es oder gib die Befehle ein.",
+  "Zapisano profil projektu.": "Projektprofil gespeichert.",
+  "Profil projektu jest wykryty.": "Projektprofil erkannt."
 }

@@ -31,6 +31,7 @@ import { fetchJsonWith, googleUrl, isLangCode, normalizeKey, translateTexts } fr
 import { guardAnswer, parseApproval } from '@shared/approval'
 import { checkTranslation, hasErrors } from '@shared/i18n-check'
 import { paneChanges } from '@shared/pane-changes'
+import { PROFILE_SCHEMA_ID, applyProfileEdit, type ProfileView, type ProjectProfile } from '@shared/project-profile'
 import { DEFAULT_EXPERIMENTAL } from '@shared/settings-experimental'
 import { DEFAULT_COMPACT_AT } from '@shared/compact'
 import { DEFAULT_PROMPTS, normalizePrompts } from '@shared/prompt-suggest'
@@ -4329,6 +4330,33 @@ const disabledSkills = new Map<string, Set<string>>()
 const projectTagsOf = (projectId: string): string[] =>
   projectId === 'demo-api' ? ['node', 'backend'] : ['node', 'web']
 
+const mockProfiles = new Map<string, ProjectProfile>()
+
+function mockProfileBase(projectId: string): ProjectProfile {
+  return {
+    $schema: PROFILE_SCHEMA_ID,
+    version: 1,
+    name: projectId,
+    languages: ['typescript'],
+    frameworks: ['react'],
+    packageManager: 'pnpm',
+    commands: { install: 'pnpm install', dev: 'pnpm dev', test: 'pnpm test', lint: 'pnpm lint' },
+    conventions: { commitStyle: 'conventional', commitLanguage: 'en', defaultBranch: 'main' },
+    updatedAt: new Date().toISOString()
+  }
+}
+
+function mockProfileView(projectId: string): ProfileView {
+  const profile = mockProfiles.get(projectId)
+  return {
+    file: `${HOME}/projects/${projectId}/.skribly/project.json`,
+    exists: Boolean(profile),
+    profile,
+    problems: [],
+    workflow: true
+  }
+}
+
 function projectSkillsMock(projectId: string): ProjectSkillsState {
   const project = getProject(projectId)
   const map = installedSkills.get(project.id)
@@ -8043,6 +8071,21 @@ export const mockApi: Api = {
   async skillsProject(projectId) {
     await tick()
     return projectSkillsMock(projectId)
+  },
+  async skillsProfile(projectId) {
+    return mockProfileView(projectId)
+  },
+  async skillsProfileSave(projectId, edit) {
+    mockProfiles.set(
+      projectId,
+      applyProfileEdit(mockProfileView(projectId).profile ?? mockProfileBase(projectId), edit)
+    )
+    return mockProfileView(projectId)
+  },
+  async skillsProfileDetect(projectId) {
+    await tick(300, 600)
+    if (!mockProfiles.has(projectId)) mockProfiles.set(projectId, mockProfileBase(projectId))
+    return { view: mockProfileView(projectId), written: true, changed: ['commands'], kept: [], skipped: 0 }
   },
   async skillsInit(projectId) {
     await delay(900)

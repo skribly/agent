@@ -4494,5 +4494,17 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "يجلب المهام ويغيّرها في متتبّع أضفته بنفسك: القائمة والتفاصيل والتعليقات والحالات ووقت العمل، وعند بدء المهمة يجلب مرفقاتها أيضًا إلى مجلد المهمة. يذهب الرمز (token) إلى هذا المتتبّع وحده، في ترويسة الطلب. Skribly Tracker على عنوان localhost لا يغادر الحاسوب. يرسل لقطات تقرير اختبارات e2e إلى GitLab أو Jira أو Redmine أو Linear فقط عندما تؤكد التعليق الذي يتضمنها. يحتفظ Linear بالملفات المرفوعة على uploads.linear.app: يرسل التطبيق الملف إلى هناك إلى العنوان الذي أعطاه Linear في ردّه، دون رمز Linear.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "عنوان كل متتبّع أُضيف في الإعدادات، وبالنسبة إلى ملفات Linear أيضًا uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "لم يُرجع Linear عنوانًا لرفع الملف.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "أعاد Linear عنوان رفع خارج linear.app."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "أعاد Linear عنوان رفع خارج linear.app.",
+  "Plik profilu albo folder .skribly jest dowiązaniem; aplikacja go nie czyta ani nie zapisuje.": "ملف الملف التعريفي أو المجلد .skribly رابط؛ التطبيق لا يقرؤه ولا يكتبه.",
+  "Plik profilu nie jest poprawnym JSON-em.": "ملف الملف التعريفي ليس JSON صالحًا.",
+  "Pole {0} nie pasuje do schematu profilu.": "الحقل {0} لا يطابق مخطط الملف التعريفي.",
+  "Plik profilu ma błędy; popraw go albo wykryj profil ponownie, zanim go zmienisz.": "في ملف الملف التعريفي أخطاء؛ أصلحه أو اكتشف الملف التعريفي من جديد قبل تغييره.",
+  "Polecenie {0} jest puste, za długie albo ma znak sterujący.": "الأمر {0} فارغ أو طويل جدًا أو يحتوي على محرف تحكم.",
+  "Nazwa gałęzi {0} nie nadaje się na gałąź bazową.": "لا يصلح اسم الفرع {0} فرعًا أساسيًا.",
+  "Profil projektu": "الملف التعريفي للمشروع",
+  "Plik .skribly/project.json czytają skille i agenci. Wykrywanie zachowuje wartości ustawione ręcznie.": "تقرأ المهارات والوكلاء الملف .skribly/project.json. يحتفظ الاكتشاف بالقيم المضبوطة يدويًا.",
+  "Konwencje pracy są w .tasks/workflow.md.": "أعراف العمل موجودة في .tasks/workflow.md.",
+  "Projekt nie ma jeszcze profilu. Wykryj go albo wpisz polecenia.": "ليس للمشروع ملف تعريفي بعد. اكتشفه أو أدخل الأوامر.",
+  "Zapisano profil projektu.": "حُفظ الملف التعريفي للمشروع.",
+  "Profil projektu jest wykryty.": "اكتُشف الملف التعريفي للمشروع."
 }

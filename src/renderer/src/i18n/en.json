@@ -4494,5 +4494,17 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "Reads and changes tasks in a tracker you added yourself: the list, details, comments, statuses and time spent, and when a task is started also its attachments into the task folder. The token goes only to that tracker, in the request header. Skribly Tracker at a localhost address does not leave the computer. It sends the screenshots of the e2e test report to GitLab, Jira, Redmine or Linear only when you confirm the comment with them. Linear keeps uploaded files on uploads.linear.app: the app sends the file there to the address Linear gave in its answer, without the Linear token.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "the address of each tracker added in Settings, and for Linear files also uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear did not return an address to upload the file.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear returned an upload address outside linear.app."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear returned an upload address outside linear.app.",
+  "Plik profilu albo folder .skribly jest dowiązaniem; aplikacja go nie czyta ani nie zapisuje.": "The profile file or the .skribly folder is a link; the app neither reads nor writes it.",
+  "Plik profilu nie jest poprawnym JSON-em.": "The profile file is not valid JSON.",
+  "Pole {0} nie pasuje do schematu profilu.": "The field {0} does not match the profile schema.",
+  "Plik profilu ma błędy; popraw go albo wykryj profil ponownie, zanim go zmienisz.": "The profile file has errors; fix it or detect the profile again before you change it.",
+  "Polecenie {0} jest puste, za długie albo ma znak sterujący.": "The command {0} is empty, too long or has a control character.",
+  "Nazwa gałęzi {0} nie nadaje się na gałąź bazową.": "The branch name {0} cannot be the base branch.",
+  "Profil projektu": "Project profile",
+  "Plik .skribly/project.json czytają skille i agenci. Wykrywanie zachowuje wartości ustawione ręcznie.": "Skills and agents read .skribly/project.json. Detection keeps the values set by hand.",
+  "Konwencje pracy są w .tasks/workflow.md.": "The working conventions are in .tasks/workflow.md.",
+  "Projekt nie ma jeszcze profilu. Wykryj go albo wpisz polecenia.": "The project has no profile yet. Detect it or enter the commands.",
+  "Zapisano profil projektu.": "Project profile saved.",
+  "Profil projektu jest wykryty.": "Project profile detected."
 }

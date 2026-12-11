@@ -2,7 +2,7 @@
  * The one door of the main process to the agent-skills data of a project.
  *
  * Everything the Skills view shows for the open workspace comes from the agent-skills CLI's own JSON output
- * (`project list --json`, `doctor --json`, `init --json`) and from the repository's `skills.json` (title, description,
+ * (`project list --json`, `doctor --json`, `init --json`, `project --json` for the project profile) and from the repository's `skills.json` (title, description,
  * stacks, tokens, budget); the per-project switches stay in the project's `.skribly/agent-skills.json`, written by
  * `project enable|disable`. No second format is kept here. The CLI runs with an argument array and no shell, by default in
  * a worker thread of the running app (script-worker.ts); a test passes its own runner and a fake CLI. Nothing here
@@ -176,6 +176,22 @@ export async function switchSkills(
   )
   if (result.code !== 0) throw new Error(lastLine(result.stderr) || lastLine(result.stdout) || 'Nieznana akcja skilli.')
   return result.stdout.trim().split('\n').filter(Boolean)
+}
+
+export async function detectProfile(
+  c: SkillsCli,
+  root: string
+): Promise<{ written: boolean; changed: string[]; kept: string[]; skipped: number }> {
+  const { data, result } = await call(c, ['project', '--project', root, '--json'], 120_000)
+  const d = record(data)
+  if (result.code !== 0 && !('profile' in d))
+    throw new Error(lastLine(result.stderr) || 'Polecenie agent-skills nie zwróciło danych.')
+  return {
+    written: d.written === true,
+    changed: strings(d.changed),
+    kept: strings(d.kept),
+    skipped: Array.isArray(d.skipped) ? d.skipped.length : 0
+  }
 }
 
 export const initCommand = (cli: string, root: string): string[] => ['node', cli, 'init', '--project', root]

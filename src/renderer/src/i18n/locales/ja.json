@@ -4494,5 +4494,17 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "ご自身で追加したトラッカーのタスクを取得・変更します。一覧、詳細、コメント、ステータス、作業時間に加え、タスクの開始時にはその添付ファイルもタスクのフォルダーに取り込みます。トークンはそのトラッカーにだけ、リクエストヘッダーで送られます。localhost のアドレスにある Skribly Tracker はコンピューターの外に出ません。 E2Eテストレポートのスクリーンショットは、それを含むコメントを確認したときにだけ GitLab、Jira、Redmine または Linear に送信します。Linear はアップロードされたファイルを uploads.linear.app に保存します。アプリは、Linear が応答で示したアドレスへ、Linear のトークンなしでファイルを送ります。",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "設定で追加した各トラッカーのアドレス。Linear のファイルの場合は uploads.linear.app も含む",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear がファイルのアップロード先アドレスを返しませんでした。",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear が linear.app 以外のアップロード先アドレスを返しました。"
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear が linear.app 以外のアップロード先アドレスを返しました。",
+  "Plik profilu albo folder .skribly jest dowiązaniem; aplikacja go nie czyta ani nie zapisuje.": "プロファイルファイルまたは .skribly フォルダーはリンクです。アプリは読み書きしません。",
+  "Plik profilu nie jest poprawnym JSON-em.": "プロファイルファイルが有効な JSON ではありません。",
+  "Pole {0} nie pasuje do schematu profilu.": "フィールド {0} がプロファイルのスキーマに合っていません。",
+  "Plik profilu ma błędy; popraw go albo wykryj profil ponownie, zanim go zmienisz.": "プロファイルファイルにエラーがあります。変更する前に修正するか、プロファイルを再検出してください。",
+  "Polecenie {0} jest puste, za długie albo ma znak sterujący.": "コマンド {0} が空か、長すぎるか、制御文字を含んでいます。",
+  "Nazwa gałęzi {0} nie nadaje się na gałąź bazową.": "ブランチ名 {0} はベースブランチにできません。",
+  "Profil projektu": "プロジェクトプロファイル",
+  "Plik .skribly/project.json czytają skille i agenci. Wykrywanie zachowuje wartości ustawione ręcznie.": "スキルとエージェントは .skribly/project.json を読みます。検出は手で設定した値を保持します。",
+  "Konwencje pracy są w .tasks/workflow.md.": "作業の規約は .tasks/workflow.md にあります。",
+  "Projekt nie ma jeszcze profilu. Wykryj go albo wpisz polecenia.": "このプロジェクトにはまだプロファイルがありません。検出するか、コマンドを入力してください。",
+  "Zapisano profil projektu.": "プロジェクトプロファイルを保存しました。",
+  "Profil projektu jest wykryty.": "プロジェクトプロファイルを検出しました。"
 }

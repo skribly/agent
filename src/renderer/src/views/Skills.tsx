@@ -1,7 +1,8 @@
 /*
  * This component lists agent skills, their repository state, and installation actions.
  * The renderer uses it to search, inspect, download, and manage skills for supported agents.
- * With a project open, ProjectSkills shows the same skills as the agent-skills CLI sees them for that project.
+ * With a project open, ProjectSkills shows the same skills as the agent-skills CLI sees them for that project, and
+ * ProjectProfile its .skribly/project.json.
  */
 
 import { BookOpenText, Check, Download, ExternalLink, FileText, RefreshCw, Search, Sparkles, Wand2 } from 'lucide-react'
@@ -11,6 +12,7 @@ import { AgentAvatar, AGENT_NAMES, Empty, Markdown, Modal, Spinner } from '../co
 import { api } from '../lib/api'
 import { ago } from '../lib/format'
 import ProjectSkills from '../components/ProjectSkills'
+import ProjectProfile from '../components/ProjectProfile'
 import { attempt, useApp } from '../store/app'
 import { Button } from '@skribly/ui/actions'
 import { Checkbox, Input } from '@skribly/ui/forms'
@@ -267,6 +269,7 @@ export default function Skills() {
               onTerminal={startTerminal}
             />
           )}
+          {project && <ProjectProfile key={`profile-${project.id}`} projectId={project.id} />}
           <div className="toolbar" style={{ marginBottom: 14 }}>
             <div className="row" style={{ width: 300 }}>
               <Search size={14} color="var(--muted)" />

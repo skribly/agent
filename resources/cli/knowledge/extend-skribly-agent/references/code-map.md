@@ -97,6 +97,7 @@ One module per feature of the main process.
 - `pr-watch.ts`: Watches pull requests from a session: polls GitHub through `gh` only while a window is open, with no webhooks, and stops on merge, close, or a quiet streak.
 - `production-error.ts`: From a grouped production error, rank a suspected commit range in the current project and start an agent or a draft pull request that describes the cause and a proposed fix.
 - `profiles-store.ts`: Plain-file store of extension profiles.
+- `project-profile.ts`: Reads and writes the project profile `.skribly/project.json` of a project folder (shared/project-profile.ts holds the schema and the edit).
 - `project-read.ts`: Read-only views of one project for the MCP tools of `skribly mcp`: the project profile, the local tasks, one task, the sessions, the staged diff summary and the commit rules.
 - `project-reader.ts`: Read-only access to the text files of one project for the Plan and Documents views.
 - `project-rules.ts`: Merges the project's AGENTS.md into the TASK.md the app writes, for an agent that does not read AGENTS.md itself, so every agent starts from the same project rules.
@@ -283,6 +284,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `privacy.ts`: The privacy sheet: every place where the app itself talks to the network, every folder outside its own data folder that it reads or writes, and the local ports it opens.
 - `production-error.ts`: Pure helpers for a grouped production error: parse the report, pick files from a stack, and suggest a commit range that may have introduced it.
 - `project-actions.ts`: Reads the checked-in project actions: a `.skribly/actions.json` file in the repository that names the command which prepares a new worktree (`setup`) and the one that tidies it when a task's worktree is released (`settle`).
+- `project-profile.ts`: The project profile `.skribly/project.json` as the app reads and writes it.
 - `project-repos.ts`: Pure helpers for a project that spans several repositories: the main folder plus extra repos, a picker key, and grouping of changes by repository.
 - `prompt-suggest.ts`: Prompt suggestions for the composer of an agent: the saved prompt library, the skills read from the agent-skills CLI, and the ranking that turns what the person typed into a short list.
 - `prompt-text.ts`: Cleans text that came from a project's files before it goes into an agent's terminal as a prompt.
@@ -405,6 +407,7 @@ Shared React components.
 - `PrefRow.tsx`: One row of Settings for a choice of src/shared/preferences.ts: the title and hint, the control and a reset button that writes the default back (disabled while the default is in place).
 - `PrivacySettings.tsx`: This component renders the privacy sheet in Settings: the switch "no network calls by the app", the per-agent answers for reading history files, and the lists of network calls, folders and local ports.
 - `ProductionErrorPanel.tsx`: A panel that takes a grouped production error, shows the suspected commit range, starts an agent to propose a fix, and can open a draft pull request.
+- `ProjectProfile.tsx`: The project profile `.skribly/project.json` of the open workspace: what agent-skills detected (name, languages, frameworks, package manager, conventions), the commands an agent runs, editable here, and the base branch.
 - `ProjectSkills.tsx`: The skills of the open workspace, as the agent-skills CLI sees them.
 - `PromptSuggest.tsx`: Prompt suggestions while the person types to an agent, and the library of saved prompts.
 - `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.

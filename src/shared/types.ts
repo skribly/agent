@@ -103,6 +103,7 @@
 import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
+import type { ProfileDetectResult, ProfileEdit, ProfileView } from './project-profile'
 import type { SteerReason } from './chat-steer'
 import type { GuestShareInfo, RemoteInfo } from './remote-view'
 export type { GuestShareInfo }
@@ -1489,6 +1490,9 @@ export interface Api {
   skillsAdapt(opts: { projectId: string; agent: AgentId; skills: string[] }): Promise<TerminalInfo>
   skillsProject(projectId: string): Promise<ProjectSkillsState>
   skillsInit(projectId: string): Promise<SkillsInitSummary>
+  skillsProfile(projectId: string): Promise<ProfileView>
+  skillsProfileSave(projectId: string, edit: ProfileEdit): Promise<ProfileView>
+  skillsProfileDetect(projectId: string): Promise<ProfileDetectResult>
   skillsSwitch(opts: { projectId: string; action: 'enable' | 'disable'; skills: string[] }): Promise<string[]>
   skillsTrain(opts: { projectId: string; agent: AgentId }): Promise<TerminalInfo>
   promptSkills(projectId: string): Promise<PromptSkill[]>

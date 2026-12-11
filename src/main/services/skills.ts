@@ -7,7 +7,8 @@
  * (.docs/adr/0001-cli-without-run-as-node.md). Without that CLI the skill folders are copied.
  * The per-project panel (stacks, token cost, on or off, doctor problems, init, enable and disable) reads only what the CLI
  * and skills.json say, through skills-cli.ts; "Train for this project" opens a shell pane that runs `init` and an agent
- * pane that is handed the train-skills skill.
+ * pane that is handed the train-skills skill. The project profile (.skribly/project.json) is read and edited through
+ * project-profile.ts and detected by the CLI's `project` command.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -27,7 +28,17 @@ import { git } from './git'
 import { guard } from './network'
 import { getProject } from './projects'
 import { createTerminal, quote } from './pty'
-import { initCommand, initProject, projectSkills, switchSkills, trainPrompt, type SkillsCli } from './skills-cli'
+import {
+  detectProfile,
+  initCommand,
+  initProject,
+  projectSkills,
+  switchSkills,
+  trainPrompt,
+  type SkillsCli
+} from './skills-cli'
+import { linked, readProfileView, saveProfileEdit } from './project-profile'
+import type { ProfileDetectResult, ProfileEdit, ProfileView } from '@shared/project-profile'
 import { getSettings } from './settings'
 import { eachSequential } from '../sequential'
 
@@ -235,6 +246,21 @@ export async function skillsProject(projectId: string): Promise<ProjectSkillsSta
   } catch (error) {
     return { root: project.path, tags: [], skills: [], issues: [], cli: false, error: (error as Error).message }
   }
+}
+
+export function skillsProfile(projectId: string): ProfileView {
+  return readProfileView(getProject(projectId).path)
+}
+
+export function skillsProfileSave(projectId: string, edit: ProfileEdit): ProfileView {
+  return saveProfileEdit(getProject(projectId).path, edit)
+}
+
+export async function skillsProfileDetect(projectId: string): Promise<ProfileDetectResult> {
+  const root = getProject(projectId).path
+  if (linked(root)) return { view: readProfileView(root), written: false, changed: [], kept: [], skipped: 0 }
+  const result = await detectProfile(skillsCli(), root)
+  return { ...result, view: readProfileView(root) }
 }
 
 export async function skillsInit(projectId: string): Promise<SkillsInitSummary> {
