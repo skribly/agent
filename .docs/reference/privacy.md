@@ -229,6 +229,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/services/short-text.ts`
 
+### Images in the content of the app window (`page-images`)
+
+- **To:** the servers of the images that the shown content points to (images in Markdown, README badges, avatars)
+- **What:** The app window loads the remote images that the shown content points to: an image in the Markdown of a task or a skill, a badge in the README preview, an avatar. The server of each such image sees your IP address and when you open the text. While the switch “No network calls by the app” is on, the app cancels every such request to an address off this computer and those images do not load.
+- **When:** Only while the switch is off, when shown content has an image from outside this computer.
+- **Why:** So that the content looks the way its author wrote it.
+- **Carries a token:** no
+- **Code:** `src/main/window-security.ts`
+
 ## Folders outside the data folder
 
 ### Permission policy (`agent-policy`)
