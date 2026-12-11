@@ -7,8 +7,11 @@
  * leave the machine. The agents in the panes are separate programs and are not reached by this switch.
  * This file imports nothing from Electron, so tests can load it; services/settings.ts registers the reader of the
  * setting. test/network-calls.test.ts fails when a network call exists that this file does not stand in front of.
+ * The same three entry points keep the privacy ledger: every call they let out, and every call the switch stopped, is
+ * noted with its entry id, the host only (never a path or query) and the first and last time, in memory only, for the
+ * list on the Privacy and network page. Loopback calls are not noted, as they never leave the machine.
  */
-import type { NetworkId } from '@shared/privacy'
+import type { NetworkId, NetworkLedgerEntry } from '@shared/privacy'
 
 export const NETWORK_OFF_MESSAGE =
   'Połączenia sieciowe aplikacji są wyłączone (Ustawienia → Prywatność i sieć). Nic nie zostało wysłane.'
@@ -41,9 +44,34 @@ export const isLoopback = (target?: string | URL): boolean => {
   }
 }
 
+const LEDGER_MAX = 200
+const ledger = new Map<string, NetworkLedgerEntry>()
+
+const hostOf = (target?: string | URL): string => {
+  if (!target) return ''
+  try {
+    return new URL(target).host
+  } catch {
+    return ''
+  }
+}
+
+export function noteCall(id: NetworkId, target: string | URL | undefined, blocked: boolean, now = Date.now()): void {
+  if (isLoopback(target)) return
+  const host = hostOf(target)
+  const key = `${id}\u0000${host}\u0000${blocked}`
+  const seen = ledger.get(key)
+  ledger.delete(key)
+  ledger.set(key, { id, host, blocked, first: seen?.first ?? now, last: now })
+  if (ledger.size > LEDGER_MAX) ledger.delete(ledger.keys().next().value as string)
+}
+
+export const networkLedger = (): NetworkLedgerEntry[] => [...ledger.values()].toReversed()
+
 export function networkBlocked(id: NetworkId, target?: string | URL): boolean {
-  void id
-  return reader() && !isLoopback(target)
+  const blocked = reader() && !isLoopback(target)
+  noteCall(id, target, blocked)
+  return blocked
 }
 
 export function guard(id: NetworkId, target?: string | URL): void {

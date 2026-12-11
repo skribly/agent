@@ -4494,5 +4494,9 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "读取并修改你自己添加的任务跟踪器中的任务：列表、详情、评论、状态和工作时间，并在开始任务时把任务的附件也下载到任务文件夹。令牌只会发送给该跟踪器，放在请求头中。位于 localhost 地址的 Skribly Tracker 不会离开你的电脑。 只有在你确认包含 e2e 测试报告截图的评论时，才会把这些截图发送到 GitLab、Jira、Redmine 或 Linear。Linear 将上传的文件保存在 uploads.linear.app：应用会把文件发送到 Linear 在响应中给出的地址，不带 Linear 令牌。",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "在“设置”中添加的每个任务跟踪器的地址，Linear 文件还包括 uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear 未返回用于上传文件的地址。",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear 返回了 linear.app 之外的上传地址。"
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear 返回了 linear.app 之外的上传地址。",
+  "Połączenia od startu aplikacji": "应用启动以来的连接",
+  "Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.": "应用发出的或被开关拦下的每个连接，附带用途、地址和时间。列表只保存在内存中，关闭应用后即消失；localhost 地址不计入。",
+  "Od startu aplikacji nie było jeszcze żadnych połączeń.": "应用启动以来还没有任何连接。",
+  "zatrzymane przez przełącznik": "已被开关拦下"
 }

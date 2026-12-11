@@ -2,13 +2,23 @@
  * This component renders the privacy sheet in Settings: the switch "no network calls by the app", the per-agent
  * answers for reading history files, and the lists of network calls, folders and local ports. The lists come from
  * src/shared/privacy.ts, the same data that test/network-calls.test.ts checks against the code of the main process.
+ * Above them, the ledger lists the calls the app let out or the switch stopped since it started, read on demand.
  */
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { HISTORY_AGENTS } from '@shared/history'
-import { FOLDER_USES, LOCAL_LISTENERS, NETWORK_CALLS, UNREACHED_BY_SWITCH, type FolderUse } from '@shared/privacy'
+import {
+  FOLDER_USES,
+  LOCAL_LISTENERS,
+  NETWORK_CALLS,
+  UNREACHED_BY_SWITCH,
+  type FolderUse,
+  type NetworkLedgerEntry
+} from '@shared/privacy'
 import type { HistoryConsent } from '@shared/history-consent'
 import type { Settings } from '@shared/types'
 import { Button } from '@skribly/ui/actions'
+import { api } from '../lib/api'
+import { ago } from '../lib/format'
 import { attempt, useApp } from '../store/app'
 import { Switch } from './ui'
 
@@ -72,6 +82,45 @@ function HistoryConsentList({ settings }: { settings: Settings }) {
         )
       })}
     </List>
+  )
+}
+
+function NetworkLedger() {
+  const [entries, setEntries] = useState<NetworkLedgerEntry[] | undefined>()
+  const load = () => void attempt(async () => setEntries(await api.networkLedger()))
+  useEffect(load, [])
+  return (
+    <>
+      <div className="row" style={{ margin: '22px 0 8px', gap: 8, justifyContent: 'space-between' }}>
+        <h2 style={{ margin: 0, fontSize: 14 }}>Połączenia od startu aplikacji</h2>
+        <Button variant="outline" size="sm" onPress={load}>
+          Odśwież
+        </Button>
+      </div>
+      <p className="small muted" style={{ margin: '0 0 8px' }}>
+        Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista
+        jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.
+      </p>
+      {entries && !entries.length ? (
+        <p className="small muted">Od startu aplikacji nie było jeszcze żadnych połączeń.</p>
+      ) : (
+        <List>
+          {(entries ?? []).map((e) => {
+            const call = NETWORK_CALLS.find((c) => c.id === e.id)
+            return (
+              <Entry
+                key={`${e.id}|${e.host}|${e.blocked}`}
+                title={call?.title ?? e.id}
+                badges={e.blocked ? <span className="badge warn">zatrzymane przez przełącznik</span> : undefined}
+              >
+                <Row label="Dokąd">{e.host || call?.hosts}</Row>
+                <Row label="Kiedy">{ago(new Date(e.last).toISOString())}</Row>
+              </Entry>
+            )
+          })}
+        </List>
+      )}
+    </>
   )
 }
 
@@ -157,6 +206,8 @@ export function PrivacySettings({ settings }: { settings: Settings }) {
           </Entry>
         ))}
       </List>
+
+      <NetworkLedger />
 
       <h2 style={{ margin: '22px 0 8px', fontSize: 14 }}>Połączenia sieciowe aplikacji</h2>
       <List>

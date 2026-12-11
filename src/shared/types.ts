@@ -103,6 +103,7 @@
 import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
+import type { NetworkLedgerEntry } from './privacy'
 import type { SteerReason } from './chat-steer'
 import type { GuestShareInfo, RemoteInfo } from './remote-view'
 export type { GuestShareInfo }
@@ -1587,6 +1588,7 @@ export interface Api {
   usageBoard(period: number): Promise<UsageBoard>
   usageBoardExport(csv: string): Promise<string | null>
   costSummary(): Promise<CostSummary>
+  networkLedger(): Promise<NetworkLedgerEntry[]>
   costRates(force?: boolean): Promise<Settings>
   planLimits(): Promise<PlanLimitsReport>
   limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>

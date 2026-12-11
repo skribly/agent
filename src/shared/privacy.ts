@@ -6,7 +6,8 @@
  * This list is data, not prose: the Settings page and .docs/reference/privacy.md are produced from it, and
  * test/network-calls.test.ts scans src/main and fails when a network call, a folder or a port exists that is not
  * named here. `files` are repository paths. A network entry's id is also the id passed to guard(), netFetch() and
- * networkBlocked() in src/main/services/network.ts, which is how the switch "no network calls by the app" reaches it.
+ * networkBlocked() in src/main/services/network.ts, which is how the switch "no network calls by the app" reaches it,
+ * and the id each NetworkLedgerEntry of the privacy ledger carries.
  */
 
 export interface NetworkCall {
@@ -18,6 +19,14 @@ export interface NetworkCall {
   when: string
   why: string
   token: boolean
+}
+
+export interface NetworkLedgerEntry {
+  id: string
+  host: string
+  blocked: boolean
+  first: number
+  last: number
 }
 
 export const NETWORK_CALLS = [

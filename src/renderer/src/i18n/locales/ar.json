@@ -4494,5 +4494,9 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "يجلب المهام ويغيّرها في متتبّع أضفته بنفسك: القائمة والتفاصيل والتعليقات والحالات ووقت العمل، وعند بدء المهمة يجلب مرفقاتها أيضًا إلى مجلد المهمة. يذهب الرمز (token) إلى هذا المتتبّع وحده، في ترويسة الطلب. Skribly Tracker على عنوان localhost لا يغادر الحاسوب. يرسل لقطات تقرير اختبارات e2e إلى GitLab أو Jira أو Redmine أو Linear فقط عندما تؤكد التعليق الذي يتضمنها. يحتفظ Linear بالملفات المرفوعة على uploads.linear.app: يرسل التطبيق الملف إلى هناك إلى العنوان الذي أعطاه Linear في ردّه، دون رمز Linear.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "عنوان كل متتبّع أُضيف في الإعدادات، وبالنسبة إلى ملفات Linear أيضًا uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "لم يُرجع Linear عنوانًا لرفع الملف.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "أعاد Linear عنوان رفع خارج linear.app."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "أعاد Linear عنوان رفع خارج linear.app.",
+  "Połączenia od startu aplikacji": "الاتصالات منذ بدء التطبيق",
+  "Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.": "كل اتصال أرسله التطبيق أو أوقفه المفتاح، مع غرضه وعنوانه ووقته. تُحفظ القائمة في الذاكرة فقط وتختفي عند إغلاق التطبيق؛ وتُستبعد عناوين localhost.",
+  "Od startu aplikacji nie było jeszcze żadnych połączeń.": "لا توجد اتصالات منذ بدء التطبيق.",
+  "zatrzymane przez przełącznik": "أوقفه المفتاح"
 }
