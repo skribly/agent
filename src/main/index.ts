@@ -26,6 +26,8 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { Settings } from '@shared/types'
 import { keepsRunning, type TrayPrefs } from '@shared/preferences'
+import { extractDeepLinkFromArgv, parseDeepLink } from './deep-link'
+import { listAccounts } from './services/trackers'
 import { emit } from './bus'
 import { loadShellEnv } from './env'
 import { LEGACY_PROTOCOL } from './legacy'
@@ -211,6 +213,19 @@ function refreshAppMenu(): void {
   )
 }
 
+function handleDeepLink(rawUrl: string): void {
+  const parsed = parseDeepLink(
+    rawUrl,
+    listAccounts().map((t) => t.url)
+  )
+  if (app.isReady()) showWindow()
+  if (parsed.ok) {
+    emit('deep-link:open', parsed.target)
+  } else {
+    emit('deep-link:rejected', { reason: parsed.reason })
+  }
+}
+
 function startApp(): void {
   const settings = getSettings()
   if (settings.shareBrowserWithAgents) {
@@ -228,8 +243,15 @@ function startApp(): void {
     app.setAsDefaultProtocolClient(LEGACY_PROTOCOL)
   }
 
-  app.on('second-instance', () => {
+  app.on('open-url', (event, url) => {
+    event.preventDefault()
+    handleDeepLink(url)
+  })
+
+  app.on('second-instance', (_event, argv) => {
     if (app.isReady()) showWindow()
+    const deepUrl = extractDeepLinkFromArgv(argv)
+    if (deepUrl) handleDeepLink(deepUrl)
   })
 
   void (async () => {

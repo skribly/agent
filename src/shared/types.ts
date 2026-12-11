@@ -1761,6 +1761,8 @@ export interface Events {
   'notify:click': { terminalId?: string }
   'notify:inbox': Record<string, never>
   'theme:system': { dark: boolean }
+  'deep-link:open': { trackerHost: string; issueKey: string; sessionId?: string }
+  'deep-link:rejected': { reason: string }
   'settings:changed': Settings
   'install:done': { id: string; terminalId: string; ok: boolean; code: number }
   'design:download': DesignDownload
