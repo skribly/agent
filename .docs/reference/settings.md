@@ -135,6 +135,13 @@ a permission or other notification and ends the turn when the agent loop stops, 
 screen still decides when no hook has spoken, after the person types, after 30 minutes, and whenever an approval prompt
 is on screen.
 
+There is no separate Cursor hook. The newer terminal CLI that Cursor's documentation now points to (the "Terminal UI" of
+Grok Build, `docs.grok.com`) reads Claude Code's `.claude/settings.json` hooks as well as its own `~/.grok/hooks/*.json`
+(see [its hooks page](https://docs.grok.com/build/features/hooks)), and it has the same event names, UserPromptSubmit,
+PostToolUse, Notification and Stop. So with Claude Code's hooks turned on, a pane that runs that CLI may already report
+its state through the same script and endpoint. This was read from that page and not tried against an installed
+binary, and the page says project hooks need a trust step there; Skribly writes nothing under `~/.grok`.
+
 ## Not in the app yet
 
 - **Moving a task between folders.** A task started in a worktree of the pool keeps that worktree until it is released;
