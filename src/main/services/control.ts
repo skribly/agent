@@ -42,6 +42,7 @@ import { ghPrState } from './github'
 import { listProjects } from './projects'
 import { visualCheck } from './audits/visual'
 import { summarizeVisual } from '@shared/visual-pages'
+import { ownMethod } from '@shared/own-method'
 import { readMachineLoad } from './resources'
 import {
   createTerminal,
@@ -636,7 +637,7 @@ const METHODS: Record<string, Method> = {
 }
 
 export async function callMethod(method: string, params: Params = {}, ctx: Partial<Ctx> = {}): Promise<unknown> {
-  const fn = METHODS[method]
+  const fn = ownMethod(METHODS, method)
   if (!fn) throw new RpcError(`Nieznana metoda: ${method}`, -32601)
   return fn(params || {}, { signal: ctx.signal || new AbortController().signal, caller: ctx.caller, cwd: ctx.cwd })
 }

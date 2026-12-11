@@ -170,7 +170,8 @@ describe('the update feed', () => {
   })
 })
 
-const scriptOf = () => fs.readFileSync(String((h.spawn.mock.calls[0][1] as string[])[0]), 'utf8')
+const spawnArgs = () => h.spawn.mock.calls[0][1] as string[]
+const scriptOf = () => fs.readFileSync(String(spawnArgs()[0]), 'utf8')
 
 describe('the macOS install script', () => {
   it('removes its own download folder after replacing the app', async () => {
@@ -181,8 +182,9 @@ describe('the macOS install script', () => {
       installOnQuit(path.join(dir, 'app', 'Skribly Agent.app'), false)
       const script = scriptOf()
       const lines = script.trim().split('\n')
-      expect(lines.at(-1)).toBe(`rm -rf "${dir}"`)
-      expect(script.indexOf('/usr/bin/ditto')).toBeLessThan(script.indexOf(`rm -rf "${dir}"`))
+      expect(spawnArgs().at(-1)).toBe(dir)
+      expect(lines.at(-1)).toBe('if [ -n "$downloaded" ]; then rm -rf "$downloaded"; fi')
+      expect(script.indexOf('/usr/bin/ditto')).toBeLessThan(script.indexOf('rm -rf "$downloaded"'))
     } finally {
       fs.rmSync(dir, { recursive: true, force: true })
     }
@@ -194,7 +196,8 @@ describe('the macOS install script', () => {
     fs.mkdirSync(path.join(dir, 'app', 'Skribly Agent.app'), { recursive: true })
     try {
       installOnQuit(path.join(dir, 'app', 'Skribly Agent.app'), false)
-      expect(scriptOf()).not.toContain(`rm -rf "${dir}"`)
+      expect(spawnArgs().at(-1)).toBe('')
+      expect(spawnArgs()).not.toContain(dir)
     } finally {
       fs.rmSync(dir, { recursive: true, force: true })
     }

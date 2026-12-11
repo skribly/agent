@@ -2,13 +2,13 @@
 
 The desktop workbench for AI coding agents. Repository `skribly/agent`, an app repository.
 
-Generated on 2026-12-10 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-11 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
 - Skribly Agent 1.1.0 was released on 2026-12-05 for macOS, Windows and Linux, and the repository is public under the MIT licence: About and authors, MIT notices, the public update feed and self-update, the release workflow, prompt suggestions and the plugin manifest (about 2,100 tests).
 - Extending the Agent with your own features comes next.
-- Progress, estimated: 85% (121 of 142 tasks done: plan 35 of 47, local 86 of 95; every task counts as one).
+- Progress, estimated: 80% (121 of 152 tasks done: plan 35 of 57, local 86 of 95; every task counts as one).
 
 ## Next
 
@@ -23,7 +23,16 @@ Generated on 2026-12-10 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **Extension safety and cost.**
 - [ ] **The whole Agent tested.**
 - [ ] **Community files of both repositories.**
-- [ ] **Name the repository's kind in `package.json`: `"skribly": { "kind": "app" }`.**
+- [ ] **How each agent reports its state.**
+- [ ] **The local hook endpoint.**
+- [ ] **Hook installers for Claude Code, Codex, Gemini and Cursor.**
+- [ ] **The ACP client.**
+- [ ] **Install agents from the ACP Registry.**
+- [ ] **"Open in Skribly Agent".**
+- [ ] **Post states and `STATE.md` hand-offs to Tracker sessions.**
+- [ ] **MCP configs with safe defaults.**
+- [ ] **TASK.md with AGENTS.md, and the profile in place of "adapt".**
+- [ ] **The privacy ledger, and the cost tool.**
 
 ## Standards
 
