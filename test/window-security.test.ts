@@ -17,6 +17,7 @@ import {
   hardenWebview,
   isAppUrl,
   navigationDecision,
+  pageRequestBlocked,
   permissionAllowed,
   secureAppSession,
   secureMainWindow,
@@ -49,11 +50,17 @@ function mainWindow(appUrl = FILE_APP) {
 }
 
 function fakeSession() {
-  const calls: { request?: Function; check?: Function; headers?: Function } = {}
+  const calls: { request?: Function; check?: Function; headers?: Function; before?: Function; filter?: object } = {}
   const ses = {
     setPermissionRequestHandler: (fn: Function) => (calls.request = fn),
     setPermissionCheckHandler: (fn: Function) => (calls.check = fn),
-    webRequest: { onHeadersReceived: (fn: Function) => (calls.headers = fn) }
+    webRequest: {
+      onHeadersReceived: (fn: Function) => (calls.headers = fn),
+      onBeforeRequest: (filter: object, fn: Function) => {
+        calls.filter = filter
+        calls.before = fn
+      }
+    }
   }
   return { ses: ses as unknown as Session, calls }
 }
@@ -228,6 +235,32 @@ describe('Content-Security-Policy', () => {
     const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8')
     const meta = html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/)
     expect(meta?.[1]).toBe(CONTENT_SECURITY_POLICY)
+  })
+})
+
+describe('the switch "no network calls by the app" on the app page', () => {
+  it('cancels a request of the page to an address off this computer only while the switch is on', () => {
+    expect(pageRequestBlocked('https://img.shields.io/badge.svg', true, true)).toBe(true)
+    expect(pageRequestBlocked('http://tracker.example/avatar.png', true, true)).toBe(true)
+    expect(pageRequestBlocked('wss://example.com/socket', true, true)).toBe(true)
+    expect(pageRequestBlocked('https://img.shields.io/badge.svg', true, false)).toBe(false)
+    expect(pageRequestBlocked('http://localhost:5173/src/main.tsx', true, true)).toBe(false)
+    expect(pageRequestBlocked('ws://127.0.0.1:5173/', true, true)).toBe(false)
+    expect(pageRequestBlocked('https://github.com/skribly/agent/releases/latest', false, true)).toBe(false)
+  })
+
+  it('is installed on the app session and reads the switch at each request', () => {
+    let off = false
+    const built = fakeSession()
+    secureAppSession(built.ses, FILE_APP, () => off)
+    expect(built.calls.filter).toEqual({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] })
+    const image = { url: 'https://example.com/pixel.png', webContentsId: 1 }
+    const answer = vi.fn<(response: { cancel: boolean }) => void>()
+    built.calls.before?.(image, answer)
+    off = true
+    built.calls.before?.(image, answer)
+    built.calls.before?.({ url: 'https://example.com/latest-mac.yml' }, answer)
+    expect(answer.mock.calls.map(([r]) => r.cancel)).toEqual([false, true, false])
   })
 })
 
