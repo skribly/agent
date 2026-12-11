@@ -1,38 +1,63 @@
 /*
- * The agent state hooks, shared by the main process and the renderer: which Claude Code hook events Skribly adds, the
- * pane state each event means, the payload the hook script sends to the local endpoint, and the edit of the `hooks`
- * key of Claude Code's settings.json. UserPromptSubmit and PostToolUse mean working, Notification means waiting for you
- * unless it is Claude Code's idle reminder, and Stop means the turn is done. Skribly's entries are recognised by the
- * script name in their command, so adding twice changes nothing and removing takes out only those entries.
+ * The agent state hooks, shared by the main process and the renderer: which hook events Skribly adds for each agent, the
+ * pane state each event means, the payload the hook script sends to the local endpoint, and the edit of the `hooks` key
+ * of the agent's settings file. A prompt sent or a finished tool means working (Claude Code UserPromptSubmit and
+ * PostToolUse, Gemini CLI BeforeAgent and AfterTool), a notification means waiting for you unless it is Claude Code's
+ * idle reminder, and the end of the agent loop means the turn is done (Claude Code Stop, Gemini CLI AfterAgent). Each
+ * entry carries the agent's own timeout unit (seconds for Claude Code, milliseconds for Gemini CLI). Skribly's entries
+ * are recognised by the script name in their command, so adding twice changes nothing and removing takes out only those
+ * entries.
  */
 
 export type HookState = 'working' | 'blocked' | 'done'
 export type HookKind = 'idle' | 'attention'
+export type HookStatus = 'none' | 'installed' | 'partial'
 
 export const HOOK_SCRIPT = 'skribly-state.mjs'
-export const CLAUDE_HOOK_EVENTS = ['UserPromptSubmit', 'PostToolUse', 'Notification', 'Stop'] as const
-export type ClaudeHookEvent = (typeof CLAUDE_HOOK_EVENTS)[number]
-export const HOOK_TIMEOUT_S = 5
+export const HOOK_AGENTS = ['claude', 'gemini'] as const
+export type HookAgent = (typeof HOOK_AGENTS)[number]
+export const HOOK_AGENT_NAMES: Record<HookAgent, string> = { claude: 'Claude Code', gemini: 'Gemini CLI' }
+
+const WORKING = ['UserPromptSubmit', 'PostToolUse', 'BeforeAgent', 'AfterTool'] as const
+const BLOCKED = ['Notification'] as const
+const DONE = ['Stop', 'AfterAgent'] as const
+export const HOOK_EVENTS = [...WORKING, ...BLOCKED, ...DONE] as const
+export type HookEvent = (typeof HOOK_EVENTS)[number]
+
+export const AGENT_HOOK_EVENTS: Record<HookAgent, readonly HookEvent[]> = {
+  claude: ['UserPromptSubmit', 'PostToolUse', 'Notification', 'Stop'],
+  gemini: ['BeforeAgent', 'AfterTool', 'Notification', 'AfterAgent']
+}
+
+const HANDLER: Record<HookAgent, Record<string, unknown>> = {
+  claude: { timeout: 5 },
+  gemini: { name: 'skribly-state', timeout: 5000 }
+}
+
 export const HOOK_BODY_MAX = 4096
 
 export interface HookPayload {
   terminal: string
-  event: ClaudeHookEvent
+  event: HookEvent
   kind?: HookKind
 }
 
+export interface AgentHookView {
+  status: HookStatus
+  file: string
+}
+
 export interface AgentHooksState {
-  claude: 'none' | 'installed' | 'partial'
-  settingsFile: string
+  agents: Record<HookAgent, AgentHookView>
   nodeAvailable: boolean
   listening: boolean
 }
 
 export type AgentHooksAction = 'state' | 'install' | 'remove'
 
-export function hookState(event: ClaudeHookEvent, kind?: HookKind): HookState | undefined {
-  if (event === 'UserPromptSubmit' || event === 'PostToolUse') return 'working'
-  if (event === 'Notification') return kind === 'idle' ? undefined : 'blocked'
+export function hookState(event: HookEvent, kind?: HookKind): HookState | undefined {
+  if ((WORKING as readonly string[]).includes(event)) return 'working'
+  if ((BLOCKED as readonly string[]).includes(event)) return kind === 'idle' ? undefined : 'blocked'
   return 'done'
 }
 
@@ -42,9 +67,9 @@ export function parseHookPayload(value: unknown): HookPayload | undefined {
   if (!isRecord(value)) return undefined
   const { terminal, event, kind } = value
   if (typeof terminal !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(terminal)) return undefined
-  if (!(CLAUDE_HOOK_EVENTS as readonly unknown[]).includes(event)) return undefined
+  if (!(HOOK_EVENTS as readonly unknown[]).includes(event)) return undefined
   if (kind !== undefined && kind !== 'idle' && kind !== 'attention') return undefined
-  return { terminal, event: event as ClaudeHookEvent, ...(kind ? { kind } : {}) }
+  return { terminal, event: event as HookEvent, ...(kind ? { kind } : {}) }
 }
 
 const isOurs = (group: unknown): boolean =>
@@ -52,18 +77,18 @@ const isOurs = (group: unknown): boolean =>
   Array.isArray(group.hooks) &&
   group.hooks.some((h) => isRecord(h) && typeof h.command === 'string' && h.command.includes(HOOK_SCRIPT))
 
-export const hookCommand = (base: string, event: ClaudeHookEvent): string => `${base} ${event}`
+export const hookCommand = (base: string, event: HookEvent): string => `${base} ${event}`
 
-export function withClaudeHooks(hooks: unknown, base: string): Record<string, unknown> {
+export function withAgentHooks(agent: HookAgent, hooks: unknown, base: string): Record<string, unknown> {
   const out: Record<string, unknown> = isRecord(hooks) ? { ...hooks } : {}
-  for (const event of CLAUDE_HOOK_EVENTS) {
+  for (const event of AGENT_HOOK_EVENTS[agent]) {
     const kept = (Array.isArray(out[event]) ? (out[event] as unknown[]) : []).filter((g) => !isOurs(g))
-    out[event] = [...kept, { hooks: [{ type: 'command', command: hookCommand(base, event), timeout: HOOK_TIMEOUT_S }] }]
+    out[event] = [...kept, { hooks: [{ type: 'command', command: hookCommand(base, event), ...HANDLER[agent] }] }]
   }
   return out
 }
 
-export function withoutClaudeHooks(hooks: unknown): Record<string, unknown> | undefined {
+export function withoutAgentHooks(hooks: unknown): Record<string, unknown> | undefined {
   if (!isRecord(hooks)) return undefined
   const out: Record<string, unknown> = {}
   for (const [event, groups] of Object.entries(hooks)) {
@@ -77,9 +102,10 @@ export function withoutClaudeHooks(hooks: unknown): Record<string, unknown> | un
   return Object.keys(out).length ? out : undefined
 }
 
-export function claudeHooksStatus(hooks: unknown, base: string): AgentHooksState['claude'] {
+export function agentHooksStatus(agent: HookAgent, hooks: unknown, base: string): HookStatus {
   if (!isRecord(hooks)) return 'none'
-  const present = CLAUDE_HOOK_EVENTS.filter((event) =>
+  const events = AGENT_HOOK_EVENTS[agent]
+  const present = events.filter((event) =>
     (Array.isArray(hooks[event]) ? (hooks[event] as unknown[]) : []).some(
       (g) =>
         isRecord(g) &&
@@ -87,7 +113,7 @@ export function claudeHooksStatus(hooks: unknown, base: string): AgentHooksState
         g.hooks.some((h) => isRecord(h) && h.command === hookCommand(base, event))
     )
   )
-  if (present.length === CLAUDE_HOOK_EVENTS.length) return 'installed'
+  if (present.length === events.length) return 'installed'
   const any = Object.values(hooks).some((groups) => Array.isArray(groups) && groups.some(isOurs))
   return any ? 'partial' : 'none'
 }

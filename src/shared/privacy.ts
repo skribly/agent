@@ -289,7 +289,7 @@ export const LOCAL_LISTENERS = [
     title: 'Punkt odbioru hooków agentów',
     files: ['src/main/services/agent-hooks.ts'],
     address: '127.0.0.1, losowy port',
-    what: 'Serwer HTTP tylko na pętli zwrotnej, który przyjmuje od skryptu hooka Claude Code id panelu i nazwę zdarzenia. Port i sekret tej instalacji są w pliku agent-hooks/endpoint.json w folderze danych, z prawami tylko dla właściciela; żądanie bez sekretu, z innym nagłówkiem Host albo z nagłówkiem Origin jest odrzucane.',
+    what: 'Serwer HTTP tylko na pętli zwrotnej, który przyjmuje od skryptu hooka agenta id panelu i nazwę zdarzenia. Port i sekret tej instalacji są w pliku agent-hooks/endpoint.json w folderze danych, z prawami tylko dla właściciela; żądanie bez sekretu, z innym nagłówkiem Host albo z nagłówkiem Origin jest odrzucane.',
     when: 'Tylko gdy włączysz hooki w Ustawieniach → Sesje i sterowanie, od startu aplikacji do ich usunięcia.',
     why: 'Żeby „Czeka na Ciebie” i koniec tury w panelu pochodziły od samego agenta, a nie z odczytu ekranu.'
   }
@@ -358,12 +358,13 @@ export const FOLDER_USES = [
   {
     id: 'agent-hooks',
     title: 'Hooki stanu agentów',
-    paths: '~/.claude/settings.json (albo folder z CLAUDE_CONFIG_DIR)',
+    paths:
+      '~/.claude/settings.json (albo folder z CLAUDE_CONFIG_DIR) i ~/.gemini/settings.json (albo folder z GEMINI_CLI_HOME)',
     access: 'read-write',
     files: ['src/main/services/agent-hooks.ts', 'src/main/ipc.ts'],
     what: 'Tylko gdy sam włączysz hooki w Ustawieniach → Sesje i sterowanie i potwierdzisz: dopisuje do klucza hooks cztery wpisy uruchamiające skrypt z folderu danych aplikacji, a przed pierwszą zmianą odkłada kopię pliku w folderze danych. Usunięcie zabiera dokładnie te wpisy; Twoich własnych hooków nie zmienia.',
     when: 'Wyłącznie po potwierdzeniu w Ustawieniach, przy włączeniu i usunięciu hooków.',
-    why: 'Żeby Claude Code sam zgłaszał pracę, pytanie o zgodę i koniec tury.'
+    why: 'Żeby agent sam zgłaszał pracę, pytanie o zgodę i koniec tury.'
   },
   {
     id: 'plan-limits',

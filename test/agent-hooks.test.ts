@@ -1,7 +1,8 @@
 /*
  * Tests of agent state from hooks: the shared event mapping, payload check and settings edit (the person's own hooks
- * stay, removal takes out only Skribly's entries), the service on temporary folders (install backs up and edits
- * Claude Code's settings.json, writes endpoint.json readable by its owner only, remove restores the rest), the local
+ * stay, removal takes out only Skribly's entries; Gemini CLI events, name and millisecond timeout), the service on
+ * temporary folders (install backs up and edits Claude Code's and Gemini CLI's settings.json, writes endpoint.json
+ * readable by its owner only, remove restores the rest and stops the endpoint only after the last agent), the local
  * endpoint (wrong secret, foreign Host, Origin, wrong path and an oversized body are refused), the hook script run as
  * a child process against the live endpoint, and the pane verdict that a hook state gives.
  */
@@ -13,20 +14,21 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { parse } from 'jsonc-parser'
 import {
-  claudeHooksStatus,
+  agentHooksStatus,
   HOOK_SCRIPT,
   hookCommand,
   hookState,
   parseHookPayload,
-  withClaudeHooks,
-  withoutClaudeHooks
+  withAgentHooks,
+  withoutAgentHooks
 } from '@shared/agent-hooks'
 import {
   hookBase,
   hooksFolder,
   hooksState,
-  installClaudeHooks,
-  removeClaudeHooks,
+  hookFile,
+  installAgentHooks,
+  removeAgentHooks,
   stopHookEndpoint,
   type HooksEnv
 } from '../src/main/services/agent-hooks'
@@ -38,7 +40,7 @@ const onState = (terminal: string, state: string) => void seen.push([terminal, s
 
 const env = (): HooksEnv => ({
   home: path.join(root, 'home'),
-  env: { CLAUDE_CONFIG_DIR: path.join(root, 'claude') },
+  env: { CLAUDE_CONFIG_DIR: path.join(root, 'claude'), GEMINI_CLI_HOME: path.join(root, 'gemini') },
   dataDir: path.join(root, 'data'),
   hooksSource: path.join(process.cwd(), 'resources', 'hooks'),
   now: () => new Date(Date.UTC(2026, 11, 11, 9, 0, 0)),
@@ -82,6 +84,9 @@ describe('shared agent hooks', () => {
     expect(hookState('Notification', 'attention')).toBe('blocked')
     expect(hookState('Notification', 'idle')).toBeUndefined()
     expect(hookState('Stop')).toBe('done')
+    expect(hookState('BeforeAgent')).toBe('working')
+    expect(hookState('AfterTool')).toBe('working')
+    expect(hookState('AfterAgent')).toBe('done')
   })
 
   it('accepts only a pane id, a known event and a known kind', () => {
@@ -94,15 +99,50 @@ describe('shared agent hooks', () => {
 
   it('adds and removes only its own entries', () => {
     const own = { Stop: [{ hooks: [{ type: 'command', command: 'say done' }] }], PreToolUse: [{ matcher: 'Bash' }] }
-    const added = withClaudeHooks(own, 'node "/d/skribly-state.mjs"')
-    expect(claudeHooksStatus(added, 'node "/d/skribly-state.mjs"')).toBe('installed')
+    const added = withAgentHooks('claude', own, 'node "/d/skribly-state.mjs"')
+    expect(agentHooksStatus('claude', added, 'node "/d/skribly-state.mjs"')).toBe('installed')
     expect((added.Stop as unknown[]).length).toBe(2)
-    expect(withClaudeHooks(added, 'node "/d/skribly-state.mjs"')).toEqual(added)
-    expect(withoutClaudeHooks(added)).toEqual(own)
-    expect(withoutClaudeHooks(withClaudeHooks(undefined, 'node skribly-state.mjs'))).toBeUndefined()
+    expect(withAgentHooks('claude', added, 'node "/d/skribly-state.mjs"')).toEqual(added)
+    expect(withoutAgentHooks(added)).toEqual(own)
+    expect(withoutAgentHooks(withAgentHooks('claude', undefined, 'node skribly-state.mjs'))).toBeUndefined()
     const { Stop: _, ...partial } = added
-    expect(claudeHooksStatus(partial, 'node "/d/skribly-state.mjs"')).toBe('partial')
-    expect(claudeHooksStatus(own, 'b')).toBe('none')
+    expect(agentHooksStatus('claude', partial, 'node "/d/skribly-state.mjs"')).toBe('partial')
+    expect(agentHooksStatus('claude', own, 'b')).toBe('none')
+  })
+})
+
+describe('Gemini CLI hooks', () => {
+  it('uses Gemini events with a millisecond timeout and a name', () => {
+    const added = withAgentHooks('gemini', undefined, 'node "/d/skribly-state.mjs"')
+    expect(Object.keys(added)).toEqual(['BeforeAgent', 'AfterTool', 'Notification', 'AfterAgent'])
+    expect(added.AfterAgent).toEqual([
+      {
+        hooks: [
+          { type: 'command', command: 'node "/d/skribly-state.mjs" AfterAgent', name: 'skribly-state', timeout: 5000 }
+        ]
+      }
+    ])
+    expect(agentHooksStatus('gemini', added, 'node "/d/skribly-state.mjs"')).toBe('installed')
+    expect(agentHooksStatus('claude', added, 'node "/d/skribly-state.mjs"')).toBe('partial')
+  })
+
+  it('installs into Gemini settings.json next to Claude Code and keeps the endpoint until both are removed', async () => {
+    const file = hookFile('gemini', env())
+    expect(file).toBe(path.join(root, 'gemini', '.gemini', 'settings.json'))
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, '{ "theme": "dark" }\n')
+    await installAgentHooks('claude', env(), onState)
+    const both = await installAgentHooks('gemini', env(), onState)
+    expect(both.agents).toMatchObject({ claude: { status: 'installed' }, gemini: { status: 'installed' } })
+    expect(fs.readdirSync(path.join(root, 'data', 'backups', 'agent-hooks')).map((n) => n.split('-')[0])).toEqual([
+      'gemini'
+    ])
+    const gemini = await removeAgentHooks('gemini', env())
+    expect(gemini).toMatchObject({ agents: { gemini: { status: 'none' } }, listening: true })
+    expect(parse(fs.readFileSync(file, 'utf8'))).toEqual({ theme: 'dark' })
+    const none = await removeAgentHooks('claude', env())
+    expect(none.listening).toBe(false)
+    expect(fs.existsSync(hooksFolder(env()))).toBe(false)
   })
 })
 
@@ -127,8 +167,8 @@ describe('agent hooks service', () => {
       settingsFile(),
       '{\n  // mine\n  "model": "opus",\n  "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "say done" }] }] }\n}\n'
     )
-    const state = await installClaudeHooks(env(), onState)
-    expect(state).toMatchObject({ claude: 'installed', listening: true, nodeAvailable: true })
+    const state = await installAgentHooks('claude', env(), onState)
+    expect(state).toMatchObject({ agents: { claude: { status: 'installed' } }, listening: true, nodeAvailable: true })
     const text = fs.readFileSync(settingsFile(), 'utf8')
     expect(text).toContain('// mine')
     expect(settings().hooks?.Stop).toHaveLength(2)
@@ -141,23 +181,23 @@ describe('agent hooks service', () => {
     expect(process.platform === 'win32' || (fs.statSync(file).mode & 0o777) === 0o600).toBe(true)
     expect(endpoint().secret).toMatch(/^[0-9a-f]{64}$/)
 
-    const removed = await removeClaudeHooks(env())
-    expect(removed).toMatchObject({ claude: 'none', listening: false })
+    const removed = await removeAgentHooks('claude', env())
+    expect(removed).toMatchObject({ agents: { claude: { status: 'none' } }, listening: false })
     expect(settings().hooks).toEqual({ Stop: [{ hooks: [{ type: 'command', command: 'say done' }] }] })
     expect(settings()).toMatchObject({ model: 'opus' })
     expect(fs.existsSync(hooksFolder(env()))).toBe(false)
   })
 
   it('creates settings.json when there is none and refuses without node', async () => {
-    await installClaudeHooks(env(), onState)
-    expect(hooksState(env()).claude).toBe('installed')
-    await removeClaudeHooks(env())
+    await installAgentHooks('claude', env(), onState)
+    expect(hooksState(env()).agents.claude.status).toBe('installed')
+    await removeAgentHooks('claude', env())
     expect(settings().hooks).toBeUndefined()
-    await expect(installClaudeHooks({ ...env(), nodeAvailable: () => false }, onState)).rejects.toThrow(/node/)
+    await expect(installAgentHooks('claude', { ...env(), nodeAvailable: () => false }, onState)).rejects.toThrow(/node/)
   })
 
   it('refuses requests without the secret, from another host or origin, and oversized bodies', async () => {
-    await installClaudeHooks(env(), onState)
+    await installAgentHooks('claude', env(), onState)
     const { secret, port } = endpoint()
     const body = JSON.stringify({ terminal: 't1', event: 'Stop' })
     const ok = { 'content-type': 'application/json', 'x-skribly-hook': secret }
@@ -173,7 +213,7 @@ describe('agent hooks service', () => {
   })
 
   it('runs the hook script against the live endpoint only inside a pane', async () => {
-    await installClaudeHooks(env(), onState)
+    await installAgentHooks('claude', env(), onState)
     const script = path.join(hooksFolder(env()), HOOK_SCRIPT)
     const run = (event: string, input: string, pane?: string) =>
       new Promise<{ code: number | null; out: string }>((resolve) => {
@@ -197,9 +237,13 @@ describe('agent hooks service', () => {
     })
     expect(await run('Stop', 'not json', 'p1')).toEqual({ code: 0, out: '' })
     expect(await run('Bogus', '{}', 'p1')).toEqual({ code: 0, out: '' })
+    expect(await run('Notification', '{"notification_type":"ToolPermission"}', 'p2')).toEqual({ code: 0, out: '' })
+    expect(await run('AfterAgent', '{"prompt":"x"}', 'p2')).toEqual({ code: 0, out: '' })
     expect(seen).toEqual([
       ['p1', 'blocked'],
-      ['p1', 'done']
+      ['p1', 'done'],
+      ['p2', 'blocked'],
+      ['p2', 'done']
     ])
   })
 })

@@ -103,7 +103,7 @@
 import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
-import type { AgentHooksAction, AgentHooksState } from './agent-hooks'
+import type { AgentHooksAction, AgentHooksState, HookAgent } from './agent-hooks'
 import type { SteerReason } from './chat-steer'
 import type { GuestShareInfo, RemoteInfo } from './remote-view'
 export type { GuestShareInfo }
@@ -1591,7 +1591,7 @@ export interface Api {
   costRates(force?: boolean): Promise<Settings>
   planLimits(): Promise<PlanLimitsReport>
   limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>
-  agentHooks(action: AgentHooksAction): Promise<AgentHooksState>
+  agentHooks(action: AgentHooksAction, agent?: HookAgent): Promise<AgentHooksState>
   historyList(): Promise<HistoryResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
   historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>

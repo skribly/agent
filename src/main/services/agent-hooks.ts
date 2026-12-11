@@ -5,11 +5,13 @@
  *   only POST /hook with a loopback Host header, no Origin header, a body of at most 4 KB and the per-install secret
  *   in x-skribly-hook, compared in constant time. The secret is made once and kept with the port in
  *   agent-hooks/endpoint.json of the data folder, readable by its owner only; the hook script reads it there.
- * - Claude Code: installing, only after the person confirms in Settings, copies resources/hooks/skribly-state.mjs to
- *   agent-hooks/ and adds one entry per event to the `hooks` key of Claude Code's settings.json. The first change is
- *   preceded by a copy in backups/agent-hooks, readable by its owner only. The file is edited in place with
- *   jsonc-parser, so comments, formatting and the person's own hooks stay; removing takes out exactly Skribly's entries,
- *   deletes the script and endpoint.json and stops the server.
+ * - Agents: installing for one agent, only after the person confirms in Settings, copies
+ *   resources/hooks/skribly-state.mjs to agent-hooks/ and adds one entry per event to the `hooks` key of the agent's
+ *   settings file (Claude Code settings.json under CLAUDE_CONFIG_DIR or ~/.claude, Gemini CLI settings.json under
+ *   GEMINI_CLI_HOME or the home folder, in .gemini). The first change of each agent's file is preceded by a copy in
+ *   backups/agent-hooks, readable by its owner only. The file is edited in place with jsonc-parser, so comments,
+ *   formatting and the person's own hooks stay; removing takes out exactly Skribly's entries, and once no agent has them
+ *   it deletes the script and endpoint.json and stops the server.
  * At start the script is copied again, so an update of the app reaches it. Every path comes from the environment argument, so tests run on temporary folders.
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto'
@@ -18,15 +20,18 @@ import http from 'node:http'
 import path from 'node:path'
 import { applyEdits, modify } from 'jsonc-parser'
 import {
+  HOOK_AGENTS,
   HOOK_BODY_MAX,
   HOOK_SCRIPT,
-  claudeHooksStatus,
+  agentHooksStatus,
   hookState,
   parseHookPayload,
-  withClaudeHooks,
-  withoutClaudeHooks,
+  withAgentHooks,
+  withoutAgentHooks,
   type AgentHooksState,
-  type HookState
+  type HookAgent,
+  type HookState,
+  type HookStatus
 } from '@shared/agent-hooks'
 import { agentFile, formatting, parseConfig, writeText, type GuardEnv } from './agent-guard'
 
@@ -48,26 +53,33 @@ const readText = (file: string): string | undefined => {
   }
 }
 
-function claudeHooksNow(g: HooksEnv): unknown {
-  const file = agentFile('claude', g)
+export function hookFile(agent: HookAgent, g: Pick<HooksEnv, 'home' | 'env'>): string {
+  if (agent === 'gemini') return path.join(g.env.GEMINI_CLI_HOME || g.home, '.gemini', 'settings.json')
+  return agentFile('claude', g)
+}
+
+function hooksNow(agent: HookAgent, g: HooksEnv): unknown {
+  const file = hookFile(agent, g)
   const text = readText(file)
   return text === undefined ? undefined : parseConfig(text, file).hooks
 }
 
-export function hooksState(g: HooksEnv): AgentHooksState {
-  let claude: AgentHooksState['claude'] = 'none'
+function statusOf(agent: HookAgent, g: HooksEnv): HookStatus {
   try {
-    claude = claudeHooksStatus(claudeHooksNow(g), hookBase(g))
+    return agentHooksStatus(agent, hooksNow(agent, g), hookBase(g))
   } catch {
-    claude = 'none'
-  }
-  return {
-    claude,
-    settingsFile: agentFile('claude', g),
-    nodeAvailable: g.nodeAvailable(),
-    listening: Boolean(server?.listening)
+    return 'none'
   }
 }
+
+export function hooksState(g: HooksEnv): AgentHooksState {
+  const agents = Object.fromEntries(
+    HOOK_AGENTS.map((agent) => [agent, { status: statusOf(agent, g), file: hookFile(agent, g) }])
+  ) as AgentHooksState['agents']
+  return { agents, nodeAvailable: g.nodeAvailable(), listening: Boolean(server?.listening) }
+}
+
+const anyInstalled = (g: HooksEnv): boolean => HOOK_AGENTS.some((agent) => statusOf(agent, g) !== 'none')
 
 function storedSecret(g: HooksEnv): string {
   try {
@@ -147,11 +159,11 @@ function setHooks(file: string, value: unknown): void {
   writeText(file, next.endsWith('\n') ? next : `${next}\n`)
 }
 
-function backup(g: HooksEnv, file: string): void {
+function backup(g: HooksEnv, agent: HookAgent, file: string): void {
   const dir = path.join(g.dataDir, 'backups', 'agent-hooks')
-  if (!fs.existsSync(file) || fs.existsSync(dir)) return
+  if (!fs.existsSync(file) || (fs.existsSync(dir) && fs.readdirSync(dir).some((n) => n.startsWith(`${agent}-`)))) return
   fs.mkdirSync(dir, { recursive: true })
-  const target = path.join(dir, `claude-${g.now().toISOString().replace(/[:.]/g, '-')}.json`)
+  const target = path.join(dir, `${agent}-${g.now().toISOString().replace(/[:.]/g, '-')}.json`)
   fs.copyFileSync(fs.realpathSync(file), target)
   fs.chmodSync(target, 0o600)
 }
@@ -161,33 +173,35 @@ function placeScript(g: HooksEnv): void {
   fs.copyFileSync(path.join(g.hooksSource, HOOK_SCRIPT), path.join(hooksFolder(g), HOOK_SCRIPT))
 }
 
-export async function installClaudeHooks(g: HooksEnv, onState: OnHookState): Promise<AgentHooksState> {
-  if (!g.nodeAvailable()) throw new Error('Brak polecenia node w PATH, a hooki Claude Code bez niego nie zadziałają.')
-  const file = agentFile('claude', g)
-  const hooks = claudeHooksNow(g)
+export async function installAgentHooks(agent: HookAgent, g: HooksEnv, onState: OnHookState): Promise<AgentHooksState> {
+  if (!g.nodeAvailable()) throw new Error('Brak polecenia node w PATH, a hooki agentów bez niego nie zadziałają.')
+  const file = hookFile(agent, g)
+  const hooks = hooksNow(agent, g)
   placeScript(g)
   await startHookEndpoint(g, onState)
-  if (claudeHooksStatus(hooks, hookBase(g)) !== 'installed') {
-    backup(g, file)
-    setHooks(file, withClaudeHooks(hooks, hookBase(g)))
+  if (agentHooksStatus(agent, hooks, hookBase(g)) !== 'installed') {
+    backup(g, agent, file)
+    setHooks(file, withAgentHooks(agent, hooks, hookBase(g)))
   }
   return hooksState(g)
 }
 
-export async function removeClaudeHooks(g: HooksEnv): Promise<AgentHooksState> {
-  const file = agentFile('claude', g)
-  const hooks = claudeHooksNow(g)
-  if (claudeHooksStatus(hooks, hookBase(g)) !== 'none') setHooks(file, withoutClaudeHooks(hooks))
-  await stopHookEndpoint()
-  for (const name of [HOOK_SCRIPT, 'endpoint.json']) fs.rmSync(path.join(hooksFolder(g), name), { force: true })
-  try {
-    fs.rmdirSync(hooksFolder(g))
-  } catch {}
+export async function removeAgentHooks(agent: HookAgent, g: HooksEnv): Promise<AgentHooksState> {
+  const file = hookFile(agent, g)
+  const hooks = hooksNow(agent, g)
+  if (agentHooksStatus(agent, hooks, hookBase(g)) !== 'none') setHooks(file, withoutAgentHooks(hooks))
+  if (!anyInstalled(g)) {
+    await stopHookEndpoint()
+    for (const name of [HOOK_SCRIPT, 'endpoint.json']) fs.rmSync(path.join(hooksFolder(g), name), { force: true })
+    try {
+      fs.rmdirSync(hooksFolder(g))
+    } catch {}
+  }
   return hooksState(g)
 }
 
 export async function resumeHookEndpoint(g: HooksEnv, onState: OnHookState): Promise<void> {
-  if (hooksState(g).claude === 'none') return
+  if (!anyInstalled(g)) return
   placeScript(g)
   await startHookEndpoint(g, onState)
 }

@@ -260,11 +260,11 @@ Every network call of the app goes through one small module, `src/main/services/
 
 ### Agent state hooks (`agent-hooks`)
 
-- **Where:** ~/.claude/settings.json (or the folder from CLAUDE_CONFIG_DIR)
+- **Where:** ~/.claude/settings.json (or the folder from CLAUDE_CONFIG_DIR) and ~/.gemini/settings.json (or the folder from GEMINI_CLI_HOME)
 - **Access:** read and write
 - **What:** Only when you turn on hooks in Settings → Sessions & control yourself and confirm: adds four entries to the hooks key that run a script from the app's data folder, and keeps a copy of the file in the data folder before the first change. Removing takes out exactly those entries; your own hooks are not changed.
 - **When:** Only after confirmation in Settings, when turning hooks on and removing them.
-- **Why:** So that Claude Code itself reports work, permission requests and the end of a turn.
+- **Why:** So that the agent itself reports work, permission requests and the end of a turn.
 - **Code:** `src/main/services/agent-hooks.ts`, `src/main/ipc.ts`
 
 ### Subscription limits (`plan-limits`)
@@ -449,7 +449,7 @@ Every network call of the app goes through one small module, `src/main/services/
 ### Agent hook endpoint (`agent-hooks`)
 
 - **Address:** 127.0.0.1, random port
-- **What:** An HTTP server on loopback only that takes the pane id and the event name from the Claude Code hook script. The port and this installation's secret are in agent-hooks/endpoint.json in the data folder, readable by its owner only; a request without the secret, with another Host header or with an Origin header is refused.
+- **What:** An HTTP server on loopback only that takes the pane id and the event name from the agent hook script. The port and this installation's secret are in agent-hooks/endpoint.json in the data folder, readable by its owner only; a request without the secret, with another Host header or with an Origin header is refused.
 - **When:** Only when you turn on hooks in Settings → Sessions & control, from app start until you remove them.
 - **Why:** So that “Waiting for you” and the end of a turn in a pane come from the agent itself, not from reading the screen.
 - **Code:** `src/main/services/agent-hooks.ts`

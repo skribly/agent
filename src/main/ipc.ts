@@ -44,7 +44,8 @@ import { dashboard } from './services/dashboard'
 import { usageBoard, usageBoardExport } from './services/usage-board'
 import { costSummary, refreshEcbRates } from './services/cost'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
-import { hooksState, installClaudeHooks, removeClaudeHooks, resumeHookEndpoint } from './services/agent-hooks'
+import { HOOK_AGENTS } from '@shared/agent-hooks'
+import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
 import { getHistoryConsent } from './services/history-consent'
 import { codexRoots } from './services/usage'
 import { historyList, historyResume, historyTranscript } from './services/session-history'
@@ -806,12 +807,14 @@ const handlers: Api = {
       : action === 'remove'
         ? removeRecorder(guardEnv())
         : recorderState(guardEnv()),
-  agentHooks: async (action) =>
-    action === 'install'
-      ? installClaudeHooks(guardEnv(), applyHookState)
+  agentHooks: async (action, agent = 'claude') => {
+    if (!(HOOK_AGENTS as readonly string[]).includes(agent)) throw new Error('Nieznany agent.')
+    return action === 'install'
+      ? installAgentHooks(agent, guardEnv(), applyHookState)
       : action === 'remove'
-        ? removeClaudeHooks(guardEnv())
-        : hooksState(guardEnv()),
+        ? removeAgentHooks(agent, guardEnv())
+        : hooksState(guardEnv())
+  },
   historyList: async () => historyList(),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
