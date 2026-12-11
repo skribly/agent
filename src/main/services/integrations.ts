@@ -17,6 +17,7 @@
  * Gemini CLI and Cursor, is written with their auto-approval closed.
  */
 import { app, BrowserWindow, dialog, session } from 'electron'
+import { applyEdits, modify, parse as parseJsonc, type FormattingOptions, type ParseError } from 'jsonc-parser'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -83,6 +84,51 @@ export function writeFile(file: string, value: unknown): void {
   fs.mkdirSync(path.dirname(file), { recursive: true })
   const tmp = `${file}.skribly-${process.pid}.tmp`
   fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n')
+  fs.renameSync(tmp, file)
+}
+
+function detectFormatting(text: string): FormattingOptions {
+  const indent = text.match(/^[ \t]+/m)?.[0]
+  return {
+    tabSize: indent && indent[0] !== '\t' ? indent.length : 2,
+    insertSpaces: !indent || indent[0] !== '\t',
+    eol: text.includes('\r\n') ? '\r\n' : '\n'
+  }
+}
+
+export function parseJsoncConfig(file: string): { raw: string; data: Json; existed: boolean } {
+  if (!fs.existsSync(file)) return { raw: '{}\n', data: {}, existed: false }
+  const raw = fs.readFileSync(file, 'utf8')
+  const errors: ParseError[] = []
+  const parsed = parseJsonc(raw, errors, { allowTrailingComma: true }) as unknown
+  if (errors.length > 0 || !parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(
+      `Nie można zmienić konfiguracji MCP: plik ${file} zawiera błędy składni JSON/JSONC i nie został nadpisany.`
+    )
+  }
+  return { raw, data: parsed as Json, existed: true }
+}
+
+export function backupMcpFile(file: string, agent: string): string | undefined {
+  if (!fs.existsSync(file)) return undefined
+  const dir = path.join(app.getPath('userData'), 'backups', 'mcp')
+  fs.mkdirSync(dir, { recursive: true })
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  const dest = path.join(dir, `${agent}-${stamp}-${path.basename(file)}`)
+  fs.copyFileSync(file, dest)
+  return dest
+}
+
+export function editJsoncConfig(file: string, agent: string, jsonPath: string[], value: unknown): void {
+  if (linkedInsideProject(file))
+    throw new Error('Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.')
+  const { raw, existed } = parseJsoncConfig(file)
+  if (existed) backupMcpFile(file, agent)
+  const next = applyEdits(raw, modify(raw, jsonPath, value, { formattingOptions: detectFormatting(raw) }))
+  const output = next.endsWith('\n') ? next : `${next}\n`
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const tmp = `${file}.skribly-${process.pid}.tmp`
+  fs.writeFileSync(tmp, output)
   fs.renameSync(tmp, file)
 }
 
@@ -371,6 +417,7 @@ function codexToggle(name: string, enabled: boolean): void {
   const file = codexFile()
   const next = setCodexEnabled(fs.readFileSync(file, 'utf8'), name, enabled)
   if (next === undefined) throw new Error(`Nie ma serwera ${name} w ${file}.`)
+  backupMcpFile(file, 'codex')
   fs.writeFileSync(file, next)
 }
 
@@ -439,7 +486,7 @@ export async function mcpToggle(opts: { server: McpServer; enabled: boolean; pro
   if (s.agent === 'claude' && s.scope === 'project') {
     if (!cwd) throw new Error('Wybierz projekt.')
     const file = path.join(cwd, '.claude', 'settings.local.json')
-    const data = readFile<Json>(file, {})
+    const { data } = parseJsoncConfig(file)
     const off = new Set((data.disabledMcpjsonServers as string[] | undefined) || [])
     const on = new Set((data.enabledMcpjsonServers as string[] | undefined) || [])
     if (opts.enabled) {
@@ -449,9 +496,8 @@ export async function mcpToggle(opts: { server: McpServer; enabled: boolean; pro
       off.add(s.name)
       on.delete(s.name)
     }
-    data.disabledMcpjsonServers = [...off]
-    data.enabledMcpjsonServers = [...on]
-    writeFile(file, data)
+    editJsoncConfig(file, 'claude', ['disabledMcpjsonServers'], [...off])
+    editJsoncConfig(file, 'claude', ['enabledMcpjsonServers'], [...on])
     await excludeLocally(cwd, '.claude/settings.local.json')
     return
   }
@@ -463,29 +509,20 @@ export async function mcpToggle(opts: { server: McpServer; enabled: boolean; pro
   const useCli = s.agent === 'claude' && Boolean(resolveAgent('claude'))
 
   if (!opts.enabled) {
-    const data = readFile<Json>(src.file, {})
+    const { data } = parseJsoncConfig(src.file)
     const servers = dig(data, src.at)
     const config = servers?.[s.name]
     if (!config) throw new Error(`Serwer ${s.name} jest już wyłączony albo usunięty.`)
     writeJson('mcp-stash', [...stash.filter((e) => e.key !== key), { key, server: { ...s, enabled: false }, config }])
     if (useCli) await claudeCli(['mcp', 'remove', s.name, '--scope', s.scope], cwd)
-    else {
-      delete servers[s.name]
-      writeFile(src.file, data)
-    }
+    else editJsoncConfig(src.file, s.agent, [...src.at, s.name], undefined)
     return
   }
 
   const entry = stash.find((e) => e.key === key)
   if (!entry) throw new Error(`Skribly nie ma zapisanej konfiguracji serwera ${s.name}.`)
   if (useCli) await claudeCli(['mcp', 'add-json', s.name, JSON.stringify(entry.config), '--scope', s.scope], cwd)
-  else {
-    const data = readFile<Json>(src.file, {})
-    let node = data
-    for (const part of src.at) node = (node[part] ??= {}) as Json
-    node[s.name] = entry.config
-    writeFile(src.file, data)
-  }
+  else editJsoncConfig(src.file, s.agent, [...src.at, s.name], entry.config)
   writeJson(
     'mcp-stash',
     stash.filter((e) => e.key !== key)
@@ -577,6 +614,7 @@ export async function mcpAdd(opts: {
       if (sectionHeader(spec.name).test(text.split('\n').find((l) => sectionHeader(spec.name).test(l)) || ''))
         throw new Error(`Codex ma już serwer ${spec.name}.`)
       fs.mkdirSync(path.dirname(file), { recursive: true })
+      backupMcpFile(file, 'codex')
       fs.writeFileSync(file, `${text.replace(/\s*$/, '')}${text.trim() ? '\n\n' : ''}${codexSection(spec)}`)
       done.push(`Codex: ${file}`)
       return
@@ -595,11 +633,7 @@ export async function mcpAdd(opts: {
         s.scope === (agent === 'claude' ? opts.scope : opts.scope === 'local' ? 'project' : opts.scope)
     )
     if (!src) return
-    const data = readFile<Json>(src.file, {})
-    let node = data
-    for (const part of src.at) node = (node[part] ??= {}) as Json
-    node[spec.name] = { ...mcpConfig(agent, spec), ...agentSafeguards(agent) }
-    writeFile(src.file, data)
+    editJsoncConfig(src.file, agent, [...src.at, spec.name], { ...mcpConfig(agent, spec), ...agentSafeguards(agent) })
     done.push(`${agent}: ${src.file}`)
   })
   return [...done, ...notes]
@@ -615,6 +649,7 @@ export async function mcpRemove(opts: { server: McpServer; projectId?: string })
   if (!s.enabled && s.agent !== 'codex' && !(s.agent === 'claude' && s.scope === 'project')) return
   if (s.agent === 'codex') {
     const file = codexFile()
+    backupMcpFile(file, 'codex')
     fs.writeFileSync(file, removeCodexSection(fs.readFileSync(file, 'utf8'), s.name))
     return
   }
@@ -624,10 +659,7 @@ export async function mcpRemove(opts: { server: McpServer; projectId?: string })
   }
   const src = jsonSources(cwd).find((x) => x.agent === s.agent && x.scope === s.scope && x.file === s.file)
   if (!src) throw new Error('Nie znaleziono pliku konfiguracji tego serwera.')
-  const data = readFile<Json>(src.file, {})
-  const servers = dig(data, src.at)
-  if (servers) delete servers[s.name]
-  writeFile(src.file, data)
+  editJsoncConfig(src.file, s.agent, [...src.at, s.name], undefined)
 }
 
 export const CLAUDE_PARTITION = 'persist:claude'
