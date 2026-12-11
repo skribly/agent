@@ -27,6 +27,10 @@ export interface NetworkLedgerEntry {
   blocked: boolean
   first: number
   last: number
+  bytesOut: number
+  bytesIn: number
+  taskId?: string
+  paneId?: string
 }
 
 export const NETWORK_CALLS = [

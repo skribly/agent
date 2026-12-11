@@ -1,56 +1,119 @@
 /*
- * Tests the privacy ledger kept by services/network.ts: a call let out and a call stopped by the switch are noted with
- * the entry id and the host only, never the path or the query; loopback calls are not noted; a repeated call keeps its
- * first time and moves to the top; the list stays at 200 entries; netFetch notes its call before it is sent.
+ * Tests the persistent 90-day outbound network ledger (W3-A-T21): JSONL file creation with mode 0600, pruning of
+ * entries older than 90 days, recording host only (no path or query), bytes out/in, timestamp, and task/pane context
+ * through netFetch, skipping loopback calls, and JSON/CSV export formatting.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import {
+  clearLedgerForTests,
+  exportLedgerText,
+  LEDGER_RETENTION_MS,
+  readLedgerEntries,
+  registerLedgerPath
+} from '../src/main/services/ledger'
+import { netFetch, networkBlocked, networkLedger, noteCall, registerNetworkSwitch } from '../src/main/services/network'
 
-const network = await import('../src/main/services/network')
+let dir = ''
 
-describe('privacy ledger', () => {
-  let off = false
-  beforeEach(() => {
-    off = false
-    network.registerNetworkSwitch(() => off)
+const okTransport = async () =>
+  new Response('{"ok":true}', {
+    status: 200,
+    headers: { 'content-length': '11' }
   })
 
-  it('notes the host only and whether the switch stopped the call', () => {
-    network.noteCall('pull-requests', 'https://api.github.com/repos/a/b?access_token=x', false, 1000)
-    off = true
-    expect(network.networkBlocked('translation', 'https://translate.googleapis.com/x?q=secret')).toBe(true)
-    const [last, first] = network.networkLedger()
-    expect(last).toMatchObject({ id: 'translation', host: 'translate.googleapis.com', blocked: true })
-    expect(first).toEqual({ id: 'pull-requests', host: 'api.github.com', blocked: false, first: 1000, last: 1000 })
-    expect(JSON.stringify(network.networkLedger())).not.toMatch(/secret|access_token|repos/)
-  })
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-ledger-'))
+  clearLedgerForTests()
+  registerLedgerPath(() => path.join(dir, 'network-ledger.jsonl'))
+  registerNetworkSwitch(() => false)
+})
 
-  it('skips loopback and keeps the first time of a repeated call', () => {
-    const before = network.networkLedger().length
-    network.noteCall('mcp-test', 'http://127.0.0.1:3000/mcp', false, 5)
-    network.noteCall('mcp-test', 'http://localhost:3000/mcp', false, 5)
-    expect(network.networkLedger()).toHaveLength(before)
-    network.noteCall('updates', 'https://github.com/x', false, 2000)
-    network.noteCall('updates', 'https://github.com/y', false, 3000)
-    expect(network.networkLedger()[0]).toEqual({
-      id: 'updates',
-      host: 'github.com',
+afterEach(() => {
+  clearLedgerForTests()
+  registerNetworkSwitch(() => false)
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+describe('privacy ledger (W3-A-T21)', () => {
+  it('persists JSONL with mode 0600, stores host only, and prunes entries older than 90 days', () => {
+    const now = Date.now()
+    const expired = now - LEDGER_RETENTION_MS - 1_000
+    const recent = now - 60_000
+
+    noteCall('updates', 'https://github.com/skribly/agent?token=secret', false, expired, { bytesOut: 0, bytesIn: 512 })
+    noteCall('trackers', 'https://tracker.skribly.pl/api/v1/issues?secret=xyz', false, recent, {
+      bytesOut: 120,
+      bytesIn: 2048,
+      taskId: 'DOCS-12',
+      paneId: 'pane-1'
+    })
+
+    const filePath = path.join(dir, 'network-ledger.jsonl')
+    expect(fs.existsSync(filePath)).toBe(true)
+    const mode = process.platform === 'win32' ? 0o600 : fs.statSync(filePath).mode & 0o777
+    expect(mode).toBe(0o600)
+
+    const kept = readLedgerEntries(now)
+    expect(kept).toHaveLength(1)
+    expect(kept[0]).toMatchObject({
+      id: 'trackers',
+      host: 'tracker.skribly.pl',
       blocked: false,
-      first: 2000,
-      last: 3000
+      bytesOut: 120,
+      bytesIn: 2048,
+      taskId: 'DOCS-12',
+      paneId: 'pane-1'
+    })
+    expect(JSON.stringify(kept)).not.toMatch(/secret/)
+  })
+
+  it('records blocked calls when the network switch is on and skips loopback', () => {
+    registerNetworkSwitch(() => true)
+    expect(networkBlocked('translation', 'https://translate.googleapis.com/x')).toBe(true)
+    expect(networkBlocked('trackers', 'http://127.0.0.1:8100/api/v1/issues')).toBe(false)
+    expect(networkBlocked('trackers', 'http://localhost:8100/api/v1/issues')).toBe(false)
+
+    const entries = networkLedger()
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({
+      id: 'translation',
+      host: 'translate.googleapis.com',
+      blocked: true
     })
   })
 
-  it('keeps at most 200 entries', () => {
-    for (let i = 0; i < 260; i++) network.noteCall('agent-fork', `https://h${i}.example.com`, false, i)
-    const list = network.networkLedger()
-    expect(list).toHaveLength(200)
-    expect(list[0]?.host).toBe('h259.example.com')
-  })
+  it('records bytes out, bytes in, and task/pane context through netFetch and exports JSON and CSV', async () => {
+    const payload = JSON.stringify({ title: 'hello' })
 
-  it('notes a netFetch call before it is sent', async () => {
-    const transport = vi.fn<(input: string | URL) => Promise<Response>>(async () => new Response('ok'))
-    await network.netFetch('skills-sync', 'https://skills.example.org/index.json', undefined, transport)
-    expect(transport).toHaveBeenCalledTimes(1)
-    expect(network.networkLedger()[0]).toMatchObject({ id: 'skills-sync', host: 'skills.example.org', blocked: false })
+    await netFetch(
+      'trackers',
+      'https://tracker.skribly.pl/api/v1/issues?secret=1',
+      { method: 'POST', body: payload },
+      okTransport,
+      { taskId: 'CORE-7', paneId: 'pane-2' }
+    )
+    await netFetch('trackers', 'http://127.0.0.1:8100/api/v1/issues', undefined, okTransport)
+
+    const entries = networkLedger()
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({
+      id: 'trackers',
+      host: 'tracker.skribly.pl',
+      bytesOut: Buffer.byteLength(payload, 'utf8'),
+      bytesIn: 11,
+      taskId: 'CORE-7',
+      paneId: 'pane-2'
+    })
+
+    const csv = exportLedgerText('csv', entries)
+    expect(csv).toContain('id,host,blocked,bytesOut,bytesIn,first,last,taskId,paneId')
+    expect(csv).toContain('trackers,tracker.skribly.pl,false,17,11,')
+    expect(csv).toContain(',CORE-7,pane-2')
+
+    const json = JSON.parse(exportLedgerText('json', entries)) as Array<{ host: string }>
+    expect(json[0]?.host).toBe('tracker.skribly.pl')
   })
 })

@@ -1590,6 +1590,7 @@ export interface Api {
   usageBoardExport(csv: string): Promise<string | null>
   costSummary(): Promise<CostSummary>
   networkLedger(): Promise<NetworkLedgerEntry[]>
+  networkLedgerExport(format: 'json' | 'csv'): Promise<string | null>
   costRates(force?: boolean): Promise<Settings>
   planLimits(): Promise<PlanLimitsReport>
   limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>

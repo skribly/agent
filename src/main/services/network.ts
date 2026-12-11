@@ -6,12 +6,11 @@
  * (NetworkOffError, or false from networkBlocked) before anything is sent. Loopback addresses stay open: they never
  * leave the machine. The agents in the panes are separate programs and are not reached by this switch.
  * This file imports nothing from Electron, so tests can load it; services/settings.ts registers the reader of the
- * setting. test/network-calls.test.ts fails when a network call exists that this file does not stand in front of.
- * The same three entry points keep the privacy ledger: every call they let out, and every call the switch stopped, is
- * noted with its entry id, the host only (never a path or query) and the first and last time, in memory only, for the
- * list on the Privacy and network page. Loopback calls are not noted, as they never leave the machine.
+ * setting and the 90-day JSONL ledger path. Every outbound call records host, bytes out/in, timestamp, and optional
+ * task or pane id into services/ledger.ts. Loopback calls are not noted, as they never leave the machine.
  */
 import type { NetworkId, NetworkLedgerEntry } from '@shared/privacy'
+import { appendLedgerEntry, readLedgerEntries } from './ledger'
 
 export const NETWORK_OFF_MESSAGE =
   'Połączenia sieciowe aplikacji są wyłączone (Ustawienia → Prywatność i sieć). Nic nie zostało wysłane.'
@@ -44,8 +43,12 @@ export const isLoopback = (target?: string | URL): boolean => {
   }
 }
 
-const LEDGER_MAX = 200
-const ledger = new Map<string, NetworkLedgerEntry>()
+export interface NetworkCallMeta {
+  bytesOut?: number
+  bytesIn?: number
+  taskId?: string
+  paneId?: string
+}
 
 const hostOf = (target?: string | URL): string => {
   if (!target) return ''
@@ -56,26 +59,58 @@ const hostOf = (target?: string | URL): string => {
   }
 }
 
-export function noteCall(id: NetworkId, target: string | URL | undefined, blocked: boolean, now = Date.now()): void {
-  if (isLoopback(target)) return
-  const host = hostOf(target)
-  const key = `${id}\u0000${host}\u0000${blocked}`
-  const seen = ledger.get(key)
-  ledger.delete(key)
-  ledger.set(key, { id, host, blocked, first: seen?.first ?? now, last: now })
-  if (ledger.size > LEDGER_MAX) ledger.delete(ledger.keys().next().value as string)
+const bodyByteLength = (body: RequestInit['body']): number => {
+  if (!body) return 0
+  if (typeof body === 'string') return Buffer.byteLength(body, 'utf8')
+  if (body instanceof Uint8Array) return body.byteLength
+  if (body instanceof ArrayBuffer) return body.byteLength
+  if (ArrayBuffer.isView(body)) return body.byteLength
+  if (body instanceof URLSearchParams) return Buffer.byteLength(body.toString(), 'utf8')
+  return 0
 }
 
-export const networkLedger = (): NetworkLedgerEntry[] => [...ledger.values()].toReversed()
+const responseByteLength = (response: Response): number => {
+  const header = response.headers.get('content-length')
+  if (!header) return 0
+  const parsed = Number.parseInt(header, 10)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
+}
 
-export function networkBlocked(id: NetworkId, target?: string | URL): boolean {
+export function noteCall(
+  id: NetworkId,
+  target: string | URL | undefined,
+  blocked: boolean,
+  now = Date.now(),
+  meta?: NetworkCallMeta
+): void {
+  if (isLoopback(target)) return
+  const host = hostOf(target)
+  appendLedgerEntry(
+    {
+      id,
+      host,
+      blocked,
+      first: now,
+      last: now,
+      bytesOut: meta?.bytesOut ?? 0,
+      bytesIn: meta?.bytesIn ?? 0,
+      ...(meta?.taskId ? { taskId: meta.taskId } : {}),
+      ...(meta?.paneId ? { paneId: meta.paneId } : {})
+    },
+    now
+  )
+}
+
+export const networkLedger = (): NetworkLedgerEntry[] => readLedgerEntries()
+
+export function networkBlocked(id: NetworkId, target?: string | URL, meta?: NetworkCallMeta): boolean {
   const blocked = reader() && !isLoopback(target)
-  noteCall(id, target, blocked)
+  noteCall(id, target, blocked, Date.now(), meta)
   return blocked
 }
 
-export function guard(id: NetworkId, target?: string | URL): void {
-  if (networkBlocked(id, target)) throw new NetworkOffError()
+export function guard(id: NetworkId, target?: string | URL, meta?: NetworkCallMeta): void {
+  if (networkBlocked(id, target, meta)) throw new NetworkOffError()
 }
 
 const MAX_HOPS = 5
@@ -84,19 +119,30 @@ export async function netFetch(
   id: NetworkId,
   input: string | URL,
   init?: RequestInit,
-  transport: (input: string | URL, init?: RequestInit) => Promise<Response> = (i, o) => fetch(i, o)
+  transport: (input: string | URL, init?: RequestInit) => Promise<Response> = (i, o) => fetch(i, o),
+  meta?: NetworkCallMeta
 ): Promise<Response> {
-  guard(id, input)
-  if (!reader()) return transport(input, init)
-  const follow = async (url: URL, hop: number): Promise<Response> => {
-    if (hop > MAX_HOPS) throw new NetworkOffError()
-    const response = await transport(url, { ...init, redirect: 'manual' })
-    if (response.status < 300 || response.status >= 400) return response
-    const location = response.headers.get('location')
-    if (!location) return response
-    const next = new URL(location, url)
-    if (!isLoopback(next)) throw new NetworkOffError()
-    return follow(next, hop + 1)
+  const bytesOut = meta?.bytesOut ?? bodyByteLength(init?.body)
+  if (reader() && !isLoopback(input)) {
+    noteCall(id, input, true, Date.now(), { ...meta, bytesOut, bytesIn: 0 })
+    throw new NetworkOffError()
   }
-  return follow(new URL(input), 0)
+  const run = async (): Promise<Response> => {
+    if (!reader()) return transport(input, init)
+    const follow = async (url: URL, hop: number): Promise<Response> => {
+      if (hop > MAX_HOPS) throw new NetworkOffError()
+      const response = await transport(url, { ...init, redirect: 'manual' })
+      if (response.status < 300 || response.status >= 400) return response
+      const location = response.headers.get('location')
+      if (!location) return response
+      const next = new URL(location, url)
+      if (!isLoopback(next)) throw new NetworkOffError()
+      return follow(next, hop + 1)
+    }
+    return follow(new URL(input), 0)
+  }
+  const response = await run()
+  const bytesIn = meta?.bytesIn ?? responseByteLength(response)
+  noteCall(id, input, false, Date.now(), { ...meta, bytesOut, bytesIn })
+  return response
 }

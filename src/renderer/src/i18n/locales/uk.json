@@ -4503,5 +4503,11 @@
   "Konwencje": "Домовленості",
   "Plik profilu nie jest poprawny, więc Skribly go pomija.": "Файл профілю некоректний, тому Skribly його пропускає.",
   "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly читає цей опис і додає його до файлу завдання кожного агента. Файли скілів лишаються без змін.",
-  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Цей проєкт ще не має профілю. Його запише кнопка встановлення скілів у панелі проєкту (agent-skills init)."
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Цей проєкт ще не має профілю. Його запише кнопка встановлення скілів у панелі проєкту (agent-skills init).",
+  "Rejestr połączeń (90 dni)": "Outbound connection ledger (90 days)",
+  "Eksportuj JSON": "Export JSON",
+  "Eksportuj CSV": "Export CSV",
+  "Bajty": "Bytes",
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped."
 }

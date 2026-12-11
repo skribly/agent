@@ -43,6 +43,7 @@ import { installHook, propose } from './services/commit'
 import { dashboard } from './services/dashboard'
 import { usageBoard, usageBoardExport } from './services/usage-board'
 import { costSummary, refreshEcbRates } from './services/cost'
+import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
 import { getHistoryConsent } from './services/history-consent'
@@ -799,6 +800,7 @@ const handlers: Api = {
   usageBoardExport: async (csv) => usageBoardExport(csv),
   costSummary: async () => costSummary(),
   networkLedger: async () => networkLedger(),
+  networkLedgerExport: async (format) => exportNetworkLedger(format === 'csv' ? 'csv' : 'json'),
   costRates: async (force) => refreshEcbRates(force === true),
   planLimits: async () => readPlanLimits(guardEnv(), getHistoryConsent().codex === true ? codexRoots() : []),
   limitsRecorder: async (action) =>
