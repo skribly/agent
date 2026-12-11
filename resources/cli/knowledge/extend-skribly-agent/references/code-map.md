@@ -35,6 +35,7 @@ One module per feature of the main process.
 - `additions.ts`: Glue of the Extensions tab between the plain-file store and the rest of the app: the folder in the app's data folder, the agent registry that decides which agent scopes exist, the projects, the file dialogs, the MCP integration code and the terminals.
 - `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): deeper changes than a plugin can make, done in the Agent's own source.
 - `agent-guard.ts`: The IO of the agent guard: it writes Skribly's rules into the configuration of other agents and takes exactly those rules out again.
+- `agent-hooks.ts`: The IO of agent state from hooks (shared/agent-hooks.ts holds the events, the payload and the settings edit).
 - `agent-policy.ts`: Reads the managed policy files and answers with the effective caps for a project folder.
 - `agent-tools.ts`: Implements tools and command handling for running and tracking coding agent sessions.
 - `agents.ts`: Manages configured coding agents and their project-specific specifications.
@@ -215,6 +216,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `additions.ts`: Shared model of the Extensions tab ("Rozszerzenia"): the kinds of additions a developer can bring to an agent or to a technology, their scopes, the checks every addition passes before it is stored, and the one-file bundle used by export and import.
 - `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): the shapes and pure rules shared by the main process, the view and the demo.
 - `agent-guard.ts`: The agent guard: which dangerous commands always ask, which groups of commands an agent may run without asking, and the rule entries these become for each agent (Claude Code, Codex, OpenCode).
+- `agent-hooks.ts`: The agent state hooks, shared by the main process and the renderer: which Claude Code hook events Skribly adds, the pane state each event means, the payload the hook script sends to the local endpoint, and the edit of the `hooks` key of Claude Code's settings.json.
 - `agent-policy.ts`: A managed policy that caps permission modes and a few other agent settings for every project on the machine or in a team.
 - `agent-todos.ts`: Reads the task list an agent keeps while it works (Claude Code's TodoWrite tool).
 - `app-schedule.ts`: Pure helpers for schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request appears.
@@ -367,6 +369,7 @@ Shared React components.
 - `AgentDock.tsx`: This component provides the docked agent conversation panel.
 - `AgentGuardSettings.tsx`: This component renders the agent guard section in Settings: the main switch (off by default), per agent the groups of commands it may run without asking, the read-only list of commands that always ask, a preview of the exact files and entries that will change, and the removal of everything Skribly added.
 - `AgentHandoff.tsx`: The dialog that hands a plan item or a document to an agent as a task, the same way the Code view sends code: the prompt is shown first and the person edits it, then it goes to a running session of the project (typed into its terminal) or starts a new session of an installed agent in the Agents layout.
+- `AgentHooksSettings.tsx`: The Settings card of agent state from hooks in the "Sesje i sterowanie" section.
 - `AgentOverview.tsx`: This component shows a keyboard navigable overview of active agent sessions.
 - `AgentToolbar.tsx`: This module contains controls shared by agent chats and terminal sessions.
 - `AppSidebar.tsx`: The sidebar of the window, built on the kit's SidebarRail: a compact rail with one button per section, the section's panel opening to the side over the content (the pin docks it), and below 900 px a drawer whose levels slide in as screens.

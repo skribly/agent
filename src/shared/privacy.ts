@@ -283,6 +283,15 @@ export const LOCAL_LISTENERS = [
     what: 'Serwer HTTP, który w przeglądarce telefonu albo komputera w tej samej sieci lokalnej pokazuje wątki czatu i panele terminala, wysyła wiadomość do wątku czatu przez formularz na jego stronie i odpowiada na pytanie agenta o zgodę w panelu terminala. Link gościa (/guest/…) pokazuje tylko jeden udostępniony wątek i przyjmuje propozycje wiadomości, które osoba przy komputerze wysyła albo odrzuca. Każdy link zawiera losowy 32-bajtowy token. Żądanie z nagłówkiem Host spoza adresów tego komputera jest odrzucane, podobnie jak GET z nagłówkiem Origin i POST, który nie pochodzi ze strony tego serwera.',
     when: 'Tylko gdy włączysz go w Ustawieniach → Sesje i sterowanie, do wyłączenia albo zamknięcia aplikacji. Po restarcie jest wyłączony.',
     why: 'Żeby śledzić pracę agentów z telefonu, dopóki aplikacja jest otwarta.'
+  },
+  {
+    id: 'agent-hooks',
+    title: 'Punkt odbioru hooków agentów',
+    files: ['src/main/services/agent-hooks.ts'],
+    address: '127.0.0.1, losowy port',
+    what: 'Serwer HTTP tylko na pętli zwrotnej, który przyjmuje od skryptu hooka Claude Code id panelu i nazwę zdarzenia. Port i sekret tej instalacji są w pliku agent-hooks/endpoint.json w folderze danych, z prawami tylko dla właściciela; żądanie bez sekretu, z innym nagłówkiem Host albo z nagłówkiem Origin jest odrzucane.',
+    when: 'Tylko gdy włączysz hooki w Ustawieniach → Sesje i sterowanie, od startu aplikacji do ich usunięcia.',
+    why: 'Żeby „Czeka na Ciebie” i koniec tury w panelu pochodziły od samego agenta, a nie z odczytu ekranu.'
   }
 ] as const satisfies readonly LocalListener[]
 
@@ -345,6 +354,16 @@ export const FOLDER_USES = [
     what: 'Tylko gdy sam włączysz strażnika w Ustawieniach i potwierdzisz listę plików: dopisuje reguły pytania przed groźnymi poleceniami (i wybrane grupy poleceń bez pytania) do konfiguracji Claude Code, Codex i OpenCode oraz skrypt haka do własnego folderu danych. Przed pierwszą zmianą pliku odkłada jego kopię w folderze danych, zapisuje w rejestrze, co dodał, i przy wyłączeniu usuwa dokładnie te wpisy. Twoich własnych wpisów nie zmienia.',
     when: 'Wyłącznie po potwierdzeniu w Ustawieniach, przy zmianie grup i przy wyłączeniu strażnika.',
     why: 'Żeby agenci zawsze pytali przed usuwaniem plików, force pushem, publikacją i innymi groźnymi poleceniami.'
+  },
+  {
+    id: 'agent-hooks',
+    title: 'Hooki stanu agentów',
+    paths: '~/.claude/settings.json (albo folder z CLAUDE_CONFIG_DIR)',
+    access: 'read-write',
+    files: ['src/main/services/agent-hooks.ts', 'src/main/ipc.ts'],
+    what: 'Tylko gdy sam włączysz hooki w Ustawieniach → Sesje i sterowanie i potwierdzisz: dopisuje do klucza hooks cztery wpisy uruchamiające skrypt z folderu danych aplikacji, a przed pierwszą zmianą odkłada kopię pliku w folderze danych. Usunięcie zabiera dokładnie te wpisy; Twoich własnych hooków nie zmienia.',
+    when: 'Wyłącznie po potwierdzeniu w Ustawieniach, przy włączeniu i usunięciu hooków.',
+    why: 'Żeby Claude Code sam zgłaszał pracę, pytanie o zgodę i koniec tury.'
   },
   {
     id: 'plan-limits',

@@ -14,7 +14,8 @@
  * never stops the others. The Resources view reads the process id of each pane whose program still runs. A new agent
  * session without a chosen model starts with the agent's default model from Settings (defaultModels); a resumed one
  * keeps its own. A usage limit on the bottom of the screen of a Claude Code or Codex pane is published with the pane
- * (limit, cleared when the agent works again).
+ * (limit, cleared when the agent works again). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen
+ * until the person types into the pane or 30 minutes pass, except that an approval prompt on screen always shows.
  */
 import { withLegacyEnv } from '../legacy'
 import { randomUUID } from 'node:crypto'
@@ -73,12 +74,15 @@ import {
   agentFromBinary,
   agentFromScreen,
   classify,
+  hookVerdict,
   INTERPRETERS,
   previewLines,
   QUIET_MS,
   ScreenTracker,
   SHELLS,
   step,
+  withHook,
+  type HookMark,
   type Verdict
 } from './detect'
 import { DISCOVERABLE, findSession } from './native-sessions'
@@ -106,6 +110,7 @@ interface Session {
   booted: boolean
   exited: boolean
   verdict?: Verdict
+  hook?: HookMark
   source: DetectionExplain['source']
   process?: string
   processCheckedAt: number
@@ -220,7 +225,7 @@ function evaluate(s: Session, now: number): void {
     if (found) applyAgent(s, found)
   }
   const agent = s.info.agent
-  const verdict = classify(screen, agent)
+  const verdict = withHook(classify(screen, agent), hookVerdict(s.hook, s.lastInput, now))
   s.verdict = verdict
   if (verdict?.state === 'working') s.turn = true
   if (s.info.status === 'working' && s.booted && s.busySince && now - s.busySince >= (hasAgent(s) ? 6000 : 3000))
@@ -271,6 +276,14 @@ export const currentApproval = (id: string): Approval | undefined => {
 }
 
 export const approveTerminal = answerApproval
+
+export function applyHookState(id: string, state: HookMark['state']): void {
+  const s = sessions.get(id)
+  if (!s || s.info.status === 'exited') return
+  s.hook = { state, at: Date.now() }
+  if (state === 'working') s.turn = true
+  s.dirty = true
+}
 
 setApprovalSource({ current: currentApproval, answer: answerApproval })
 

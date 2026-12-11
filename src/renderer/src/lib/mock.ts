@@ -153,6 +153,7 @@ const MIN = 60_000
 const HOUR = 60 * MIN
 const DAY = 24 * HOUR
 const HOME = '~'
+let mockHooks: 'none' | 'installed' = 'none'
 const DATA_DIR = `${HOME}/Library/Application Support/Skribly`
 const USER = { name: 'Anna Nowak', email: 'anna.nowak@example.com' }
 
@@ -8675,6 +8676,16 @@ export const mockApi: Api = {
     return csv ? `${HOME}/skribly-usage.csv` : null
   },
 
+  async agentHooks(action) {
+    if (action === 'install') mockHooks = 'installed'
+    if (action === 'remove') mockHooks = 'none'
+    return {
+      claude: mockHooks,
+      settingsFile: `${HOME}/.claude/settings.json`,
+      nodeAvailable: true,
+      listening: mockHooks !== 'none'
+    }
+  },
   async costSummary() {
     await tick(60, 140)
     const prices = effectivePrices(settings.cost.overrides)

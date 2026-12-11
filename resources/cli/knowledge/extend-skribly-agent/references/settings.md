@@ -73,11 +73,11 @@ its default field by field. A new choice is added there, to the search index and
 | `autoCompact`         | `false`                  | Settings → Agents → Compact automatically           | when a Claude Code turn ends at or above `compactAt`, or at 80% of a known context window, `/compact` is typed into the session (terminal or chat) once, until its context falls below the threshold again                    |
 | `prompts.suggestions` | `true`                   | Settings → Agents → Prompt suggestions              | the composer of an agent suggests skills after `/`, saved prompts and starters ([Prompt suggestions](../how-to/prompt-suggestions.md)); off, `/` shows the plain command list                                                 |
 | `prompts.library`     | `[]`                     | Settings → Agents → Saved prompts, composer         | the saved prompts: `id`, `title`, `text`, `updatedAt` and, for a prompt of one project, `projectId`; at most 300, newest first                                                                                                |
-| `restoreSessions`     | `true`                   | Settings → Sessions and control                     | panes come back after a restart                                                                                                                                                                                               |
-| `keepSessions`        | `false`                  | Settings → Sessions and control                     | agents keep running in tmux after the app quits                                                                                                                                                                               |
-| `worktreesDir`        | `""`                     | Settings → Sessions and control                     | the folder for new worktrees; empty is next to the repository                                                                                                                                                                 |
-| `machines`            | `[]`                     | Settings → Sessions and control → SSH machines      | the machines a pane can start on over SSH                                                                                                                                                                                     |
-| `controlApi`          | `true`                   | Settings → Sessions and control → Local control API | the local API behind the `skribly` command and MCP server                                                                                                                                                                     |
+| `restoreSessions`     | `true`                   | Settings → Sessions & control                       | panes come back after a restart                                                                                                                                                                                               |
+| `keepSessions`        | `false`                  | Settings → Sessions & control                       | agents keep running in tmux after the app quits                                                                                                                                                                               |
+| `worktreesDir`        | `""`                     | Settings → Sessions & control                       | the folder for new worktrees; empty is next to the repository                                                                                                                                                                 |
+| `machines`            | `[]`                     | Settings → Sessions & control → SSH machines        | the machines a pane can start on over SSH                                                                                                                                                                                     |
+| `controlApi`          | `true`                   | Settings → Sessions & control → Local control API   | the local API behind the `skribly` command and MCP server                                                                                                                                                                     |
 | `trackerWatch`        | `true`                   | Settings → Task trackers                            | watches the trackers for changes to your tasks                                                                                                                                                                                |
 | `cost`                | see `src/shared/cost.ts` | Settings → Cost                                     | showing cost, currency, plans, subscription limits in the title bar (`limits`), budgets and prices                                                                                                                            |
 
@@ -125,6 +125,13 @@ depend on. Every switch is off by default, and a feature works only after its sw
 A few conveniences stay in the browser storage of the window, because they belong to one installation and are not
 worth carrying in an archive: the open Settings section, the last view (for `startupView: "last"`), the last project,
 the open state of the agent panel (for `panels.dockAtStart: "last"`) and the rail's pin.
+
+Agent state from hooks (Settings → Sessions & control) is not a setting either. It is on while Skribly's four entries
+(UserPromptSubmit, PostToolUse, Notification, Stop) are in the `hooks` key of Claude Code's `settings.json`; the hook
+script and `agent-hooks/endpoint.json` (port and per-install secret, readable by its owner only) live in the data
+folder. With it on, a Claude Code pane shows "Waiting for you" on a permission or other notification and ends the turn on
+Stop, as reported by Claude Code itself; the screen still decides when no hook has spoken, after the person types, after
+30 minutes, and whenever an approval prompt is on screen.
 
 ## Not in the app yet
 

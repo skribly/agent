@@ -44,6 +44,7 @@ import { dashboard } from './services/dashboard'
 import { usageBoard, usageBoardExport } from './services/usage-board'
 import { costSummary, refreshEcbRates } from './services/cost'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
+import { hooksState, installClaudeHooks, removeClaudeHooks, resumeHookEndpoint } from './services/agent-hooks'
 import { getHistoryConsent } from './services/history-consent'
 import { codexRoots } from './services/usage'
 import { historyList, historyResume, historyTranscript } from './services/session-history'
@@ -85,6 +86,7 @@ import {
   getTerminal,
   killTerminal,
   listTerminals,
+  applyHookState,
   approveTerminal,
   currentApproval,
   markSeen,
@@ -804,6 +806,12 @@ const handlers: Api = {
       : action === 'remove'
         ? removeRecorder(guardEnv())
         : recorderState(guardEnv()),
+  agentHooks: async (action) =>
+    action === 'install'
+      ? installClaudeHooks(guardEnv(), applyHookState)
+      : action === 'remove'
+        ? removeClaudeHooks(guardEnv())
+        : hooksState(guardEnv()),
   historyList: async () => historyList(),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
@@ -1077,6 +1085,7 @@ export function registerIpc(appUrl: string, ready: Promise<void> = Promise.resol
     try {
       autoEditorDefault()
     } catch {}
+    void resumeHookEndpoint(guardEnv(), applyHookState).catch(() => undefined)
     return undefined
   })
   ipcMain.handle('skribly:invoke', async (event, method: ApiMethod, args: unknown[]) => {
