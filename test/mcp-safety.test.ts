@@ -92,10 +92,9 @@ describe('safeMcpSpec', () => {
 })
 
 describe('agentSafeguards and canAutoApproveUnattended', () => {
-  it('closes the auto-approval of Gemini CLI and Cursor and adds nothing for the others', () => {
+  it('closes the auto-approval of Gemini CLI and adds nothing for the others (Cursor has no mcp.json autoApprove key)', () => {
     expect(agentSafeguards('gemini')).toEqual({ trust: false })
-    expect(agentSafeguards('cursor')).toEqual({ autoApprove: [] })
-    for (const agent of ['claude', 'codex', 'opencode', 'qwen']) expect(agentSafeguards(agent)).toEqual({})
+    for (const agent of ['claude', 'codex', 'cursor', 'opencode', 'qwen']) expect(agentSafeguards(agent)).toEqual({})
   })
 
   it('lets an unattended session skip the question only for a tool that reads and does not destroy', () => {
@@ -120,13 +119,13 @@ describe('mcpAdd with safe defaults', () => {
     ).rejects.toThrow(/wygląda na sekret/)
   })
 
-  it('writes Gemini with trust off and Cursor with an empty autoApprove, and Claude-style files without either', async () => {
+  it('writes Gemini with trust off and Cursor without an invented autoApprove key', async () => {
     fs.mkdirSync(project, { recursive: true })
     await mcpAdd({ agents: ['gemini', 'cursor'], scope: 'project', projectId: 'p1', spec: remote('https://x.dev/mcp') })
     const gemini = JSON.parse(fs.readFileSync(path.join(project, '.gemini', 'settings.json'), 'utf8'))
     const cursor = JSON.parse(fs.readFileSync(path.join(project, '.cursor', 'mcp.json'), 'utf8'))
     expect(gemini.mcpServers.docs.trust).toBe(false)
-    expect(cursor.mcpServers.docs.autoApprove).toEqual([])
+    expect(cursor.mcpServers.docs.autoApprove).toBeUndefined()
     expect(cursor.mcpServers.docs.trust).toBeUndefined()
   })
 })

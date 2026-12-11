@@ -48,6 +48,7 @@ import { eachSequential } from '../sequential'
 import { agentSafeguards, safeMcpSpec } from './mcp-safety'
 
 export const home = os.homedir()
+const activeHome = (): string => process.env.SKRIBLY_TEST_HOME || home
 const DIRECTORY_CACHE = path.join(home, '.claude', 'plugins', 'plugin-directory-cache-v2.json')
 const DIRECTORY = 'anthropic-plugin-directory'
 
@@ -109,27 +110,56 @@ export function parseJsoncConfig(file: string): { raw: string; data: Json; exist
   return { raw, data: parsed as Json, existed: true }
 }
 
+const MAX_MCP_BACKUPS = 10
+
 export function backupMcpFile(file: string, agent: string): string | undefined {
   if (!fs.existsSync(file)) return undefined
   const dir = path.join(app.getPath('userData'), 'backups', 'mcp')
-  fs.mkdirSync(dir, { recursive: true })
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+  const stamp = `${new Date().toISOString().replace(/[:.]/g, '-')}-${process.hrtime.bigint()}`
   const dest = path.join(dir, `${agent}-${stamp}-${path.basename(file)}`)
   fs.copyFileSync(file, dest)
+  try {
+    fs.chmodSync(dest, 0o600)
+  } catch {}
+  const prefix = `${agent}-`
+  const own = fs
+    .readdirSync(dir)
+    .filter((name) => name.startsWith(prefix))
+    .toSorted()
+  if (own.length > MAX_MCP_BACKUPS) {
+    for (const stale of own.slice(0, own.length - MAX_MCP_BACKUPS)) {
+      try {
+        fs.unlinkSync(path.join(dir, stale))
+      } catch {}
+    }
+  }
   return dest
 }
 
-export function editJsoncConfig(file: string, agent: string, jsonPath: string[], value: unknown): void {
+export function editJsoncConfigBatch(
+  file: string,
+  agent: string,
+  edits: ReadonlyArray<{ path: string[]; value: unknown }>
+): void {
   if (linkedInsideProject(file))
     throw new Error('Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.')
   const { raw, existed } = parseJsoncConfig(file)
   if (existed) backupMcpFile(file, agent)
-  const next = applyEdits(raw, modify(raw, jsonPath, value, { formattingOptions: detectFormatting(raw) }))
+  const formattingOptions = detectFormatting(raw)
+  let next = raw
+  for (const edit of edits) {
+    next = applyEdits(next, modify(next, edit.path, edit.value, { formattingOptions }))
+  }
   const output = next.endsWith('\n') ? next : `${next}\n`
   fs.mkdirSync(path.dirname(file), { recursive: true })
   const tmp = `${file}.skribly-${process.pid}.tmp`
   fs.writeFileSync(tmp, output)
   fs.renameSync(tmp, file)
+}
+
+export function editJsoncConfig(file: string, agent: string, jsonPath: string[], value: unknown): void {
+  editJsoncConfigBatch(file, agent, [{ path: jsonPath, value }])
 }
 
 export const projectPath = (projectId?: string): string | undefined =>
@@ -293,9 +323,7 @@ export async function pluginToggle(opts: {
     return
   }
   const file = settingsFile(opts.scope, cwd)
-  const data = readFile<Json>(file, {})
-  data.enabledPlugins = { ...(data.enabledPlugins as Json), [opts.id]: opts.enabled }
-  writeFile(file, data)
+  editJsoncConfig(file, 'claude', ['enabledPlugins', opts.id], opts.enabled)
 }
 
 export async function pluginInstall(opts: { id: string; scope: PluginScope; projectId?: string }): Promise<string> {
@@ -339,7 +367,49 @@ function describe(config: Json): Pick<McpServer, 'transport' | 'target'> {
   return { transport: 'stdio', target: [config.command, ...args].filter(Boolean).join(' ') }
 }
 
-export const codexFile = () => path.join(process.env.CODEX_HOME || path.join(home, '.codex'), 'config.toml')
+export const codexFile = () => path.join(process.env.CODEX_HOME || path.join(activeHome(), '.codex'), 'config.toml')
+
+export function validateCodexToml(text: string, file: string): void {
+  const lines = text.split(/\r?\n/)
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim()
+    if (!trimmed || trimmed.startsWith('#')) continue
+    if (trimmed.startsWith('[')) {
+      if (!/^\[{1,2}\s*[^[\]]+\s*\]{1,2}\s*(#.*)?$/.test(trimmed)) {
+        throw new Error(
+          `Nie można zmienić konfiguracji Codex: plik ${file} zawiera błąd składni TOML w linii ${i + 1}.`
+        )
+      }
+      continue
+    }
+    const eq = trimmed.indexOf('=')
+    if (eq <= 0) {
+      throw new Error(`Nie można zmienić konfiguracji Codex: plik ${file} zawiera błąd składni TOML w linii ${i + 1}.`)
+    }
+    const val = trimmed.slice(eq + 1).trim()
+    if (!val) {
+      throw new Error(`Nie można zmienić konfiguracji Codex: plik ${file} zawiera błąd składni TOML w linii ${i + 1}.`)
+    }
+    let inDouble = false
+    let inSingle = false
+    let escaped = false
+    for (const ch of val) {
+      if (escaped) {
+        escaped = false
+        continue
+      }
+      if (ch === '\\' && inDouble) {
+        escaped = true
+        continue
+      }
+      if (ch === '"' && !inSingle) inDouble = !inDouble
+      else if (ch === "'" && !inDouble) inSingle = !inSingle
+    }
+    if (inDouble || inSingle) {
+      throw new Error(`Nie można zmienić konfiguracji Codex: plik ${file} zawiera niedomknięty napis w linii ${i + 1}.`)
+    }
+  }
+}
 const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const sectionHeader = (name: string) =>
   new RegExp(`^\\s*\\[\\s*mcp_servers\\.(?:"${escapeRe(name)}"|${escapeRe(name)})\\s*\\]\\s*(#[^\\n]*)?$`)
@@ -415,7 +485,9 @@ function codexServers(): McpServer[] {
 
 function codexToggle(name: string, enabled: boolean): void {
   const file = codexFile()
-  const next = setCodexEnabled(fs.readFileSync(file, 'utf8'), name, enabled)
+  const raw = fs.readFileSync(file, 'utf8')
+  validateCodexToml(raw, file)
+  const next = setCodexEnabled(raw, name, enabled)
   if (next === undefined) throw new Error(`Nie ma serwera ${name} w ${file}.`)
   backupMcpFile(file, 'codex')
   fs.writeFileSync(file, next)
@@ -429,14 +501,15 @@ export interface JsonSource {
 }
 
 export function jsonSources(cwd?: string): JsonSource[] {
+  const h = activeHome()
   const list: JsonSource[] = [
-    { agent: 'claude', scope: 'user', file: path.join(home, '.claude.json'), at: ['mcpServers'] },
-    { agent: 'cursor', scope: 'user', file: path.join(home, '.cursor', 'mcp.json'), at: ['mcpServers'] },
-    { agent: 'gemini', scope: 'user', file: path.join(home, '.gemini', 'settings.json'), at: ['mcpServers'] }
+    { agent: 'claude', scope: 'user', file: path.join(h, '.claude.json'), at: ['mcpServers'] },
+    { agent: 'cursor', scope: 'user', file: path.join(h, '.cursor', 'mcp.json'), at: ['mcpServers'] },
+    { agent: 'gemini', scope: 'user', file: path.join(h, '.gemini', 'settings.json'), at: ['mcpServers'] }
   ]
   if (cwd) {
     list.push(
-      { agent: 'claude', scope: 'local', file: path.join(home, '.claude.json'), at: ['projects', cwd, 'mcpServers'] },
+      { agent: 'claude', scope: 'local', file: path.join(h, '.claude.json'), at: ['projects', cwd, 'mcpServers'] },
       { agent: 'claude', scope: 'project', file: path.join(cwd, '.mcp.json'), at: ['mcpServers'] },
       { agent: 'cursor', scope: 'project', file: path.join(cwd, '.cursor', 'mcp.json'), at: ['mcpServers'] },
       { agent: 'gemini', scope: 'project', file: path.join(cwd, '.gemini', 'settings.json'), at: ['mcpServers'] }
@@ -496,8 +569,10 @@ export async function mcpToggle(opts: { server: McpServer; enabled: boolean; pro
       off.add(s.name)
       on.delete(s.name)
     }
-    editJsoncConfig(file, 'claude', ['disabledMcpjsonServers'], [...off])
-    editJsoncConfig(file, 'claude', ['enabledMcpjsonServers'], [...on])
+    editJsoncConfigBatch(file, 'claude', [
+      { path: ['disabledMcpjsonServers'], value: [...off] },
+      { path: ['enabledMcpjsonServers'], value: [...on] }
+    ])
     await excludeLocally(cwd, '.claude/settings.local.json')
     return
   }
@@ -611,6 +686,7 @@ export async function mcpAdd(opts: {
     if (agent === 'codex') {
       const file = codexFile()
       const text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
+      if (text) validateCodexToml(text, file)
       if (sectionHeader(spec.name).test(text.split('\n').find((l) => sectionHeader(spec.name).test(l)) || ''))
         throw new Error(`Codex ma już serwer ${spec.name}.`)
       fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -649,8 +725,10 @@ export async function mcpRemove(opts: { server: McpServer; projectId?: string })
   if (!s.enabled && s.agent !== 'codex' && !(s.agent === 'claude' && s.scope === 'project')) return
   if (s.agent === 'codex') {
     const file = codexFile()
+    const raw = fs.readFileSync(file, 'utf8')
+    validateCodexToml(raw, file)
     backupMcpFile(file, 'codex')
-    fs.writeFileSync(file, removeCodexSection(fs.readFileSync(file, 'utf8'), s.name))
+    fs.writeFileSync(file, removeCodexSection(raw, s.name))
     return
   }
   if (s.agent === 'claude' && resolveAgent('claude')) {

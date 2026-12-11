@@ -7,11 +7,11 @@
  * person's own files. A remote server must use https unless it runs on this machine, and an `npx`, `bunx`, `pnpx` or
  * `uvx` package without a version is noted, because each start then fetches whatever is newest.
  *
- * Two agents have a switch that lets a server's tools run without asking: Gemini CLI's `trust` and Cursor's
- * `autoApprove`. agentSafeguards writes both closed (`trust: false`, `autoApprove: []`) into every entry the app adds,
- * so a server starts by asking for each tool. canAutoApproveUnattended is the rule an unattended session applies to a
- * tool before it may skip the question: only a tool that says it reads (`readOnlyHint: true`) and does not say it
- * destroys (`destructiveHint` not true); a tool with no annotations always asks.
+ * Gemini CLI has a switch (`trust`) that lets a server's tools run without asking; agentSafeguards writes `trust: false`
+ * into every Gemini entry the app adds so a server starts by asking for each tool. Cursor controls tool auto-approval in
+ * its own settings UI rather than `mcp.json`, so no invented key is written for Cursor. canAutoApproveUnattended is the
+ * rule an unattended session applies to a tool before it may skip the question: only a tool that says it reads
+ * (`readOnlyHint: true`) and does not say it destroys (`destructiveHint` not true); a tool with no annotations always asks.
  */
 import type { McpSpec, PluginScope } from '@shared/types'
 
@@ -34,7 +34,6 @@ export const canAutoApproveUnattended = (tool: McpToolHints): boolean =>
 
 export function agentSafeguards(agent: string): Record<string, unknown> {
   if (agent === 'gemini') return { trust: false }
-  if (agent === 'cursor') return { autoApprove: [] }
   return {}
 }
 
