@@ -16,12 +16,13 @@ export type HookKind = 'idle' | 'attention'
 export type HookStatus = 'none' | 'installed' | 'partial'
 
 export const HOOK_SCRIPT = 'skribly-state.mjs'
-export const HOOK_AGENTS = ['claude', 'gemini', 'codex'] as const
+export const HOOK_AGENTS = ['claude', 'gemini', 'codex', 'cursor'] as const
 export type HookAgent = (typeof HOOK_AGENTS)[number]
 export const HOOK_AGENT_NAMES: Record<HookAgent, string> = {
   claude: 'Claude Code',
   gemini: 'Gemini CLI',
-  codex: 'Codex'
+  codex: 'Codex',
+  cursor: 'Cursor'
 }
 
 const WORKING = ['UserPromptSubmit', 'PostToolUse', 'BeforeAgent', 'AfterTool'] as const
@@ -33,13 +34,15 @@ export type HookEvent = (typeof HOOK_EVENTS)[number]
 export const AGENT_HOOK_EVENTS: Record<HookAgent, readonly HookEvent[]> = {
   claude: ['UserPromptSubmit', 'PostToolUse', 'Notification', 'Stop'],
   gemini: ['BeforeAgent', 'AfterTool', 'Notification', 'AfterAgent'],
-  codex: ['UserPromptSubmit', 'PostToolUse', 'PermissionRequest', 'Stop', 'Interrupt']
+  codex: ['UserPromptSubmit', 'PostToolUse', 'PermissionRequest', 'Stop', 'Interrupt'],
+  cursor: ['UserPromptSubmit', 'PostToolUse', 'PermissionRequest', 'Stop']
 }
 
 const HANDLER: Record<HookAgent, Record<string, unknown>> = {
   claude: { timeout: 5 },
   gemini: { name: 'skribly-state', timeout: 5000 },
-  codex: { timeout: 3, async: true }
+  codex: { timeout: 3, async: true },
+  cursor: { timeout: 5 }
 }
 
 export const HOOK_BODY_MAX = 4096

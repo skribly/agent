@@ -57,6 +57,7 @@ const readText = (file: string): string | undefined => {
 export function hookFile(agent: HookAgent, g: Pick<HooksEnv, 'home' | 'env'>): string {
   if (agent === 'gemini') return path.join(g.env.GEMINI_CLI_HOME || g.home, '.gemini', 'settings.json')
   if (agent === 'codex') return path.join(g.env.CODEX_HOME || path.join(g.home, '.codex'), 'hooks.json')
+  if (agent === 'cursor') return path.join(g.env.CURSOR_HOME || path.join(g.home, '.cursor'), 'hooks.json')
   return agentFile('claude', g)
 }
 

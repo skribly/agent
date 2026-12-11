@@ -271,4 +271,64 @@ describe('agent hooks service', () => {
       ['p3', 'done']
     ])
   })
+
+  it('installs, re-installs idempotently, and removes hooks for Cursor in ~/.cursor/hooks.json', async () => {
+    const file = path.join(env().home, '.cursor', 'hooks.json')
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    const original = '{\n  "version": 1\n}\n'
+    fs.writeFileSync(file, original)
+
+    await installAgentHooks('cursor', env(), onState)
+    const afterFirst = fs.readFileSync(file, 'utf8')
+    expect(hooksState(env()).agents.cursor.status).toBe('installed')
+    expect(afterFirst).toContain(HOOK_SCRIPT)
+
+    await installAgentHooks('cursor', env(), onState)
+    expect(fs.readFileSync(file, 'utf8')).toBe(afterFirst)
+
+    await removeAgentHooks('cursor', env())
+    expect(hooksState(env()).agents.cursor.status).toBe('none')
+    expect(fs.readFileSync(file, 'utf8')).toBe(original)
+  })
+
+  it('restores exact original bytes on uninstall both with and without a pre-existing hooks key', async () => {
+    const claudeFile = hookFile('claude', env())
+    fs.mkdirSync(path.dirname(claudeFile), { recursive: true })
+    const withoutHooks = '{\n  "theme": "dark",\n  "model": "sonnet"\n}\n'
+    fs.writeFileSync(claudeFile, withoutHooks)
+
+    await installAgentHooks('claude', env(), onState)
+    await removeAgentHooks('claude', env())
+    expect(fs.readFileSync(claudeFile, 'utf8')).toBe(withoutHooks)
+
+    const withOwnHooks =
+      '{\n  "theme": "dark",\n  "hooks": {\n    "Stop": [\n      {\n        "hooks": [\n          {\n            "type": "command",\n            "command": "echo done"\n          }\n        ]\n      }\n    ]\n  }\n}\n'
+    fs.writeFileSync(claudeFile, withOwnHooks)
+
+    await installAgentHooks('claude', env(), onState)
+    await removeAgentHooks('claude', env())
+    expect(fs.readFileSync(claudeFile, 'utf8')).toBe(withOwnHooks)
+  })
+
+  it('leaves a malformed user settings file untouched and throws a clear error', async () => {
+    const claudeFile = hookFile('claude', env())
+    fs.mkdirSync(path.dirname(claudeFile), { recursive: true })
+    const malformed = '{ "theme": "dark", "hooks": [ broken'
+    fs.writeFileSync(claudeFile, malformed)
+
+    await expect(installAgentHooks('claude', env(), onState)).rejects.toThrow(/settings\.json/)
+    expect(fs.readFileSync(claudeFile, 'utf8')).toBe(malformed)
+  })
+
+  it('falls back to screen reading when no hook event exists and prefers hook state per pane', () => {
+    const now = Date.now()
+    const screenWorking = { state: 'working' as const, rule: 'spinner' }
+    const screenBlocked = { state: 'blocked' as const, rule: 'approval' }
+
+    expect(withHook(screenWorking, hookVerdict(undefined, 0, now))).toEqual(screenWorking)
+
+    const hookDone = hookVerdict({ state: 'done', at: now - 1_000 }, now - 5_000, now)
+    expect(withHook(screenWorking, hookDone)).toEqual({ state: 'idle', rule: 'hook' })
+    expect(withHook(screenBlocked, hookDone)).toEqual(screenBlocked)
+  })
 })
