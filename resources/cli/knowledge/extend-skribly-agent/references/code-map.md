@@ -263,6 +263,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `merge-request.ts`: The address of the "new merge request" page of a forge, for GitHub and GitLab alike.
 - `next-prompt.ts`: Suggests the next message of a chat session, on request: the last turns go to a one-shot, read-only agent that answers with a single message the person might send next.
 - `opencode-provider.ts`: An OpenAI-compatible provider for OpenCode: the checks of what the person types and the provider entry that goes into OpenCode's own configuration.
+- `own-method.ts`: Looks up a method by name in a fixed table of handlers: the IPC handlers of src/main/ipc.ts and the control API methods of src/main/services/control.ts.
 - `pane-changes.ts`: The change preview beside a pane: the files its working folder changed, with added and removed lines.
 - `path-pattern.ts`: Path patterns of a project, as the Plan and Documents views use them: `TODO.md`, `.docs/plan/**\/*.md`.
 - `permission-mode.ts`: The four permission modes of a session: supervised (the person is asked), accept edits, auto with the agent's own review, and full access.
@@ -283,6 +284,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `privacy.ts`: The privacy sheet: every place where the app itself talks to the network, every folder outside its own data folder that it reads or writes, and the local ports it opens.
 - `production-error.ts`: Pure helpers for a grouped production error: parse the report, pick files from a stack, and suggest a commit range that may have introduced it.
 - `project-actions.ts`: Reads the checked-in project actions: a `.skribly/actions.json` file in the repository that names the command which prepares a new worktree (`setup`) and the one that tidies it when a task's worktree is released (`settle`).
+- `project-profile.ts`: The project profile of `.skribly/project.json` as the Agent reads it, in place of the old "adapt" step that had an agent rewrite the installed skills.
 - `project-repos.ts`: Pure helpers for a project that spans several repositories: the main folder plus extra repos, a picker key, and grouping of changes by repository.
 - `prompt-suggest.ts`: Prompt suggestions for the composer of an agent: the saved prompt library, the skills read from the agent-skills CLI, and the ranking that turns what the person typed into a short list.
 - `prompt-text.ts`: Cleans text that came from a project's files before it goes into an agent's terminal as a prompt.
@@ -405,6 +407,7 @@ Shared React components.
 - `PrefRow.tsx`: One row of Settings for a choice of src/shared/preferences.ts: the title and hint, the control and a reset button that writes the default back (disabled while the default is in place).
 - `PrivacySettings.tsx`: This component renders the privacy sheet in Settings: the switch "no network calls by the app", the per-agent answers for reading history files, and the lists of network calls, folders and local ports.
 - `ProductionErrorPanel.tsx`: A panel that takes a grouped production error, shows the suspected commit range, starts an agent to propose a fix, and can open a draft pull request.
+- `ProjectProfile.tsx`: The project profile dialog of the Skills view: what `agent-skills init` wrote to `.skribly/project.json` (stack, commands, conventions) and the workflow file, as the Agent reads them and adds them to every task's TASK.md.
 - `ProjectSkills.tsx`: The skills of the open workspace, as the agent-skills CLI sees them.
 - `PromptSuggest.tsx`: Prompt suggestions while the person types to an agent, and the library of saved prompts.
 - `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.
@@ -484,6 +487,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
 - `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions.
+- `mock-cast.ts`: The shared demo cast of Skribly as the demo mode uses it: the people, projects and labels of demo-cast.json, the Agent's copy of core's cast (scripts/demo-cast.mjs writes it, test/demo-cast.test.ts compares it with core).
 - `mock-docs.ts`: Demo data of the Documents view: the demo project's README (the one the Code view shows), a changelog with its unreleased part below a release, a small `.docs/` folder with a how-to page, a reference page with a diagram and three decision records.
 - `mock-drafts.ts`: Demo data of the task drafts and the background start queue: WEB-142 comes with an estimate and a merge request draft, saved drafts are kept in memory, and queued starts finish after a short pause, as the app's queue would.
 - `mock-fork.ts`: Demo data of the fork path: a cloned source of the Agent in the demo data folder and one change, built and with two commits over develop, so every button of the card shows.
@@ -527,6 +531,7 @@ Build, release, screenshot and documentation scripts.
 
 - `agent-plugin.mjs`: Writes the package @skribly/agent-plugin into packages/agent-plugin/dist/: the types and helpers a plugin of the extension API is written against (.docs/adr/0002-plugin-api.md), compiled by tsc from the very files the app uses (src/shared/plugin-api.ts, plugin-permissions.ts and plugin-sdk.ts), so the package and the app cannot disagree.
 - `check-languages.mjs`: Browser check of the interface languages in the demo mode (the renderer on the data of src/renderer/src/lib/mock.ts).
+- `demo-cast.mjs`: Writes src/renderer/src/lib/demo-cast.json, the Agent's copy of the shared demo cast of Skribly: the people, organisations, memberships, projects and labels of core's src/server/seed/cast.ts (exported by @skribly/core/server/seed, described in core's .docs/reference/demo-cast.md).
 - `demo.mjs`: The shared server and helpers of the demo mode for screenshots (screenshots.mjs) and recordings (recordings.mjs): the interface runs in a plain browser on sample data (src/renderer/src/lib/mock.ts), so neither Electron nor real projects are needed.
 - `i18n-extract.mjs`: Lists the Polish interface strings found in the sources that have no entry in en.json.
 - `knowledge.mjs`: Writes the self-knowledge pack of Skribly Agent into resources/cli/knowledge/: a versioned description of how the Agent works and how it is extended, for coding agents that change or extend it.

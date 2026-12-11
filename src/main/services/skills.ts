@@ -7,7 +7,8 @@
  * (.docs/adr/0001-cli-without-run-as-node.md). Without that CLI the skill folders are copied.
  * The per-project panel (stacks, token cost, on or off, doctor problems, init, enable and disable) reads only what the CLI
  * and skills.json say, through skills-cli.ts; "Train for this project" opens a shell pane that runs `init` and an agent
- * pane that is handed the train-skills skill.
+ * pane that is handed the train-skills skill. The project profile (`.skribly/project.json` and the workflow file) is
+ * read, never written, in place of the old step that had an agent rewrite the installed skills (project-rules.ts).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -20,12 +21,14 @@ import type {
   SkillTarget,
   TerminalInfo
 } from '@shared/types'
+import type { ProjectProfileState } from '@shared/project-profile'
 import { agentSkillsCli, skillsRepoDir } from './cli-shim'
 import { runScriptWorker } from './script-worker'
 import { run } from '../env'
 import { git } from './git'
 import { guard } from './network'
 import { getProject } from './projects'
+import { readProjectProfile } from './project-rules'
 import { createTerminal, quote } from './pty'
 import { initCommand, initProject, projectSkills, switchSkills, trainPrompt, type SkillsCli } from './skills-cli'
 import { getSettings } from './settings'
@@ -205,25 +208,8 @@ export async function skillsInstall(opts: {
   return log
 }
 
-export async function skillsAdapt(opts: {
-  projectId: string
-  agent: AgentId
-  skills: string[]
-}): Promise<TerminalInfo> {
-  const project = getProject(opts.projectId)
-  const prompt = [
-    `Dopasuj skille ${opts.skills.join(', ')} zainstalowane w tym projekcie (.claude/skills, .agents/skills, .cursor/rules) do jego konwencji.`,
-    'Przeczytaj tylko to, co potrzebne: package.json/composer.json/pyproject, README, ostatnie 30 commitów (git log --oneline), konfigurację lintera i testów.',
-    'Uzupełnij w skillach części zależne od projektu: polecenia sprawdzeń, gałąź bazową, wzór gałęzi i commita, adres dev. Ogólnych procedur nie zmieniaj.',
-    'Zapisz też .tasks/workflow.md z tymi konwencjami. Na końcu wypisz listę zmian w punktach. Bez commita.'
-  ].join(' ')
-  return createTerminal({
-    kind: opts.agent,
-    cwd: project.path,
-    projectId: project.id,
-    title: `Dopasowanie skilli · ${opts.agent}`,
-    prompt
-  })
+export function skillsProfile(projectId: string): ProjectProfileState {
+  return readProjectProfile(getProject(projectId).path)
 }
 
 const skillsCli = (): SkillsCli => ({ cli: agentSkillsCli(), repo: repoDir() })

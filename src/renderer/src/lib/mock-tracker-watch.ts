@@ -6,6 +6,7 @@
 
 import type { Api, TrackerChange } from '@shared/types'
 import { emitLocal } from './api'
+import { castPerson } from './mock-cast'
 
 type WatchApi = Pick<Api, 'trackerChanges' | 'trackerChangeSeen'>
 
@@ -19,7 +20,7 @@ let changes: TrackerChange[] = [
     trackerId: 'trk-jira',
     key: 'WEB-142',
     at: minutesAgo(12),
-    comments: [{ author: 'Marek Wiśniewski', date: minutesAgo(40), preview: DEMO_CHANGE_COMMENT }],
+    comments: [{ author: castPerson('marta').name, date: minutesAgo(40), preview: DEMO_CHANGE_COMMENT }],
     descriptionChanged: true
   }
 ]
