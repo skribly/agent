@@ -9,6 +9,7 @@
  * setting. test/network-calls.test.ts fails when a network call exists that this file does not stand in front of.
  */
 import type { NetworkId } from '@shared/privacy'
+import { recordLedgerEvent } from './ledger'
 
 export const NETWORK_OFF_MESSAGE =
   'Połączenia sieciowe aplikacji są wyłączone (Ustawienia → Prywatność i sieć). Nic nie zostało wysłane.'
@@ -52,22 +53,60 @@ export function guard(id: NetworkId, target?: string | URL): void {
 
 const MAX_HOPS = 5
 
+function hostOf(target?: string | URL): string {
+  if (!target) return 'unknown'
+  try {
+    return new URL(target).hostname.toLowerCase()
+  } catch {
+    return 'invalid'
+  }
+}
+
+function bodyBytesOf(body: RequestInit['body']): number {
+  if (!body) return 0
+  if (typeof body === 'string') return Buffer.byteLength(body, 'utf8')
+  if (body instanceof Uint8Array) return body.byteLength
+  if (body instanceof ArrayBuffer) return body.byteLength
+  return 0
+}
+
 export async function netFetch(
   id: NetworkId,
   input: string | URL,
   init?: RequestInit,
   transport: (input: string | URL, init?: RequestInit) => Promise<Response> = (i, o) => fetch(i, o)
 ): Promise<Response> {
-  guard(id, input)
-  if (!reader()) return transport(input, init)
+  const host = hostOf(input)
+  const method = (init?.method ?? 'GET').toUpperCase()
+  const bytesOut = bodyBytesOf(init?.body)
+
+  if (networkBlocked(id, input)) {
+    recordLedgerEvent({ id, host, method, blocked: true, status: null, bytesOut: 0, bytesIn: 0 })
+    throw new NetworkOffError()
+  }
+
+  const recordResponse = (res: Response): Response => {
+    const rawLen = Number(res.headers?.get?.('content-length') ?? 0)
+    const bytesIn = Number.isFinite(rawLen) && rawLen > 0 ? rawLen : 0
+    recordLedgerEvent({ id, host, method, blocked: false, status: res.status, bytesOut, bytesIn })
+    return res
+  }
+
+  if (!reader()) return recordResponse(await transport(input, init))
   const follow = async (url: URL, hop: number): Promise<Response> => {
-    if (hop > MAX_HOPS) throw new NetworkOffError()
+    if (hop > MAX_HOPS) {
+      recordLedgerEvent({ id, host: hostOf(url), method, blocked: true, status: null, bytesOut: 0, bytesIn: 0 })
+      throw new NetworkOffError()
+    }
     const response = await transport(url, { ...init, redirect: 'manual' })
-    if (response.status < 300 || response.status >= 400) return response
+    if (response.status < 300 || response.status >= 400) return recordResponse(response)
     const location = response.headers.get('location')
-    if (!location) return response
+    if (!location) return recordResponse(response)
     const next = new URL(location, url)
-    if (!isLoopback(next)) throw new NetworkOffError()
+    if (!isLoopback(next)) {
+      recordLedgerEvent({ id, host: hostOf(next), method, blocked: true, status: null, bytesOut: 0, bytesIn: 0 })
+      throw new NetworkOffError()
+    }
     return follow(next, hop + 1)
   }
   return follow(new URL(input), 0)
