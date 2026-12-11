@@ -12,7 +12,8 @@
  * only the user configuration. Servers of a project's .mcp.json belong to the repository, so they are switched in the
  * local settings without touching the file; formats without a disabled flag put the entry in a Skribly stash and
  * restore it on switch on. Files downloaded from claude.ai in the Skribly browser go to a folder of their own, and an
- * archive with a single folder is unpacked without the extra level.
+ * archive with a single folder is unpacked without the extra level. A server added from the app passes the safe defaults of
+ * mcp-safety.ts first (variable references, no literal secret in a project file, https for remote servers).
  */
 import { app, BrowserWindow, dialog, session } from 'electron'
 import fs from 'node:fs'
@@ -42,6 +43,7 @@ import { createTerminal } from './pty'
 import { slug } from './tasks'
 import { mt } from './ui-language'
 import { eachSequential } from '../sequential'
+import { safeMcpSpec } from './mcp-safety'
 
 export const home = os.homedir()
 const DIRECTORY_CACHE = path.join(home, '.claude', 'plugins', 'plugin-directory-cache-v2.json')
@@ -559,10 +561,10 @@ export async function mcpAdd(opts: {
   projectId?: string
   spec: McpSpec
 }): Promise<string[]> {
-  const { spec } = opts
-  if (!validName(spec.name)) throw new Error('Nazwa serwera: litery, cyfry, kropka, myślnik lub podkreślenie.')
-  if (spec.transport === 'stdio' ? !spec.command?.trim() : !/^https?:\/\//.test(spec.url || ''))
-    throw new Error(spec.transport === 'stdio' ? 'Podaj polecenie serwera.' : 'Podaj adres http(s) serwera.')
+  if (!validName(opts.spec.name)) throw new Error('Nazwa serwera: litery, cyfry, kropka, myślnik lub podkreślenie.')
+  if (opts.spec.transport === 'stdio' ? !opts.spec.command?.trim() : !/^https?:\/\//.test(opts.spec.url || ''))
+    throw new Error(opts.spec.transport === 'stdio' ? 'Podaj polecenie serwera.' : 'Podaj adres http(s) serwera.')
+  const { spec, notes } = safeMcpSpec(opts.spec, opts.scope)
   const cwd = projectPath(opts.projectId)
   if (opts.scope !== 'user' && !cwd)
     throw new Error('Wybierz projekt — ten zakres zapisuje konfigurację w jego katalogu.')
@@ -599,7 +601,7 @@ export async function mcpAdd(opts: {
     writeFile(src.file, data)
     done.push(`${agent}: ${src.file}`)
   })
-  return done
+  return [...done, ...notes]
 }
 
 export async function mcpRemove(opts: { server: McpServer; projectId?: string }): Promise<void> {
