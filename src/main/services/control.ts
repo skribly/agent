@@ -37,6 +37,7 @@ import { appFocusSource, whenFocused } from '../focus-wait'
 import { LEGACY_DOT_DIR, LEGACY_HEADER_CWD, LEGACY_HEADER_TERMINAL } from '../legacy'
 import { AGENTS } from './agents'
 import { cliInstalled, cliScript, refreshUserShim, userShimPath } from './cli-shim'
+import { costSummary } from './cost'
 import { ghPrState } from './github'
 import { listProjects } from './projects'
 import { visualCheck } from './audits/visual'
@@ -434,6 +435,7 @@ async function promptAgent(p: Params, ctx: Ctx) {
 
 const METHODS: Record<string, Method> = {
   'machine.load': () => readMachineLoad(),
+  'cost.summary': () => costSummary(),
 
   status: () => {
     const list = listTerminals()

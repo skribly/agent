@@ -128,7 +128,9 @@ vi.mock('../src/main/services/worktrees', () => ({
   worktreeCreate: vi.fn<(...args: unknown[]) => unknown>(),
   worktreeRemove: vi.fn<(...args: unknown[]) => unknown>()
 }))
-vi.mock('../src/main/services/settings', () => ({ getSettings: () => ({ controlApi: true, customAgents: [] }) }))
+vi.mock('../src/main/services/settings', () => ({
+  getSettings: () => ({ controlApi: true, customAgents: [], cost: { overrides: [], currency: 'USD' } })
+}))
 vi.mock('../src/main/services/cli-shim', () => ({
   cliInstalled: () => false,
   cliScript: () => '/x/skribly.mjs',
@@ -519,6 +521,20 @@ describe('skribly mcp over stdio', () => {
     expect(typeof load.busy).toBe('boolean')
     expect(load.advice).toMatch(/machine/)
     expect(Array.isArray(load.reasons)).toBe(true)
+  })
+
+  it('offers the read-only cost summary tool to every session', async () => {
+    const lists = await Promise.all([listed([]), listed(['--project', 'Other'])])
+    for (const tools of lists) {
+      const tool = must(tools.find((t) => t.name === 'skribly_cost'))
+      expect(tool.annotations.readOnlyHint).toBe(true)
+    }
+    const mcp = open([])
+    const summary = JSON.parse((await mcp.tool('skribly_cost')).text)
+    mcp.close()
+    expect(typeof summary.day).toBe('string')
+    expect(typeof summary.month).toBe('string')
+    expect(summary.total).toBeDefined()
   })
 })
 

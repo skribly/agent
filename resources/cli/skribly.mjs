@@ -521,6 +521,14 @@ const TOOLS = [
       READS +
       'The commit rules the repository states (AGENTS.md, CLAUDE.md, CONTRIBUTING.md, commitlint config, .gitmessage) and its last 20 commit subjects: the same context Skribly gives its commit message suggestion.',
     props: { project: projectProp }
+  },
+  {
+    name: 'skribly_cost',
+    method: 'cost.summary',
+    readOnly: true,
+    description:
+      'READ-ONLY, local usage. Returns today and calendar-month local agent usage cost summary in USD per agent and in total, without making any network call.',
+    props: {}
   }
 ]
 
