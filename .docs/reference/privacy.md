@@ -49,6 +49,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/services/themes.ts`
 
+### ACP agent registry (`acp-registry`)
+
+- **To:** registry.agentclientprotocol.com
+- **What:** Downloads the list of Agent Client Protocol agents with their source and install command preview. No script runs without your confirmation.
+- **When:** Only when you open the ACP agents list in Settings.
+- **Why:** To make it easier to choose and install agents that speak ACP.
+- **Carries a token:** no
+- **Code:** `src/main/services/acp/registry.ts`
+
 ### Editor extension (`editor-extension`)
 
 - **To:** your editor's extension marketplace

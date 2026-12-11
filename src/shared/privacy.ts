@@ -52,6 +52,16 @@ export const NETWORK_CALLS = [
     token: false
   },
   {
+    id: 'acp-registry',
+    title: 'Rejestr agentów ACP',
+    files: ['src/main/services/acp/registry.ts'],
+    hosts: 'registry.agentclientprotocol.com',
+    what: 'Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji. Żaden skrypt nie uruchamia się bez Twojego potwierdzenia.',
+    when: 'Tylko gdy otwierasz listę agentów ACP w Ustawieniach.',
+    why: 'Żeby ułatwić wybór i instalację agentów mówiących protokołem ACP.',
+    token: false
+  },
+  {
     id: 'editor-extension',
     title: 'Rozszerzenie w edytorze',
     files: ['src/main/services/themes.ts'],
