@@ -55,6 +55,10 @@ agent-skills can fetch tasks. An agent can therefore read them, just like any pr
   the exception is `https:` login windows of known providers (Google, Apple, Microsoft, OpenAI, Anthropic, Cursor,
   GitHub), and other `https:` links go to the system browser.
 - `openExternal` from a button in the app accepts only `http(s)` URLs.
+- **Open file** with no editor chosen hands the file to the system, so a type that runs a program or a launcher (`.exe`,
+  `.ps1`, `.app`, `.terminal`, `.workflow`, `.appref-ms`, a disk image and the rest of the list in
+  `src/main/open-target.ts`) is refused, and so is, on macOS and Linux, any file with an execute bit; both checks read
+  the real file behind a symbolic link. An editor may open all of them.
 - Each item of Electron's own checklist and its state: [Electron security checklist](electron-checklist.md).
 - The hidden audit window has `sandbox: true` and a separate session.
 
@@ -92,7 +96,9 @@ folder outside its own data folder that it reads or writes and every local port 
 the list does not name.
 
 **Settings → Privacy and network → No network calls by the app** switches all of those calls off at once: each ends with
-a calm "switched off" message before anything is sent. It is off by default. Addresses on `localhost` stay open. The
+a calm "switched off" message before anything is sent. It also stops the app's own page from loading anything off this
+computer, such as a remote image in a task's description, a badge in the Markdown preview of a README or an avatar. It is
+off by default. Addresses on `localhost` stay open. The
 agents you run in panes (Claude Code, Codex…), the programs they start, `ssh`, the `claude mcp` and `npx` commands that MCP configuration starts, and the pages you open in the Browser are
 their own programs and the browser's own traffic, and the switch does not reach them.
 
