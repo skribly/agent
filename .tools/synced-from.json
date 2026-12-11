@@ -14,6 +14,7 @@
     ".tools/gitleaks.toml",
     ".tools/dependency-cruiser.base.cjs",
     ".tools/depcruise-typescript6.mjs",
+    ".tools/anonymise-db.mjs",
     ".tools/hooks/commit-msg",
     ".tools/hooks/guard-lib.sh",
     ".tools/hooks/pre-commit",
