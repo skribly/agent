@@ -1,103 +1,162 @@
 /*
- * Unit tests for W3-A-T18 tracker session sync against a fake Skribly Tracker matching the
- * W3-A-T01 agent-sessions contract: verifies opt-in per-project default (off), session start,
- * waiting state posting, plan updates, STATE.md handoff activity, and session finish.
+ * Tests Tracker agent-session reporting (W3-A-T18) against a fake Tracker validating every request body against
+ * core's W3-A-T01 contract schemas (`StartAgentSessionInput`, `PostAgentActivityInput`, `UpdateAgentPlanInput`,
+ * `FinishAgentSessionInput`), persisted per-project opt-in toggle, and 64 KiB UTF-8 refusal.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  AGENT_ACTIVITY_KINDS,
+  AGENT_ACTIVITY_TEXT_MAX_BYTES,
+  AGENT_KINDS,
+  AGENT_PLAN_STEP_STATES,
+  AGENT_SESSION_OUTCOMES,
+  createFileToggleStore,
   finishTrackerSession,
-  isProjectSessionSyncEnabled,
-  postSessionActivity,
-  postSessionHandoff,
-  resetProjectSessionSync,
-  setProjectSessionSyncEnabled,
-  startTrackerSession,
-  updateSessionPlan,
-  type SessionFetcher
+  isTrackerSessionReportingEnabled,
+  postTrackerSessionActivity,
+  registerTrackerSessionStore,
+  setTrackerSessionReporting,
+  startTrackerAgentSession,
+  updateTrackerSessionPlan,
+  type TrackerAgentSession
 } from '../src/main/services/tracker-sessions'
 
-afterEach(() => {
-  resetProjectSessionSync()
-})
+let dir = ''
 
-describe('tracker-sessions sync (W3-A-T18)', () => {
-  const target = { baseUrl: 'https://tracker.example.test', token: 'tok-test-123' }
+function createFakeTracker() {
+  let state: TrackerAgentSession['state'] = 'started'
+  let plan: TrackerAgentSession['plan'] = []
+  const activity: TrackerAgentSession['activity'] = []
+  let finishedAt: string | null = null
+  let outcome: TrackerAgentSession['outcome'] = null
 
-  it('is off by default per project and sends nothing until enabled', async () => {
-    const fetcher = vi.fn<SessionFetcher>()
-    expect(isProjectSessionSyncEnabled('proj-1')).toBe(false)
-
-    const started = await startTrackerSession(
-      { projectId: 'proj-1', issueKey: 'DOCS-7', agentKind: 'claude-code', target },
-      fetcher
-    )
-    expect(started).toBeNull()
-    expect(fetcher).not.toHaveBeenCalled()
+  const snapshot = (): TrackerAgentSession => ({
+    id: 'sess-01',
+    issue_key: 'DOCS-12',
+    project_id: 1,
+    actor: { type: 'agent', kind: 'claude-code', installation_id: null, user_id: 7 },
+    state,
+    plan,
+    activity,
+    started_at: '2026-12-11T12:00:00+00:00',
+    updated_at: '2026-12-11T12:01:00+00:00',
+    finished_at: finishedAt,
+    outcome
   })
 
-  it('posts start, waiting activity, plan update, STATE.md handoff, and finish to the Tracker API', async () => {
-    setProjectSessionSyncEnabled('proj-1', true)
-    const requests: Array<{ url: string; method: string; auth: string | null; body: unknown }> = []
+  return async (input: string | URL, init?: RequestInit): Promise<Response> => {
+    const url = new URL(typeof input === 'string' ? input : input.href)
+    const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
 
-    const fetcher = vi.fn<SessionFetcher>(async (url, init) => {
-      const headers = new Headers(init.headers)
-      const body = init.body ? JSON.parse(String(init.body)) : null
-      requests.push({ url, method: init.method ?? 'GET', auth: headers.get('authorization'), body })
-      if (url.endsWith('/issues/DOCS-7/agent-sessions')) {
-        return new Response(
-          JSON.stringify({
-            data: { id: 'sess-42', issue_key: 'DOCS-7', state: 'started', plan: [] }
-          }),
-          { status: 201, headers: { 'content-type': 'application/json' } }
-        )
+    if (init?.method === 'POST' && url.pathname === '/api/v1/issues/DOCS-12/agent-sessions') {
+      if (!(AGENT_KINDS as readonly string[]).includes(String(body.agent))) {
+        return new Response('invalid agent', { status: 422 })
       }
-      return new Response(JSON.stringify({ ok: true }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' }
+      if (Array.isArray(body.plan)) plan = body.plan as TrackerAgentSession['plan']
+      return new Response(JSON.stringify({ data: snapshot() }), { status: 201 })
+    }
+
+    if (init?.method === 'PUT' && url.pathname === '/api/v1/agent-sessions/sess-01/plan') {
+      const steps = body.plan as Array<{ title?: unknown; state?: unknown }>
+      const valid =
+        Array.isArray(steps) &&
+        steps.every(
+          (s) =>
+            typeof s.title === 'string' &&
+            s.title.length > 0 &&
+            (AGENT_PLAN_STEP_STATES as readonly string[]).includes(String(s.state))
+        )
+      if (!valid) return new Response('invalid plan', { status: 422 })
+      plan = steps as TrackerAgentSession['plan']
+      return new Response(JSON.stringify({ data: snapshot() }), { status: 200 })
+    }
+
+    if (init?.method === 'POST' && url.pathname === '/api/v1/agent-sessions/sess-01/activity') {
+      const kind = String(body.kind)
+      const text = String(body.text ?? '')
+      if (
+        !(AGENT_ACTIVITY_KINDS as readonly string[]).includes(kind) ||
+        Buffer.byteLength(text, 'utf8') > AGENT_ACTIVITY_TEXT_MAX_BYTES
+      ) {
+        return new Response('invalid activity', { status: 422 })
+      }
+      state = kind === 'waiting' ? 'waiting' : 'working'
+      activity.push({
+        id: `act-${activity.length + 1}`,
+        kind: kind as TrackerAgentSession['activity'][number]['kind'],
+        text,
+        at: '2026-12-11T12:01:00+00:00'
       })
-    })
+      return new Response(JSON.stringify({ data: snapshot() }), { status: 200 })
+    }
 
-    const session = await startTrackerSession(
-      {
-        projectId: 'proj-1',
-        issueKey: 'DOCS-7',
-        agentKind: 'claude-code',
-        plan: [{ title: 'Inspect tests', state: 'doing' }],
-        target
-      },
-      fetcher
-    )
-    expect(session?.id).toBe('sess-42')
+    if (init?.method === 'POST' && url.pathname === '/api/v1/agent-sessions/sess-01/finish') {
+      if (!(AGENT_SESSION_OUTCOMES as readonly string[]).includes(String(body.outcome))) {
+        return new Response('invalid outcome', { status: 422 })
+      }
+      outcome = body.outcome as TrackerAgentSession['outcome']
+      state = outcome === 'failed' ? 'failed' : 'finished'
+      finishedAt = '2026-12-11T12:02:00+00:00'
+      return new Response(JSON.stringify({ data: snapshot() }), { status: 200 })
+    }
 
-    await postSessionActivity(
-      { projectId: 'proj-1', sessionId: 'sess-42', kind: 'waiting', text: 'Waiting for approval', target },
-      fetcher
-    )
-    await updateSessionPlan(
-      {
-        projectId: 'proj-1',
-        sessionId: 'sess-42',
-        plan: [{ title: 'Inspect tests', state: 'done' }],
-        target
-      },
-      fetcher
-    )
-    await postSessionHandoff(
-      { projectId: 'proj-1', sessionId: 'sess-42', stateMdText: '# STATE\nReady for review.\n', target },
-      fetcher
-    )
-    await finishTrackerSession({ projectId: 'proj-1', sessionId: 'sess-42', outcome: 'completed', target }, fetcher)
+    return new Response('not found', { status: 404 })
+  }
+}
 
-    expect(requests.map((r) => [r.method, new URL(r.url).pathname])).toEqual([
-      ['POST', '/api/v1/issues/DOCS-7/agent-sessions'],
-      ['POST', '/api/v1/agent-sessions/sess-42/activity'],
-      ['PUT', '/api/v1/agent-sessions/sess-42/plan'],
-      ['POST', '/api/v1/agent-sessions/sess-42/activity'],
-      ['POST', '/api/v1/agent-sessions/sess-42/finish']
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-t18-'))
+  registerTrackerSessionStore(createFileToggleStore(path.join(dir, 'toggle.json')))
+})
+
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+describe('Tracker agent session reporting (W3-A-T18)', () => {
+  it('stays off by default and persists the per-project toggle across reloads', () => {
+    expect(isTrackerSessionReportingEnabled('proj-1')).toBe(false)
+    setTrackerSessionReporting('proj-1', true)
+    expect(isTrackerSessionReportingEnabled('proj-1')).toBe(true)
+
+    registerTrackerSessionStore(createFileToggleStore(path.join(dir, 'toggle.json')))
+    expect(isTrackerSessionReportingEnabled('proj-1')).toBe(true)
+  })
+
+  it('sends core-contract payloads for start, plan, handoff activity, and finish, and refuses >64 KiB UTF-8', async () => {
+    const transport = createFakeTracker()
+    const target = {
+      baseUrl: 'https://tracker.skribly.pl',
+      token: '1|test',
+      projectId: 'proj-1',
+      transport
+    }
+
+    expect(await startTrackerAgentSession(target, 'DOCS-12', 'claude-code')).toBeNull()
+
+    setTrackerSessionReporting('proj-1', true)
+    const started = await startTrackerAgentSession(target, 'DOCS-12', 'claude-code', [
+      { title: 'Read issue', state: 'doing' }
     ])
-    expect(requests.every((r) => r.auth === 'Bearer tok-test-123')).toBe(true)
-    expect(requests[1]?.body).toEqual({ kind: 'waiting', text: 'Waiting for approval' })
-    expect(requests[3]?.body).toEqual({ kind: 'handoff', text: '# STATE\nReady for review.\n' })
-    expect(requests[4]?.body).toEqual({ outcome: 'completed' })
+    expect(started?.id).toBe('sess-01')
+
+    const planned = await updateTrackerSessionPlan(target, 'sess-01', [
+      { title: 'Read issue', state: 'done' },
+      { title: 'Write handoff', state: 'doing' }
+    ])
+    expect(planned?.plan).toHaveLength(2)
+
+    const handedOff = await postTrackerSessionActivity(target, 'sess-01', 'handoff', '# STATE.md\nZażółć gęślą jaźń\n')
+    expect(handedOff?.activity[0]?.at).toBe('2026-12-11T12:01:00+00:00')
+
+    const oversized = 'ą'.repeat(AGENT_ACTIVITY_TEXT_MAX_BYTES)
+    await expect(postTrackerSessionActivity(target, 'sess-01', 'handoff', oversized)).rejects.toThrow(/64 KiB/)
+
+    const finished = await finishTrackerSession(target, 'sess-01', 'completed')
+    expect(finished?.state).toBe('finished')
+    expect(finished?.outcome).toBe('completed')
   })
 })

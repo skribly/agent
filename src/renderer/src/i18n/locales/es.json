@@ -4499,5 +4499,10 @@
   "Konwencje": "Convenciones",
   "Plik profilu nie jest poprawny, więc Skribly go pomija.": "El archivo de perfil no es válido, así que Skribly lo omite.",
   "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly lee esta descripción y la añade al archivo de tarea de cada agente. Los archivos de skills no cambian.",
-  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Este proyecto aún no tiene perfil. Lo escribe el botón de instalar skills del panel del proyecto (agent-skills init)."
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Este proyecto aún no tiene perfil. Lo escribe el botón de instalar skills del panel del proyecto (agent-skills init).",
+  "Sesje agenta w Skribly Tracker": "Agent sessions in Skribly Tracker",
+  "adres Twojego Skribly Trackera dodanego w Ustawieniach": "the address of your Skribly Tracker added in Settings",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.": "Sends agent session state, plan updates, and STATE.md hand-off text (up to 64 KiB) to a Skribly Tracker issue. Off by default for every project.",
+  "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "Only when you enable session reporting for a project and start a task linked to Skribly Tracker.",
+  "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "So the team can see agent session progress and waiting states without copying notes."
 }
