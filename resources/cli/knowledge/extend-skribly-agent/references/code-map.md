@@ -485,6 +485,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
 - `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions.
+- `mock-cast.ts`: The shared demo cast of Skribly as the demo mode uses it: the people, projects and labels of demo-cast.json, the Agent's copy of core's cast (scripts/demo-cast.mjs writes it, test/demo-cast.test.ts compares it with core).
 - `mock-docs.ts`: Demo data of the Documents view: the demo project's README (the one the Code view shows), a changelog with its unreleased part below a release, a small `.docs/` folder with a how-to page, a reference page with a diagram and three decision records.
 - `mock-drafts.ts`: Demo data of the task drafts and the background start queue: WEB-142 comes with an estimate and a merge request draft, saved drafts are kept in memory, and queued starts finish after a short pause, as the app's queue would.
 - `mock-fork.ts`: Demo data of the fork path: a cloned source of the Agent in the demo data folder and one change, built and with two commits over develop, so every button of the card shows.
@@ -528,6 +529,7 @@ Build, release, screenshot and documentation scripts.
 
 - `agent-plugin.mjs`: Writes the package @skribly/agent-plugin into packages/agent-plugin/dist/: the types and helpers a plugin of the extension API is written against (.docs/adr/0002-plugin-api.md), compiled by tsc from the very files the app uses (src/shared/plugin-api.ts, plugin-permissions.ts and plugin-sdk.ts), so the package and the app cannot disagree.
 - `check-languages.mjs`: Browser check of the interface languages in the demo mode (the renderer on the data of src/renderer/src/lib/mock.ts).
+- `demo-cast.mjs`: Writes src/renderer/src/lib/demo-cast.json, the Agent's copy of the shared demo cast of Skribly: the people, organisations, memberships, projects and labels of core's src/server/seed/cast.ts (exported by @skribly/core/server/seed, described in core's .docs/reference/demo-cast.md).
 - `demo.mjs`: The shared server and helpers of the demo mode for screenshots (screenshots.mjs) and recordings (recordings.mjs): the interface runs in a plain browser on sample data (src/renderer/src/lib/mock.ts), so neither Electron nor real projects are needed.
 - `i18n-extract.mjs`: Lists the Polish interface strings found in the sources that have no entry in en.json.
 - `knowledge.mjs`: Writes the self-knowledge pack of Skribly Agent into resources/cli/knowledge/: a versioned description of how the Agent works and how it is extended, for coding agents that change or extend it.

@@ -142,7 +142,7 @@ Fixed on `fix/w1a-audit`; `zizmor --offline .github/workflows` reports no high f
 - The remote view serves plain HTTP; its settings and the docs say it is for a network the person trusts.
 - The privacy sheet (`src/shared/privacy.ts`) has no entry for images the page loads while the switch is off. They are
   now stopped when it is on; naming them in the sheet needs a sentence in every language file and is left for the next
-  docs pass.
+  docs pass. Done later on 2026-12-11: the entry `page-images`, in every language file.
 
 ## Not checked here
 
