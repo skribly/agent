@@ -60,6 +60,7 @@ import { cliArgs, runCli } from './cli-mode'
 import { runSecretsSelfTest, selfTestingSecrets } from './services/selftest'
 import { showSecretsWarning } from './services/secrets-warning'
 import { onSecretsWarning } from './store'
+import { isNetworkSwitchOn } from './services/network'
 import { registerPluginScheme } from './plugin-host/runtime'
 import { plugins } from './plugin-host/app'
 import { setPluginPageHost } from './plugin-host/page-view'
@@ -234,7 +235,7 @@ function startApp(): void {
 
   void (async () => {
     await app.whenReady()
-    secureAppSession(session.defaultSession, appUrl)
+    secureAppSession(session.defaultSession, appUrl, isNetworkSwitchOn)
     app.setAppUserModelId('pl.dawidolko.skribly.agent')
     await startup({
       shellEnv: loadShellEnv,
