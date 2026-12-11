@@ -567,6 +567,10 @@ export interface QueueState {
 export interface DeepLinkOpen {
   key: string
   projectId?: string
+  trackerHost?: string
+  sessionId?: string
+  rejected?: boolean
+  reason?: string
 }
 
 export interface LocalTask {
