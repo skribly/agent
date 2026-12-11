@@ -407,8 +407,6 @@
   "Domyślnie": "Standard",
   "domyślny": "Standard",
   "Domyślny": "Standard",
-  "Dopasuj zainstalowane do projektu": "Installierte an das Projekt anpassen",
-  "Dopasuj zainstalowane do projektu (": "Installierte an das Projekt anpassen (",
   "Dopisz": "Anhängen",
   "Dopisz do": "Anhängen an",
   "Dostępna jest nowa wersja.": "Eine neue Version ist verfügbar.",
@@ -4496,5 +4494,10 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "Ruft Aufgaben in einem Tracker ab und ändert sie, den du selbst hinzugefügt hast: Liste, Details, Kommentare, Status und Arbeitszeit, und wenn eine Aufgabe gestartet wird, auch ihre Anhänge in den Aufgabenordner. Der Token geht nur an diesen Tracker, im Header der Anfrage. Skribly Tracker unter einer localhost-Adresse verlässt den Computer nicht. Die Screenshots des E2E-Testberichts sendet es nur dann an GitLab, Jira, Redmine oder Linear, wenn du den Kommentar mit ihnen bestätigst. Linear speichert hochgeladene Dateien auf uploads.linear.app: die App sendet die Datei dorthin an die Adresse, die Linear in seiner Antwort genannt hat, ohne den Linear-Token.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "die Adresse jedes in den Einstellungen hinzugefügten Trackers, für Linear-Dateien auch uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear hat keine Adresse zum Hochladen der Datei zurückgegeben.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear hat eine Upload-Adresse außerhalb von linear.app zurückgegeben."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear hat eine Upload-Adresse außerhalb von linear.app zurückgegeben.",
+  "Profil projektu": "Projektprofil",
+  "Konwencje": "Konventionen",
+  "Plik profilu nie jest poprawny, więc Skribly go pomija.": "Die Profildatei ist ungültig, daher überspringt Skribly sie.",
+  "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly liest diese Beschreibung und fügt sie der Aufgabendatei jedes Agenten hinzu. Die Skill-Dateien bleiben unverändert.",
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Dieses Projekt hat noch kein Profil. Die Schaltfläche zum Installieren der Skills im Projektbereich schreibt es (agent-skills init)."
 }

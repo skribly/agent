@@ -1824,46 +1824,6 @@ function scenarioFor(sim: Sim, prompt: string): Scenario {
       ask: 'Kontynuuję od punktu 3?'
     }
   }
-  if (prompt.startsWith('Dopasuj skille')) {
-    return {
-      acts: [
-        { k: 'read', file: prof.manifest, lines: 46 },
-        {
-          k: 'bash',
-          cmd: 'git log --oneline -30',
-          out: project
-            ? repoOf(project.id)
-                .log.slice(0, 6)
-                .map((c) => `${yellow(c.hash.slice(0, 7))} ${c.subject}`)
-            : []
-        },
-        {
-          k: 'edit',
-          file: '.claude/skills/task/SKILL.md',
-          at: 18,
-          before: ['## Sprawdzenia projektu', ''],
-          del: ['- `npm test`'],
-          add: (project?.config.checks || ['npm test']).map((c) => `- \`${c}\``)
-        },
-        {
-          k: 'edit',
-          file: '.tasks/workflow.md',
-          at: 1,
-          create: true,
-          del: [],
-          add: [
-            '# Konwencje projektu',
-            '',
-            `- gałąź bazowa: ${project?.config.baseBranch || 'main'}`,
-            `- gałąź zadania: ${project?.config.branchTemplate || 'feature/{key}-{slug}'}`,
-            `- commit: ${project?.config.commitTemplate || '{type}: {subject}'}`,
-            `- sprawdzenia: ${(project?.config.checks || []).join(', ')}`
-          ]
-        }
-      ],
-      ask: 'Dopasowałem 3 skille i zapisałem .tasks/workflow.md. Przejrzysz zmiany?'
-    }
-  }
   if (/^\/project-docs|\.docs\//.test(prompt)) {
     return {
       acts: [
@@ -8039,18 +7999,31 @@ export const mockApi: Api = {
     }
     return log
   },
-  async skillsAdapt({ projectId, agent, skills }) {
+  async skillsProfile(projectId) {
     await tick()
     const project = getProject(projectId)
-    const prompt = `Dopasuj skille ${skills.join(', ')} zainstalowane w tym projekcie (.claude/skills, .agents/skills, .cursor/rules) do jego konwencji. Zapisz też .tasks/workflow.md z tymi konwencjami. Bez commita.`
-    const sim = createSim({
-      kind: agent,
-      cwd: project.path,
-      projectId: project.id,
-      title: `Dopasowanie skilli · ${agent}`
-    })
-    void boot(sim, prompt)
-    return clone(sim.info)
+    return {
+      root: project.path,
+      profile: {
+        name: project.name,
+        stack: ['node'],
+        languages: ['typescript'],
+        packageManager: 'npm',
+        frameworks: ['react'],
+        commands: { install: 'npm ci', dev: 'npm run dev', test: (project.config.checks || ['npm test'])[0] },
+        conventions: {
+          commitStyle: 'conventional',
+          commitLanguage: 'en',
+          defaultBranch: project.config.baseBranch || 'main',
+          notes: []
+        }
+      },
+      workflow: {
+        rel: '.tasks/workflow.md',
+        text: `# Konwencje projektu\n\n- gałąź zadania: ${project.config.branchTemplate || 'feature/{key}-{slug}'}`,
+        cut: false
+      }
+    }
   },
   async skillsProject(projectId) {
     await tick()

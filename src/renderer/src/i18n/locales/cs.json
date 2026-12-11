@@ -407,8 +407,6 @@
   "Domyślnie": "Výchozí",
   "domyślny": "výchozí",
   "Domyślny": "Výchozí",
-  "Dopasuj zainstalowane do projektu": "Přizpůsobit nainstalované projektu",
-  "Dopasuj zainstalowane do projektu (": "Přizpůsobit nainstalované projektu (",
   "Dopisz": "Připsat",
   "Dopisz do": "Připsat do",
   "Dostępna jest nowa wersja.": "Je dostupná nová verze.",
@@ -4496,5 +4494,10 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "Načítá a mění úkoly ve správci úkolů, který jste si sami přidali: seznam, podrobnosti, komentáře, stavy a odpracovaný čas, a při zahájení úkolu také jeho přílohy do složky úkolu. Token jde jen do tohoto správce, v hlavičce požadavku. Skribly Tracker na adrese localhost počítač neopouští. Snímky zprávy testů e2e posílá do GitLabu, Jiry, Redminu nebo Linearu jen tehdy, když potvrdíš komentář s nimi. Linear ukládá nahrané soubory na uploads.linear.app: aplikace tam soubor pošle na adresu, kterou Linear uvedl v odpovědi, bez tokenu Linearu.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "adresa každého správce úkolů přidaného v Nastavení, pro soubory Linearu také uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear nevrátil adresu pro nahrání souboru.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear vrátil adresu pro nahrání mimo linear.app."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear vrátil adresu pro nahrání mimo linear.app.",
+  "Profil projektu": "Profil projektu",
+  "Konwencje": "Konvence",
+  "Plik profilu nie jest poprawny, więc Skribly go pomija.": "Soubor profilu není platný, proto ho Skribly přeskočí.",
+  "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly tento popis čte a přidává ho do souboru úkolu každého agenta. Soubory skillů zůstávají beze změny.",
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Tento projekt zatím nemá profil. Zapíše ho tlačítko instalace skillů v panelu projektu (agent-skills init)."
 }
