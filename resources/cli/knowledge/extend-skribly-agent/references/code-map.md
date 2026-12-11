@@ -78,6 +78,7 @@ One module per feature of the main process.
 - `install.ts`: Plans and executes installation of tools required by coding agents.
 - `integrations.ts`: Manages external application integrations and their local configuration.
 - `mac-updater.ts`: Checks for and applies application updates on macOS.
+- `mcp-cost.ts`: The cost tools of `skribly mcp`: the cost of one local task, session by session, and the cost of today and of this month per agent.
 - `mcp-health.ts`: The health check of the MCP servers that the agents have configured, and the copy of one server entry from one agent to another.
 - `measure.ts`: Measures the light-app budgets of `.docs/reference/budgets.md`, and only when the app is started with --measure (scripts/measure.mjs starts it that way five times).
 - `merge-request.ts`: The "new merge request" address of a task: the origin remote of the project, the branch the task recorded in its meta.json and the draft the person has in front of them.
