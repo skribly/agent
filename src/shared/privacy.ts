@@ -359,10 +359,10 @@ export const FOLDER_USES = [
     id: 'agent-hooks',
     title: 'Hooki stanu agentów',
     paths:
-      '~/.claude/settings.json (albo folder z CLAUDE_CONFIG_DIR) i ~/.gemini/settings.json (albo folder z GEMINI_CLI_HOME)',
+      '~/.claude/settings.json (albo folder z CLAUDE_CONFIG_DIR), ~/.gemini/settings.json (albo folder z GEMINI_CLI_HOME) i ~/.codex/hooks.json (albo folder z CODEX_HOME)',
     access: 'read-write',
     files: ['src/main/services/agent-hooks.ts', 'src/main/ipc.ts'],
-    what: 'Tylko gdy sam włączysz hooki w Ustawieniach → Sesje i sterowanie i potwierdzisz: dopisuje do klucza hooks cztery wpisy uruchamiające skrypt z folderu danych aplikacji, a przed pierwszą zmianą odkłada kopię pliku w folderze danych. Usunięcie zabiera dokładnie te wpisy; Twoich własnych hooków nie zmienia.',
+    what: 'Tylko gdy sam włączysz hooki w Ustawieniach → Sesje i sterowanie i potwierdzisz: dopisuje do klucza hooks po jednym wpisie na zdarzenie, uruchamiającym skrypt z folderu danych aplikacji, a przed pierwszą zmianą odkłada kopię pliku w folderze danych. Usunięcie zabiera dokładnie te wpisy; Twoich własnych hooków nie zmienia.',
     when: 'Wyłącznie po potwierdzeniu w Ustawieniach, przy włączeniu i usunięciu hooków.',
     why: 'Żeby agent sam zgłaszał pracę, pytanie o zgodę i koniec tury.'
   },

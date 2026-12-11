@@ -1,8 +1,9 @@
 /*
  * The Settings card of agent state from hooks in the "Sesje i sterowanie" section. For each agent with hooks (Claude
- * Code, Gemini CLI) it shows whether Skribly's hooks are in the agent's settings file and installs or removes them only
- * after a confirmation that names the file. With the hooks in place, "Waiting for you" and "done" in that agent's pane
- * come from the agent itself instead of from reading the screen.
+ * Code, Gemini CLI, Codex) it shows whether Skribly's hooks are in the agent's settings file and installs or removes
+ * them only after a confirmation that names the file; for Codex it adds that new hooks run only after the person trusts
+ * them in Codex's /hooks view. With the hooks in place, "Waiting for you" and "done" in that agent's pane come from the
+ * agent itself instead of from reading the screen.
  */
 import { useEffect, useState } from 'react'
 import {
@@ -55,6 +56,11 @@ export function AgentHooksSettings() {
                   <span className="tiny muted" style={{ display: 'block' }}>
                     {view ? tr(STATUS[view.status]) : '…'}
                   </span>
+                  {agent === 'codex' && on && (
+                    <span className="tiny muted" style={{ display: 'block' }}>
+                      Codex uruchomi nowe hooki dopiero, gdy zaufasz im w /hooks.
+                    </span>
+                  )}
                 </span>
                 {state && view && !asking && (
                   <Button

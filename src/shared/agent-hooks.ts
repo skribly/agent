@@ -2,9 +2,11 @@
  * The agent state hooks, shared by the main process and the renderer: which hook events Skribly adds for each agent, the
  * pane state each event means, the payload the hook script sends to the local endpoint, and the edit of the `hooks` key
  * of the agent's settings file. A prompt sent or a finished tool means working (Claude Code UserPromptSubmit and
- * PostToolUse, Gemini CLI BeforeAgent and AfterTool), a notification means waiting for you unless it is Claude Code's
- * idle reminder, and the end of the agent loop means the turn is done (Claude Code Stop, Gemini CLI AfterAgent). Each
- * entry carries the agent's own timeout unit (seconds for Claude Code, milliseconds for Gemini CLI). Skribly's entries
+ * PostToolUse, Gemini CLI BeforeAgent and AfterTool, Codex UserPromptSubmit and PostToolUse), a notification or a
+ * permission request means waiting for you unless it is Claude Code's idle reminder, and the end of the agent loop or an
+ * interrupt means the turn is done (Claude Code and Codex Stop, Gemini CLI AfterAgent, Codex Interrupt). Each entry
+ * carries the agent's own timeout unit (seconds for Claude Code and Codex, milliseconds for Gemini CLI); Codex entries
+ * run in the background (async, at most 3 s, the limit of its Interrupt event), so they never hold a turn up. Skribly's entries
  * are recognised by the script name in their command, so adding twice changes nothing and removing takes out only those
  * entries.
  */
@@ -14,24 +16,30 @@ export type HookKind = 'idle' | 'attention'
 export type HookStatus = 'none' | 'installed' | 'partial'
 
 export const HOOK_SCRIPT = 'skribly-state.mjs'
-export const HOOK_AGENTS = ['claude', 'gemini'] as const
+export const HOOK_AGENTS = ['claude', 'gemini', 'codex'] as const
 export type HookAgent = (typeof HOOK_AGENTS)[number]
-export const HOOK_AGENT_NAMES: Record<HookAgent, string> = { claude: 'Claude Code', gemini: 'Gemini CLI' }
+export const HOOK_AGENT_NAMES: Record<HookAgent, string> = {
+  claude: 'Claude Code',
+  gemini: 'Gemini CLI',
+  codex: 'Codex'
+}
 
 const WORKING = ['UserPromptSubmit', 'PostToolUse', 'BeforeAgent', 'AfterTool'] as const
-const BLOCKED = ['Notification'] as const
-const DONE = ['Stop', 'AfterAgent'] as const
+const BLOCKED = ['Notification', 'PermissionRequest'] as const
+const DONE = ['Stop', 'AfterAgent', 'Interrupt'] as const
 export const HOOK_EVENTS = [...WORKING, ...BLOCKED, ...DONE] as const
 export type HookEvent = (typeof HOOK_EVENTS)[number]
 
 export const AGENT_HOOK_EVENTS: Record<HookAgent, readonly HookEvent[]> = {
   claude: ['UserPromptSubmit', 'PostToolUse', 'Notification', 'Stop'],
-  gemini: ['BeforeAgent', 'AfterTool', 'Notification', 'AfterAgent']
+  gemini: ['BeforeAgent', 'AfterTool', 'Notification', 'AfterAgent'],
+  codex: ['UserPromptSubmit', 'PostToolUse', 'PermissionRequest', 'Stop', 'Interrupt']
 }
 
 const HANDLER: Record<HookAgent, Record<string, unknown>> = {
   claude: { timeout: 5 },
-  gemini: { name: 'skribly-state', timeout: 5000 }
+  gemini: { name: 'skribly-state', timeout: 5000 },
+  codex: { timeout: 3, async: true }
 }
 
 export const HOOK_BODY_MAX = 4096

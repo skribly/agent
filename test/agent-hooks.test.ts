@@ -1,10 +1,11 @@
 /*
  * Tests of agent state from hooks: the shared event mapping, payload check and settings edit (the person's own hooks
- * stay, removal takes out only Skribly's entries; Gemini CLI events, name and millisecond timeout), the service on
- * temporary folders (install backs up and edits Claude Code's and Gemini CLI's settings.json, writes endpoint.json
- * readable by its owner only, remove restores the rest and stops the endpoint only after the last agent), the local
- * endpoint (wrong secret, foreign Host, Origin, wrong path and an oversized body are refused), the hook script run as
- * a child process against the live endpoint, and the pane verdict that a hook state gives.
+ * stay, removal takes out only Skribly's entries; Gemini CLI events, name and millisecond timeout; Codex events in
+ * hooks.json, run in the background), the service on temporary folders (install backs up and edits Claude Code's
+ * and Gemini CLI's settings.json and Codex's hooks.json, writes endpoint.json readable by its owner only, remove
+ * restores the rest and stops the endpoint only after the last agent), the local endpoint
+ * (wrong secret, foreign Host, Origin, wrong path and an oversized body are refused), the hook script run as a child
+ * process against the live endpoint, and the pane verdict that a hook state gives.
  */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -146,6 +147,26 @@ describe('Gemini CLI hooks', () => {
   })
 })
 
+describe('Codex hooks', () => {
+  it('uses Codex events in hooks.json, in the background with a 3 s timeout', async () => {
+    const added = withAgentHooks('codex', undefined, 'node "/d/skribly-state.mjs"')
+    expect(Object.keys(added)).toEqual(['UserPromptSubmit', 'PostToolUse', 'PermissionRequest', 'Stop', 'Interrupt'])
+    expect(added.Interrupt).toEqual([
+      { hooks: [{ type: 'command', command: 'node "/d/skribly-state.mjs" Interrupt', timeout: 3, async: true }] }
+    ])
+    expect(hookState('PermissionRequest')).toBe('blocked')
+    expect(hookState('Interrupt')).toBe('done')
+    const file = hookFile('codex', { ...env(), env: { CODEX_HOME: path.join(root, 'codex') } })
+    expect(file).toBe(path.join(root, 'codex', 'hooks.json'))
+    expect(hookFile('codex', { ...env(), env: {} })).toBe(path.join(root, 'home', '.codex', 'hooks.json'))
+    const g = { ...env(), env: { CODEX_HOME: path.join(root, 'codex') } }
+    expect((await installAgentHooks('codex', g, onState)).agents.codex.status).toBe('installed')
+    expect(Object.keys((parse(fs.readFileSync(file, 'utf8')) as { hooks: object }).hooks)).toHaveLength(5)
+    expect((await removeAgentHooks('codex', g)).listening).toBe(false)
+    expect(parse(fs.readFileSync(file, 'utf8'))).toEqual({})
+  })
+})
+
 describe('pane verdict from a hook', () => {
   it('holds until the person types or the mark gets old, and an approval on screen wins', () => {
     expect(hookVerdict({ state: 'blocked', at: 100 }, 50, 200)).toEqual({ state: 'blocked', rule: 'hook' })
@@ -239,11 +260,15 @@ describe('agent hooks service', () => {
     expect(await run('Bogus', '{}', 'p1')).toEqual({ code: 0, out: '' })
     expect(await run('Notification', '{"notification_type":"ToolPermission"}', 'p2')).toEqual({ code: 0, out: '' })
     expect(await run('AfterAgent', '{"prompt":"x"}', 'p2')).toEqual({ code: 0, out: '' })
+    expect(await run('PermissionRequest', '{"tool_name":"Bash"}', 'p3')).toEqual({ code: 0, out: '' })
+    expect(await run('Interrupt', '{}', 'p3')).toEqual({ code: 0, out: '' })
     expect(seen).toEqual([
       ['p1', 'blocked'],
       ['p1', 'done'],
       ['p2', 'blocked'],
-      ['p2', 'done']
+      ['p2', 'done'],
+      ['p3', 'blocked'],
+      ['p3', 'done']
     ])
   })
 })

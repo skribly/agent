@@ -153,7 +153,11 @@ const MIN = 60_000
 const HOUR = 60 * MIN
 const DAY = 24 * HOUR
 const HOME = '~'
-const mockHooks: Record<'claude' | 'gemini', 'none' | 'installed'> = { claude: 'none', gemini: 'none' }
+const mockHooks: Record<'claude' | 'gemini' | 'codex', 'none' | 'installed'> = {
+  claude: 'none',
+  gemini: 'none',
+  codex: 'none'
+}
 const DATA_DIR = `${HOME}/Library/Application Support/Skribly`
 const USER = { name: 'Anna Nowak', email: 'anna.nowak@example.com' }
 
@@ -8682,7 +8686,8 @@ export const mockApi: Api = {
     return {
       agents: {
         claude: { status: mockHooks.claude, file: `${HOME}/.claude/settings.json` },
-        gemini: { status: mockHooks.gemini, file: `${HOME}/.gemini/settings.json` }
+        gemini: { status: mockHooks.gemini, file: `${HOME}/.gemini/settings.json` },
+        codex: { status: mockHooks.codex, file: `${HOME}/.codex/hooks.json` }
       },
       nodeAvailable: true,
       listening: Object.values(mockHooks).some((s) => s !== 'none')

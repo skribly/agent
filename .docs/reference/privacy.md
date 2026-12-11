@@ -260,9 +260,9 @@ Every network call of the app goes through one small module, `src/main/services/
 
 ### Agent state hooks (`agent-hooks`)
 
-- **Where:** ~/.claude/settings.json (or the folder from CLAUDE_CONFIG_DIR) and ~/.gemini/settings.json (or the folder from GEMINI_CLI_HOME)
+- **Where:** ~/.claude/settings.json (or the folder from CLAUDE_CONFIG_DIR), ~/.gemini/settings.json (or the folder from GEMINI_CLI_HOME) and ~/.codex/hooks.json (or the folder from CODEX_HOME)
 - **Access:** read and write
-- **What:** Only when you turn on hooks in Settings → Sessions & control yourself and confirm: adds four entries to the hooks key that run a script from the app's data folder, and keeps a copy of the file in the data folder before the first change. Removing takes out exactly those entries; your own hooks are not changed.
+- **What:** Only when you turn on hooks in Settings → Sessions & control yourself and confirm: adds one entry per event to the hooks key that run a script from the app's data folder, and keeps a copy of the file in the data folder before the first change. Removing takes out exactly those entries; your own hooks are not changed.
 - **When:** Only after confirmation in Settings, when turning hooks on and removing them.
 - **Why:** So that the agent itself reports work, permission requests and the end of a turn.
 - **Code:** `src/main/services/agent-hooks.ts`, `src/main/ipc.ts`

@@ -1,7 +1,8 @@
 /*
- * The hook command that Skribly Agent adds to Claude Code or Gemini CLI when the person turns on agent state from hooks.
- * Claude Code runs it on UserPromptSubmit, PostToolUse, Notification and Stop, Gemini CLI on BeforeAgent, AfterTool,
- * Notification and AfterAgent, each with the event name as the argument and the event as JSON on standard input. Only inside a pane of Skribly Agent (SKRIBLY_TERMINAL is set) it sends the pane id, the event
+ * The hook command that Skribly Agent adds to Claude Code, Gemini CLI or Codex when the person turns on agent state from
+ * hooks. Claude Code runs it on UserPromptSubmit, PostToolUse, Notification and Stop, Gemini CLI on BeforeAgent,
+ * AfterTool, Notification and AfterAgent, Codex on UserPromptSubmit, PostToolUse, PermissionRequest, Stop and Interrupt,
+ * each with the event name as the argument and the event as JSON on standard input. Only inside a pane of Skribly Agent (SKRIBLY_TERMINAL is set) it sends the pane id, the event
  * and, for a notification, whether it is the idle reminder, to the app's endpoint on 127.0.0.1 with the per-install
  * secret from endpoint.json next to this script. No prompt, tool input, folder or message text leaves this script. Any
  * error ends quietly with exit code 0 and no output, so Claude Code is never slowed down or disturbed.
@@ -19,7 +20,9 @@ const EVENTS = new Set([
   'Stop',
   'BeforeAgent',
   'AfterTool',
-  'AfterAgent'
+  'AfterAgent',
+  'PermissionRequest',
+  'Interrupt'
 ])
 
 function readInput() {

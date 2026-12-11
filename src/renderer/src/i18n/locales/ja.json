@@ -4510,8 +4510,9 @@
   "Tylko gdy włączysz hooki w Ustawieniach → Sesje i sterowanie, od startu aplikacji do ich usunięcia.": "設定 → セッションと制御でフックをオンにしたときだけ、アプリの起動から削除まで。",
   "Żeby „Czeka na Ciebie” i koniec tury w panelu pochodziły od samego agenta, a nie z odczytu ekranu.": "ペインの「あなたを待っています」とターンの終了を、画面の読み取りではなくエージェント自身から得るため。",
   "Hooki stanu agentów": "エージェント状態のフック",
-  "Tylko gdy sam włączysz hooki w Ustawieniach → Sesje i sterowanie i potwierdzisz: dopisuje do klucza hooks cztery wpisy uruchamiające skrypt z folderu danych aplikacji, a przed pierwszą zmianą odkłada kopię pliku w folderze danych. Usunięcie zabiera dokładnie te wpisy; Twoich własnych hooków nie zmienia.": "設定 → セッションと制御であなた自身がフックをオンにして確認したときだけ: hooks キーにアプリのデータフォルダーのスクリプトを実行する4つのエントリーを追加し、最初の変更の前にファイルのコピーをデータフォルダーに保存します。削除するとそのエントリーだけを取り除き、あなた自身のフックは変更しません。",
+  "Tylko gdy sam włączysz hooki w Ustawieniach → Sesje i sterowanie i potwierdzisz: dopisuje do klucza hooks po jednym wpisie na zdarzenie, uruchamiającym skrypt z folderu danych aplikacji, a przed pierwszą zmianą odkłada kopię pliku w folderze danych. Usunięcie zabiera dokładnie te wpisy; Twoich własnych hooków nie zmienia.": "設定 → セッションと制御であなた自身がフックをオンにして確認したときだけ: hooks キーにアプリのデータフォルダーのスクリプトを実行するイベントごとに1つのエントリーを追加し、最初の変更の前にファイルのコピーをデータフォルダーに保存します。削除するとそのエントリーだけを取り除き、あなた自身のフックは変更しません。",
   "Wyłącznie po potwierdzeniu w Ustawieniach, przy włączeniu i usunięciu hooków.": "設定で確認した後、フックをオンにするときと削除するときだけ。",
   "Żeby agent sam zgłaszał pracę, pytanie o zgodę i koniec tury.": "エージェント自身が作業、許可の要求、ターンの終了を通知するため。",
-  "~/.claude/settings.json (albo folder z CLAUDE_CONFIG_DIR) i ~/.gemini/settings.json (albo folder z GEMINI_CLI_HOME)": "~/.claude/settings.json(または CLAUDE_CONFIG_DIR のフォルダー) と ~/.gemini/settings.json(または GEMINI_CLI_HOME のフォルダー)"
+  "~/.claude/settings.json (albo folder z CLAUDE_CONFIG_DIR), ~/.gemini/settings.json (albo folder z GEMINI_CLI_HOME) i ~/.codex/hooks.json (albo folder z CODEX_HOME)": "~/.claude/settings.json(または CLAUDE_CONFIG_DIR のフォルダー)、~/.gemini/settings.json(または GEMINI_CLI_HOME のフォルダー) と ~/.codex/hooks.json(または CODEX_HOME のフォルダー)",
+  "Codex uruchomi nowe hooki dopiero, gdy zaufasz im w /hooks.": "Codex は、/hooks で信頼したあとにだけ新しいフックを実行します。"
 }

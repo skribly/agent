@@ -127,9 +127,11 @@ worth carrying in an archive: the open Settings section, the last view (for `sta
 the open state of the agent panel (for `panels.dockAtStart: "last"`) and the rail's pin.
 
 Agent state from hooks (Settings → Sessions & control) is not a setting either. It is on for an agent while Skribly's
-four entries are in the `hooks` key of its settings file: UserPromptSubmit, PostToolUse, Notification and Stop in
+entries are in the `hooks` key of its settings file, four for Claude Code and Gemini CLI: UserPromptSubmit, PostToolUse, Notification and Stop in
 Claude Code's `settings.json`, BeforeAgent, AfterTool, Notification and AfterAgent in Gemini CLI's
-`~/.gemini/settings.json` (or under `GEMINI_CLI_HOME`). The hook script and `agent-hooks/endpoint.json` (port and
+`~/.gemini/settings.json` (or under `GEMINI_CLI_HOME`); five for Codex (UserPromptSubmit, PostToolUse,
+PermissionRequest, Stop, Interrupt) in `~/.codex/hooks.json` (or under `CODEX_HOME`), run in the background, which
+Codex starts only after the person trusts them in its `/hooks` view. The hook script and `agent-hooks/endpoint.json` (port and
 per-install secret, readable by its owner only) live in the data folder. With it on, the pane shows "Waiting for you" on
 a permission or other notification and ends the turn when the agent loop stops, as reported by the agent itself; the
 screen still decides when no hook has spoken, after the person types, after 30 minutes, and whenever an approval prompt

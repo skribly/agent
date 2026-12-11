@@ -8,7 +8,8 @@
  * - Agents: installing for one agent, only after the person confirms in Settings, copies
  *   resources/hooks/skribly-state.mjs to agent-hooks/ and adds one entry per event to the `hooks` key of the agent's
  *   settings file (Claude Code settings.json under CLAUDE_CONFIG_DIR or ~/.claude, Gemini CLI settings.json under
- *   GEMINI_CLI_HOME or the home folder, in .gemini). The first change of each agent's file is preceded by a copy in
+ *   GEMINI_CLI_HOME or the home folder, in .gemini, Codex hooks.json under CODEX_HOME or ~/.codex; Codex runs a new
+ *   hook only after the person trusts it in /hooks). The first change of each agent's file is preceded by a copy in
  *   backups/agent-hooks, readable by its owner only. The file is edited in place with jsonc-parser, so comments,
  *   formatting and the person's own hooks stay; removing takes out exactly Skribly's entries, and once no agent has them
  *   it deletes the script and endpoint.json and stops the server.
@@ -55,6 +56,7 @@ const readText = (file: string): string | undefined => {
 
 export function hookFile(agent: HookAgent, g: Pick<HooksEnv, 'home' | 'env'>): string {
   if (agent === 'gemini') return path.join(g.env.GEMINI_CLI_HOME || g.home, '.gemini', 'settings.json')
+  if (agent === 'codex') return path.join(g.env.CODEX_HOME || path.join(g.home, '.codex'), 'hooks.json')
   return agentFile('claude', g)
 }
 

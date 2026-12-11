@@ -4510,8 +4510,9 @@
   "Tylko gdy włączysz hooki w Ustawieniach → Sesje i sterowanie, od startu aplikacji do ich usunięcia.": "仅当你在 设置 → 会话和控制 中开启钩子时,从应用启动到删除钩子为止。",
   "Żeby „Czeka na Ciebie” i koniec tury w panelu pochodziły od samego agenta, a nie z odczytu ekranu.": "让面板中的“等你处理”和回合结束来自代理本身,而不是读取屏幕。",
   "Hooki stanu agentów": "代理状态钩子",
-  "Tylko gdy sam włączysz hooki w Ustawieniach → Sesje i sterowanie i potwierdzisz: dopisuje do klucza hooks cztery wpisy uruchamiające skrypt z folderu danych aplikacji, a przed pierwszą zmianą odkłada kopię pliku w folderze danych. Usunięcie zabiera dokładnie te wpisy; Twoich własnych hooków nie zmienia.": "仅当你自己在 设置 → 会话和控制 中开启钩子并确认时:向 hooks 键添加四个运行应用数据文件夹中脚本的条目,并在第一次修改前把文件副本保存到数据文件夹。删除时只移除这些条目;不会改动你自己的钩子。",
+  "Tylko gdy sam włączysz hooki w Ustawieniach → Sesje i sterowanie i potwierdzisz: dopisuje do klucza hooks po jednym wpisie na zdarzenie, uruchamiającym skrypt z folderu danych aplikacji, a przed pierwszą zmianą odkłada kopię pliku w folderze danych. Usunięcie zabiera dokładnie te wpisy; Twoich własnych hooków nie zmienia.": "仅当你自己在 设置 → 会话和控制 中开启钩子并确认时:向 hooks 键添加每个事件一个运行应用数据文件夹中脚本的条目,并在第一次修改前把文件副本保存到数据文件夹。删除时只移除这些条目;不会改动你自己的钩子。",
   "Wyłącznie po potwierdzeniu w Ustawieniach, przy włączeniu i usunięciu hooków.": "仅在设置中确认后,开启和删除钩子时。",
   "Żeby agent sam zgłaszał pracę, pytanie o zgodę i koniec tury.": "让代理自己报告工作、权限请求和回合结束。",
-  "~/.claude/settings.json (albo folder z CLAUDE_CONFIG_DIR) i ~/.gemini/settings.json (albo folder z GEMINI_CLI_HOME)": "~/.claude/settings.json(或 CLAUDE_CONFIG_DIR 中的文件夹) 和 ~/.gemini/settings.json(或 GEMINI_CLI_HOME 中的文件夹)"
+  "~/.claude/settings.json (albo folder z CLAUDE_CONFIG_DIR), ~/.gemini/settings.json (albo folder z GEMINI_CLI_HOME) i ~/.codex/hooks.json (albo folder z CODEX_HOME)": "~/.claude/settings.json(或 CLAUDE_CONFIG_DIR 中的文件夹)、~/.gemini/settings.json(或 GEMINI_CLI_HOME 中的文件夹) 和 ~/.codex/hooks.json(或 CODEX_HOME 中的文件夹)",
+  "Codex uruchomi nowe hooki dopiero, gdy zaufasz im w /hooks.": "只有在 /hooks 中信任新钩子后,Codex 才会运行它们。"
 }
