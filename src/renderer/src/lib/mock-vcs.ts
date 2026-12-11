@@ -18,6 +18,7 @@ import {
   sumYear,
   VCS_LABELS
 } from '@shared/vcs'
+import { castPerson } from './mock-cast'
 import { emitLocal } from './api'
 
 type VcsApi = Pick<
@@ -35,6 +36,7 @@ type VcsApi = Pick<
 >
 
 const HOME = '~'
+const ANNA = castPerson('anna')
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
 
@@ -44,9 +46,9 @@ let accounts: VcsAccount[] = [
     kind: 'github',
     url: 'https://github.com',
     login: 'annanowak',
-    name: 'Anna Nowak',
+    name: ANNA.name,
     userId: '5821934',
-    emails: ['anna.nowak@example.com', ...githubNoreply(5821934, 'annanowak')],
+    emails: [ANNA.email, ...githubNoreply(5821934, 'annanowak')],
     source: 'gh',
     addedAt: new Date(Date.now() - 40 * 86_400_000).toISOString(),
     hasSecret: true
@@ -155,7 +157,7 @@ async function buildActivity(mockApi: Api): Promise<ActivityData> {
     ]
       .toSorted((a, b) => b.date.localeCompare(a.date))
       .slice(0, 10),
-    identities: ['anna.nowak@example.com', 'anna.nowak@example.org', ...accounts.flatMap((a) => a.emails)]
+    identities: [ANNA.email, 'anna.nowak@example.org', ...accounts.flatMap((a) => a.emails)]
       .filter((e, i, all) => all.indexOf(e) === i)
       .toSorted(),
     repos: projects.length + 14,
@@ -168,7 +170,7 @@ async function configState(): Promise<ActivityConfigState> {
   return {
     config: clone(config),
     suggested: [`${HOME}/Developer`, `${HOME}/Projekty`, `${HOME}/code`],
-    gitEmails: ['anna.nowak@example.com'],
+    gitEmails: [ANNA.email],
     accountEmails: [...new Set(accounts.flatMap((a) => a.emails))],
     discovered: 14
   }
@@ -196,12 +198,9 @@ export const createVcsMockApi = (host: () => Api): VcsApi => ({
       kind: input.kind,
       url: normalizeInstanceUrl(input.kind, input.url) || 'https://git.example.com',
       login,
-      name: 'Anna Nowak',
+      name: ANNA.name,
       userId: '4242',
-      emails:
-        input.kind === 'github'
-          ? ['anna.nowak@example.com', ...githubNoreply(5821934, login)]
-          : ['anna.nowak@example.com'],
+      emails: input.kind === 'github' ? [ANNA.email, ...githubNoreply(5821934, login)] : [ANNA.email],
       source: input.source || 'token',
       username: input.username,
       trackerId: input.alsoTracker ? 'trk-from-vcs' : undefined,
