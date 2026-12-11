@@ -407,8 +407,6 @@
   "Domyślnie": "Predefinito",
   "domyślny": "predefinito",
   "Domyślny": "Predefinito",
-  "Dopasuj zainstalowane do projektu": "Adatta quelle installate al progetto",
-  "Dopasuj zainstalowane do projektu (": "Adatta quelle installate al progetto (",
   "Dopisz": "Aggiungi in coda",
   "Dopisz do": "Aggiungi in coda a",
   "Dostępna jest nowa wersja.": "È disponibile una nuova versione.",
@@ -4496,5 +4494,10 @@
   "Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.": "Recupera e modifica le attività in un tracker che hai aggiunto tu: l’elenco, i dettagli, i commenti, gli stati e il tempo di lavoro, e all’avvio di un’attività anche i suoi allegati nella cartella dell’attività. Il token va solo a quel tracker, nell’intestazione della richiesta. Skribly Tracker a un indirizzo localhost non lascia il computer. Invia le schermate del report dei test e2e a GitLab, Jira, Redmine o Linear solo quando confermi il commento che le contiene. Linear conserva i file caricati su uploads.linear.app: l’app invia lì il file all’indirizzo che Linear ha indicato nella risposta, senza il token di Linear.",
   "adres każdego trackera dodanego w Ustawieniach, a dla plików Lineara także uploads.linear.app": "l'indirizzo di ogni gestore di attività aggiunto in Impostazioni, e per i file di Linear anche uploads.linear.app",
   "Linear nie zwrócił adresu do przesłania pliku.": "Linear non ha restituito un indirizzo per caricare il file.",
-  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear ha restituito un indirizzo di caricamento fuori da linear.app."
+  "Linear zwrócił adres przesyłania spoza linear.app.": "Linear ha restituito un indirizzo di caricamento fuori da linear.app.",
+  "Profil projektu": "Profilo del progetto",
+  "Konwencje": "Convenzioni",
+  "Plik profilu nie jest poprawny, więc Skribly go pomija.": "Il file del profilo non è valido, quindi Skribly lo ignora.",
+  "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly legge questa descrizione e la aggiunge al file del compito di ogni agente. I file delle skill restano invariati.",
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Questo progetto non ha ancora un profilo. Lo scrive il pulsante di installazione delle skill nel pannello del progetto (agent-skills init)."
 }
