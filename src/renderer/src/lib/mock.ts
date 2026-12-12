@@ -24,7 +24,8 @@
  * still means online), cached in localStorage. Task management is in memory until the page is refreshed.
  * Codex keeps MCP servers only in ~/.codex/config.toml. Some sessions are visible from the start in various
  * states (done, blocked, working, idle), so the Agents view is not empty. Visual regression keeps its baselines in
- * memory and paints SVG stand-ins for the shots.
+ * memory and paints SVG stand-ins for the shots. People, tracker project names and labels come from the shared demo cast
+ * of Skribly (./mock-cast), in Polish or, in any other demo language, in English.
  */
 
 import { fetchJsonWith, googleUrl, isLangCode, normalizeKey, translateTexts } from '@shared/i18n'
@@ -147,6 +148,9 @@ import { stageDef, stagePrompt, type TaskSize } from '@shared/task-stages'
 
 const DEMO_SIZES: Record<string, TaskSize> = { 'WEB-142': 'medium', '2047': 'small', 'WEB-151': 'large' }
 import { createDocsMockApi } from './mock-docs'
+import { CAST_LABELS, castHandle, castLabel, castPerson, castProject, castText } from './mock-cast'
+import type { CastLabelKey, CastPersonKey, CastProjectKey } from './mock-cast'
+import { taskItemKey, type ProjectLabels } from '@shared/labels'
 import { mockReviewData, mockReviewMark, type MockChange } from './mock-review'
 
 const MIN = 60_000
@@ -154,7 +158,8 @@ const HOUR = 60 * MIN
 const DAY = 24 * HOUR
 const HOME = '~'
 const DATA_DIR = `${HOME}/Library/Application Support/Skribly`
-const USER = { name: 'Anna Nowak', email: 'anna.nowak@example.com' }
+const USER = { name: castPerson('anna').name, email: castPerson('anna').email }
+const castName = (key: CastPersonKey): string => castPerson(key).name
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -346,6 +351,24 @@ settings.prompts = normalizePrompts(settings.prompts)
 settings = { ...settings, ...normalizePreferences(settings) }
 const urlLang = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang') : null
 if (urlLang && isLangCode(urlLang)) settings = { ...settings, language: urlLang }
+const demoPolish = settings.language !== 'en'
+const inDemoLanguage = (pl: string, en: string): string => (demoPolish ? pl : en)
+const projectName = (key: CastProjectKey): string => castText(castProject(key).name, demoPolish)
+const labelNames = (keys: CastLabelKey[]): string[] => keys.map((k) => castText(castLabel(k).name, demoPolish))
+const DEMO_TASK_LABELS: Record<string, CastLabelKey[]> = {
+  'WEB-142': ['feature'],
+  'WEB-150': ['accessibility', 'urgent'],
+  'WEB-147': ['design', 'accessibility'],
+  'WEB-139': ['bug'],
+  'WEB-151': ['feature'],
+  '2047': ['feature'],
+  '2051': ['urgent'],
+  '2039': ['feature', 'docs']
+}
+const castLabels = (trackerId: string, keys: string[]): ProjectLabels => ({
+  defs: CAST_LABELS.map((l) => ({ id: l.key, name: castText(l.name, demoPolish), color: l.tone })),
+  items: Object.fromEntries(keys.map((key) => [taskItemKey(trackerId, key), DEMO_TASK_LABELS[key]]))
+})
 let layout: unknown = readStored<unknown>(LAYOUT_KEY) ?? null
 const demoFlags =
   typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('demo') ?? '').split(',') : []
@@ -371,7 +394,8 @@ let projects: Project[] = [
       devUrl: 'http://localhost:5173',
       checks: ['npm run lint', 'npm run typecheck', 'npm run test'],
       trackerId: 'trk-jira',
-      trackerProject: 'WEB'
+      trackerProject: 'WEB',
+      labels: castLabels('trk-jira', ['WEB-142', 'WEB-150', 'WEB-147', 'WEB-139', 'WEB-151'])
     }
   },
   {
@@ -388,7 +412,8 @@ let projects: Project[] = [
       devUrl: 'http://localhost:8000/api/',
       checks: ['ruff check .', 'python manage.py test'],
       trackerId: 'trk-redmine',
-      trackerProject: 'api-odjazdow'
+      trackerProject: castProject('mobile-app').slug,
+      labels: castLabels('trk-redmine', ['2047', '2051', '2039'])
     }
   },
   {
@@ -1799,46 +1824,6 @@ function scenarioFor(sim: Sim, prompt: string): Scenario {
       ask: 'Kontynuuję od punktu 3?'
     }
   }
-  if (prompt.startsWith('Dopasuj skille')) {
-    return {
-      acts: [
-        { k: 'read', file: prof.manifest, lines: 46 },
-        {
-          k: 'bash',
-          cmd: 'git log --oneline -30',
-          out: project
-            ? repoOf(project.id)
-                .log.slice(0, 6)
-                .map((c) => `${yellow(c.hash.slice(0, 7))} ${c.subject}`)
-            : []
-        },
-        {
-          k: 'edit',
-          file: '.claude/skills/task/SKILL.md',
-          at: 18,
-          before: ['## Sprawdzenia projektu', ''],
-          del: ['- `npm test`'],
-          add: (project?.config.checks || ['npm test']).map((c) => `- \`${c}\``)
-        },
-        {
-          k: 'edit',
-          file: '.tasks/workflow.md',
-          at: 1,
-          create: true,
-          del: [],
-          add: [
-            '# Konwencje projektu',
-            '',
-            `- gałąź bazowa: ${project?.config.baseBranch || 'main'}`,
-            `- gałąź zadania: ${project?.config.branchTemplate || 'feature/{key}-{slug}'}`,
-            `- commit: ${project?.config.commitTemplate || '{type}: {subject}'}`,
-            `- sprawdzenia: ${(project?.config.checks || []).join(', ')}`
-          ]
-        }
-      ],
-      ask: 'Dopasowałem 3 skille i zapisałem .tasks/workflow.md. Przejrzysz zmiany?'
-    }
-  }
   if (/^\/project-docs|\.docs\//.test(prompt)) {
     return {
       acts: [
@@ -2100,12 +2085,12 @@ function chunks(text: string, size = 22): string[] {
   return out
 }
 
-const JIRA = 'https://transit-demo.atlassian.net'
-const REDMINE = 'https://redmine.example.com'
+const JIRA = 'https://jira.demo.skribly.test'
+const REDMINE = 'https://redmine.demo.skribly.test'
 
 let trackers: TrackerAccount[] = [
-  { id: 'trk-jira', kind: 'jira', name: 'Jira — transit-board', url: JIRA, user: USER.email, hasSecret: true },
-  { id: 'trk-redmine', kind: 'redmine', name: 'Redmine — zespół', url: REDMINE, hasSecret: true }
+  { id: 'trk-jira', kind: 'jira', name: 'Jira — Pracownia Lipowa', url: JIRA, user: USER.email, hasSecret: true },
+  { id: 'trk-redmine', kind: 'redmine', name: 'Redmine — Pracownia Lipowa', url: REDMINE, hasSecret: true }
 ]
 
 const TASKS: Task[] = [
@@ -2119,8 +2104,8 @@ const TASKS: Task[] = [
     url: `${JIRA}/browse/WEB-142`,
     updated: iso(25 * MIN),
     assignee: USER.name,
-    labels: ['frontend', 'ulubione'],
-    project: 'Tablica odjazdów'
+    labels: labelNames(DEMO_TASK_LABELS['WEB-142']),
+    project: projectName('website-refresh')
   },
   {
     key: 'WEB-150',
@@ -2132,8 +2117,8 @@ const TASKS: Task[] = [
     url: `${JIRA}/browse/WEB-150`,
     updated: iso(3 * HOUR),
     assignee: USER.name,
-    labels: ['a11y', 'formularze'],
-    project: 'Tablica odjazdów'
+    labels: labelNames(DEMO_TASK_LABELS['WEB-150']),
+    project: projectName('website-refresh')
   },
   {
     key: 'WEB-147',
@@ -2145,8 +2130,8 @@ const TASKS: Task[] = [
     url: `${JIRA}/browse/WEB-147`,
     updated: iso(20 * HOUR),
     assignee: USER.name,
-    labels: ['ui', 'przystanek'],
-    project: 'Tablica odjazdów'
+    labels: labelNames(DEMO_TASK_LABELS['WEB-147']),
+    project: projectName('website-refresh')
   },
   {
     key: 'WEB-139',
@@ -2158,8 +2143,8 @@ const TASKS: Task[] = [
     url: `${JIRA}/browse/WEB-139`,
     updated: iso(2 * DAY),
     assignee: USER.name,
-    labels: ['bug', 'czas'],
-    project: 'Tablica odjazdów'
+    labels: labelNames(DEMO_TASK_LABELS['WEB-139']),
+    project: projectName('website-refresh')
   },
   {
     key: 'WEB-151',
@@ -2171,8 +2156,8 @@ const TASKS: Task[] = [
     url: `${JIRA}/browse/WEB-151`,
     updated: iso(4 * DAY),
     assignee: USER.name,
-    labels: ['frontend', 'filtry'],
-    project: 'Tablica odjazdów'
+    labels: labelNames(DEMO_TASK_LABELS['WEB-151']),
+    project: projectName('website-refresh')
   },
   {
     key: '2047',
@@ -2184,8 +2169,8 @@ const TASKS: Task[] = [
     url: `${REDMINE}/issues/2047`,
     updated: iso(2 * HOUR),
     assignee: USER.name,
-    labels: ['api', 'eksport'],
-    project: 'API odjazdów'
+    labels: labelNames(DEMO_TASK_LABELS['2047']),
+    project: projectName('mobile-app')
   },
   {
     key: '2051',
@@ -2197,8 +2182,8 @@ const TASKS: Task[] = [
     url: `${REDMINE}/issues/2051`,
     updated: iso(6 * HOUR),
     assignee: USER.name,
-    labels: ['api', 'bezpieczeństwo'],
-    project: 'API odjazdów'
+    labels: labelNames(DEMO_TASK_LABELS['2051']),
+    project: projectName('mobile-app')
   },
   {
     key: '2039',
@@ -2210,8 +2195,8 @@ const TASKS: Task[] = [
     url: `${REDMINE}/issues/2039`,
     updated: iso(3 * DAY),
     assignee: USER.name,
-    labels: ['powiadomienia'],
-    project: 'API odjazdów'
+    labels: labelNames(DEMO_TASK_LABELS['2039']),
+    project: projectName('mobile-app')
   }
 ]
 
@@ -2237,12 +2222,12 @@ const TASK_DETAILS: Record<string, Pick<Task, 'description' | 'comments' | 'atta
     ],
     comments: [
       {
-        author: 'Marek Wiśniewski',
+        author: castName('marta'),
         date: iso(2 * DAY + 3 * HOUR),
         body: 'Endpoint `PUT /api/favorites` jest już na stagingu. Zwraca **409**, gdy przystanek zlikwidowano — warto to obsłużyć w szufladzie.'
       },
       {
-        author: 'Kasia Zielińska',
+        author: castName('celina'),
         date: iso(DAY + 5 * HOUR),
         body: 'Kolejność przystanków (przeciąganie) też wchodzi w zakres, ale może trafić do osobnego MR.'
       },
@@ -2252,7 +2237,7 @@ const TASK_DETAILS: Record<string, Pick<Task, 'description' | 'comments' | 'atta
         body: 'Zapis na serwerze gotowy, zostało scalanie ulubionych gościa po zalogowaniu.'
       },
       {
-        author: 'Marek Wiśniewski',
+        author: castName('marta'),
         date: iso(40 * MIN),
         body: DEMO_CHANGE_COMMENT
       }
@@ -2265,7 +2250,7 @@ const TASK_DETAILS: Record<string, Pick<Task, 'description' | 'comments' | 'atta
       'Kryterium: WCAG 2.2 AA (1.3.1, 1.4.3, 3.3.1, 2.4.3). Raport axe w załączniku.',
     comments: [
       {
-        author: 'Kasia Zielińska',
+        author: castName('celina'),
         date: iso(5 * HOUR),
         body: 'To blokuje wydanie — dostępność jest w kryteriach wydania 1.5.0.'
       }
@@ -2276,7 +2261,7 @@ const TASK_DETAILS: Record<string, Pick<Task, 'description' | 'comments' | 'atta
       'Galeria na stronie przystanku: miniatury, powiększenie po kliknięciu (lightbox), przewijanie strzałkami i Esc do zamknięcia. Zdjęcia w WebP z `srcset`.\n\nMR: !88 — czeka na przegląd.',
     comments: [
       {
-        author: 'Marek Wiśniewski',
+        author: castName('marta'),
         date: iso(20 * HOUR),
         body: 'W lightboxie brakuje pułapki fokusu — Tab ucieka pod spód.'
       }
@@ -2297,9 +2282,9 @@ const TASK_DETAILS: Record<string, Pick<Task, 'description' | 'comments' | 'atta
       'Zespół potrzebuje eksportu opóźnień do arkusza, żeby porównać miesiące.\n\n- `GET /api/departures/export/?od=RRRR-MM-DD&do=RRRR-MM-DD`\n- kolumny: linia, przystanek, planowo, rzeczywiście, opóźnienie w minutach\n- tylko dla zespołu (`is_staff`)\n- CSV z separatorem `;` i BOM, żeby arkusz pokazał polskie znaki',
     comments: [
       {
-        author: 'Ada Kowalska',
+        author: castName('ben'),
         date: iso(DAY),
-        body: 'Proszę o limit **50 000 wierszy** na jeden eksport — większe zakresy dzielimy na miesiące.'
+        body: 'Please cap one export at **50,000 rows**; longer ranges get split by month.'
       },
       {
         author: USER.name,
@@ -2318,9 +2303,9 @@ const TASK_DETAILS: Record<string, Pick<Task, 'description' | 'comments' | 'atta
       'Użytkownik dostaje e-mail, gdy na obserwowanej linii pojawi się utrudnienie (objazd, opóźnienie ponad 10 min, odwołany kurs). Szablon HTML + wersja tekstowa, wysyłka przez Celery.',
     comments: [
       {
-        author: 'Ada Kowalska',
+        author: castName('ben'),
         date: iso(3 * DAY),
-        body: 'Czekamy na treść szablonu od Kasi — do tego czasu wstrzymane.'
+        body: 'Waiting for the template text from Celina; on hold until then.'
       }
     ]
   }
@@ -2391,7 +2376,7 @@ let localTaskList: LocalTask[] = [
     stage: 'weryfikacja',
     dir: `${HOME}/Projekty/api-django/.skribly/tasks/2047`,
     updated: iso(2 * HOUR),
-    next: 'potwierdzić z Adą limit wierszy w jednym eksporcie'
+    next: 'potwierdzić z Benem limit wierszy w jednym eksporcie'
   }
 ]
 
@@ -2413,19 +2398,10 @@ interface LogStep {
 
 type Author = [string, string]
 
-const WEB_AUTHORS: Author[] = [
-  [USER.name, USER.email],
-  ['Marek Wiśniewski', 'marek.wisniewski@example.com'],
-  ['Kasia Zielińska', 'kasia.zielinska@example.com']
-]
-const API_AUTHORS: Author[] = [
-  [USER.name, USER.email],
-  ['Ada Kowalska', 'ada.kowalska@example.com']
-]
-const NOTES_AUTHORS: Author[] = [
-  [USER.name, USER.email],
-  ['Tomasz Wrona', 'tomasz.wrona@example.com']
-]
+const castAuthors = (...keys: CastPersonKey[]): Author[] => keys.map((k) => [castPerson(k).name, castPerson(k).email])
+const WEB_AUTHORS = castAuthors('anna', 'marta', 'celina')
+const API_AUTHORS = castAuthors('anna', 'ben')
+const NOTES_AUTHORS = castAuthors('anna', 'daniel')
 
 const WEB_LOG: LogStep[] = [
   { on: 'main', s: 'chore: inicjalizacja projektu (Vite + React + TypeScript)' },
@@ -7358,12 +7334,12 @@ export const mockApi: Api = {
     await tick(150, 300)
     return trackerId === 'trk-redmine'
       ? [
-          { id: '3', key: 'api-odjazdow', name: 'API odjazdów', suggested: true },
-          { id: '4', key: 'dokumentacja', name: 'Dokumentacja' }
+          { id: '3', key: castProject('mobile-app').slug, name: projectName('mobile-app'), suggested: true },
+          { id: '4', key: castProject('team-handbook').slug, name: projectName('team-handbook') }
         ]
       : [
-          { id: 'WEB', key: 'WEB', name: 'Tablica odjazdów (WEB)', suggested: true },
-          { id: 'OPS', key: 'OPS', name: 'Utrzymanie (OPS)' }
+          { id: 'WEB', key: 'WEB', name: `${projectName('website-refresh')} (WEB)`, suggested: true },
+          { id: 'DOC', key: 'DOC', name: `${projectName('team-handbook')} (DOC)` }
         ]
   },
   async trackerCreateMeta(trackerId) {
@@ -7394,11 +7370,7 @@ export const mockApi: Api = {
             { id: '3', name: 'Medium' },
             { id: '4', name: 'Low' }
           ],
-          labels: [
-            { id: 'frontend', name: 'frontend' },
-            { id: 'ulubione', name: 'ulubione' },
-            { id: 'a11y', name: 'a11y' }
-          ]
+          labels: CAST_LABELS.map((l) => ({ id: l.key, name: castText(l.name, demoPolish) }))
         }
   },
   async trackerActivities(trackerId) {
@@ -7471,7 +7443,7 @@ export const mockApi: Api = {
       updated: new Date().toISOString(),
       assignee: USER.name,
       labels: input.labels || [],
-      project: redmine ? 'API odjazdów' : 'Tablica odjazdów'
+      project: projectName(redmine ? 'mobile-app' : 'website-refresh')
     }
     TASKS.unshift(task)
     TASK_DETAILS[key] = { description: input.description || '', comments: [] }
@@ -8027,18 +7999,31 @@ export const mockApi: Api = {
     }
     return log
   },
-  async skillsAdapt({ projectId, agent, skills }) {
+  async skillsProfile(projectId) {
     await tick()
     const project = getProject(projectId)
-    const prompt = `Dopasuj skille ${skills.join(', ')} zainstalowane w tym projekcie (.claude/skills, .agents/skills, .cursor/rules) do jego konwencji. Zapisz też .tasks/workflow.md z tymi konwencjami. Bez commita.`
-    const sim = createSim({
-      kind: agent,
-      cwd: project.path,
-      projectId: project.id,
-      title: `Dopasowanie skilli · ${agent}`
-    })
-    void boot(sim, prompt)
-    return clone(sim.info)
+    return {
+      root: project.path,
+      profile: {
+        name: project.name,
+        stack: ['node'],
+        languages: ['typescript'],
+        packageManager: 'npm',
+        frameworks: ['react'],
+        commands: { install: 'npm ci', dev: 'npm run dev', test: (project.config.checks || ['npm test'])[0] },
+        conventions: {
+          commitStyle: 'conventional',
+          commitLanguage: 'en',
+          defaultBranch: project.config.baseBranch || 'main',
+          notes: []
+        }
+      },
+      workflow: {
+        rel: '.tasks/workflow.md',
+        text: `# Konwencje projektu\n\n- gałąź zadania: ${project.config.branchTemplate || 'feature/{key}-{slug}'}`,
+        cut: false
+      }
+    }
   },
   async skillsProject(projectId) {
     await tick()
@@ -8675,6 +8660,32 @@ export const mockApi: Api = {
     return csv ? `${HOME}/skribly-usage.csv` : null
   },
 
+  async networkLedger() {
+    const now = Date.now()
+    return [
+      {
+        id: 'pull-requests',
+        host: 'api.github.com',
+        blocked: false,
+        first: now - 3_600_000,
+        last: now - 120_000,
+        bytesOut: 256,
+        bytesIn: 4096
+      },
+      {
+        id: 'updates',
+        host: 'github.com',
+        blocked: false,
+        first: now - 7_200_000,
+        last: now - 7_200_000,
+        bytesOut: 0,
+        bytesIn: 1024
+      }
+    ]
+  },
+  async networkLedgerExport(format: 'json' | 'csv') {
+    return `${HOME}/skribly-network-ledger.${format}`
+  },
   async costSummary() {
     await tick(60, 140)
     const prices = effectivePrices(settings.cost.overrides)
@@ -9551,17 +9562,17 @@ function buildMockIssues(name: string) {
       title: 'Login fails on a stale session',
       state: 'OPEN' as const,
       url: `${base}/7`,
-      author: 'ada',
+      author: castHandle('marta'),
       labels: ['bug'],
       body: 'The session cookie is kept after sign-out.',
-      comments: [{ author: 'bev', body: 'I see this on Firefox too.', createdAt: '2026-11-28T10:00:00Z' }]
+      comments: [{ author: castHandle('frank'), body: 'I see this on Firefox too.', createdAt: '2026-11-28T10:00:00Z' }]
     },
     {
       number: 8,
       title: 'Document the review shortcuts',
       state: 'OPEN' as const,
       url: `${base}/8`,
-      author: 'ada',
+      author: castHandle('marta'),
       labels: ['docs'],
       body: 'The review page shortcuts are missing from Help.',
       comments: [] as { author: string; body: string; createdAt?: string }[]
@@ -9571,7 +9582,7 @@ function buildMockIssues(name: string) {
       title: 'Old tracker label typo',
       state: 'CLOSED' as const,
       url: `${base}/3`,
-      author: 'bev',
+      author: castHandle('frank'),
       labels: [],
       body: 'Fixed in 1.0.',
       comments: [] as { author: string; body: string; createdAt?: string }[]
@@ -9621,8 +9632,6 @@ function mockInstallPlan(id: string): InstallPlan {
   const [name, command] = other[id] || [id, `install ${id}`]
   return { id, name, command, interactive: false }
 }
-const demoPolish = settings.language !== 'en'
-const inDemoLanguage = (pl: string, en: string): string => (demoPolish ? pl : en)
 const mockEnabled = new Map<string, Set<string>>([
   ['u-demo0001', new Set(['demo-web'])],
   ['t-demo0005', new Set(['demo-web'])],

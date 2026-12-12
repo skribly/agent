@@ -103,6 +103,7 @@
 import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
+import type { NetworkLedgerEntry } from './privacy'
 import type { SteerReason } from './chat-steer'
 import type { GuestShareInfo, RemoteInfo } from './remote-view'
 export type { GuestShareInfo }
@@ -114,6 +115,7 @@ export type { RunSubject }
 
 import type { A11ySettings } from '@skribly/ui/site/a11y.js'
 import type { AppSchedule } from './app-schedule'
+import type { ProjectProfileState } from './project-profile'
 import type { BuildRequest, BuildState } from './extension-build'
 export type { AppSchedule }
 import type { CommitRange, ProductionError } from './production-error'
@@ -1486,7 +1488,7 @@ export interface Api {
   skillsSync(): Promise<SkillsRepoState>
   skillsInstalled(projectId: string): Promise<SkillsRepoState>
   skillsInstall(opts: { projectId: string; skills: string[]; targets: SkillTarget[] }): Promise<string[]>
-  skillsAdapt(opts: { projectId: string; agent: AgentId; skills: string[] }): Promise<TerminalInfo>
+  skillsProfile(projectId: string): Promise<ProjectProfileState>
   skillsProject(projectId: string): Promise<ProjectSkillsState>
   skillsInit(projectId: string): Promise<SkillsInitSummary>
   skillsSwitch(opts: { projectId: string; action: 'enable' | 'disable'; skills: string[] }): Promise<string[]>
@@ -1587,6 +1589,8 @@ export interface Api {
   usageBoard(period: number): Promise<UsageBoard>
   usageBoardExport(csv: string): Promise<string | null>
   costSummary(): Promise<CostSummary>
+  networkLedger(): Promise<NetworkLedgerEntry[]>
+  networkLedgerExport(format: 'json' | 'csv'): Promise<string | null>
   costRates(force?: boolean): Promise<Settings>
   planLimits(): Promise<PlanLimitsReport>
   limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>

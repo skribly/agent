@@ -21,7 +21,8 @@
  * bidi, zero-width, separator, private-use or unassigned character is shown as a \u{…} escape, as are the letters that
  * draw nothing (Hangul fillers, the blank Braille pattern); a run of three or more spaces is shown as \u{0020}×N, so
  * no part of an argument can be pushed out of sight. `visual.check` runs the visual regression check of a project
- * on its saved pages and widths (from the Audits view, else its dev address), for a deploy hook.
+ * on its saved pages and widths (from the Audits view, else its dev address), for a deploy hook. `task.cost` and
+ * `cost.summary` price one task session by session and today and this month (mcp-cost.ts), read-only.
  * A development build started through the fork path (fork-build.ts) never starts the API, so the file and the
  * `skribly` command stay the installed app's.
  */
@@ -41,6 +42,7 @@ import { ghPrState } from './github'
 import { listProjects } from './projects'
 import { visualCheck } from './audits/visual'
 import { summarizeVisual } from '@shared/visual-pages'
+import { ownMethod } from '@shared/own-method'
 import { readMachineLoad } from './resources'
 import {
   createTerminal,
@@ -578,6 +580,8 @@ const METHODS: Record<string, Method> = {
   },
   'git.staged-diff': async (p, ctx) => stagedDiffView(readProject(p, ctx), p.file, p.budget),
   'commit.rules': async (p, ctx) => commitRulesView(readProject(p, ctx)),
+  'task.cost': async (p, ctx) => (await import('./mcp-cost')).taskCostView(readProject(p, ctx), p.key),
+  'cost.summary': async () => (await import('./mcp-cost')).costSummaryView(),
   'visual.check': async (p, ctx) => {
     const project = readProject(p, ctx)
     const mode = p.mode === undefined ? 'compare' : String(p.mode)
@@ -633,7 +637,7 @@ const METHODS: Record<string, Method> = {
 }
 
 export async function callMethod(method: string, params: Params = {}, ctx: Partial<Ctx> = {}): Promise<unknown> {
-  const fn = METHODS[method]
+  const fn = ownMethod(METHODS, method)
   if (!fn) throw new RpcError(`Nieznana metoda: ${method}`, -32601)
   return fn(params || {}, { signal: ctx.signal || new AbortController().signal, caller: ctx.caller, cwd: ctx.cwd })
 }

@@ -23,8 +23,10 @@ import { DEFAULT_EXPERIMENTAL, normalizeExperimental } from '@shared/settings-ex
 import { DEFAULT_PROMPTS, normalizePrompts } from '@shared/prompt-suggest'
 import { DEFAULT_PREFERENCES, normalizePreferences } from '@shared/preferences'
 import { DEFAULT_HISTORY_CONSENT, normalizeHistoryConsent } from '@shared/history-consent'
+import path from 'node:path'
 import { LEGACY_THEME_PREFIX } from '../legacy'
-import { readJson, writeJson } from '../store'
+import { dataDir, readJson, writeJson } from '../store'
+import { registerLedgerPath } from './ledger'
 import { registerNetworkSwitch } from './network'
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -125,3 +127,4 @@ export function setSettings(patch: Partial<Settings>): Settings {
 }
 
 registerNetworkSwitch(() => getSettings().networkOff === true)
+registerLedgerPath(() => path.join(dataDir(), 'network-ledger.jsonl'))

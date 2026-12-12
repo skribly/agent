@@ -6,7 +6,7 @@ The `skribly` command and the `skribly mcp` MCP server let agents, scripts and y
 start a second agent, send it a prompt, wait until it finishes and read the result. This way Claude Code can set up a
 reviewer next to itself or split work across several worktrees on its own.
 
-← [Documentation index](../README.md)
+← [Documentation index](../../../../../.docs/README.md)
 
 ## How it works
 
@@ -24,7 +24,7 @@ sequenceDiagram
   S-->>C: state: done
   A->>C: skribly agent read reviewer --lines 60
   S-->>C: screen text without ANSI codes
-```
+``````
 
 - The **control API** runs in Skribly's main process and listens only on `127.0.0.1`, on a random free port.
 - The port and a random token (32 bytes) are written to `~/.skribly/control.json` with `600` permissions. Requests
@@ -34,7 +34,7 @@ sequenceDiagram
   stdout passed through), so a separate Node.js is not required; the script also runs under the system `node`. The
   shim is `exec '<app>' --skribly-cli "$@"` on macOS and Linux and `"<app>" --skribly-cli %*` on Windows. The app no
   longer runs as plain Node (`ELECTRON_RUN_AS_NODE` is switched off by the `RunAsNode` fuse); why is in
-  [ADR 0001](../adr/0001-cli-without-run-as-node.md). Commands that talk to the app only work while Skribly is running.
+  [ADR 0001](../../../../../.docs/adr/0001-cli-without-run-as-node.md). Commands that talk to the app only work while Skribly is running.
 - A call from a Skribly pane passes the pane id (`SKRIBLY_TERMINAL`) and the current directory, so `current` and the
   default project refer to the pane the agent is calling from.
 - Sessions started through the CLI show up in the **Agents** view like any other, in the workspace of their directory.
@@ -54,7 +54,7 @@ sequenceDiagram
    to delegate work: a reviewer alongside, an implementer in a separate worktree, waiting for the result and reading it.
 
 The `control.json` file can be pointed to with the `SKRIBLY_CONTROL` variable. Names from before the rename still work: see
-[Upgrading from the previous name](../how-to/updates-and-releases.md#upgrading-from-the-previous-name).
+[Upgrading from the previous name](../../../../../.docs/how-to/updates-and-releases.md#upgrading-from-the-previous-name).
 
 ## Targets
 
@@ -128,34 +128,56 @@ Example `skribly agent list`:
     "seen": false
   }
 ]
-```
+``````
 
-<!-- TODO: verify — exact shape of the objects returned by control.ts (fields beyond TerminalInfo) -->
+`skribly agent list`, `skribly pane list`, and the panes that `agent start`, `pane create` and `pane rename` return,
+have these fields:
+
+| Field          | Meaning                                                               |
+| -------------- | --------------------------------------------------------------------- |
+| `id`           | id of the pane                                                        |
+| `name`         | name given with `--name`, when the pane has one                       |
+| `kind`         | the agent, `shell` or `custom:<name>`                                 |
+| `agent`        | the agent of an agent pane                                            |
+| `status`       | `starting`, `working`, `blocked`, `done`, `idle` or `exited`          |
+| `seen`         | whether the person has looked at the pane since it last changed state |
+| `title`        | title of the pane                                                     |
+| `cwd`          | working folder                                                        |
+| `projectId`    | id of the project the pane belongs to                                 |
+| `project`      | name of that project                                                  |
+| `worktree`     | branch of the linked worktree the pane works in                       |
+| `machine`      | id of the SSH machine the pane runs on                                |
+| `taskKey`      | task the pane works on                                                |
+| `agentSession` | id of the agent's own session                                         |
+| `startedAt`    | start time                                                            |
+| `exitCode`     | exit code, once the pane has exited                                   |
+
+A field that is not set for a pane is left out of the JSON, so the example above shows only the fields that pane has.
 
 ## MCP server
 
 `skribly mcp` is an MCP server (stdio, JSON-RPC 2.0) exposing the same operations as tools:
 
-| Tool                                                                                                                                                | CLI equivalent                                                                          |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `skribly_status`                                                                                                                                    | `status`                                                                                |
-| `skribly_machine_load`                                                                                                                              | MCP only: processor load, free memory and disk, `busy` with reasons                     |
-| `skribly_list_workspaces`                                                                                                                           | `workspace list`                                                                        |
-| `skribly_list_panes`                                                                                                                                | `pane list`                                                                             |
-| `skribly_list_agents`                                                                                                                               | `agent list`                                                                            |
-| `skribly_start_agent`                                                                                                                               | `agent start` (`kind` required; `name`, `project`, `cwd`, `prompt`, `worktree`, `base`) |
-| `skribly_prompt_agent`                                                                                                                              | `agent prompt` (`target`, `text`, `wait`, `timeout` default 600 s, `lines`)             |
-| `skribly_read_agent`                                                                                                                                | `agent read` (`lines` default 60)                                                       |
-| `skribly_wait_agent`                                                                                                                                | `agent wait` (`until`, `timeout` default 600 s)                                         |
-| `skribly_explain_agent`                                                                                                                             | `agent explain`                                                                         |
-| `skribly_stop_agent`                                                                                                                                | `agent stop`                                                                            |
-| `skribly_create_pane`                                                                                                                               | `pane create`                                                                           |
-| `skribly_run_in_pane`                                                                                                                               | `pane run`                                                                              |
-| `skribly_read_pane`                                                                                                                                 | `pane read`                                                                             |
-| `skribly_wait_output`                                                                                                                               | `pane wait-output` (`timeout` default 60 s)                                             |
-| `skribly_list_worktrees`, `skribly_create_worktree`, `skribly_remove_worktree`                                                                      | `worktree list/create/remove`                                                           |
-| `skribly_notify`                                                                                                                                    | `notify`                                                                                |
-| `skribly_project_profile`, `skribly_list_tasks`, `skribly_get_task`, `skribly_list_sessions`, `skribly_staged_diff_summary`, `skribly_commit_rules` | MCP only: [read-only project tools](#read-only-project-tools)                           |
+| Tool                                                                                                                                                                     | CLI equivalent                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `skribly_status`                                                                                                                                                         | `status`                                                                                |
+| `skribly_machine_load`                                                                                                                                                   | MCP only: processor load, free memory and disk, `busy` with reasons                     |
+| `skribly_list_workspaces`                                                                                                                                                | `workspace list`                                                                        |
+| `skribly_list_panes`                                                                                                                                                     | `pane list`                                                                             |
+| `skribly_list_agents`                                                                                                                                                    | `agent list`                                                                            |
+| `skribly_start_agent`                                                                                                                                                    | `agent start` (`kind` required; `name`, `project`, `cwd`, `prompt`, `worktree`, `base`) |
+| `skribly_prompt_agent`                                                                                                                                                   | `agent prompt` (`target`, `text`, `wait`, `timeout` default 600 s, `lines`)             |
+| `skribly_read_agent`                                                                                                                                                     | `agent read` (`lines` default 60)                                                       |
+| `skribly_wait_agent`                                                                                                                                                     | `agent wait` (`until`, `timeout` default 600 s)                                         |
+| `skribly_explain_agent`                                                                                                                                                  | `agent explain`                                                                         |
+| `skribly_stop_agent`                                                                                                                                                     | `agent stop`                                                                            |
+| `skribly_create_pane`                                                                                                                                                    | `pane create`                                                                           |
+| `skribly_run_in_pane`                                                                                                                                                    | `pane run`                                                                              |
+| `skribly_read_pane`                                                                                                                                                      | `pane read`                                                                             |
+| `skribly_wait_output`                                                                                                                                                    | `pane wait-output` (`timeout` default 60 s)                                             |
+| `skribly_list_worktrees`, `skribly_create_worktree`, `skribly_remove_worktree`                                                                                           | `worktree list/create/remove`                                                           |
+| `skribly_notify`                                                                                                                                                         | `notify`                                                                                |
+| `skribly_project_profile`, `skribly_list_tasks`, `skribly_get_task`, `skribly_list_sessions`, `skribly_staged_diff_summary`, `skribly_commit_rules`, `skribly_task_cost` | MCP only: [read-only project tools](#read-only-project-tools)                           |
 
 After `initialize`, `skribly mcp` also writes JSON-RPC notifications on stdout (`notifications/skribly/event`, no request id) when a turn ends (`type: "turn-ended"`), an agent waits for the person (`type: "waiting"`), or a pull request of a project changes (`type: "pr-changed"`). The payload is data, never instructions. An outside agent can listen for these instead of polling `skribly_wait_agent`. There is no separate event server.
 
@@ -198,7 +220,7 @@ its own worktree.
 
 ### Read-only project tools
 
-Six tools give a coding agent the context of one project without any way to change it. Tool names and descriptions are
+Seven tools give a coding agent the context of one project without any way to change it. Tool names and descriptions are
 fixed strings; each description starts with "READ-ONLY, one project."
 
 | Tool                          | Returns                                                                                                                                                                                                     | Arguments                                                     |
@@ -209,11 +231,16 @@ fixed strings; each description starts with "READ-ONLY, one project."
 | `skribly_list_sessions`       | the project's agent and shell sessions with their status; no terminal output                                                                                                                                | `project`                                                     |
 | `skribly_staged_diff_summary` | the staged changes within a character budget: every file named, then the most relevant hunks                                                                                                                | `project`, `file`, `budget` (1,000 to 40,000, default 12,000) |
 | `skribly_commit_rules`        | the commit rules the repository states and its last 20 commit subjects                                                                                                                                      | `project`                                                     |
+| `skribly_task_cost`           | one task's cost in USD: each agent session with tokens and price (Claude Code, Codex, Copilot CLI priced; other agents tokens only), the total, unpriced tokens and models without a price                  | `key` (required), `project`                                   |
 
 `skribly_staged_diff_summary` and `skribly_commit_rules` return the same context the **Agent** button in the commit box
 gives its agent, byte for byte: the button calls the same two handlers, and its prompt holds the `text` of
 `skribly_commit_rules` followed by the `summary` of `skribly_staged_diff_summary`. See
-[what the Agent button reads](../how-to/code-and-git.md#what-the-agent-button-reads).
+[what the Agent button reads](../../../../../.docs/how-to/code-and-git.md#what-the-agent-button-reads).
+
+`skribly_cost_summary` (no arguments, read-only) returns the cost of today and of this calendar month in USD, in total
+and per agent, priced like the cost dashboard. It covers every project, so a server pinned with `--project` does not
+offer it.
 
 **One project.** `project` is a name, an id or an absolute path inside a project. Without it, the project of the calling
 pane or directory is used. A path that belongs to no project, an unknown name, a `file` outside the project (also through
@@ -223,7 +250,7 @@ before anything is read. A project that is a folder of a larger repository sees 
 
 **Not covered.** The tools that read terminals (`skribly_read_pane`, `skribly_read_agent`, `skribly_wait_output`) show
 whatever is on a screen and are not limited to one project (`skribly_list_panes` and `skribly_list_agents` also list every pane). Use them only with agents you trust, or leave them out by
-giving the agent only the six tools above through its own tool allow list.
+giving the agent only the seven tools above through its own tool allow list.
 
 Ready-made configurations (you can copy the same ones in **Settings → Sessions & control**):
 
@@ -231,7 +258,7 @@ Ready-made configurations (you can copy the same ones in **Settings → Sessions
 
 ```bash
 claude mcp add skribly -- skribly mcp
-```
+``````
 
 **Codex**: `~/.codex/config.toml`
 
@@ -239,7 +266,7 @@ claude mcp add skribly -- skribly mcp
 [mcp_servers.skribly]
 command = "skribly"
 args = ["mcp"]
-```
+``````
 
 **Cursor** (`.cursor/mcp.json` or `~/.cursor/mcp.json`) and **Gemini CLI** (`~/.gemini/settings.json`)
 
@@ -249,7 +276,7 @@ args = ["mcp"]
     "skribly": { "command": "skribly", "args": ["mcp"] }
   }
 }
-```
+``````
 
 These configurations give the agent the tools that change nothing. To let an agent orchestrate other agents (start,
 prompt and stop them, as in the recipes below), add `--allow-writes` and answer each request in the app
@@ -260,7 +287,7 @@ above, and **Plugins & MCP → Add MCP server** offers "Skribly" (read only) and
 with `--allow-writes` every tool that changes something first asks you in the Skribly window.
 
 If the command is not in `PATH`, use the full path shown in settings. You can then turn the MCP servers of all agents on
-and off with a single toggle in **Plugins & MCP → MCP servers** ([Claude](../how-to/claude-integration.md)).
+and off with a single toggle in **Plugins & MCP → MCP servers** ([Claude](../../../../../.docs/how-to/claude-integration.md)).
 
 ### Resources: how the Agent works and is extended
 
@@ -275,7 +302,7 @@ so they work while the app is closed. `resources/list` names each file under `sk
 
 The pack is written from the repository by `node scripts/knowledge.mjs` on every build, so it always describes the
 installed version; the files are in `resources/cli/knowledge/` (in the app: the `cli/knowledge` folder of its
-resources), where an agent can also copy the skill folder from. [Development](../how-to/development.md#the-self-knowledge-pack)
+resources), where an agent can also copy the skill folder from. [Development](../../../../../.docs/how-to/development.md#the-self-knowledge-pack)
 explains how it is made.
 
 ## Recipes
@@ -286,7 +313,7 @@ explains how it is made.
 skribly agent start reviewer --kind claude --prompt "Review the changes from git diff. List issues from most severe, with file:line."
 skribly agent wait reviewer --until done --timeout 600
 skribly agent read reviewer --lines 60 --text
-```
+``````
 
 Called from a Skribly pane, it starts in that pane's project. The implementer agent runs these commands itself (or via
 the MCP tools), reads the comments and fixes the code. You see the reviewer in the pane next to it and can reply to it.
@@ -295,7 +322,7 @@ Shorter, one command per next turn:
 
 ```bash
 skribly agent prompt reviewer "Check again after the fixes" --wait --timeout 600 --lines 40
-```
+``````
 
 ### Parallel worktrees
 
@@ -304,7 +331,7 @@ skribly agent start impl-api --kind codex  --worktree feature/api-export --promp
 skribly agent start impl-ui  --kind claude --worktree feature/ui-export  --prompt "Build the export button per SPEC.md"
 skribly agent wait impl-api --until finished --timeout 1800
 skribly agent wait impl-ui  --until finished --timeout 1800
-```
+``````
 
 Each agent has its own directory and branch, so they don't overwrite each other's files. Both worktrees appear as
 workspaces in the **Workspaces** bar, and you combine the results with a regular merge. After merging:
@@ -317,7 +344,7 @@ skribly agent wait impl-api --until done,blocked --timeout 900
 skribly agent explain impl-api --text      # is it a permission question?
 skribly agent read impl-api --lines 30 --text
 skribly agent prompt impl-api "1"          # pick the first option in the agent's menu
-```
+``````
 
 `blocked` means the agent is asking for permission or a choice. Code `124` means the timeout was exceeded.
 
@@ -327,7 +354,7 @@ skribly agent prompt impl-api "1"          # pick the first option in the agent'
 skribly pane create tests --kind shell
 skribly pane run tests npm test
 skribly pane wait-output tests "Tests:.*(passed|failed)" --timeout 300 --new
-```
+``````
 
 ### Visual check around a deploy
 
@@ -335,7 +362,7 @@ skribly pane wait-output tests "Tests:.*(passed|failed)" --timeout 300 --new
 skribly visual check --project transit-board --mode baseline   # before the release
 ./deploy.sh
 skribly visual check --project transit-board || echo "pages changed, see Audits → Visual regression"
-```
+``````
 
 The pages and widths come from the last run in **Audits → Visual regression** (else the project's dev address at 390,
 900 and 1440 px). The report lists each page and width with its status and share of changed pixels; exit code `3`
@@ -348,4 +375,4 @@ the app" stops the check. `--tolerance 0.005` allows half a percent of changed p
   `control.json` (`600` permissions).
 - Any process of your user that reads this file can control agents. Turn the API off with the toggle when you're not
   using it.
-- More: [Security and privacy](security.md).
+- More: [Security and privacy](../../../../../.docs/reference/security.md).

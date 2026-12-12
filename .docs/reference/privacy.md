@@ -49,6 +49,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/services/themes.ts`
 
+### ACP Agent Registry (`acp-registry`)
+
+- **To:** cdn.agentclientprotocol.com
+- **What:** Fetches the list of Agent Client Protocol agents with their source and install command preview (read-only text only). No script ever runs automatically.
+- **When:** Only when you open the ACP agents list in Settings.
+- **Why:** So you can choose agents that speak the Agent Client Protocol.
+- **Carries a token:** no
+- **Code:** `src/main/services/acp/registry.ts`
+
 ### Editor extension (`editor-extension`)
 
 - **To:** your editor's extension marketplace
@@ -66,6 +75,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Why:** So that the agent gets the text of the task and you do not have to retype it.
 - **Carries a token:** yes, only to the server named above
 - **Code:** `src/main/services/trackers/http.ts`, `src/main/services/trackers/skribly.ts`
+
+### Agent sessions in Skribly Tracker (`tracker-sessions`)
+
+- **To:** the address of your Skribly Tracker added in Settings
+- **What:** Sends agent session state, plan updates, and STATE.md hand-off text (up to 64 KiB) to a Skribly Tracker issue. Off by default for every project.
+- **When:** Only when you enable session reporting for a project and start a task linked to Skribly Tracker.
+- **Why:** So the team can see agent session progress and waiting states without copying notes.
+- **Carries a token:** yes, only to the server named above
+- **Code:** `src/main/services/tracker-sessions.ts`
 
 ### Git accounts and activity (`git-hosts`)
 
@@ -219,6 +237,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Why:** To give a chat a title without spending an expensive agent on it.
 - **Carries a token:** no
 - **Code:** `src/main/services/short-text.ts`
+
+### Images in the content of the app window (`page-images`)
+
+- **To:** the servers of the images that the shown content points to (images in Markdown, README badges, avatars)
+- **What:** The app window loads the remote images that the shown content points to: an image in the Markdown of a task or a skill, a badge in the README preview, an avatar. The server of each such image sees your IP address and when you open the text. While the switch “No network calls by the app” is on, the app cancels every such request to an address off this computer and those images do not load.
+- **When:** Only while the switch is off, when shown content has an image from outside this computer.
+- **Why:** So that the content looks the way its author wrote it.
+- **Carries a token:** no
+- **Code:** `src/main/window-security.ts`
 
 ## Folders outside the data folder
 

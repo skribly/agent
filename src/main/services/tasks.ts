@@ -9,7 +9,8 @@
  * `.skribly/tasks/<key>` at its side and the task list sees it in the project. TASK.md, STATE.md and meta.json are
  * written fresh (writeFresh of task-files.ts removes a file or link first), so a link planted by a cloned repository
  * never carries tracker text to a file outside the task folder. For an agent that does not read AGENTS.md itself, TASK.md
- * also carries a copy of the project's AGENTS.md (project-rules.ts).
+ * also carries a copy of the project's AGENTS.md, and every agent gets the project profile and the workflow file
+ * (project-rules.ts).
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -31,7 +32,7 @@ import {
   writeFresh
 } from './task-files'
 import { agentNewsFor } from './task-news'
-import { projectRulesMarkdown } from './project-rules'
+import { projectProfileMarkdown, projectRulesMarkdown } from './project-rules'
 import { readTaskText, writeTaskText } from './task-state-file'
 
 export const safeKey = (key: string): string =>
@@ -177,7 +178,8 @@ export async function prepareTask(project: Project, task: Task, agent: AgentId):
       rules = (await import('./additions')).additionRulesFor(project.id, agent)
     } catch {}
     const attachments = await fetchTaskAttachments(task, dir, project.path)
-    writeFresh(taskFile, taskMarkdown(task, rules, attachments, projectRulesMarkdown(project.path, agent)))
+    const context = [projectRulesMarkdown(project.path, agent), projectProfileMarkdown(project.path)]
+    writeFresh(taskFile, taskMarkdown(task, rules, attachments, context.filter(Boolean).join('\n\n')))
   }
   const stateFile = path.join(dir, 'STATE.md')
   if (!fs.existsSync(stateFile)) writeFresh(stateFile, STATE_TEMPLATE(task))

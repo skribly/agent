@@ -4,8 +4,21 @@
  * own and get nothing extra; Claude Code reads it only when CLAUDE.md imports it with the line `@AGENTS.md`. The file
  * is read through the containment helper (a link, a path out of the project or a file that is not regular is skipped)
  * and cut to AGENTS_MD_MAX characters with a note, so a large file never fills the prompt.
+ * Every agent also gets the project profile (`.skribly/project.json`, written by `agent-skills init`) and the workflow
+ * file (`.skribly/workflow.md`, else `.tasks/workflow.md`) in TASK.md, read the same way and parsed as untrusted data
+ * (@shared/project-profile). This replaces the old "adapt" step, which had an agent rewrite the installed skills: no
+ * skill file and nothing under `.tasks/` is written here.
  */
 import type { AgentId } from '@shared/types'
+import {
+  parseProjectProfile,
+  PROFILE_PATH,
+  profileMarkdown,
+  WORKFLOW_MAX,
+  WORKFLOW_PATHS,
+  type ProjectProfileState,
+  type ProjectWorkflow
+} from '@shared/project-profile'
 import { readInside } from './contained'
 
 export const PROJECT_RULES_HEADING = '## Zasady projektu (AGENTS.md)'
@@ -13,9 +26,9 @@ export const AGENTS_MD_MAX = 12_000
 const READ_LIMIT = 1_000_000
 export const READS_AGENTS_MD: readonly AgentId[] = ['codex', 'cursor', 'opencode', 'amp', 'droid', 'kimi']
 
-const readText = (projectPath: string, name: string): string | undefined => {
+const readText = (projectPath: string, ...parts: string[]): string | undefined => {
   try {
-    return readInside(projectPath, [name], READ_LIMIT)?.toString('utf8')
+    return readInside(projectPath, parts, READ_LIMIT)?.toString('utf8')
   } catch {
     return undefined
   }
@@ -45,4 +58,38 @@ export function projectRulesMarkdown(projectPath: string, agent: AgentId): strin
 export function keptTail(old: string, headings: string[]): string {
   const at = headings.map((h) => old.indexOf(h)).filter((i) => i >= 0)
   return at.length ? old.slice(Math.min(...at)).trimEnd() : ''
+}
+
+const PROFILE_READ_LIMIT = 256 * 1024
+
+export function readWorkflow(projectPath: string): ProjectWorkflow | undefined {
+  for (const rel of WORKFLOW_PATHS) {
+    const text = readText(projectPath, ...rel.split('/'))?.trim()
+    if (!text) continue
+    const cut = text.length > WORKFLOW_MAX
+    return { rel, text: cut ? text.slice(0, WORKFLOW_MAX).trimEnd() : text, cut }
+  }
+  return undefined
+}
+
+export function readProjectProfile(projectPath: string): ProjectProfileState {
+  const state: ProjectProfileState = { root: projectPath, workflow: readWorkflow(projectPath) }
+  let body: string | undefined
+  try {
+    body = readInside(projectPath, PROFILE_PATH.split('/'), PROFILE_READ_LIMIT)?.toString('utf8')
+  } catch {
+    return { ...state, problem: 'unreadable' }
+  }
+  if (body === undefined) return state
+  try {
+    const profile = parseProjectProfile(JSON.parse(body))
+    return profile ? { ...state, profile } : { ...state, problem: 'invalid' }
+  } catch {
+    return { ...state, problem: 'invalid' }
+  }
+}
+
+export function projectProfileMarkdown(projectPath: string): string {
+  const state = readProjectProfile(projectPath)
+  return profileMarkdown(state.profile, state.workflow)
 }
