@@ -6,8 +6,10 @@
  * (NetworkOffError, or false from networkBlocked) before anything is sent. Loopback addresses stay open: they never
  * leave the machine. The agents in the panes are separate programs and are not reached by this switch.
  * This file imports nothing from Electron, so tests can load it; services/settings.ts registers the reader of the
- * setting and the 90-day JSONL ledger path. Every outbound call records host, bytes out/in, timestamp, and optional
- * task or pane id into services/ledger.ts. Loopback calls are not noted, as they never leave the machine.
+ * setting and the 90-day JSONL ledger path. networkBlocked() is a plain check with no side effect; a call is written
+ * to the ledger (services/ledger.ts: host, bytes out/in, timestamp, optional task or pane id) only where it is made
+ * or refused: once by netFetch() with its byte counts, by guard() before a call that does not go through netFetch(),
+ * and by the window's page requests (window-security.ts). Loopback calls are not noted.
  */
 import type { NetworkId, NetworkLedgerEntry } from '@shared/privacy'
 import { appendLedgerEntry, readLedgerEntries } from './ledger'
@@ -103,14 +105,15 @@ export function noteCall(
 
 export const networkLedger = (): NetworkLedgerEntry[] => readLedgerEntries()
 
-export function networkBlocked(id: NetworkId, target?: string | URL, meta?: NetworkCallMeta): boolean {
-  const blocked = reader() && !isLoopback(target)
-  noteCall(id, target, blocked, Date.now(), meta)
-  return blocked
+export function networkBlocked(id: NetworkId, target?: string | URL): boolean {
+  void id
+  return reader() && !isLoopback(target)
 }
 
 export function guard(id: NetworkId, target?: string | URL, meta?: NetworkCallMeta): void {
-  if (networkBlocked(id, target, meta)) throw new NetworkOffError()
+  const blocked = networkBlocked(id, target)
+  noteCall(id, target, blocked, Date.now(), meta)
+  if (blocked) throw new NetworkOffError()
 }
 
 const MAX_HOPS = 5

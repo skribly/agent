@@ -1,7 +1,8 @@
 /*
  * Tests the persistent 90-day outbound network ledger (W3-A-T21): JSONL file creation with mode 0600, pruning of
  * entries older than 90 days, recording host only (no path or query), bytes out/in, timestamp, and task/pane context
- * through netFetch, skipping loopback calls, and JSON/CSV export formatting.
+ * through netFetch (once per call), a plain networkBlocked() that records nothing while guard() does, appending one
+ * line per entry, skipping loopback calls, and JSON/CSV export formatting.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -14,7 +15,15 @@ import {
   readLedgerEntries,
   registerLedgerPath
 } from '../src/main/services/ledger'
-import { netFetch, networkBlocked, networkLedger, noteCall, registerNetworkSwitch } from '../src/main/services/network'
+import {
+  guard,
+  netFetch,
+  NetworkOffError,
+  networkBlocked,
+  networkLedger,
+  noteCall,
+  registerNetworkSwitch
+} from '../src/main/services/network'
 
 let dir = ''
 
@@ -70,11 +79,14 @@ describe('privacy ledger (W3-A-T21)', () => {
     expect(JSON.stringify(kept)).not.toMatch(/secret/)
   })
 
-  it('records blocked calls when the network switch is on and skips loopback', () => {
+  it('keeps networkBlocked free of side effects and records a blocked guard, skipping loopback', () => {
     registerNetworkSwitch(() => true)
     expect(networkBlocked('translation', 'https://translate.googleapis.com/x')).toBe(true)
     expect(networkBlocked('trackers', 'http://127.0.0.1:8100/api/v1/issues')).toBe(false)
-    expect(networkBlocked('trackers', 'http://localhost:8100/api/v1/issues')).toBe(false)
+    expect(networkLedger()).toHaveLength(0)
+
+    expect(() => guard('translation', 'https://translate.googleapis.com/x')).toThrow(NetworkOffError)
+    expect(() => guard('trackers', 'http://localhost:8100/api/v1/issues')).not.toThrow()
 
     const entries = networkLedger()
     expect(entries).toHaveLength(1)
@@ -83,6 +95,16 @@ describe('privacy ledger (W3-A-T21)', () => {
       host: 'translate.googleapis.com',
       blocked: true
     })
+  })
+
+  it('appends one line per entry without rewriting the earlier lines', () => {
+    const filePath = path.join(dir, 'network-ledger.jsonl')
+    noteCall('updates', 'https://github.com/a', false)
+    const first = fs.readFileSync(filePath, 'utf8')
+    noteCall('updates', 'https://github.com/b', false)
+    const second = fs.readFileSync(filePath, 'utf8')
+    expect(second.startsWith(first)).toBe(true)
+    expect(second.trim().split('\n')).toHaveLength(2)
   })
 
   it('records bytes out, bytes in, and task/pane context through netFetch and exports JSON and CSV', async () => {

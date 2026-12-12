@@ -1,8 +1,9 @@
 /*
  * Persistent 90-day outbound network ledger for Skribly Agent (W3-A-T21). Stores one JSONL line per outbound
- * network event under userData (`network-ledger.jsonl`) with owner-only permissions (0600), prunes entries older
- * than 90 days on read and write, and formats JSON or CSV exports. Imports nothing from Electron so tests run
- * directly in Node; services/settings.ts registers the lazy file path resolver at startup.
+ * network event under userData (`network-ledger.jsonl`) with owner-only permissions (0600). A new entry is one
+ * appended line (no read or rewrite of the file); entries older than 90 days are pruned when the path is registered
+ * at start-up, at most once an hour on append, and on read. Formats JSON or CSV exports. Imports nothing from
+ * Electron so tests run directly in Node; services/settings.ts registers the lazy file path resolver at startup.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -10,18 +11,22 @@ import type { NetworkLedgerEntry } from '@shared/privacy'
 
 export const LEDGER_RETENTION_DAYS = 90
 export const LEDGER_RETENTION_MS = LEDGER_RETENTION_DAYS * 24 * 60 * 60 * 1000
-const LEDGER_MAX_ENTRIES = 10_000
+const LEDGER_MAX_ENTRIES = 200_000
+const PRUNE_INTERVAL_MS = 60 * 60 * 1000
 
 let pathResolver: (() => string | undefined) | null = null
 let memoryEntries: NetworkLedgerEntry[] = []
+let lastPrune = 0
 
 export function registerLedgerPath(resolve: () => string | undefined): void {
   pathResolver = resolve
+  pruneLedger()
 }
 
 export function clearLedgerForTests(): void {
   memoryEntries = []
   pathResolver = null
+  lastPrune = 0
 }
 
 function resolveFilePath(): string | undefined {
@@ -75,15 +80,35 @@ function writeJsonl(filePath: string, entries: readonly NetworkLedgerEntry[]): v
   } catch {}
 }
 
+export function pruneLedger(now = Date.now()): void {
+  lastPrune = now
+  const filePath = resolveFilePath()
+  if (!filePath) {
+    memoryEntries = memoryEntries.filter((e) => isWithinRetention(e, now))
+    return
+  }
+  try {
+    if (!fs.existsSync(filePath)) return
+    const raw = fs.readFileSync(filePath, 'utf8')
+    const kept = parseJsonl(raw, now)
+    const rawLineCount = raw.split('\n').filter((l) => l.trim().length > 0).length
+    if (kept.length !== rawLineCount) writeJsonl(filePath, kept)
+  } catch {}
+}
+
 export function appendLedgerEntry(entry: NetworkLedgerEntry, now = Date.now()): void {
   const filePath = resolveFilePath()
   if (!filePath) {
     memoryEntries = [...memoryEntries.filter((e) => isWithinRetention(e, now)), entry].slice(-LEDGER_MAX_ENTRIES)
     return
   }
-  const existing = fs.existsSync(filePath) ? parseJsonl(fs.readFileSync(filePath, 'utf8'), now) : []
-  const next = [...existing, entry].slice(-LEDGER_MAX_ENTRIES)
-  writeJsonl(filePath, next)
+  try {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 })
+    fs.appendFileSync(filePath, `${JSON.stringify(entry)}\n`, { encoding: 'utf8', mode: 0o600 })
+  } catch {
+    return
+  }
+  if (now - lastPrune >= PRUNE_INTERVAL_MS) pruneLedger(now)
 }
 
 export function readLedgerEntries(now = Date.now()): NetworkLedgerEntry[] {
@@ -92,14 +117,9 @@ export function readLedgerEntries(now = Date.now()): NetworkLedgerEntry[] {
     memoryEntries = memoryEntries.filter((e) => isWithinRetention(e, now))
     return [...memoryEntries].toReversed()
   }
+  pruneLedger(now)
   if (!fs.existsSync(filePath)) return []
-  const raw = fs.readFileSync(filePath, 'utf8')
-  const kept = parseJsonl(raw, now)
-  const rawLineCount = raw.split('\n').filter((l) => l.trim().length > 0).length
-  if (kept.length !== rawLineCount) {
-    writeJsonl(filePath, kept)
-  }
-  return kept.toReversed()
+  return parseJsonl(fs.readFileSync(filePath, 'utf8'), now).toReversed()
 }
 
 function csvCell(value: string | number | boolean | undefined): string {
