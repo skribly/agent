@@ -72,6 +72,7 @@ import { AccessibilitySettings } from '../components/AccessibilitySettings'
 import { AppearanceSettings } from '../components/AppearanceSettings'
 import { DockerSettings } from '../components/DockerSettings'
 import { RemoteViewSettings } from '../components/RemoteViewSettings'
+import { AgentHooksSettings } from '../components/AgentHooksSettings'
 import { AgentGuardSettings } from '../components/AgentGuardSettings'
 import { OpencodeProvider } from '../components/OpencodeProvider'
 import { StageModelSettings } from '../components/StageModelSettings'
@@ -1618,6 +1619,7 @@ function Control({ settings }: { settings: Settings }) {
       </div>
 
       <RemoteViewSettings />
+      <AgentHooksSettings />
     </>
   )
 }

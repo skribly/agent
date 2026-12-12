@@ -285,6 +285,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Why:** So that agents always ask before deleting files, force pushing, publishing and other dangerous commands.
 - **Code:** `src/main/services/agent-guard.ts`, `src/main/ipc.ts`
 
+### Agent state hooks (`agent-hooks`)
+
+- **Where:** ~/.claude/settings.json (or the folder from CLAUDE_CONFIG_DIR), ~/.gemini/settings.json (or the folder from GEMINI_CLI_HOME) and ~/.codex/hooks.json (or the folder from CODEX_HOME)
+- **Access:** read and write
+- **What:** Only when you turn on hooks in Settings → Sessions & control yourself and confirm: adds one entry per event to the hooks key that run a script from the app's data folder, and keeps a copy of the file in the data folder before the first change. Removing takes out exactly those entries; your own hooks are not changed.
+- **When:** Only after confirmation in Settings, when turning hooks on and removing them.
+- **Why:** So that the agent itself reports work, permission requests and the end of a turn.
+- **Code:** `src/main/services/agent-hooks.ts`, `src/main/ipc.ts`
+
 ### Subscription limits (`plan-limits`)
 
 - **Where:** ~/.claude/settings.json and the newest file in ~/.codex/sessions (or the folders from CLAUDE_CONFIG_DIR, CODEX_HOME)
@@ -463,3 +472,11 @@ Every network call of the app goes through one small module, `src/main/services/
 - **When:** Only when you turn it on in Settings → Sessions & control, until you turn it off or close the app. It is off after a restart.
 - **Why:** So that you can follow the agents’ work from a phone while the app is open.
 - **Code:** `src/main/services/remote-view.ts`
+
+### Agent hook endpoint (`agent-hooks`)
+
+- **Address:** 127.0.0.1, random port
+- **What:** An HTTP server on loopback only that takes the pane id and the event name from the agent hook script. The port and this installation's secret are in agent-hooks/endpoint.json in the data folder, readable by its owner only; a request without the secret, with another Host header or with an Origin header is refused.
+- **When:** Only when you turn on hooks in Settings → Sessions & control, from app start until you remove them.
+- **Why:** So that “Waiting for you” and the end of a turn in a pane come from the agent itself, not from reading the screen.
+- **Code:** `src/main/services/agent-hooks.ts`

@@ -73,11 +73,11 @@ its default field by field. A new choice is added there, to the search index and
 | `autoCompact`         | `false`                  | Settings → Agents → Compact automatically           | when a Claude Code turn ends at or above `compactAt`, or at 80% of a known context window, `/compact` is typed into the session (terminal or chat) once, until its context falls below the threshold again                    |
 | `prompts.suggestions` | `true`                   | Settings → Agents → Prompt suggestions              | the composer of an agent suggests skills after `/`, saved prompts and starters ([Prompt suggestions](../../../../../.docs/how-to/prompt-suggestions.md)); off, `/` shows the plain command list                                                 |
 | `prompts.library`     | `[]`                     | Settings → Agents → Saved prompts, composer         | the saved prompts: `id`, `title`, `text`, `updatedAt` and, for a prompt of one project, `projectId`; at most 300, newest first                                                                                                |
-| `restoreSessions`     | `true`                   | Settings → Sessions and control                     | panes come back after a restart                                                                                                                                                                                               |
-| `keepSessions`        | `false`                  | Settings → Sessions and control                     | agents keep running in tmux after the app quits                                                                                                                                                                               |
-| `worktreesDir`        | `""`                     | Settings → Sessions and control                     | the folder for new worktrees; empty is next to the repository                                                                                                                                                                 |
-| `machines`            | `[]`                     | Settings → Sessions and control → SSH machines      | the machines a pane can start on over SSH                                                                                                                                                                                     |
-| `controlApi`          | `true`                   | Settings → Sessions and control → Local control API | the local API behind the `skribly` command and MCP server                                                                                                                                                                     |
+| `restoreSessions`     | `true`                   | Settings → Sessions & control                       | panes come back after a restart                                                                                                                                                                                               |
+| `keepSessions`        | `false`                  | Settings → Sessions & control                       | agents keep running in tmux after the app quits                                                                                                                                                                               |
+| `worktreesDir`        | `""`                     | Settings → Sessions & control                       | the folder for new worktrees; empty is next to the repository                                                                                                                                                                 |
+| `machines`            | `[]`                     | Settings → Sessions & control → SSH machines        | the machines a pane can start on over SSH                                                                                                                                                                                     |
+| `controlApi`          | `true`                   | Settings → Sessions & control → Local control API   | the local API behind the `skribly` command and MCP server                                                                                                                                                                     |
 | `trackerWatch`        | `true`                   | Settings → Task trackers                            | watches the trackers for changes to your tasks                                                                                                                                                                                |
 | `cost`                | see `src/shared/cost.ts` | Settings → Cost                                     | showing cost, currency, plans, subscription limits in the title bar (`limits`), budgets and prices                                                                                                                            |
 
@@ -125,6 +125,24 @@ depend on. Every switch is off by default, and a feature works only after its sw
 A few conveniences stay in the browser storage of the window, because they belong to one installation and are not
 worth carrying in an archive: the open Settings section, the last view (for `startupView: "last"`), the last project,
 the open state of the agent panel (for `panels.dockAtStart: "last"`) and the rail's pin.
+
+Agent state from hooks (Settings → Sessions & control) is not a setting either. It is on for an agent while Skribly's
+entries are in the `hooks` key of its settings file, four for Claude Code and Gemini CLI: UserPromptSubmit, PostToolUse, Notification and Stop in
+Claude Code's `settings.json`, BeforeAgent, AfterTool, Notification and AfterAgent in Gemini CLI's
+`~/.gemini/settings.json` (or under `GEMINI_CLI_HOME`); five for Codex (UserPromptSubmit, PostToolUse,
+PermissionRequest, Stop, Interrupt) in `~/.codex/hooks.json` (or under `CODEX_HOME`), run in the background, which
+Codex starts only after the person trusts them in its `/hooks` view. The hook script and `agent-hooks/endpoint.json` (port and
+per-install secret, readable by its owner only) live in the data folder. With it on, the pane shows "Waiting for you" on
+a permission or other notification and ends the turn when the agent loop stops, as reported by the agent itself; the
+screen still decides when no hook has spoken, after the person types, after 30 minutes, and whenever an approval prompt
+is on screen.
+
+There is no separate Cursor hook. The newer terminal CLI that Cursor's documentation now points to (the "Terminal UI" of
+Grok Build, `docs.grok.com`) reads Claude Code's `.claude/settings.json` hooks as well as its own `~/.grok/hooks/*.json`
+(see [its hooks page](https://docs.grok.com/build/features/hooks)), and it has the same event names, UserPromptSubmit,
+PostToolUse, Notification and Stop. So with Claude Code's hooks turned on, a pane that runs that CLI may already report
+its state through the same script and endpoint. This was read from that page and not tried against an installed
+binary, and the page says project hooks need a trust step there; Skribly writes nothing under `~/.grok`.
 
 ## Not in the app yet
 

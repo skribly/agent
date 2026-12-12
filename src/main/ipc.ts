@@ -46,6 +46,8 @@ import { costSummary, refreshEcbRates } from './services/cost'
 import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
+import { HOOK_AGENTS } from '@shared/agent-hooks'
+import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
 import { getHistoryConsent } from './services/history-consent'
 import { codexRoots } from './services/usage'
 import { historyList, historyResume, historyTranscript } from './services/session-history'
@@ -87,6 +89,7 @@ import {
   getTerminal,
   killTerminal,
   listTerminals,
+  applyHookState,
   approveTerminal,
   currentApproval,
   markSeen,
@@ -811,6 +814,14 @@ const handlers: Api = {
       : action === 'remove'
         ? removeRecorder(guardEnv())
         : recorderState(guardEnv()),
+  agentHooks: async (action, agent = 'claude') => {
+    if (!(HOOK_AGENTS as readonly string[]).includes(agent)) throw new Error('Nieznany agent.')
+    return action === 'install'
+      ? installAgentHooks(agent, guardEnv(), applyHookState)
+      : action === 'remove'
+        ? removeAgentHooks(agent, guardEnv())
+        : hooksState(guardEnv())
+  },
   historyList: async () => historyList(),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
@@ -1084,6 +1095,7 @@ export function registerIpc(appUrl: string, ready: Promise<void> = Promise.resol
     try {
       autoEditorDefault()
     } catch {}
+    void resumeHookEndpoint(guardEnv(), applyHookState).catch(() => undefined)
     return undefined
   })
   ipcMain.handle('skribly:invoke', async (event, method: ApiMethod, args: unknown[]) => {
