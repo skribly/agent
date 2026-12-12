@@ -67,6 +67,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** yes, only to the server named above
 - **Code:** `src/main/services/trackers/http.ts`, `src/main/services/trackers/skribly.ts`
 
+### Agent sessions in Skribly Tracker (`tracker-sessions`)
+
+- **To:** the address of your Skribly Tracker added in Settings
+- **What:** Sends agent session state, plan updates, and STATE.md hand-off text (up to 64 KiB) to a Skribly Tracker issue. Off by default for every project.
+- **When:** Only when you enable session reporting for a project and start a task linked to Skribly Tracker.
+- **Why:** So the team can see agent session progress and waiting states without copying notes.
+- **Carries a token:** yes, only to the server named above
+- **Code:** `src/main/services/tracker-sessions.ts`
+
 ### Git accounts and activity (`git-hosts`)
 
 - **To:** api.github.com, gitlab.com, codeberg.org, bitbucket.org, dev.azure.com or the address of your own Git server
