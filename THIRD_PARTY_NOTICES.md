@@ -25,7 +25,7 @@ The runtime dependencies that the installer copies into the app (`npm ls --omit=
 | `builder-util-runtime` | 9.7.0 | MIT |
 | `debug` | 4.4.3 | MIT |
 | `electron-updater` | 6.8.11 | MIT |
-| `fflate` | 0.8.3 | MIT |
+| `fflate` | 0.8.4 | MIT |
 | `fs-extra` | 10.1.0 | MIT |
 | `graceful-fs` | 4.2.11 | ISC |
 | `js-yaml` | 4.3.2 | MIT |
@@ -1686,7 +1686,7 @@ SOFTWARE.
 
 ### MIT
 
-- fflate@0.8.3
+- fflate@0.8.4
 
 ````text
 MIT License
