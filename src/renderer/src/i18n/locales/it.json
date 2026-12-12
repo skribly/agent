@@ -4499,5 +4499,12 @@
   "Konwencje": "Convenzioni",
   "Plik profilu nie jest poprawny, więc Skribly go pomija.": "Il file del profilo non è valido, quindi Skribly lo ignora.",
   "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly legge questa descrizione e la aggiunge al file del compito di ogni agente. I file delle skill restano invariati.",
-  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Questo progetto non ha ancora un profilo. Lo scrive il pulsante di installazione delle skill nel pannello del progetto (agent-skills init)."
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Questo progetto non ha ancora un profilo. Lo scrive il pulsante di installazione delle skill nel pannello del progetto (agent-skills init).",
+  "Sesje agenta w Skribly Tracker": "Sessioni degli agenti in Skribly Tracker",
+  "adres Twojego Skribly Trackera dodanego w Ustawieniach": "l'indirizzo del tuo Skribly Tracker aggiunto in Impostazioni",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.": "Invia lo stato della sessione dell'agente, gli aggiornamenti del piano e il testo di passaggio di STATE.md (fino a 64 KiB) a un'issue di Skribly Tracker. Disattivato per impostazione predefinita in ogni progetto.",
+  "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "Solo quando attivi i report delle sessioni per un progetto e avvii un'attività collegata a Skribly Tracker.",
+  "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "Perché il team veda l'avanzamento della sessione dell'agente e gli stati di attesa senza copiare note.",
+  "Treść wpisu aktywności nie może być pusta.": "Il testo della voce di attività non può essere vuoto.",
+  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "La voce di attività ha {0} byte UTF-8 e supera il limite di {1} byte (64 KiB) del contratto di Skribly Core."
 }

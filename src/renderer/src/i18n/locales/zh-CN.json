@@ -4499,5 +4499,12 @@
   "Konwencje": "约定",
   "Plik profilu nie jest poprawny, więc Skribly go pomija.": "配置文件无效，Skribly 会跳过它。",
   "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly 会读取此描述并将其加入每个代理的任务文件。技能文件保持不变。",
-  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "此项目还没有配置。项目面板中的安装技能按钮会写入它 (agent-skills init)。"
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "此项目还没有配置。项目面板中的安装技能按钮会写入它 (agent-skills init)。",
+  "Sesje agenta w Skribly Tracker": "Skribly Tracker 中的智能体会话",
+  "adres Twojego Skribly Trackera dodanego w Ustawieniach": "你在“设置”中添加的 Skribly Tracker 的地址",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.": "将智能体会话状态、计划更新和 STATE.md 交接文本（最多 64 KiB）发送到 Skribly Tracker 中的事项。每个项目默认关闭。",
+  "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "仅当你为项目开启会话报告并启动与 Skribly Tracker 关联的任务时。",
+  "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "让团队无需复制笔记即可看到智能体会话的进展和等待状态。",
+  "Treść wpisu aktywności nie może być pusta.": "活动条目的文本不能为空。",
+  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "活动条目为 {0} 字节 UTF-8，超过了 Skribly Core 契约的 {1} 字节（64 KiB）上限。"
 }
