@@ -4500,9 +4500,11 @@
   "Plik profilu nie jest poprawny, więc Skribly go pomija.": "Файл профілю некоректний, тому Skribly його пропускає.",
   "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly читає цей опис і додає його до файлу завдання кожного агента. Файли скілів лишаються без змін.",
   "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Цей проєкт ще не має профілю. Його запише кнопка встановлення скілів у панелі проєкту (agent-skills init).",
-  "Sesje agenta w Skribly Tracker": "Agent sessions in Skribly Tracker",
-  "adres Twojego Skribly Trackera dodanego w Ustawieniach": "the address of your Skribly Tracker added in Settings",
-  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.": "Sends agent session state, plan updates, and STATE.md hand-off text (up to 64 KiB) to a Skribly Tracker issue. Off by default for every project.",
-  "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "Only when you enable session reporting for a project and start a task linked to Skribly Tracker.",
-  "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "So the team can see agent session progress and waiting states without copying notes."
+  "Sesje agenta w Skribly Tracker": "Сесії агента у Skribly Tracker",
+  "adres Twojego Skribly Trackera dodanego w Ustawieniach": "адреса вашого Skribly Tracker, доданого в Налаштуваннях",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.": "Надсилає стан сесії агента, зміни плану та текст передачі зі STATE.md (до 64 KiB) до завдання у Skribly Tracker. Типово вимкнено для кожного проєкту.",
+  "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "Лише коли ви вмикаєте звіти про сесії для проєкту і запускаєте завдання, пов’язане зі Skribly Tracker.",
+  "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "Щоб команда бачила поступ сесії агента та стани очікування без копіювання нотаток.",
+  "Treść wpisu aktywności nie może być pusta.": "Текст запису активності не може бути порожнім.",
+  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "Запис активності має {0} байтів UTF-8, що перевищує ліміт {1} байтів (64 KiB) контракту Skribly Core."
 }
