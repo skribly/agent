@@ -1,3 +1,5 @@
+# dependabot.yml: weekly dependency updates to develop, for npm and the GitHub Actions. Electron and its tools
+# form one group, because their versions are made to match.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -11,7 +13,6 @@ updates:
       prefix: chore
       include: scope
     groups:
-      # Electron and its tools together: their versions are made to match.
       electron:
         patterns: ['electron', 'electron-builder', 'electron-updater', 'electron-vite', '@lydell/node-pty*']
       build-tooling:
