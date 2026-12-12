@@ -47,6 +47,7 @@ import { formatShortcut } from './lib/shortcuts'
 import { Spinner } from './components/ui'
 import { DockerStatus } from './components/DockerStatus'
 import { api, isDemo, isMac, on, platform } from './lib/api'
+import { openDeepLink } from './lib/deep-link-open'
 import {
   DEFAULT_PREFERENCES,
   legacyDockWidth,
@@ -346,6 +347,10 @@ export function App() {
         useLayout.getState().load()
       ])
       set({ ready: true })
+      void api
+        .deepLinkTake()
+        .then((link) => link && openDeepLink(link))
+        .catch(() => undefined)
       if (!loaded.tourDone) setTimeout(() => set({ tourOpen: true }), 900)
     })()
     const offs = [
@@ -381,6 +386,7 @@ export function App() {
       on('notify:click', (p) => set({ view: 'agents', focusTerminal: p.terminalId })),
       on('theme:system', (p) => set({ systemDark: p.dark })),
       on('settings:changed', (p) => set({ settings: p })),
+      on('deeplink:task', (p) => openDeepLink(p)),
       on('tray:open', (p) => {
         if (p.projectId && useApp.getState().projects.some((x) => x.id === p.projectId)) {
           useApp.getState().setProject(p.projectId)

@@ -9540,6 +9540,7 @@ export const mockApi: Api = {
     writeStored(SETTINGS_KEY, settings)
   }),
   ...createTrackerWatchMockApi(),
+  deepLinkTake: async () => null,
   ...createDraftsMockApi(),
   ...createRecentMockApi(),
   ...createPoolMockApi(),
