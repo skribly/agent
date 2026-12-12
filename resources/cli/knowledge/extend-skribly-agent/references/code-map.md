@@ -57,6 +57,7 @@ One module per feature of the main process.
 - `cost.ts`: The cost side of the main process: the price table in force, the cost of today and of this month, the budget notifications and the optional daily rate of the European Central Bank.
 - `cursor.ts`: Integrates project settings and commands with the Cursor editor.
 - `dashboard.ts`: Builds the dashboard data shown by the renderer.
+- `deep-link.ts`: Receives "Open in Skribly Agent" links (shared/deep-link.ts) from the operating system: `open-url` on macOS (registered synchronously in startApp() before will-finish-launching and app.whenReady() so cold-start links are captured), the arguments of a second start on Windows and Linux, and the arguments of the first start.
 - `detect.ts`: Detects terminal status and activity from headless terminal output.
 - `diff-notes.ts`: The store of notes on a diff, one list per project folder (a session's worktree is its own project folder).
 - `diff-summary.ts`: Turns a unified diff into a text summary that fits a character budget.
@@ -77,9 +78,12 @@ One module per feature of the main process.
 - `i18n.ts`: Manages application language settings and translation of renderer text.
 - `install.ts`: Plans and executes installation of tools required by coding agents.
 - `integrations.ts`: Manages external application integrations and their local configuration.
+- `ledger-export.ts`: Exports the 90-day outbound network ledger to a user-chosen JSON or CSV file through the native save dialog.
+- `ledger.ts`: Persistent 90-day outbound network ledger for Skribly Agent (W3-A-T21).
 - `mac-updater.ts`: Checks for and applies application updates on macOS.
 - `mcp-cost.ts`: The cost tools of `skribly mcp`: the cost of one local task, session by session, and the cost of today and of this month per agent.
 - `mcp-health.ts`: The health check of the MCP servers that the agents have configured, and the copy of one server entry from one agent to another.
+- `mcp-safety.ts`: Safe defaults for an MCP server the app writes into an agent's configuration.
 - `measure.ts`: Measures the light-app budgets of `.docs/reference/budgets.md`, and only when the app is started with --measure (scripts/measure.mjs starts it that way five times).
 - `merge-request.ts`: The "new merge request" address of a task: the origin remote of the project, the branch the task recorded in its meta.json and the draft the person has in front of them.
 - `native-sessions.ts`: Stores and restores native agent session metadata for local projects.
@@ -139,6 +143,7 @@ One module per feature of the main process.
 - `tech-detect.ts`: Technology detection for the Extensions tab: reads the manifest files at the root of a project (package.json, composer.json, pyproject.toml, requirements.txt, go.mod, Cargo.toml, Gemfile, pom.xml, build.gradle, *.csproj) and a few marker files, and returns the technologies found with the entry that proved each one.
 - `themes.ts`: This service discovers editor themes from installed extensions and Open VSX.
 - `ticket-seen.ts`: The agent's "seen up to" marker and the "only what's new" text for it, kept in the task folder.
+- `tracker-sessions.ts`: Reports Skribly Agent session lifecycle, plans, and STATE.md handoffs to Skribly Tracker (W3-A-T18).
 - `tracker-watch-core.ts`: The logic of the tracker watcher, with its storage and its tracker calls passed in, so a test runs it without Electron, files or a network.
 - `tracker-watch.ts`: The tracker watcher of the app: the timer, the window state, the stored snapshots and the notification around the logic in tracker-watch-core.
 - `tray-state.ts`: Collects the state behind the tray menu and tells the tray when it must be rebuilt.
@@ -242,6 +247,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
 - `concurrency-pools.ts`: Pure helpers for named concurrency pools: each pool caps how many pipeline steps or runs work at once and lets the rest wait in order.
 - `cost.ts`: The cost estimate of token use: pure functions shared by the main process (tray, budgets), the renderer (board, chart, dashboard, toolbar, Settings) and the tests.
+- `deep-link.ts`: The "Open in Skribly Agent" link: `skribly://open?tracker=<host>&issue=<KEY>` (with optional `&session=<id>`), plus the legacy `skribly://task/<KEY>` and `skryba://` forms.
 - `diff-notes.ts`: Notes on a diff: the type of one note, the checks that keep a stored note sane, the order the notes are read in and the single message that carries them to an agent.
 - `docker.ts`: This module parses Docker command output and classifies container activity and alerts.
 - `documents.ts`: The documentation a project keeps beside its code, for the Documents view: the types of the index, the front matter and title of a Markdown file, the fields of a decision record (number, title, status, date), the changelog with its unreleased part moved first, the search over the listed files, and the rule for links inside a document.
@@ -486,6 +492,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `accessibility.ts`: Applies accessibility settings, page scaling, guest zoom, and reduced-motion behavior.
 - `api.ts`: Provides the typed renderer API over the Electron preload bridge or demo mock.
 - `cost.ts`: The cost settings of the interface in one hook: the price table in force (the shipped one with the user's overrides, rebuilt only when they change), the rate of the chosen currency, whether cost is on for a place, and the functions that price a usage row and format an amount in the interface language.
+- `deep-link-open.ts`: Opens what an "Open in Skribly Agent" link names: the Tasks view of the project that holds the task, with a short notice, or the Tasks view with a notice that the task is not in any project yet.
 - `doc-render.tsx`: Renders a project's Markdown document for the Documents view as React elements, read only.
 - `fit.ts`: Keeps the app's own floating boxes inside the window: the overlays that do not come from the kit (whose React Aria popovers flip and shift on their own), such as the label menu opened at the pointer, the session peek beside the sidebar and the menus that open above a composer.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
@@ -547,4 +554,5 @@ Build, release, screenshot and documentation scripts.
 - `release-smoke.mjs`: Smoke test of a packaged Skribly Agent, run by the release workflow on each system after electron-builder.
 - `release.mjs`: The release files of Skribly Agent in one place: the release home (the GitHub Releases of the public repository skribly/agent itself), the fixed download names beside the versioned installers, the update feeds and the checks the release workflow runs on them.
 - `screenshots.mjs`: Screenshots for the README and .docs/how-to from the demo mode (the interface in a browser on the data of src/renderer/src/lib/mock.ts), with the interface in English by default (SKRIBLY_DEMO_LANG=pl for Polish).
+- `smoke-tracker-session.mjs`: Owner smoke script for W3-A-T18: exercises startAgentSession, updateAgentPlan, postAgentActivity (including a STATE.md handoff), and finishAgentSession against a local Skribly Tracker instance.
 - `win-signed.mjs`: Puts the Windows installers signed by SignPath back into release/ and makes the update feed match them.

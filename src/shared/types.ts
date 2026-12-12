@@ -104,6 +104,7 @@ import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
 import type { AgentHooksAction, AgentHooksState, HookAgent } from './agent-hooks'
+import type { NetworkLedgerEntry } from './privacy'
 import type { SteerReason } from './chat-steer'
 import type { GuestShareInfo, RemoteInfo } from './remote-view'
 export type { GuestShareInfo }
@@ -563,6 +564,15 @@ export interface QueueItem {
 export interface QueueState {
   limit: number
   items: QueueItem[]
+}
+
+export interface DeepLinkOpen {
+  key: string
+  projectId?: string
+  trackerHost?: string
+  sessionId?: string
+  rejected?: boolean
+  reason?: string
 }
 
 export interface LocalTask {
@@ -1442,6 +1452,7 @@ export interface Api {
   recentWorkRestore(): Promise<void>
   recentWorkWhere(opts: { projectId: string; key: string; where: ResumeWhere }): Promise<void>
   trackerChanges(): Promise<TrackerChange[]>
+  deepLinkTake(): Promise<DeepLinkOpen | null>
   trackerChangeSeen(trackerId: string, key: string): Promise<void>
 
   gitStatus(projectId: string): Promise<GitStatus>
@@ -1589,6 +1600,8 @@ export interface Api {
   usageBoard(period: number): Promise<UsageBoard>
   usageBoardExport(csv: string): Promise<string | null>
   costSummary(): Promise<CostSummary>
+  networkLedger(): Promise<NetworkLedgerEntry[]>
+  networkLedgerExport(format: 'json' | 'csv'): Promise<string | null>
   costRates(force?: boolean): Promise<Settings>
   planLimits(): Promise<PlanLimitsReport>
   limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>
@@ -1774,6 +1787,7 @@ export interface Events {
   'vcs:clone': { repo: string; line: string }
   'tray:open': { view?: 'settings' | 'tasks'; projectId?: string }
   'tracker:changes': { changes: TrackerChange[] }
+  'deeplink:task': DeepLinkOpen
   'pr-watch:update': { watch: PrWatch; notice: string }
   'queue:state': QueueState
   'recent-work:changed': Record<string, never>

@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "stack": {
+      "default": [],
+      "description": "Runtimes and platforms, such as node or php.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "languages": {
+      "default": [],
+      "description": "Programming languages, such as typescript.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "packageManager": {
+      "type": "string",
+      "enum": [
+        "npm",
+        "pnpm",
+        "yarn",
+        "bun",
+        "deno",
+        "composer",
+        "pip",
+        "uv",
+        "poetry",
+        "cargo",
+        "go",
+        "maven",
+        "gradle",
+        "dotnet",
+        "swift",
+        "other"
+      ]
+    },
+    "frameworks": {
+      "default": [],
+      "description": "Frameworks and major libraries, such as react or hono.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "commands": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "install": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A shell command run from the project root."
+        },
+        "dev": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A shell command run from the project root."
+        },
+        "build": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A shell command run from the project root."
+        },
+        "test": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A shell command run from the project root."
+        },
+        "lint": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A shell command run from the project root."
+        },
+        "typecheck": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A shell command run from the project root."
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A shell command run from the project root."
+        }
+      },
+      "description": "Commands an agent runs to work on the project."
+    },
+    "conventions": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "commitStyle": {
+          "type": "string",
+          "enum": ["conventional", "gitmoji", "free"]
+        },
+        "commitLanguage": {
+          "description": "Language of commit messages, such as en.",
+          "type": "string",
+          "minLength": 2
+        },
+        "codeLanguage": {
+          "description": "Language of identifiers, comments and docs, such as en.",
+          "type": "string",
+          "minLength": 2
+        },
+        "defaultBranch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "notes": {
+          "description": "Further rules in plain words.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "How the project is written and committed."
+    },
+    "tracker": {
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Base URL of the Tracker."
+        },
+        "projectKey": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]{0,9}$",
+          "description": "Key of the Tracker project, such as WEB."
+        }
+      },
+      "required": ["url", "projectKey"],
+      "description": "The Tracker project the work is filed in."
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+    }
+  },
+  "required": ["version", "name"],
+  "description": "What agent-skills knows about a project, kept in .skribly/project.json.",
+  "$id": "https://core.skribly.pl/schemas/project.schema.json",
+  "title": "Skribly project profile"
+}

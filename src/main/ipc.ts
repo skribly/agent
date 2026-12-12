@@ -43,6 +43,8 @@ import { installHook, propose } from './services/commit'
 import { dashboard } from './services/dashboard'
 import { usageBoard, usageBoardExport } from './services/usage-board'
 import { costSummary, refreshEcbRates } from './services/cost'
+import { exportNetworkLedger } from './services/ledger-export'
+import { networkLedger } from './services/network'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
 import { HOOK_AGENTS } from '@shared/agent-hooks'
 import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
@@ -173,6 +175,7 @@ import { taskTokens } from './services/task-tokens'
 import { addToQueue, clearQueue, queueState } from './services/start-queue'
 import { commentWithShots, listE2eShots } from './services/task-e2e-shots'
 import { acceptOwnChange, trackerChangeSeen, trackerChanges, trackerWatchKick } from './services/tracker-watch'
+import { deepLinkTake } from './services/deep-link'
 import {
   editorCli,
   extensionInstallInEditor,
@@ -535,6 +538,7 @@ const handlers: Api = {
     trackerWatchKick()
   },
   trackerChanges: async () => trackerChanges(),
+  deepLinkTake: async () => deepLinkTake(),
   trackerChangeSeen: async (trackerId, key) => trackerChangeSeen(trackerId, key),
   trackerTest: async (id) => {
     try {
@@ -800,6 +804,8 @@ const handlers: Api = {
   usageBoard: async (period) => usageBoard(period),
   usageBoardExport: async (csv) => usageBoardExport(csv),
   costSummary: async () => costSummary(),
+  networkLedger: async () => networkLedger(),
+  networkLedgerExport: async (format) => exportNetworkLedger(format === 'csv' ? 'csv' : 'json'),
   costRates: async (force) => refreshEcbRates(force === true),
   planLimits: async () => readPlanLimits(guardEnv(), getHistoryConsent().codex === true ? codexRoots() : []),
   limitsRecorder: async (action) =>
