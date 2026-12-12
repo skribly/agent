@@ -5,7 +5,7 @@
  * Windows and a macOS bundle, and the wire is read back with @electron/fuses: RunAsNode, the inspect arguments and
  * NODE_OPTIONS end disabled, cookie encryption, asar integrity and asar-only loading enabled, every other fuse as it
  * was. The installed Electron's own wire is read (never written) to prove it has room for all six fuses. The hook is
- * named in electron-builder.yml, and package.json pins electron 45.6.1 and @electron/fuses 2.1.3 exactly.
+ * named in electron-builder.yml, and package.json pins electron 45.6.2 and @electron/fuses 2.1.3 exactly.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -115,8 +115,8 @@ describe('the afterPack fuses hook', () => {
 describe('the pins and the wiring', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 
-  it('pins electron 45.6.1 and @electron/fuses 2.1.3 exactly', () => {
-    expect(pkg.devDependencies.electron).toBe('45.6.1')
+  it('pins electron 45.6.2 and @electron/fuses 2.1.3 exactly', () => {
+    expect(pkg.devDependencies.electron).toBe('45.6.2')
     expect(pkg.devDependencies['@electron/fuses']).toBe('2.1.3')
   })
 
