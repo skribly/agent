@@ -4519,5 +4519,12 @@
   "Konwencje": "規約",
   "Plik profilu nie jest poprawny, więc Skribly go pomija.": "プロファイルファイルが正しくないため、Skribly はこれを使いません。",
   "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly はこの説明を読み、各エージェントのタスクファイルに加えます。スキルのファイルは変更しません。",
-  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "このプロジェクトにはまだプロファイルがありません。プロジェクトパネルのスキルのインストールボタンが作成します (agent-skills init)。"
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "このプロジェクトにはまだプロファイルがありません。プロジェクトパネルのスキルのインストールボタンが作成します (agent-skills init)。",
+  "Sesje agenta w Skribly Tracker": "Skribly Tracker のエージェントセッション",
+  "adres Twojego Skribly Trackera dodanego w Ustawieniach": "設定で追加した Skribly Tracker のアドレス",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.": "エージェントセッションの状態、計画の更新、STATE.md の引き継ぎテキスト（最大 64 KiB）を Skribly Tracker の課題に送信します。どのプロジェクトでも既定ではオフです。",
+  "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "プロジェクトでセッションの報告を有効にし、Skribly Tracker に紐づいたタスクを開始したときだけです。",
+  "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "メモをコピーしなくても、チームがエージェントセッションの進行と待機状態を確認できるようにするためです。",
+  "Treść wpisu aktywności nie może być pusta.": "アクティビティ項目のテキストは空にできません。",
+  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "アクティビティ項目は UTF-8 で {0} バイトあり、Skribly Core の契約の上限 {1} バイト（64 KiB）を超えています。"
 }
