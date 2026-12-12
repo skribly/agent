@@ -56,6 +56,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Links of the self-knowledge pack.** The reference pages copied into `resources/cli/knowledge/` keep relative links that were written for `.docs/reference/`, so from the pack folder 17 of them pointed at files that are not there. `scripts/knowledge.mjs` now rewrites them for the pack folder, and a test fails when a relative link of the pack reaches no file (#208).
 - The archive preview in **Settings → Import and export** shows its states (new, the same, information, omitted) and the item counts in the interface language instead of Polish.
 - Below 900 px, picking a view closed the navigation drawer by updating the layout while the title bar was still rendering, which React reports as an error in the console. The drawer now closes after the view has changed, with the same result on screen.
 - The cost button in the bar of an agent session is at least 24 px high, so below 900 px, where the bar wraps onto a second row, it no longer sits too close to the buttons above it (axe `target-size`, WCAG 2.5.8).
