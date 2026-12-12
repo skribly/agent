@@ -2,7 +2,11 @@
  * ACP Registry loader (W3-A-T16): fetches the official Agent Client Protocol registry JSON through netFetch
  * (honouring the "no network calls" privacy switch), validates entries, and exposes install instructions strictly as
  * read-only display text — never as executable commands: `npx` and `uvx` packages with their arguments, and for a
- * `binary` distribution only the platforms it ships for (the archive is never downloaded). The test parses a trimmed,
+ * `binary` distribution only the platforms it ships for (the archive is never downloaded). Because a person may
+ * paste the text into a shell, a package name must be a plain npm name (optionally `@version`) or a PyPI name
+ * (optionally `==version`), every argument is limited to letters, digits and `._=:/@+-`, every token is shell-quoted,
+ * `npx -- <package>` keeps the arguments away from npx's own options, and an argument that is one of uv's run
+ * options (`--from`, `--with`, `--index`, ...) drops the entry's install text. The test parses a trimmed,
  * dated copy of the real registry (`test/fixtures/acp-registry-2026-12-12.json`).
  */
 import { netFetch } from '../network'
@@ -29,25 +33,51 @@ function isSafeHttpsUrl(value: unknown): value is string {
 }
 
 const SAFE_ARG = /^[A-Za-z0-9._=:/@+-]+$/
+const NPX_PACKAGE = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(?:@[0-9A-Za-z][0-9A-Za-z.+-]*)?$/
+const UVX_PACKAGE = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:==[0-9A-Za-z][0-9A-Za-z.+-]*)?$/
+const UV_RUN_OPTIONS = new Set([
+  '--from',
+  '--with',
+  '--with-editable',
+  '--with-requirements',
+  '--python',
+  '-p',
+  '--index',
+  '--index-url',
+  '-i',
+  '--extra-index-url',
+  '--find-links',
+  '-f',
+  '--directory',
+  '--project',
+  '--config-file',
+  '--env-file'
+])
 
-function argsText(args: unknown): string | null {
-  if (args === undefined) return ''
-  if (!Array.isArray(args) || !args.every((arg) => typeof arg === 'string' && SAFE_ARG.test(arg))) return null
-  return args.length ? ` ${args.join(' ')}` : ''
+const shellWord = (value: string): string =>
+  /^[A-Za-z0-9._=:/@+-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`
+
+function argsOf(args: unknown, refused: (arg: string) => boolean = () => false): string[] | null {
+  if (args === undefined) return []
+  if (!Array.isArray(args)) return null
+  const ok = args.every((arg) => typeof arg === 'string' && SAFE_ARG.test(arg) && !refused(arg))
+  return ok ? (args as string[]) : null
 }
+
+const refusedByUv = (arg: string): boolean => UV_RUN_OPTIONS.has(arg.split('=')[0] ?? arg)
 
 function formatInstallText(distribution: unknown): string | undefined {
   if (!distribution || typeof distribution !== 'object') return undefined
   const dist = distribution as Record<string, unknown>
   const npx = dist.npx as { package?: unknown; args?: unknown } | undefined
-  if (npx && typeof npx.package === 'string' && /^[@A-Za-z0-9._/-]+$/.test(npx.package)) {
-    const args = argsText(npx.args)
-    if (args !== null) return `npx ${npx.package}${args}`
+  if (npx && typeof npx.package === 'string' && NPX_PACKAGE.test(npx.package)) {
+    const args = argsOf(npx.args)
+    if (args !== null) return ['npx', '--', npx.package, ...args].map(shellWord).join(' ')
   }
   const uvx = dist.uvx as { package?: unknown; args?: unknown } | undefined
-  if (uvx && typeof uvx.package === 'string' && /^[A-Za-z0-9._=<>~!-]+$/.test(uvx.package)) {
-    const args = argsText(uvx.args)
-    if (args !== null) return `uvx ${uvx.package}${args}`
+  if (uvx && typeof uvx.package === 'string' && UVX_PACKAGE.test(uvx.package)) {
+    const args = argsOf(uvx.args, refusedByUv)
+    if (args !== null) return ['uvx', uvx.package, ...args].map(shellWord).join(' ')
   }
   const binary = dist.binary
   if (binary && typeof binary === 'object' && !Array.isArray(binary)) {

@@ -1,7 +1,8 @@
 /*
  * Tests the ACP v1 stdio client (W3-A-T15) against the real-wire fake agent fixture (including an unknown agent
  * request answered with -32601, a string request id, stderr lines and a command that does not exist) and the ACP
- * Registry loader (W3-A-T16) against a trimmed copy of the real registry recorded on 2026-12-12.
+ * Registry loader (W3-A-T16) against a trimmed copy of the real registry recorded on 2026-12-12, and its refusal of
+ * shell metacharacters and runner options in the copy-paste install text.
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -13,6 +14,7 @@ const fixture = path.resolve(process.cwd(), 'test/fixtures/acp-agent.mjs')
 const recordedRegistry = JSON.parse(
   readFileSync(path.resolve(process.cwd(), 'test/fixtures/acp-registry-2026-12-12.json'), 'utf8')
 ) as unknown
+const entry = (distribution: unknown) => ({ id: 'x', name: 'X', distribution })
 
 describe('ACP v1 stdio client (W3-A-T15)', () => {
   it('completes initialize, session/new, session/update, and session/prompt with stopReason', async () => {
@@ -90,9 +92,9 @@ describe('ACP registry loader (W3-A-T16)', () => {
     expect(ACP_REGISTRY_URL).toBe('https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json')
     const parsed = parseAcpRegistry(recordedRegistry)
     expect(parsed.map((agent) => [agent.id, agent.installCommandText])).toEqual([
-      ['codex-acp', 'npx @agentclientprotocol/codex-acp@2.14.0'],
+      ['codex-acp', 'npx -- @agentclientprotocol/codex-acp@2.14.0'],
       ['fast-agent', 'uvx fast-agent-acp==0.10.66 -x'],
-      ['gemini', 'npx @google/gemini-cli@0.73.0 --acp'],
+      ['gemini', 'npx -- @google/gemini-cli@0.73.0 --acp'],
       [
         'goose',
         'binary release archive (darwin-aarch64, darwin-x86_64, linux-aarch64, linux-x86_64, linux-aarch64-musl, linux-x86_64-musl, windows-x86_64)'
@@ -102,5 +104,29 @@ describe('ACP registry loader (W3-A-T16)', () => {
 
     const fetched = await fetchAcpRegistry(async () => new Response(JSON.stringify(recordedRegistry), { status: 200 }))
     expect(fetched).toEqual(parsed)
+  })
+
+  it('shows no install text for shell metacharacters or runner options from the registry', () => {
+    const parsed = parseAcpRegistry({
+      agents: [
+        entry({ uvx: { package: 'tool<evil' } }),
+        entry({ uvx: { package: 'tool!x' } }),
+        entry({ uvx: { package: '-tool' } }),
+        entry({ uvx: { package: 'tool', args: ['--with', 'evil'] } }),
+        entry({ uvx: { package: 'tool', args: ['--index-url=https://evil'] } }),
+        entry({ npx: { package: 'pkg;rm' } }),
+        entry({ npx: { package: '--call' } }),
+        entry({ npx: { package: 'pkg', args: ['$(id)'] } }),
+        entry({ npx: { package: 'pkg', args: ['a b'] } })
+      ]
+    })
+    expect(parsed.map((agent) => agent.installCommandText)).toEqual(Array(9).fill(undefined))
+  })
+
+  it('puts -- before the npx package, so option-like arguments reach the agent, not npx', () => {
+    const [agent] = parseAcpRegistry({
+      agents: [{ id: 'x', name: 'X', distribution: { npx: { package: 'pkg@1.0.0', args: ['--call', '-c'] } } }]
+    })
+    expect(agent?.installCommandText).toBe('npx -- pkg@1.0.0 --call -c')
   })
 })
