@@ -97,6 +97,7 @@ npm run dev
         <li><b>Agent panel on the right</b>, open over any view (<code>⌘⇧A</code>): pick the agent and model, use <code>/</code> commands, plugins and Remote Control, attach files, and see session time, subagents and context. Terminal sessions get the same tools in a bar under the pane.</li>
         <li><b>Sessions that keep up</b>: pin or snooze a session, stash a half-written prompt (<code>⌘S</code>), rewind to a message, keep a goal on a session, compact a large context by hand or automatically, see when a usage limit resets, and watch a pull request until it merges.</li>
         <li><b>Chat tools</b> (next release): hide the agent's work behind counted rows and read every tool call in one tool log, start a new agent context in the same thread, get a suggested next message on request, open a side chat or a chat without a project, mention another session, a pull request or a model with <code>@</code> or <code>#</code>, attach files to an approval, settle a finished session, and open a past session from the history as a chat.</li>
+        <li><b>Remote view on the local network</b> (next release, off by default): follow the chat threads and terminal panes from a phone on the same network, and with a second switch send a message or answer an approval; a single chat thread can also be shared with a guest by link.</li>
         <li><b>Limits you set</b>: named concurrency pools cap how many runs of a kind work at once, and a managed policy file caps permission modes for every project on the machine or in a team.</li>
       </ul>
     </td>
@@ -257,7 +258,7 @@ skribly agent wait reviewer --until done --timeout 600
 skribly agent read reviewer --lines 60
 
 claude mcp add skribly -- skribly mcp</pre>
-<p>The same operations are available as MCP tools. Six of them only read, and only inside one project: the project profile, the task list and one task, the sessions, a summary of the staged diff and the repository's commit rules. To connect a coding agent with those and nothing else, see <a href=".docs/reference/cli-and-mcp.md#mcp-server">CLI and MCP</a>.</p>
+<p>The same operations are available as MCP tools. Seven of them only read, and only inside one project: the project profile, the task list and one task, the sessions, a summary of the staged diff, the repository's commit rules and the cost of one task. To connect a coding agent with those and nothing else, see <a href=".docs/reference/cli-and-mcp.md#mcp-server">CLI and MCP</a>.</p>
 </td>
 <td width="50%" valign="top">
 <img src=".docs/media/tour.gif" alt="The self-driving tour" />
@@ -320,22 +321,23 @@ The sites of the family: [skribly.pl](https://skribly.pl), [docs.skribly.pl](htt
 
 ## Development
 
-| Script                                       | What it does                                                                                |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run setup`                              | installs the git hooks (once)                                                               |
-| `npm run dev`                                | the Electron window with hot reload                                                         |
-| `npm run build`                              | builds the app into `out/`                                                                  |
-| `npm start`                                  | previews the build                                                                          |
-| `npm run typecheck`                          | TypeScript for the main process and the renderer                                            |
-| `npm run lint`                               | oxlint, warnings denied                                                                     |
-| `npm run format` / `npm run format:check`    | Prettier, write / check                                                                     |
-| `npm test`                                   | Vitest                                                                                      |
-| `npm run test:e2e`                           | Playwright, after a build; headless Linux: `xvfb-run -a npm run test:e2e`                   |
-| `npm run check`                              | every gate: types, lint, format, tests, build, header, comment, licence and standard checks |
-| `npm run icons`                              | regenerates `build/icon*`                                                                   |
-| `npm run screenshots` / `npm run recordings` | regenerates `.docs/screenshots` and `.docs/media` from demo mode                            |
-| `npm run measure`                            | the light-app budgets of `.docs/reference/budgets.md`                                       |
-| `npm run dist`                               | an installer for the current system (CI makes the releases)                                 |
+| Script                                       | What it does                                                                                                     |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `npm run setup`                              | installs the git hooks (once)                                                                                    |
+| `npm run dev`                                | the Electron window with hot reload                                                                              |
+| `npm run build`                              | builds the app into `out/`                                                                                       |
+| `npm start`                                  | previews the build                                                                                               |
+| `npm run typecheck`                          | TypeScript for the main process and the renderer                                                                 |
+| `npm run lint`                               | oxlint, warnings denied                                                                                          |
+| `npm run format` / `npm run format:check`    | Prettier, write / check                                                                                          |
+| `npm test`                                   | Vitest                                                                                                           |
+| `npm run test:e2e`                           | Playwright, after a build; headless Linux: `xvfb-run -a npm run test:e2e`                                        |
+| `npm run check`                              | every gate: types, lint, format, tests, build, header, comment, licence and standard checks                      |
+| `npm run check:rules`                        | the agent-skills rules check, from a sibling `../agent-skills` checkout (not in `check`)                         |
+| `npm run icons`                              | regenerates `build/icon*`                                                                                        |
+| `npm run screenshots` / `npm run recordings` | regenerates `.docs/screenshots` and `.docs/media` from demo mode                                                 |
+| `npm run measure`                            | the light-app budgets of `.docs/reference/budgets.md`                                                            |
+| `npm run dist`                               | an installer for the current system (CI makes the releases); `dist:mac`, `dist:win`, `dist:linux` for one system |
 
 `@skribly/core` and `@skribly/ui` are installed from the packed tarballs in `vendor/`, so a clean clone needs no token and no other repository; [Development](.docs/how-to/development.md#the-vendored-libraries) explains them.
 
@@ -370,31 +372,38 @@ The `Api` and `Events` contract lives in `src/shared/types.ts`, handlers in `src
 
 ## Documentation
 
-|                                                                                                 |                                                                                   |
-| ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| [Getting started](.docs/how-to/getting-started.md)                                              | installation, tour, first project, tracker, agent and commit                      |
-| [The sidebar](.docs/how-to/sidebar.md)                                                          | sections, the panel that opens to the side, keyboard, the drawer below 900 px     |
-| [Agents and workspaces](.docs/how-to/workspaces.md)                                             | tabs, splits, shortcuts, states, notifications, worktrees, SSH, chat              |
-| [CLI and MCP](.docs/reference/cli-and-mcp.md)                                                   | `skribly`, `skribly mcp`, orchestration recipes                                   |
-| [Tasks and trackers](.docs/how-to/tasks-and-trackers.md)                                        | tokens, permissions, `TASK.md`, `STATE.md`                                        |
-| [Code and git](.docs/how-to/code-and-git.md)                                                    | editor, commit suggestion algorithm, hook without AI trailers                     |
-| [Pipelines](.docs/how-to/pipelines.md)                                                          | stages, parallel steps, `handoff.md`                                              |
-| [Usage board](.docs/how-to/usage-board.md) · [Usage sources](.docs/reference/usage-sources.md)  | tokens per day, agent and project, what each agent's files allow, CSV export      |
-| [Usage cost](.docs/how-to/usage-cost.md)                                                        | estimated cost, currency, subscriptions, budgets, price table                     |
-| [Prompt suggestions](.docs/how-to/prompt-suggestions.md)                                        | skills after `/`, saved prompts, starters from the task and the diff              |
-| [Session history](.docs/how-to/session-history.md)                                              | past sessions of every agent, search, resume, what is read                        |
-| [Skills](.docs/how-to/skills.md)                                                                | agent-skills, agent directories, `.docs`                                          |
-| [Extensions](.docs/how-to/extensions.md)                                                        | your own prompts, rules, skills, MCP servers and commands per agent or technology |
-| [Import and export](.docs/how-to/import-export.md)                                              | the archive format, importing from Herdr and from your agents' files              |
-| [Audits](.docs/how-to/audits.md)                                                                | rules, OSV, axe-core, SEO                                                         |
-| [Browser](.docs/how-to/browser.md)                                                              | profiles, devices, screenshots, CDP and MCP                                       |
-| [Claude integration](.docs/how-to/claude-integration.md)                                        | plugins, MCP, Claude Design                                                       |
-| [MCP servers](.docs/how-to/mcp-servers.md)                                                      | the servers of every agent, a health check, copy an entry to another agent        |
-| [Themes](.docs/how-to/themes.md)                                                                | themes and contrast                                                               |
-| [Updates and releases](.docs/how-to/updates-and-releases.md)                                    | auto-update, versions, CI                                                         |
-| [Architecture](.docs/reference/architecture.md) · [Security](.docs/reference/security.md)       | processes, IPC, data files, network                                               |
-| [Light-app budgets](.docs/reference/budgets.md)                                                 | first paint, memory and polling while hidden, measured with dated numbers         |
-| [Development](.docs/how-to/development.md) · [Troubleshooting](.docs/how-to/troubleshooting.md) | for contributors and when something goes wrong                                    |
+|                                                                                                 |                                                                                      |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [Getting started](.docs/how-to/getting-started.md)                                              | installation, tour, first project, tracker, agent and commit                         |
+| [The sidebar](.docs/how-to/sidebar.md)                                                          | sections, the panel that opens to the side, keyboard, the drawer below 900 px        |
+| [Agents and workspaces](.docs/how-to/workspaces.md)                                             | tabs, splits, shortcuts, states, notifications, worktrees, SSH, chat                 |
+| [Session tools](.docs/how-to/session-tools.md)                                                  | pin, stash, rewind, goals, compaction, usage limits, pull request watch, remote view |
+| [Agent guard](.docs/how-to/agent-guard.md)                                                      | the commands agents ask about, groups each agent may run without asking              |
+| [CLI and MCP](.docs/reference/cli-and-mcp.md)                                                   | `skribly`, `skribly mcp`, orchestration recipes                                      |
+| [Tasks and trackers](.docs/how-to/tasks-and-trackers.md)                                        | tokens, permissions, `TASK.md`, `STATE.md`                                           |
+| [Code and git](.docs/how-to/code-and-git.md)                                                    | editor, commit suggestion algorithm, hook without AI trailers                        |
+| [Worktrees](.docs/how-to/worktrees.md) · [Resources](.docs/how-to/resources.md)                 | every worktree of every project; memory and processor per pane                       |
+| [Plan](.docs/how-to/plan.md) · [Documents](.docs/how-to/documents.md)                           | the plan's checkboxes; the README, changelog, `.docs/` and decision records          |
+| [Pipelines](.docs/how-to/pipelines.md)                                                          | stages, parallel steps, `handoff.md`                                                 |
+| [Usage board](.docs/how-to/usage-board.md) · [Usage sources](.docs/reference/usage-sources.md)  | tokens per day, agent and project, what each agent's files allow, CSV export         |
+| [Usage cost](.docs/how-to/usage-cost.md)                                                        | estimated cost, currency, subscriptions, budgets, price table                        |
+| [Prompt suggestions](.docs/how-to/prompt-suggestions.md)                                        | skills after `/`, saved prompts, starters from the task and the diff                 |
+| [Session history](.docs/how-to/session-history.md)                                              | past sessions of every agent, search, resume, what is read                           |
+| [Skills](.docs/how-to/skills.md)                                                                | agent-skills, agent directories, `.docs`                                             |
+| [Extensions](.docs/how-to/extensions.md)                                                        | your own prompts, rules, skills, MCP servers and commands per agent or technology    |
+| [Plugins](.docs/how-to/plugins.md)                                                              | plugins built from a wish, review, profiles, the fork path                           |
+| [Import and export](.docs/how-to/import-export.md)                                              | the archive format, importing from Herdr and from your agents' files                 |
+| [Audits](.docs/how-to/audits.md)                                                                | rules, OSV, axe-core, SEO                                                            |
+| [Browser](.docs/how-to/browser.md)                                                              | profiles, devices, screenshots, CDP and MCP                                          |
+| [Claude integration](.docs/how-to/claude-integration.md)                                        | plugins, MCP, Claude Design                                                          |
+| [MCP servers](.docs/how-to/mcp-servers.md)                                                      | the servers of every agent, a health check, copy an entry to another agent           |
+| [Themes](.docs/how-to/themes.md)                                                                | themes and contrast                                                                  |
+| [Languages](.docs/how-to/languages.md)                                                          | twelve built-in languages, machine translation, translating the app yourself         |
+| [Updates and releases](.docs/how-to/updates-and-releases.md)                                    | auto-update, versions, CI                                                            |
+| [Release home](.docs/how-to/release-home.md) · [Code signing](.docs/how-to/code-signing.md)     | where releases come from; why the installers are unsigned and the free routes        |
+| [Architecture](.docs/reference/architecture.md) · [Security](.docs/reference/security.md)       | processes, IPC, data files, network                                                  |
+| [Light-app budgets](.docs/reference/budgets.md)                                                 | first paint, memory and polling while hidden, measured with dated numbers            |
+| [Development](.docs/how-to/development.md) · [Troubleshooting](.docs/how-to/troubleshooting.md) | for contributors and when something goes wrong                                       |
 
 ## Changelog
 

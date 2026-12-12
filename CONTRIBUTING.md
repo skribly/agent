@@ -10,7 +10,7 @@ Thanks for wanting to help. Skribly Agent is an Electron app: the main process i
 git clone https://github.com/skribly/agent.git && cd agent
 npm ci
 npm run dev        # the app with hot reload of the interface
-npm run check      # types, lint, formatting and the unit tests
+npm run check      # every gate: types, lint, format, unit tests, build and repository checks
 npm run test:e2e   # the Playwright specs against a built app
 ```
 

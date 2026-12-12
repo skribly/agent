@@ -228,7 +228,7 @@ before anything is read. A project that is a folder of a larger repository sees 
 
 **Not covered.** The tools that read terminals (`skribly_read_pane`, `skribly_read_agent`, `skribly_wait_output`) show
 whatever is on a screen and are not limited to one project (`skribly_list_panes` and `skribly_list_agents` also list every pane). Use them only with agents you trust, or leave them out by
-giving the agent only the six tools above through its own tool allow list.
+giving the agent only the seven tools above through its own tool allow list.
 
 Ready-made configurations (you can copy the same ones in **Settings → Sessions & control**):
 
