@@ -4512,14 +4512,13 @@
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Agent Client Protocol に対応したエージェントの一覧を、ソースとインストールコマンドのプレビュー（テキストのみ）とともに取得します。スクリプトが自動で実行されることはありません。",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "設定で ACP エージェントの一覧を開いたときだけです。",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "ACP に対応したエージェントを選びやすくするためです。",
-  "Połączenia od startu aplikacji": "アプリ起動以降の接続",
-  "Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.": "アプリが送信した接続、またはスイッチが止めた接続を、目的・アドレス・時刻とともに一覧にします。一覧はメモリーにのみ保持され、アプリを閉じると消えます。localhost のアドレスは含まれません。",
-  "Od startu aplikacji nie było jeszcze żadnych połączeń.": "アプリ起動以降、まだ接続はありません。",
   "zatrzymane przez przełącznik": "スイッチにより停止",
-  "Rejestr połączeń (90 dni)": "Outbound connection ledger (90 days)",
-  "Eksportuj JSON": "Export JSON",
-  "Eksportuj CSV": "Export CSV",
-  "Bajty": "Bytes",
-  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
-  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped."
+  "Rejestr połączeń (90 dni)": "接続の記録（90 日間）",
+  "Eksportuj JSON": "JSON に書き出す",
+  "Eksportuj CSV": "CSV に書き出す",
+  "Bajty": "バイト数",
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "過去 90 日間に外部への接続はまだありません。",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "アプリが送信した、またはスイッチが止めた外部への接続を、ホスト、バイト数、時刻、必要に応じてタスクやペインとともに 90 日間ローカルに保存します。localhost のアドレスは含みません。",
+  "Zapisano rejestr sieciowy: {0}": "ネットワークの記録を保存しました: {0}",
+  "{0} B wysłane / {1} B odebrane": "送信 {0} B / 受信 {1} B"
 }

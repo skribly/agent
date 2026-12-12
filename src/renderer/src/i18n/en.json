@@ -4512,14 +4512,13 @@
   "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Fetches the list of Agent Client Protocol agents with their source and install command preview (read-only text only). No script ever runs automatically.",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "So you can choose agents that speak the Agent Client Protocol.",
-  "Połączenia od startu aplikacji": "Connections since the app started",
-  "Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.": "Every connection the app sent or the switch stopped, with its purpose, address and time. The list is kept only in memory and is gone when the app closes; localhost addresses are left out.",
-  "Od startu aplikacji nie było jeszcze żadnych połączeń.": "No connections since the app started.",
   "zatrzymane przez przełącznik": "stopped by the switch",
   "Rejestr połączeń (90 dni)": "Outbound connection ledger (90 days)",
   "Eksportuj JSON": "Export JSON",
   "Eksportuj CSV": "Export CSV",
   "Bajty": "Bytes",
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
-  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped."
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped.",
+  "Zapisano rejestr sieciowy: {0}": "Network ledger saved: {0}",
+  "{0} B wysłane / {1} B odebrane": "{0} B sent / {1} B received"
 }

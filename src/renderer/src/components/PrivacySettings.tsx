@@ -2,7 +2,8 @@
  * This component renders the privacy sheet in Settings: the switch "no network calls by the app", the per-agent
  * answers for reading history files, and the lists of network calls, folders and local ports. The lists come from
  * src/shared/privacy.ts, the same data that test/network-calls.test.ts checks against the code of the main process.
- * Above them, the ledger lists the calls the app let out or the switch stopped since it started, read on demand.
+ * Above them, the 90-day ledger lists the calls the app let out or the switch stopped, kept on disk for 90 days, read
+ * on demand and exported as JSON or CSV.
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { HISTORY_AGENTS } from '@shared/history'

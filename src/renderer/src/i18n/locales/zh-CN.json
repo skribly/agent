@@ -4512,14 +4512,13 @@
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "下载支持 Agent Client Protocol 的智能体列表，以及它们的来源和安装命令预览（仅为文本）。不会自动运行任何脚本。",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "仅当你在“设置”中打开 ACP 智能体列表时。",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "方便你选择支持 ACP 协议的智能体。",
-  "Połączenia od startu aplikacji": "应用启动以来的连接",
-  "Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.": "应用发出的或被开关拦下的每个连接，附带用途、地址和时间。列表只保存在内存中，关闭应用后即消失；localhost 地址不计入。",
-  "Od startu aplikacji nie było jeszcze żadnych połączeń.": "应用启动以来还没有任何连接。",
   "zatrzymane przez przełącznik": "已被开关拦下",
-  "Rejestr połączeń (90 dni)": "Outbound connection ledger (90 days)",
-  "Eksportuj JSON": "Export JSON",
-  "Eksportuj CSV": "Export CSV",
-  "Bajty": "Bytes",
-  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
-  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped."
+  "Rejestr połączeń (90 dni)": "连接记录（90 天）",
+  "Eksportuj JSON": "导出 JSON",
+  "Eksportuj CSV": "导出 CSV",
+  "Bajty": "字节",
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "过去 90 天内还没有出站连接。",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "应用发送的或被开关阻止的每个出站连接，在本地保存 90 天，包含主机、字节数、时间，以及可选的任务或窗格。localhost 地址不计入。",
+  "Zapisano rejestr sieciowy: {0}": "网络记录已保存：{0}",
+  "{0} B wysłane / {1} B odebrane": "已发送 {0} B / 已接收 {1} B"
 }

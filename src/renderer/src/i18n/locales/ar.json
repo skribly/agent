@@ -4512,14 +4512,13 @@
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "ينزّل قائمة الوكلاء المتوافقين مع Agent Client Protocol مع مصدرهم ومعاينة أمر التثبيت (كنص فقط). لا يعمل أي سكربت تلقائيًا.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "فقط عندما تفتح قائمة وكلاء ACP في الإعدادات.",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "لتسهيل اختيار الوكلاء الذين يتحدثون بروتوكول ACP.",
-  "Połączenia od startu aplikacji": "الاتصالات منذ بدء التطبيق",
-  "Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.": "كل اتصال أرسله التطبيق أو أوقفه المفتاح، مع غرضه وعنوانه ووقته. تُحفظ القائمة في الذاكرة فقط وتختفي عند إغلاق التطبيق؛ وتُستبعد عناوين localhost.",
-  "Od startu aplikacji nie było jeszcze żadnych połączeń.": "لا توجد اتصالات منذ بدء التطبيق.",
   "zatrzymane przez przełącznik": "أوقفه المفتاح",
-  "Rejestr połączeń (90 dni)": "Outbound connection ledger (90 days)",
-  "Eksportuj JSON": "Export JSON",
-  "Eksportuj CSV": "Export CSV",
-  "Bajty": "Bytes",
-  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
-  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped."
+  "Rejestr połączeń (90 dni)": "سجل الاتصالات (90 يومًا)",
+  "Eksportuj JSON": "تصدير JSON",
+  "Eksportuj CSV": "تصدير CSV",
+  "Bajty": "البايتات",
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "لم تكن هناك اتصالات صادرة بعد خلال آخر 90 يومًا.",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "كل اتصال صادر أرسله التطبيق أو أوقفه المفتاح، محفوظ محليًا لمدة 90 يومًا مع المضيف وعدد البايتات والوقت والمهمة أو اللوحة إن وُجدت. تُستثنى عناوين localhost.",
+  "Zapisano rejestr sieciowy: {0}": "حُفظ سجل الشبكة: {0}",
+  "{0} B wysłane / {1} B odebrane": "{0} بايت مُرسلة / {1} بايت مُستلمة"
 }

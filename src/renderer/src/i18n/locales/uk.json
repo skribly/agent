@@ -4512,14 +4512,13 @@
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Завантажує список агентів, сумісних з Agent Client Protocol, з їхнім джерелом і переглядом команди встановлення (лише як текст). Жоден скрипт не запускається автоматично.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Лише коли ви відкриваєте список агентів ACP у Налаштуваннях.",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Щоб ви могли вибрати агентів, які працюють за протоколом ACP.",
-  "Połączenia od startu aplikacji": "Зʼєднання від запуску застосунку",
-  "Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.": "Кожне зʼєднання, яке застосунок надіслав або яке зупинив перемикач, з метою, адресою та часом. Список зберігається лише в памʼяті й зникає після закриття застосунку; адреси localhost пропущено.",
-  "Od startu aplikacji nie było jeszcze żadnych połączeń.": "Від запуску застосунку ще не було жодного зʼєднання.",
   "zatrzymane przez przełącznik": "зупинено перемикачем",
-  "Rejestr połączeń (90 dni)": "Outbound connection ledger (90 days)",
-  "Eksportuj JSON": "Export JSON",
-  "Eksportuj CSV": "Export CSV",
-  "Bajty": "Bytes",
-  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
-  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped."
+  "Rejestr połączeń (90 dni)": "Журнал з’єднань (90 днів)",
+  "Eksportuj JSON": "Експортувати JSON",
+  "Eksportuj CSV": "Експортувати CSV",
+  "Bajty": "Байти",
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "За останні 90 днів ще не було вихідних з’єднань.",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Кожне вихідне з’єднання, яке надіслав застосунок або зупинив перемикач, зберігається локально 90 днів із хостом, кількістю байтів, часом і, за потреби, завданням або панеллю. Адреси localhost пропускаються.",
+  "Zapisano rejestr sieciowy: {0}": "Мережевий журнал збережено: {0}",
+  "{0} B wysłane / {1} B odebrane": "{0} Б надіслано / {1} Б отримано"
 }

@@ -4512,14 +4512,13 @@
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Baixa a lista de agentes compatíveis com o Agent Client Protocol, com a origem e uma prévia do comando de instalação (só como texto). Nenhum script é executado automaticamente.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Só quando você abre a lista de agentes ACP em Configurações.",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Para você escolher agentes que falam o protocolo ACP.",
-  "Połączenia od startu aplikacji": "Conexões desde o início do app",
-  "Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.": "Cada conexão que o app enviou ou que o interruptor bloqueou, com finalidade, endereço e horário. A lista fica só na memória e some quando o app é fechado; endereços localhost ficam de fora.",
-  "Od startu aplikacji nie było jeszcze żadnych połączeń.": "Ainda não houve conexões desde o início do app.",
   "zatrzymane przez przełącznik": "bloqueada pelo interruptor",
-  "Rejestr połączeń (90 dni)": "Outbound connection ledger (90 days)",
-  "Eksportuj JSON": "Export JSON",
-  "Eksportuj CSV": "Export CSV",
+  "Rejestr połączeń (90 dni)": "Registro de conexões (90 dias)",
+  "Eksportuj JSON": "Exportar JSON",
+  "Eksportuj CSV": "Exportar CSV",
   "Bajty": "Bytes",
-  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
-  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped."
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "Ainda não houve conexões de saída nos últimos 90 dias.",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Cada conexão de saída que o app enviou ou que o interruptor bloqueou, guardada localmente por 90 dias com o host, os bytes, o horário e, se houver, a tarefa ou o painel. Endereços localhost ficam de fora.",
+  "Zapisano rejestr sieciowy: {0}": "Registro de rede salvo: {0}",
+  "{0} B wysłane / {1} B odebrane": "{0} B enviados / {1} B recebidos"
 }

@@ -4512,14 +4512,13 @@
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Lädt die Liste der Agenten, die das Agent Client Protocol sprechen, mit ihrer Quelle und einer Vorschau des Installationsbefehls (nur als Text). Kein Skript läuft automatisch.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Nur wenn du die Liste der ACP-Agenten in den Einstellungen öffnest.",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Damit du Agenten wählen kannst, die das Agent Client Protocol sprechen.",
-  "Połączenia od startu aplikacji": "Verbindungen seit dem Start der App",
-  "Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.": "Jede Verbindung, die die App gesendet oder der Schalter gestoppt hat, mit Zweck, Adresse und Zeit. Die Liste liegt nur im Speicher und verschwindet beim Schließen der App; localhost-Adressen werden ausgelassen.",
-  "Od startu aplikacji nie było jeszcze żadnych połączeń.": "Seit dem Start der App gab es noch keine Verbindungen.",
   "zatrzymane przez przełącznik": "vom Schalter gestoppt",
-  "Rejestr połączeń (90 dni)": "Outbound connection ledger (90 days)",
-  "Eksportuj JSON": "Export JSON",
-  "Eksportuj CSV": "Export CSV",
+  "Rejestr połączeń (90 dni)": "Verbindungsprotokoll (90 Tage)",
+  "Eksportuj JSON": "JSON exportieren",
+  "Eksportuj CSV": "CSV exportieren",
   "Bajty": "Bytes",
-  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
-  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped."
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "In den letzten 90 Tagen gab es noch keine ausgehenden Verbindungen.",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Jede ausgehende Verbindung, die die App gesendet oder die der Schalter gestoppt hat, 90 Tage lang lokal gespeichert mit Host, Byteanzahl, Zeit und optional Aufgabe oder Bereich. Localhost-Adressen werden ausgelassen.",
+  "Zapisano rejestr sieciowy: {0}": "Netzwerkprotokoll gespeichert: {0}",
+  "{0} B wysłane / {1} B odebrane": "{0} B gesendet / {1} B empfangen"
 }

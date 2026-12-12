@@ -4512,14 +4512,13 @@
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Scarica l'elenco degli agenti compatibili con Agent Client Protocol con la loro fonte e un'anteprima del comando di installazione (solo come testo). Nessuno script viene eseguito automaticamente.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Solo quando apri l'elenco degli agenti ACP in Impostazioni.",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Per aiutarti a scegliere agenti che parlano il protocollo ACP.",
-  "Połączenia od startu aplikacji": "Connessioni dall'avvio dell'app",
-  "Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.": "Ogni connessione che l'app ha inviato o che l'interruttore ha fermato, con scopo, indirizzo e ora. L'elenco è tenuto solo in memoria e scompare alla chiusura dell'app; gli indirizzi localhost sono esclusi.",
-  "Od startu aplikacji nie było jeszcze żadnych połączeń.": "Nessuna connessione dall'avvio dell'app.",
   "zatrzymane przez przełącznik": "fermata dall'interruttore",
-  "Rejestr połączeń (90 dni)": "Outbound connection ledger (90 days)",
-  "Eksportuj JSON": "Export JSON",
-  "Eksportuj CSV": "Export CSV",
-  "Bajty": "Bytes",
-  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
-  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped."
+  "Rejestr połączeń (90 dni)": "Registro delle connessioni (90 giorni)",
+  "Eksportuj JSON": "Esporta JSON",
+  "Eksportuj CSV": "Esporta CSV",
+  "Bajty": "Byte",
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "Negli ultimi 90 giorni non ci sono ancora state connessioni in uscita.",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Ogni connessione in uscita che l'app ha inviato o che l'interruttore ha fermato, salvata in locale per 90 giorni con host, byte, ora e, se presenti, attività o pannello. Gli indirizzi localhost sono esclusi.",
+  "Zapisano rejestr sieciowy: {0}": "Registro di rete salvato: {0}",
+  "{0} B wysłane / {1} B odebrane": "{0} B inviati / {1} B ricevuti"
 }

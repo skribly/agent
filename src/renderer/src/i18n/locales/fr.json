@@ -4512,14 +4512,13 @@
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Télécharge la liste des agents compatibles avec l'Agent Client Protocol, avec leur source et un aperçu de la commande d'installation (en texte seulement). Aucun script ne s'exécute automatiquement.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Seulement quand vous ouvrez la liste des agents ACP dans les Paramètres.",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Pour vous aider à choisir des agents qui parlent le protocole ACP.",
-  "Połączenia od startu aplikacji": "Connexions depuis le démarrage de l'application",
-  "Każde połączenie, które aplikacja wysłała albo które zatrzymał przełącznik, z celem, adresem i czasem. Lista jest tylko w pamięci i znika po zamknięciu aplikacji; adresy localhost są pominięte.": "Chaque connexion que l'application a envoyée ou que l'interrupteur a arrêtée, avec son objet, son adresse et son heure. La liste est gardée uniquement en mémoire et disparaît à la fermeture de l'application ; les adresses localhost sont exclues.",
-  "Od startu aplikacji nie było jeszcze żadnych połączeń.": "Aucune connexion depuis le démarrage de l'application.",
   "zatrzymane przez przełącznik": "arrêtée par l'interrupteur",
-  "Rejestr połączeń (90 dni)": "Outbound connection ledger (90 days)",
-  "Eksportuj JSON": "Export JSON",
-  "Eksportuj CSV": "Export CSV",
-  "Bajty": "Bytes",
-  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
-  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped."
+  "Rejestr połączeń (90 dni)": "Journal des connexions (90 jours)",
+  "Eksportuj JSON": "Exporter en JSON",
+  "Eksportuj CSV": "Exporter en CSV",
+  "Bajty": "Octets",
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "Aucune connexion sortante au cours des 90 derniers jours.",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Chaque connexion sortante que l'application a envoyée ou que l'interrupteur a arrêtée, conservée localement 90 jours avec l'hôte, le nombre d'octets, l'heure et, le cas échéant, la tâche ou le panneau. Les adresses localhost sont ignorées.",
+  "Zapisano rejestr sieciowy: {0}": "Journal réseau enregistré : {0}",
+  "{0} B wysłane / {1} B odebrane": "{0} o envoyés / {1} o reçus"
 }
