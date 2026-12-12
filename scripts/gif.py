@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Składa GIF z klatek screencastu (scripts/recordings.mjs).
+"""Builds a GIF from the frames of a screencast (scripts/recordings.mjs).
 
-Użycie: python3 scripts/gif.py <frames.json> <wyjście.gif> <maks. fps> <szerokość> <kolory>
+Usage: python3 scripts/gif.py <frames.json> <out.gif> <max fps> <width> <colours>
 
-frames.json: {"end": <czas końca>, "frames": [{"file": "...png", "t": <czas w s>}, ...]} — klatki przychodzą tylko
-przy zmianie obrazu, więc każda trwa do następnej. Klatki bliższe niż 1/fps są pomijane (zostaje ostatnia), jedna
-wspólna paleta z próbki klatek (bez migotania), bez ditheringu (płaskie kolory interfejsu = mniejszy plik), a Pillow
-zapisuje tylko zmieniony prostokąt każdej klatki.
+frames.json: {"end": <end time>, "frames": [{"file": "...png", "t": <time in s>}, ...]}. Frames arrive only when the
+picture changes, so each one lasts until the next. Frames closer than 1/fps are dropped and the last of each 1/fps
+window is kept; one shared palette comes from a sample of the frames (no flicker), there is no dithering (flat
+interface colours make a smaller file), Pillow writes only the changed rectangle of each frame, and frame durations
+are rounded to hundredths of a second, the unit GIF counts in.
 """
 import json
 import sys
@@ -22,7 +23,6 @@ def main() -> None:
     end = float(data["end"])
     step = 1.0 / fps
 
-    # Wybór klatek: zostaje ostatnia z każdego okna 1/fps.
     picked = []
     for f in raw:
         if picked and f["t"] - picked[-1]["t"] < step:
@@ -32,7 +32,7 @@ def main() -> None:
     durations = []
     for i, f in enumerate(picked):
         nxt = picked[i + 1]["t"] if i + 1 < len(picked) else end
-        durations.append(max(int(round((nxt - f["t"]) * 100)) * 10, 20))  # GIF liczy w setnych sekundy
+        durations.append(max(int(round((nxt - f["t"]) * 100)) * 10, 20))
 
     def load(path: str) -> Image.Image:
         im = Image.open(path).convert("RGB")

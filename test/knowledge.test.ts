@@ -1,7 +1,8 @@
 /*
  * Tests of the self-knowledge pack (scripts/knowledge.mjs, resources/cli/knowledge/): the committed pack is what the
  * script writes for this version, the build writes it, every extension point names files and a guide that exist,
- * every kind of addition and every tool of `skribly mcp` is in the pack, the skill has the spec fields, and
+ * every kind of addition and every tool of `skribly mcp` is in the pack, every relative link of its pages reaches a file,
+ * the skill has the spec fields, and
  * `skribly mcp` lists and reads every file of the pack as a resource and refuses any other address.
  */
 import { spawn } from 'node:child_process'
@@ -77,6 +78,30 @@ describe('self-knowledge pack', () => {
     expect(section('# A\n\n## B\n\ntext\n\n### C\n\nmore\n\n## D\n', 'B')).toBe('text\n\n### C\n\nmore')
     expect(section('## B\n', 'X')).toBeNull()
   })
+})
+
+it('links every relative link of the committed pack to a file that exists', () => {
+  const dir = path.join(ROOT, 'resources', 'cli', 'knowledge')
+  const broken: string[] = []
+  let links = 0
+  for (const file of fs.readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
+    if (!file.endsWith('.md')) continue
+    const full = path.join(dir, file)
+    const text = fs
+      .readFileSync(full, 'utf8')
+      .replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '')
+      .replace(/`[^`\n]*`/g, '')
+    for (const match of text.matchAll(/\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
+      const target = match[1] ?? ''
+      if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(target)) continue
+      const rel = decodeURIComponent(target.split('#')[0]?.split('?')[0] ?? '')
+      if (rel === '') continue
+      links += 1
+      if (!fs.existsSync(path.resolve(path.dirname(full), rel))) broken.push(`${file}: ${target}`)
+    }
+  }
+  expect(links).toBeGreaterThan(10)
+  expect(broken).toEqual([])
 })
 
 const ask = (messages: object[]) =>
