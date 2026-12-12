@@ -4503,5 +4503,12 @@
   "Konwencje": "Conventions",
   "Plik profilu nie jest poprawny, więc Skribly go pomija.": "Le fichier de profil n'est pas valide, Skribly l'ignore donc.",
   "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly lit cette description et l'ajoute au fichier de tâche de chaque agent. Les fichiers de skills restent inchangés.",
-  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Ce projet n'a pas encore de profil. Le bouton d'installation des skills du panneau du projet l'écrit (agent-skills init)."
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Ce projet n'a pas encore de profil. Le bouton d'installation des skills du panneau du projet l'écrit (agent-skills init).",
+  "Sesje agenta w Skribly Tracker": "Sessions d'agent dans Skribly Tracker",
+  "adres Twojego Skribly Trackera dodanego w Ustawieniach": "l'adresse de votre Skribly Tracker ajouté dans les Paramètres",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.": "Envoie l'état de la session de l'agent, les mises à jour du plan et le texte de passation de STATE.md (jusqu'à 64 Kio) à un ticket de Skribly Tracker. Désactivé par défaut pour chaque projet.",
+  "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "Seulement si vous activez le suivi des sessions pour un projet et lancez une tâche liée à Skribly Tracker.",
+  "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "Pour que l'équipe voie l'avancement de la session de l'agent et ses attentes sans copier de notes.",
+  "Treść wpisu aktywności nie może być pusta.": "Le texte de l'entrée d'activité ne peut pas être vide.",
+  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "L'entrée d'activité fait {0} octets UTF-8, au-delà de la limite de {1} octets (64 Kio) du contrat Skribly Core."
 }
