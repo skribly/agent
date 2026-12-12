@@ -9,7 +9,9 @@
  * The pack is generated from the repository and never written by hand: the rules are AGENTS.md, the architecture,
  * CLI and settings pages come from .docs/reference/, the code map is the first sentence of the header comment of each
  * source file, the worked examples are the "Adding ..." sections of the development and language guides, and the
- * extension points are the list below, each with the files and the page that prove it. It is served three ways: as
+ * extension points are the list below, each with the files and the page that prove it. The relative links of a copied
+ * page are rewritten for the folder of the pack, so they reach the same repository files (or the copy of a page that is
+ * copied too); links inside code stay as they are. It is served three ways: as
  * the skill extend-skribly-agent (SKILL.md with references/), as MCP resources of `skribly mcp` (pack.json lists the
  * files) and as llms.txt. electron-builder ships resources/cli, so the installed app carries the pack next to the
  * `skribly` command, and the build runs this script, so every release has the pack of its own version.
@@ -245,6 +247,36 @@ const COPIED = [
 
 const read = (root, file) => fs.readFileSync(path.join(root, file), 'utf8')
 
+const LINK = /(!?\[[^\]\n]*\]\(\s*<?)([^)\s>]+)((?:\s+"[^"]*")?\s*\))/g
+const CODE = /(^(```|~~~)[^\n]*\n[\s\S]*?^\2[^\n]*$|`[^`\n]*`)/gm
+
+function relinkPart(part, root, source, target) {
+  const from = path.posix.dirname(source)
+  const to = path.posix.join(PACK_DIR, path.posix.dirname(target))
+  const copied = new Map(COPIED.map(([name, src]) => [src, `${to}/${name}`]))
+  return part.replace(LINK, (all, open, href, close) => {
+    if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return all
+    const cut = href.search(/[#?]/)
+    const file = cut === -1 ? href : href.slice(0, cut)
+    const suffix = cut === -1 ? '' : href.slice(cut)
+    if (file === '') return all
+    const resolved = path.posix.normalize(path.posix.join(from, decodeURIComponent(file)))
+    if (!fs.existsSync(path.join(root, resolved))) return all
+    const next = path.posix.relative(
+      to,
+      copied.has(resolved) ? path.posix.join(PACK_DIR, copied.get(resolved)) : resolved
+    )
+    return `${open}${next}${suffix}${close}`
+  })
+}
+
+function relink(text, root, source, target) {
+  return text
+    .split(CODE)
+    .map((part, i) => (i % 3 === 0 ? relinkPart(part, root, source, target) : part))
+    .join('')
+}
+
 export function headerSentence(text) {
   const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/)
   let i = lines[0]?.startsWith('#!') ? 1 : 0
@@ -401,7 +433,7 @@ export function render(root) {
       path: `${refs}/${name}`,
       title,
       description,
-      text: `<!-- Copied from ${source} by scripts/knowledge.mjs. -->\n\n${read(root, source).trim()}\n`
+      text: `<!-- Copied from ${source} by scripts/knowledge.mjs. -->\n\n${relink(read(root, source).trim(), root, source, `${refs}/${name}`)}\n`
     }))
   ]
   const skillFile = {

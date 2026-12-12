@@ -82,6 +82,16 @@ export const NETWORK_CALLS = [
     token: true
   },
   {
+    id: 'tracker-sessions',
+    title: 'Sesje agenta w Skribly Tracker',
+    files: ['src/main/services/tracker-sessions.ts'],
+    hosts: 'adres Twojego Skribly Trackera dodanego w Ustawieniach',
+    what: 'Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.',
+    when: 'Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.',
+    why: 'Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.',
+    token: true
+  },
+  {
     id: 'git-hosts',
     title: 'Konta Git i aktywność',
     files: ['src/main/services/vcs.ts'],
