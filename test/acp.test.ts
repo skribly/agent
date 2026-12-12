@@ -14,6 +14,7 @@ const fixture = path.resolve(process.cwd(), 'test/fixtures/acp-agent.mjs')
 const recordedRegistry = JSON.parse(
   readFileSync(path.resolve(process.cwd(), 'test/fixtures/acp-registry-2026-12-12.json'), 'utf8')
 ) as unknown
+const entry = (distribution: unknown) => ({ id: 'x', name: 'X', distribution })
 
 describe('ACP v1 stdio client (W3-A-T15)', () => {
   it('completes initialize, session/new, session/update, and session/prompt with stopReason', async () => {
@@ -106,7 +107,6 @@ describe('ACP registry loader (W3-A-T16)', () => {
   })
 
   it('shows no install text for shell metacharacters or runner options from the registry', () => {
-    const entry = (distribution: unknown) => ({ id: 'x', name: 'X', distribution })
     const parsed = parseAcpRegistry({
       agents: [
         entry({ uvx: { package: 'tool<evil' } }),
