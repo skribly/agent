@@ -4511,5 +4511,14 @@
   "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Завантажує список агентів, сумісних з Agent Client Protocol, з їхнім джерелом і переглядом команди встановлення (лише як текст). Жоден скрипт не запускається автоматично.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Лише коли ви відкриваєте список агентів ACP у Налаштуваннях.",
-  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Щоб ви могли вибрати агентів, які працюють за протоколом ACP."
+  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Щоб ви могли вибрати агентів, які працюють за протоколом ACP.",
+  "zatrzymane przez przełącznik": "зупинено перемикачем",
+  "Rejestr połączeń (90 dni)": "Журнал з’єднань (90 днів)",
+  "Eksportuj JSON": "Експортувати JSON",
+  "Eksportuj CSV": "Експортувати CSV",
+  "Bajty": "Байти",
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "За останні 90 днів ще не було вихідних з’єднань.",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Кожне вихідне з’єднання, яке надіслав застосунок або зупинив перемикач, зберігається локально 90 днів із хостом, кількістю байтів, часом і, за потреби, завданням або панеллю. Адреси localhost пропускаються.",
+  "Zapisano rejestr sieciowy: {0}": "Мережевий журнал збережено: {0}",
+  "{0} B wysłane / {1} B odebrane": "{0} Б надіслано / {1} Б отримано"
 }

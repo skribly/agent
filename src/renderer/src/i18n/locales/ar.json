@@ -4511,5 +4511,14 @@
   "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "ينزّل قائمة الوكلاء المتوافقين مع Agent Client Protocol مع مصدرهم ومعاينة أمر التثبيت (كنص فقط). لا يعمل أي سكربت تلقائيًا.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "فقط عندما تفتح قائمة وكلاء ACP في الإعدادات.",
-  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "لتسهيل اختيار الوكلاء الذين يتحدثون بروتوكول ACP."
+  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "لتسهيل اختيار الوكلاء الذين يتحدثون بروتوكول ACP.",
+  "zatrzymane przez przełącznik": "أوقفه المفتاح",
+  "Rejestr połączeń (90 dni)": "سجل الاتصالات (90 يومًا)",
+  "Eksportuj JSON": "تصدير JSON",
+  "Eksportuj CSV": "تصدير CSV",
+  "Bajty": "البايتات",
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "لم تكن هناك اتصالات صادرة بعد خلال آخر 90 يومًا.",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "كل اتصال صادر أرسله التطبيق أو أوقفه المفتاح، محفوظ محليًا لمدة 90 يومًا مع المضيف وعدد البايتات والوقت والمهمة أو اللوحة إن وُجدت. تُستثنى عناوين localhost.",
+  "Zapisano rejestr sieciowy: {0}": "حُفظ سجل الشبكة: {0}",
+  "{0} B wysłane / {1} B odebrane": "{0} بايت مُرسلة / {1} بايت مُستلمة"
 }

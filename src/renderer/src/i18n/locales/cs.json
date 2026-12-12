@@ -4511,5 +4511,14 @@
   "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Stáhne seznam agentů, kteří mluví protokolem Agent Client Protocol, s jejich zdrojem a náhledem instalačního příkazu (jen jako text). Žádný skript se nespustí automaticky.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Jen když otevřete seznam agentů ACP v Nastavení.",
-  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Abyste si mohli vybrat agenty, kteří mluví protokolem ACP."
+  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Abyste si mohli vybrat agenty, kteří mluví protokolem ACP.",
+  "zatrzymane przez przełącznik": "zastaveno přepínačem",
+  "Rejestr połączeń (90 dni)": "Záznam připojení (90 dní)",
+  "Eksportuj JSON": "Exportovat JSON",
+  "Eksportuj CSV": "Exportovat CSV",
+  "Bajty": "Bajty",
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "Za posledních 90 dní zatím nebylo žádné odchozí připojení.",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Každé odchozí připojení, které aplikace odeslala nebo které zastavil přepínač, uložené místně na 90 dní s hostitelem, počtem bajtů, časem a volitelně úkolem nebo panelem. Adresy localhost jsou vynechány.",
+  "Zapisano rejestr sieciowy: {0}": "Záznam sítě uložen: {0}",
+  "{0} B wysłane / {1} B odebrane": "{0} B odesláno / {1} B přijato"
 }

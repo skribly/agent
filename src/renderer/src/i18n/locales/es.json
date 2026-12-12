@@ -4511,5 +4511,14 @@
   "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Descarga la lista de agentes compatibles con Agent Client Protocol con su origen y una vista previa del comando de instalación (solo como texto). Ningún script se ejecuta automáticamente.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Solo cuando abres la lista de agentes ACP en Ajustes.",
-  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Para que puedas elegir agentes que hablan el protocolo ACP."
+  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Para que puedas elegir agentes que hablan el protocolo ACP.",
+  "zatrzymane przez przełącznik": "detenida por el interruptor",
+  "Rejestr połączeń (90 dni)": "Registro de conexiones (90 días)",
+  "Eksportuj JSON": "Exportar JSON",
+  "Eksportuj CSV": "Exportar CSV",
+  "Bajty": "Bytes",
+  "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "En los últimos 90 días todavía no ha habido conexiones salientes.",
+  "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Cada conexión saliente que la aplicación envió o que el interruptor detuvo, guardada localmente durante 90 días con el host, los bytes, la hora y, si hay, la tarea o el panel. Las direcciones localhost se omiten.",
+  "Zapisano rejestr sieciowy: {0}": "Registro de red guardado: {0}",
+  "{0} B wysłane / {1} B odebrane": "{0} B enviados / {1} B recibidos"
 }

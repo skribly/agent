@@ -76,6 +76,8 @@ One module per feature of the main process.
 - `i18n.ts`: Manages application language settings and translation of renderer text.
 - `install.ts`: Plans and executes installation of tools required by coding agents.
 - `integrations.ts`: Manages external application integrations and their local configuration.
+- `ledger-export.ts`: Exports the 90-day outbound network ledger to a user-chosen JSON or CSV file through the native save dialog.
+- `ledger.ts`: Persistent 90-day outbound network ledger for Skribly Agent (W3-A-T21).
 - `mac-updater.ts`: Checks for and applies application updates on macOS.
 - `mcp-cost.ts`: The cost tools of `skribly mcp`: the cost of one local task, session by session, and the cost of today and of this month per agent.
 - `mcp-health.ts`: The health check of the MCP servers that the agents have configured, and the copy of one server entry from one agent to another.
