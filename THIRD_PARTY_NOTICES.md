@@ -95,9 +95,9 @@ The packages the source imports and the build bundles into the app code, with wh
 | `eventemitter3` | 5.0.4 | MIT |
 | `immer` | 11.2.9 | MIT |
 | `internmap` | 2.0.3 | ISC |
-| `lucide-react` | 1.88.0 | ISC |
+| `lucide-react` | 1.89.0 | ISC |
 | `marked` | 14.0.0 | MIT |
-| `marked` | 18.4.0 | MIT |
+| `marked` | 18.4.1 | MIT |
 | `monaco-editor` | 0.58.0 | MIT |
 | `react` | 19.3.1 | MIT |
 | `react-aria` | 3.54.0 | Apache-2.0 |
@@ -1005,7 +1005,7 @@ THIS SOFTWARE.
 
 ### ISC
 
-- lucide-react@1.88.0
+- lucide-react@1.89.0
 
 ````text
 ISC License
@@ -1951,7 +1951,7 @@ terms above.
 ### MIT
 
 - marked@14.0.0
-- marked@18.4.0
+- marked@18.4.1
 
 ````text
 # License information
