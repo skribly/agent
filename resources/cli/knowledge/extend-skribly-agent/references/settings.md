@@ -12,7 +12,7 @@ The whole file is the **Settings** section of an archive made in **Settings → 
 programs or open ports (`controlApi`, `customAgents`, `machines`, `shareBrowserWithAgents`, `cdpPort`) are never
 taken from an archive.
 
-← [Documentation index](../README.md)
+← [Documentation index](../../../../../.docs/README.md)
 
 ## Your choices (each with a reset)
 
@@ -52,7 +52,7 @@ its default field by field. A new choice is added there, to the search index and
 
 | Key             | Default                           | Where                                                          | What it does                                                                                 |
 | --------------- | --------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `language`      | `"pl"`                            | title bar language select, Settings → Language and translation | the interface language, `system` for the system's; see [Languages](../how-to/languages.md)   |
+| `language`      | `"pl"`                            | title bar language select, Settings → Language and translation | the interface language, `system` for the system's; see [Languages](../../../../../.docs/how-to/languages.md)   |
 | `theme`         | `"system"`                        | Settings → Appearance and guide → Theme mode, title bar        | `light`, `dark`, `contrast` or `system`                                                      |
 | `fontSize`      | `13`                              | Settings → Appearance and guide → Text size                    | the text size of the interface, editor and terminals in px (12–16)                           |
 | `customThemes`  | `false`                           | Appearance view → Themes from editors and Open VSX             | uses an imported VS Code or Open VSX theme over the kit's colours                            |
@@ -71,7 +71,7 @@ its default field by field. A new choice is added there, to the search index and
 | `startQueueLimit`     | `2`                      | Settings → Agents → How many sessions start at once | the start queue of task sessions                                                                                                                                                                                              |
 | `compactAt`           | `150000`                 | Settings → Agents → Offer to compact from           | the context size in tokens from which the bar of an idle Claude Code session (terminal or chat) shows **Compact** (types `/compact`); also at 80% of a known context window; `0` never; one of 100000, 150000, 200000, 300000 |
 | `autoCompact`         | `false`                  | Settings → Agents → Compact automatically           | when a Claude Code turn ends at or above `compactAt`, or at 80% of a known context window, `/compact` is typed into the session (terminal or chat) once, until its context falls below the threshold again                    |
-| `prompts.suggestions` | `true`                   | Settings → Agents → Prompt suggestions              | the composer of an agent suggests skills after `/`, saved prompts and starters ([Prompt suggestions](../how-to/prompt-suggestions.md)); off, `/` shows the plain command list                                                 |
+| `prompts.suggestions` | `true`                   | Settings → Agents → Prompt suggestions              | the composer of an agent suggests skills after `/`, saved prompts and starters ([Prompt suggestions](../../../../../.docs/how-to/prompt-suggestions.md)); off, `/` shows the plain command list                                                 |
 | `prompts.library`     | `[]`                     | Settings → Agents → Saved prompts, composer         | the saved prompts: `id`, `title`, `text`, `updatedAt` and, for a prompt of one project, `projectId`; at most 300, newest first                                                                                                |
 | `restoreSessions`     | `true`                   | Settings → Sessions & control                       | panes come back after a restart                                                                                                                                                                                               |
 | `keepSessions`        | `false`                  | Settings → Sessions & control                       | agents keep running in tmux after the app quits                                                                                                                                                                               |
@@ -99,14 +99,14 @@ its default field by field. A new choice is added there, to the search index and
 | `systemCertificates`     | `true`                                          | Settings → Privacy and network            | trusts the system's certificate store                                             |
 | `historyConsent`         | `{}`                                            | Settings → Privacy and network            | per-agent consent before the app reads history files                              |
 
-The managed policy is not a Settings key. It is read from `<dataDir>/policy.json`, optional `~/.skribly/policy.json`, and `.skribly/policy.json` in the project (see [ADR 0004](../adr/0004-managed-policy.md)). Settings → Command guard shows the effective caps and edits only the machine file.
+The managed policy is not a Settings key. It is read from `<dataDir>/policy.json`, optional `~/.skribly/policy.json`, and `.skribly/policy.json` in the project (see [ADR 0004](../../../../../.docs/adr/0004-managed-policy.md)). Settings → Command guard shows the effective caps and edits only the machine file.
 
 ## Updates
 
 | Key             | Default    | Where                                     | What it does                                                                                                                                    |
 | --------------- | ---------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `autoUpdate`    | `true`     | Settings → Updates → Update automatically | checks the GitHub Releases of `skribly/agent` 8 s after start and every 4 hours, downloads in the background and installs when the app quits    |
-| `updateChannel` | `"stable"` | Settings → Updates → Test releases (beta) | `"beta"` also installs prereleases (`v<version>-beta.<n>`); see [Updates and releases](../how-to/updates-and-releases.md#how-auto-update-works) |
+| `updateChannel` | `"stable"` | Settings → Updates → Test releases (beta) | `"beta"` also installs prereleases (`v<version>-beta.<n>`); see [Updates and releases](../../../../../.docs/how-to/updates-and-releases.md#how-auto-update-works) |
 
 ## Experimental
 
@@ -116,8 +116,8 @@ depend on. Every switch is off by default, and a feature works only after its sw
 
 | Key                       | Default | What turning it on does                                                                                                                                                                                                                                                                                | Why it is experimental                                                                                  |
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `experimental.codexGuard` | `false` | Settings → Command guard shows a Codex card, and the guard may write `~/.codex/rules/skribly.rules` ([Agent guard](../how-to/agent-guard.md#notes-per-agent)). Off, Codex is left out of every preview and apply; rules written earlier stay removable.                                                | the `prefix_rule` format follows the Codex documentation and was not checked against an installed Codex |
-| `experimental.wslPanes`   | `false` | Settings → Projects shows **WSL (Windows)**, and the panes of a project with it on start in a WSL distribution ([Worktrees](../how-to/worktrees.md#windows-panes-in-wsl)). Off, the setting is hidden (unless a project already has it on) and panes start in Windows.                                 | it could not be tried on a real WSL                                                                     |
+| `experimental.codexGuard` | `false` | Settings → Command guard shows a Codex card, and the guard may write `~/.codex/rules/skribly.rules` ([Agent guard](../../../../../.docs/how-to/agent-guard.md#notes-per-agent)). Off, Codex is left out of every preview and apply; rules written earlier stay removable.                                                | the `prefix_rule` format follows the Codex documentation and was not checked against an installed Codex |
+| `experimental.wslPanes`   | `false` | Settings → Projects shows **WSL (Windows)**, and the panes of a project with it on start in a WSL distribution ([Worktrees](../../../../../.docs/how-to/worktrees.md#windows-panes-in-wsl)). Off, the setting is hidden (unless a project already has it on) and panes start in Windows.                                 | it could not be tried on a real WSL                                                                     |
 | `experimental.sessionMcp` | `false` | every Claude Code and Codex pane the app starts gets the Skribly MCP server (`skribly mcp`, read-only) through its own flags (`--mcp-config` for Claude Code, `-c mcp_servers.skribly.*` for Codex); no agent configuration file is written. Off, panes start with the agents' own configuration only. | the flags follow the agents' documentation and were not tried against installed agents                  |
 
 ## Kept outside settings.json
