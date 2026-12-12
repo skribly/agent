@@ -6,9 +6,13 @@
  * (NetworkOffError, or false from networkBlocked) before anything is sent. Loopback addresses stay open: they never
  * leave the machine. The agents in the panes are separate programs and are not reached by this switch.
  * This file imports nothing from Electron, so tests can load it; services/settings.ts registers the reader of the
- * setting. test/network-calls.test.ts fails when a network call exists that this file does not stand in front of.
+ * setting and the 90-day JSONL ledger path. networkBlocked() is a plain check with no side effect; a call is written
+ * to the ledger (services/ledger.ts: host, bytes out/in, timestamp, optional task or pane id) only where it is made
+ * or refused: once by netFetch() with its byte counts, by guard() before a call that does not go through netFetch(),
+ * and by the window's page requests (window-security.ts). Loopback calls are not noted.
  */
-import type { NetworkId } from '@shared/privacy'
+import type { NetworkId, NetworkLedgerEntry } from '@shared/privacy'
+import { appendLedgerEntry, readLedgerEntries } from './ledger'
 
 export const NETWORK_OFF_MESSAGE =
   'Połączenia sieciowe aplikacji są wyłączone (Ustawienia → Prywatność i sieć). Nic nie zostało wysłane.'
@@ -41,13 +45,75 @@ export const isLoopback = (target?: string | URL): boolean => {
   }
 }
 
+export interface NetworkCallMeta {
+  bytesOut?: number
+  bytesIn?: number
+  taskId?: string
+  paneId?: string
+}
+
+const hostOf = (target?: string | URL): string => {
+  if (!target) return ''
+  try {
+    return new URL(target).host
+  } catch {
+    return ''
+  }
+}
+
+const bodyByteLength = (body: RequestInit['body']): number => {
+  if (!body) return 0
+  if (typeof body === 'string') return Buffer.byteLength(body, 'utf8')
+  if (body instanceof Uint8Array) return body.byteLength
+  if (body instanceof ArrayBuffer) return body.byteLength
+  if (ArrayBuffer.isView(body)) return body.byteLength
+  if (body instanceof URLSearchParams) return Buffer.byteLength(body.toString(), 'utf8')
+  return 0
+}
+
+const responseByteLength = (response: Response): number => {
+  const header = response.headers.get('content-length')
+  if (!header) return 0
+  const parsed = Number.parseInt(header, 10)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
+}
+
+export function noteCall(
+  id: NetworkId,
+  target: string | URL | undefined,
+  blocked: boolean,
+  now = Date.now(),
+  meta?: NetworkCallMeta
+): void {
+  if (isLoopback(target)) return
+  const host = hostOf(target)
+  appendLedgerEntry(
+    {
+      id,
+      host,
+      blocked,
+      first: now,
+      last: now,
+      bytesOut: meta?.bytesOut ?? 0,
+      bytesIn: meta?.bytesIn ?? 0,
+      ...(meta?.taskId ? { taskId: meta.taskId } : {}),
+      ...(meta?.paneId ? { paneId: meta.paneId } : {})
+    },
+    now
+  )
+}
+
+export const networkLedger = (): NetworkLedgerEntry[] => readLedgerEntries()
+
 export function networkBlocked(id: NetworkId, target?: string | URL): boolean {
   void id
   return reader() && !isLoopback(target)
 }
 
-export function guard(id: NetworkId, target?: string | URL): void {
-  if (networkBlocked(id, target)) throw new NetworkOffError()
+export function guard(id: NetworkId, target?: string | URL, meta?: NetworkCallMeta): void {
+  const blocked = networkBlocked(id, target)
+  noteCall(id, target, blocked, Date.now(), meta)
+  if (blocked) throw new NetworkOffError()
 }
 
 const MAX_HOPS = 5
@@ -56,19 +122,30 @@ export async function netFetch(
   id: NetworkId,
   input: string | URL,
   init?: RequestInit,
-  transport: (input: string | URL, init?: RequestInit) => Promise<Response> = (i, o) => fetch(i, o)
+  transport: (input: string | URL, init?: RequestInit) => Promise<Response> = (i, o) => fetch(i, o),
+  meta?: NetworkCallMeta
 ): Promise<Response> {
-  guard(id, input)
-  if (!reader()) return transport(input, init)
-  const follow = async (url: URL, hop: number): Promise<Response> => {
-    if (hop > MAX_HOPS) throw new NetworkOffError()
-    const response = await transport(url, { ...init, redirect: 'manual' })
-    if (response.status < 300 || response.status >= 400) return response
-    const location = response.headers.get('location')
-    if (!location) return response
-    const next = new URL(location, url)
-    if (!isLoopback(next)) throw new NetworkOffError()
-    return follow(next, hop + 1)
+  const bytesOut = meta?.bytesOut ?? bodyByteLength(init?.body)
+  if (reader() && !isLoopback(input)) {
+    noteCall(id, input, true, Date.now(), { ...meta, bytesOut, bytesIn: 0 })
+    throw new NetworkOffError()
   }
-  return follow(new URL(input), 0)
+  const run = async (): Promise<Response> => {
+    if (!reader()) return transport(input, init)
+    const follow = async (url: URL, hop: number): Promise<Response> => {
+      if (hop > MAX_HOPS) throw new NetworkOffError()
+      const response = await transport(url, { ...init, redirect: 'manual' })
+      if (response.status < 300 || response.status >= 400) return response
+      const location = response.headers.get('location')
+      if (!location) return response
+      const next = new URL(location, url)
+      if (!isLoopback(next)) throw new NetworkOffError()
+      return follow(next, hop + 1)
+    }
+    return follow(new URL(input), 0)
+  }
+  const response = await run()
+  const bytesIn = meta?.bytesIn ?? responseByteLength(response)
+  noteCall(id, input, false, Date.now(), { ...meta, bytesOut, bytesIn })
+  return response
 }

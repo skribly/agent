@@ -1,0 +1,213 @@
+/*
+ * Reports Skribly Agent session lifecycle, plans, and STATE.md handoffs to Skribly Tracker (W3-A-T18).
+ * Payloads and snake_case resources match `@skribly/core`'s `src/contracts/agent-sessions.ts` (W3-A-T01)
+ * 1-to-1: `POST /api/v1/issues/:issue/agent-sessions`, `POST /api/v1/agent-sessions/:session/activity`,
+ * `PUT /api/v1/agent-sessions/:session/plan`, and `POST /api/v1/agent-sessions/:session/finish`.
+ * Per-project opt-in (off by default) is persisted in the app store (`tracker-session-projects`), and
+ * texts exceeding 64 KiB of UTF-8 are refused with a clear notice rather than truncated mid-codepoint.
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { netFetch } from './network'
+
+export const AGENT_KINDS = ['claude-code', 'codex', 'gemini', 'cursor', 'other'] as const
+export type TrackerAgentKind = (typeof AGENT_KINDS)[number]
+
+export const AGENT_PLAN_STEP_STATES = ['pending', 'doing', 'done'] as const
+export type TrackerPlanStepState = (typeof AGENT_PLAN_STEP_STATES)[number]
+
+export const AGENT_ACTIVITY_KINDS = ['message', 'tool', 'plan', 'waiting', 'handoff'] as const
+export type TrackerActivityKind = (typeof AGENT_ACTIVITY_KINDS)[number]
+
+export const AGENT_SESSION_OUTCOMES = ['completed', 'failed', 'cancelled'] as const
+export type TrackerSessionOutcome = (typeof AGENT_SESSION_OUTCOMES)[number]
+
+export const AGENT_ACTIVITY_TEXT_MAX_BYTES = 64 * 1024
+
+export interface TrackerPlanStep {
+  title: string
+  state: TrackerPlanStepState
+}
+
+export interface TrackerSessionActivity {
+  id: string
+  kind: TrackerActivityKind
+  text: string
+  at: string
+}
+
+export interface TrackerAgentSession {
+  id: string
+  issue_key: string
+  project_id: number
+  actor: {
+    type: 'agent'
+    kind: TrackerAgentKind
+    installation_id: string | null
+    user_id: number | null
+  }
+  state: 'started' | 'working' | 'waiting' | 'finished' | 'failed'
+  plan: TrackerPlanStep[]
+  activity: TrackerSessionActivity[]
+  started_at: string
+  updated_at: string
+  finished_at: string | null
+  outcome: TrackerSessionOutcome | null
+}
+
+export interface TrackerSessionTarget {
+  baseUrl: string
+  token: string
+  projectId: string
+  transport?: (input: string | URL, init?: RequestInit) => Promise<Response>
+}
+
+export interface ProjectToggleStore {
+  read(): string[]
+  write(ids: string[]): void
+}
+
+let memoryToggleIds = new Set<string>()
+let toggleStore: ProjectToggleStore = {
+  read: () => [...memoryToggleIds],
+  write: (ids) => {
+    memoryToggleIds = new Set(ids)
+  }
+}
+
+export function registerTrackerSessionStore(store: ProjectToggleStore): void {
+  toggleStore = store
+}
+
+export function createFileToggleStore(filePath: string): ProjectToggleStore {
+  return {
+    read: () => {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as unknown
+        return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+      } catch {
+        return []
+      }
+    },
+    write: (ids) => {
+      fs.mkdirSync(path.dirname(filePath), { recursive: true })
+      fs.writeFileSync(filePath, `${JSON.stringify([...new Set(ids)], null, 2)}\n`, { mode: 0o600 })
+    }
+  }
+}
+
+export function isTrackerSessionReportingEnabled(projectId: string): boolean {
+  return toggleStore.read().includes(projectId)
+}
+
+export function setTrackerSessionReporting(projectId: string, enabled: boolean): void {
+  const next = new Set(toggleStore.read())
+  if (enabled) next.add(projectId)
+  else next.delete(projectId)
+  toggleStore.write([...next])
+}
+
+export function assertActivityTextWithinLimit(text: string): string {
+  const bytes = Buffer.byteLength(text, 'utf8')
+  if (bytes === 0) throw new Error('Treść wpisu aktywności nie może być pusta.')
+  if (bytes > AGENT_ACTIVITY_TEXT_MAX_BYTES) {
+    throw new Error(
+      `Wpis aktywności ma ${bytes} bajtów UTF-8, co przekracza limit ${AGENT_ACTIVITY_TEXT_MAX_BYTES} bajtów (64 KiB) kontraktu Skribly Core.`
+    )
+  }
+  return text
+}
+
+function normalizeBase(baseUrl: string): string {
+  return baseUrl.replace(/\/+$/, '')
+}
+
+async function callTrackerJson<T>(
+  target: TrackerSessionTarget,
+  method: 'POST' | 'PUT',
+  route: string,
+  body: Record<string, unknown>
+): Promise<T> {
+  const url = `${normalizeBase(target.baseUrl)}/api/v1${route}`
+  const response = await netFetch(
+    'tracker-sessions',
+    url,
+    {
+      method,
+      headers: {
+        authorization: `Bearer ${target.token}`,
+        'content-type': 'application/json',
+        accept: 'application/json'
+      },
+      body: JSON.stringify(body)
+    },
+    target.transport
+  )
+  if (!response.ok) {
+    throw new Error(`Tracker session request failed (${method} ${route}): HTTP ${response.status}`)
+  }
+  const envelope = (await response.json()) as { data?: T }
+  if (!envelope || typeof envelope !== 'object' || !envelope.data) {
+    throw new Error(`Tracker session response missing data envelope (${method} ${route})`)
+  }
+  return envelope.data
+}
+
+export async function startTrackerAgentSession(
+  target: TrackerSessionTarget,
+  issueKey: string,
+  agent: TrackerAgentKind,
+  plan?: TrackerPlanStep[]
+): Promise<TrackerAgentSession | null> {
+  if (!isTrackerSessionReportingEnabled(target.projectId)) return null
+  return callTrackerJson<TrackerAgentSession>(
+    target,
+    'POST',
+    `/issues/${encodeURIComponent(issueKey)}/agent-sessions`,
+    {
+      agent,
+      ...(plan ? { plan } : {})
+    }
+  )
+}
+
+export async function postTrackerSessionActivity(
+  target: TrackerSessionTarget,
+  sessionId: string,
+  kind: TrackerActivityKind,
+  text: string
+): Promise<TrackerAgentSession | null> {
+  if (!isTrackerSessionReportingEnabled(target.projectId)) return null
+  const checked = assertActivityTextWithinLimit(text)
+  return callTrackerJson<TrackerAgentSession>(
+    target,
+    'POST',
+    `/agent-sessions/${encodeURIComponent(sessionId)}/activity`,
+    { kind, text: checked }
+  )
+}
+
+export async function updateTrackerSessionPlan(
+  target: TrackerSessionTarget,
+  sessionId: string,
+  plan: TrackerPlanStep[]
+): Promise<TrackerAgentSession | null> {
+  if (!isTrackerSessionReportingEnabled(target.projectId)) return null
+  return callTrackerJson<TrackerAgentSession>(target, 'PUT', `/agent-sessions/${encodeURIComponent(sessionId)}/plan`, {
+    plan
+  })
+}
+
+export async function finishTrackerSession(
+  target: TrackerSessionTarget,
+  sessionId: string,
+  outcome: TrackerSessionOutcome
+): Promise<TrackerAgentSession | null> {
+  if (!isTrackerSessionReportingEnabled(target.projectId)) return null
+  return callTrackerJson<TrackerAgentSession>(
+    target,
+    'POST',
+    `/agent-sessions/${encodeURIComponent(sessionId)}/finish`,
+    { outcome }
+  )
+}

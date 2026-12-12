@@ -6,7 +6,7 @@ Skribly is an Electron app with two worlds: the main process (Node) holds the te
 trackers and audits, while the interface (React) only sees a single `Api` type contract called over IPC. This page
 describes the processes, the contract, the service map and the data files.
 
-← [Documentation index](../README.md)
+← [Documentation index](../../../../../.docs/README.md)
 
 ## Processes
 
@@ -29,7 +29,7 @@ flowchart LR
   S --> PTY[(node-pty: shells and agents)]
   S --> CLI[(git, claude, codex, …)]
   S --> NET[(trackers, OSV, Open VSX, GitHub)]
-```
+``````
 
 | Process                              | Responsibility                                                                                                                                                                                               |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -127,13 +127,13 @@ sequenceDiagram
   M-->>UI: term:status (done)
   UI->>M: termSeen (pane visible, window focused)
   M-->>UI: term:status (idle)
-```
+``````
 
 ## Data files
 
 The data directory is `app.getPath('userData')`: on macOS `~/Library/Application Support/Skribly Agent`, on
 Windows `%APPDATA%\Skribly Agent`, on Linux `~/.config/Skribly Agent`; installs from before the rename keep
-their folder ([details](../how-to/updates-and-releases.md#upgrading-from-the-previous-name)). The exact path is shown in
+their folder ([details](../../../../../.docs/how-to/updates-and-releases.md#upgrading-from-the-previous-name)). The exact path is shown in
 **Settings → Updates → Data directory**. The `SKRIBLY_DATA_DIR` variable overrides it. Every JSON file is written
 via a temporary file and `rename`, so an interrupted write never leaves a truncated file.
 
@@ -154,7 +154,7 @@ via a temporary file and `rename`, so an interrupted write never leaves a trunca
 | `themes/`                     | themes downloaded from Open VSX                                                                  |
 | `shots/`                      | browser screenshots taken with no project selected                                               |
 | `bin/`                        | copy of the `skribly` command used by the `PATH` installer                                       |
-| `session-presets.json`        | session layouts imported from Herdr ([Import and export](../how-to/import-export.md))            |
+| `session-presets.json`        | session layouts imported from Herdr ([Import and export](../../../../../.docs/how-to/import-export.md))            |
 | `backups/import-<time>/`      | copies of what an archive import replaced                                                        |
 
 Outside the data directory:

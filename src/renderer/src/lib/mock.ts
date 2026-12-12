@@ -8660,6 +8660,32 @@ export const mockApi: Api = {
     return csv ? `${HOME}/skribly-usage.csv` : null
   },
 
+  async networkLedger() {
+    const now = Date.now()
+    return [
+      {
+        id: 'pull-requests',
+        host: 'api.github.com',
+        blocked: false,
+        first: now - 3_600_000,
+        last: now - 120_000,
+        bytesOut: 256,
+        bytesIn: 4096
+      },
+      {
+        id: 'updates',
+        host: 'github.com',
+        blocked: false,
+        first: now - 7_200_000,
+        last: now - 7_200_000,
+        bytesOut: 0,
+        bytesIn: 1024
+      }
+    ]
+  },
+  async networkLedgerExport(format: 'json' | 'csv') {
+    return `${HOME}/skribly-network-ledger.${format}`
+  },
   async costSummary() {
     await tick(60, 140)
     const prices = effectivePrices(settings.cost.overrides)

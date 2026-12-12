@@ -12,11 +12,12 @@
  * answered only for a frame that shows the app's own page. While the switch "no network calls by the app" is on, the
  * app session cancels every request a page of it starts to an address off this computer (a remote image in a task's
  * Markdown, a README badge in the editor preview, an avatar), through the gate of the privacy sheet's entry
- * page-images; requests of the main process itself are gated by network.ts, and the browser panel, the plugins and
- * the web audits run in sessions of their own.
+ * page-images; each such page request off this computer, sent or cancelled, is written to the privacy ledger under
+ * page-images (loopback, such as the dev server, is not); requests of the main process itself are gated by
+ * network.ts, and the browser panel, the plugins and the web audits run in sessions of their own.
  */
 import type { Session, WebContents, WebPreferences } from 'electron'
-import { isLoopback, networkBlocked } from './services/network'
+import { isLoopback, networkBlocked, noteCall } from './services/network'
 
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -136,9 +137,11 @@ export function secureAppSession(
   networkOff: () => boolean = () => networkBlocked('page-images')
 ): void {
   secureSession(ses, appUrl)
-  ses.webRequest.onBeforeRequest({ urls: NETWORK_URLS }, (details, callback) =>
-    callback({ cancel: pageRequestBlocked(details.url, details.webContentsId !== undefined, networkOff()) })
-  )
+  ses.webRequest.onBeforeRequest({ urls: NETWORK_URLS }, (details, callback) => {
+    const cancel = pageRequestBlocked(details.url, details.webContentsId !== undefined, networkOff())
+    if (!isLoopback(details.url)) noteCall('page-images', details.url, cancel)
+    callback({ cancel })
+  })
   if (!/^https?:/.test(appUrl)) return
   ses.webRequest.onHeadersReceived((details, callback) =>
     callback({ responseHeaders: withContentSecurityPolicy(details.url, appUrl, details.responseHeaders) })
