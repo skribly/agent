@@ -1,8 +1,8 @@
-"""Rysuje ikonę aplikacji (znak Skribly z terminalem i agentami) i zapisuje ją w formatach dla trzech systemów.
+"""Draws the app icon (the Skribly mark with a terminal and agents) and writes it in the formats of the three systems.
 
-Kolory pochodzą z tokenów @skribly/ui (tool-agent, fg i bg motywu jasnego), nie są tu kopiowane.
-Znak jest geometryczny, więc rysujemy go bezpośrednio z prostokątów i kół w skali 64 → N,
-bez zależności od rasteryzatora SVG. Uruchomienie: python3 scripts/icons.py
+The colours come from the @skribly/ui tokens (tool-agent, fg and bg of the light theme) and are not copied here.
+The mark is geometric, so it is drawn straight from rectangles and circles at a scale of 64 to N, with no SVG
+rasteriser. The tray icon is the mark alone without the background. Run: python3 scripts/icons.py
 """
 import json
 import os
@@ -64,7 +64,6 @@ def main():
             mark(n * 2).save(os.path.join(iconset, f'icon_{n}x{n}@2x.png'))
         subprocess.run(['iconutil', '-c', 'icns', iconset, '-o', os.path.join(BUILD, 'icon.icns')], check=True)
         shutil.rmtree(iconset)
-    # Ikona zasobnika: sam znak bez tła.
     mark(64, background=False).save(os.path.join(ROOT, 'resources', 'tray.png'))
     mark(32, background=False).save(os.path.join(ROOT, 'resources', 'trayTemplate.png'))
 
