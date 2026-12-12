@@ -1,7 +1,9 @@
 /*
  * ACP Registry loader (W3-A-T16): fetches the official Agent Client Protocol registry JSON through netFetch
  * (honouring the "no network calls" privacy switch), validates entries, and exposes install instructions strictly as
- * read-only display text — never as executable commands.
+ * read-only display text — never as executable commands: `npx` and `uvx` packages with their arguments, and for a
+ * `binary` distribution only the platforms it ships for (the archive is never downloaded). The test parses a trimmed,
+ * dated copy of the real registry (`test/fixtures/acp-registry-2026-12-12.json`).
  */
 import { netFetch } from '../network'
 
@@ -16,24 +18,6 @@ export interface AcpRegistryAgent {
   installCommandText?: string
 }
 
-export const RECORDED_ACP_REGISTRY_FIXTURE = {
-  version: '1.0.0',
-  agents: [
-    {
-      id: 'claude-acp',
-      name: 'Claude Code (ACP)',
-      version: '0.1.0',
-      description: 'Claude Code exposed over Agent Client Protocol v1',
-      repository: 'https://github.com/zed-industries/claude-code-acp',
-      distribution: {
-        npx: {
-          package: '@zed-industries/claude-code-acp'
-        }
-      }
-    }
-  ]
-} as const
-
 function isSafeHttpsUrl(value: unknown): value is string {
   if (typeof value !== 'string') return false
   try {
@@ -44,16 +28,31 @@ function isSafeHttpsUrl(value: unknown): value is string {
   }
 }
 
+const SAFE_ARG = /^[A-Za-z0-9._=:/@+-]+$/
+
+function argsText(args: unknown): string | null {
+  if (args === undefined) return ''
+  if (!Array.isArray(args) || !args.every((arg) => typeof arg === 'string' && SAFE_ARG.test(arg))) return null
+  return args.length ? ` ${args.join(' ')}` : ''
+}
+
 function formatInstallText(distribution: unknown): string | undefined {
   if (!distribution || typeof distribution !== 'object') return undefined
   const dist = distribution as Record<string, unknown>
-  const npx = dist.npx as { package?: unknown } | undefined
+  const npx = dist.npx as { package?: unknown; args?: unknown } | undefined
   if (npx && typeof npx.package === 'string' && /^[@A-Za-z0-9._/-]+$/.test(npx.package)) {
-    return `npx ${npx.package}`
+    const args = argsText(npx.args)
+    if (args !== null) return `npx ${npx.package}${args}`
   }
-  const uvx = dist.uvx as { package?: unknown } | undefined
-  if (uvx && typeof uvx.package === 'string' && /^[A-Za-z0-9._-]+$/.test(uvx.package)) {
-    return `uvx ${uvx.package}`
+  const uvx = dist.uvx as { package?: unknown; args?: unknown } | undefined
+  if (uvx && typeof uvx.package === 'string' && /^[A-Za-z0-9._=<>~!-]+$/.test(uvx.package)) {
+    const args = argsText(uvx.args)
+    if (args !== null) return `uvx ${uvx.package}${args}`
+  }
+  const binary = dist.binary
+  if (binary && typeof binary === 'object' && !Array.isArray(binary)) {
+    const platforms = Object.keys(binary).filter((platform) => /^[a-z0-9_-]{1,32}$/.test(platform))
+    if (platforms.length) return `binary release archive (${platforms.join(', ')})`
   }
   return undefined
 }

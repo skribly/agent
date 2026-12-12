@@ -1,18 +1,18 @@
 /*
- * Tests the ACP v1 stdio client (W3-A-T15) against the real-wire fake agent fixture and the ACP Registry loader
- * (W3-A-T16) against the recorded official registry fixture.
+ * Tests the ACP v1 stdio client (W3-A-T15) against the real-wire fake agent fixture (including an unknown agent
+ * request answered with -32601, a string request id, stderr lines and a command that does not exist) and the ACP
+ * Registry loader (W3-A-T16) against a trimmed copy of the real registry recorded on 2026-12-12.
  */
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { startAcpSession, type AcpSessionUpdateNotification } from '../src/main/services/acp/client'
-import {
-  ACP_REGISTRY_URL,
-  fetchAcpRegistry,
-  parseAcpRegistry,
-  RECORDED_ACP_REGISTRY_FIXTURE
-} from '../src/main/services/acp/registry'
+import { ACP_REGISTRY_URL, fetchAcpRegistry, parseAcpRegistry } from '../src/main/services/acp/registry'
 
 const fixture = path.resolve(process.cwd(), 'test/fixtures/acp-agent.mjs')
+const recordedRegistry = JSON.parse(
+  readFileSync(path.resolve(process.cwd(), 'test/fixtures/acp-registry-2026-12-12.json'), 'utf8')
+) as unknown
 
 describe('ACP v1 stdio client (W3-A-T15)', () => {
   it('completes initialize, session/new, session/update, and session/prompt with stopReason', async () => {
@@ -64,24 +64,43 @@ describe('ACP v1 stdio client (W3-A-T15)', () => {
   })
 })
 
+describe('ACP client failure handling (W3-A-T15)', () => {
+  it('answers an unknown agent request with -32601 and accepts string ids', async () => {
+    const stderr: string[] = []
+    const { client } = await startAcpSession({ command: process.execPath, args: [fixture], cwd: process.cwd() })
+    client.on('stderr', (line: string) => stderr.push(line))
+    try {
+      expect(await client.prompt('please ask-fs')).toEqual({ stopReason: 'end_turn' })
+      expect(await client.prompt('please ask-permission-string')).toEqual({ stopReason: 'cancelled' })
+      await vi.waitFor(() => expect(stderr).toContain('fake agent: fs answered -32601'))
+    } finally {
+      await client.close()
+    }
+  })
+
+  it('rejects instead of crashing when the command does not exist', async () => {
+    await expect(
+      startAcpSession({ command: path.join(process.cwd(), 'no-such-acp-agent'), cwd: process.cwd() })
+    ).rejects.toThrow(/ACP process (failed|exited)/)
+  })
+})
+
 describe('ACP registry loader (W3-A-T16)', () => {
   it('parses the recorded official registry fixture with read-only install text only', async () => {
     expect(ACP_REGISTRY_URL).toBe('https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json')
-    const parsed = parseAcpRegistry(RECORDED_ACP_REGISTRY_FIXTURE)
-    expect(parsed).toEqual([
-      {
-        id: 'claude-acp',
-        name: 'Claude Code (ACP)',
-        version: '0.1.0',
-        description: 'Claude Code exposed over Agent Client Protocol v1',
-        repository: 'https://github.com/zed-industries/claude-code-acp',
-        installCommandText: 'npx @zed-industries/claude-code-acp'
-      }
+    const parsed = parseAcpRegistry(recordedRegistry)
+    expect(parsed.map((agent) => [agent.id, agent.installCommandText])).toEqual([
+      ['codex-acp', 'npx @agentclientprotocol/codex-acp@2.14.0'],
+      ['fast-agent', 'uvx fast-agent-acp==0.10.66 -x'],
+      ['gemini', 'npx @google/gemini-cli@0.73.0 --acp'],
+      [
+        'goose',
+        'binary release archive (darwin-aarch64, darwin-x86_64, linux-aarch64, linux-x86_64, linux-aarch64-musl, linux-x86_64-musl, windows-x86_64)'
+      ]
     ])
+    expect(parsed.every((agent) => agent.repository?.startsWith('https://'))).toBe(true)
 
-    const fetched = await fetchAcpRegistry(
-      async () => new Response(JSON.stringify(RECORDED_ACP_REGISTRY_FIXTURE), { status: 200 })
-    )
+    const fetched = await fetchAcpRegistry(async () => new Response(JSON.stringify(recordedRegistry), { status: 200 }))
     expect(fetched).toEqual(parsed)
   })
 })

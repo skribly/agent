@@ -3,7 +3,10 @@
  * Speaks newline-delimited JSON-RPC 2.0 pinned to protocolVersion 1: `initialize`, `session/new`, `session/prompt`
  * (returning `stopReason`), incoming `session/update` notifications (`agent_message_chunk`, `plan`, `tool_call`,
  * `tool_call_update`), and incoming `session/request_permission` requests returning `{ outcome: { outcome: 'selected',
- * optionId } }` or `{ outcome: { outcome: 'cancelled' } }`.
+ * optionId } }` or `{ outcome: { outcome: 'cancelled' } }`. Any other request from the agent (for example
+ * `fs/read_text_file`) gets JSON-RPC error -32601, ids may be numbers or strings, and a spawn error, an EPIPE on
+ * stdin or the process exiting rejects every pending request; stderr is read and emitted as `stderr` lines so a
+ * chatty agent never blocks on a full pipe.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { EventEmitter } from 'node:events'
@@ -76,14 +79,18 @@ export interface AcpSessionOptions {
   onPermission?: (request: AcpPermissionRequest) => Promise<AcpPermissionResponse> | AcpPermissionResponse
 }
 
+type JsonRpcId = number | string
+
 interface JsonRpcMessage {
   jsonrpc: '2.0'
-  id?: number
+  id?: JsonRpcId
   method?: string
   params?: Record<string, unknown>
   result?: Record<string, unknown>
   error?: { code: number; message: string }
 }
+
+export const JSON_RPC_METHOD_NOT_FOUND = -32601
 
 export class AcpClient extends EventEmitter {
   private readonly child: ChildProcessWithoutNullStreams
@@ -106,13 +113,22 @@ export class AcpClient extends EventEmitter {
     const rl = readline.createInterface({ input: this.child.stdout })
     rl.on('line', (line) => this.handleLine(line))
 
+    const errors = readline.createInterface({ input: this.child.stderr })
+    errors.on('line', (line) => this.emit('stderr', line))
+
+    this.child.on('error', (error) => this.fail(new Error(`ACP process failed: ${error.message}`)))
+    this.child.stdin.on('error', (error) => this.fail(new Error(`ACP stdin failed: ${error.message}`)))
+
     this.child.on('exit', (code, signal) => {
-      this.closed = true
-      const err = new Error(`ACP process exited (code=${String(code)}, signal=${String(signal)})`)
-      for (const [, waiter] of this.pending) waiter.reject(err)
-      this.pending.clear()
+      this.fail(new Error(`ACP process exited (code=${String(code)}, signal=${String(signal)})`))
       this.emit('exit', { code, signal })
     })
+  }
+
+  private fail(err: Error): void {
+    this.closed = true
+    for (const [, waiter] of this.pending) waiter.reject(err)
+    this.pending.clear()
   }
 
   async initialize(): Promise<Record<string, unknown>> {
@@ -162,6 +178,7 @@ export class AcpClient extends EventEmitter {
   }
 
   private send(message: JsonRpcMessage): void {
+    if (this.child.stdin.destroyed || !this.child.stdin.writable) return
     this.child.stdin.write(`${JSON.stringify(message)}\n`)
   }
 
@@ -175,9 +192,11 @@ export class AcpClient extends EventEmitter {
       return
     }
 
-    if (typeof msg.id === 'number' && !msg.method) {
-      const waiter = this.pending.get(msg.id)
-      if (!waiter) return
+    const hasId = typeof msg.id === 'number' || typeof msg.id === 'string'
+
+    if (hasId && !msg.method) {
+      const waiter = typeof msg.id === 'number' ? this.pending.get(msg.id) : undefined
+      if (!waiter || typeof msg.id !== 'number') return
       this.pending.delete(msg.id)
       if (msg.error) waiter.reject(new Error(msg.error.message))
       else waiter.resolve(msg.result ?? {})
@@ -189,12 +208,21 @@ export class AcpClient extends EventEmitter {
       return
     }
 
-    if (msg.method === 'session/request_permission' && typeof msg.id === 'number' && msg.params) {
-      void this.handlePermissionRequest(msg.id, msg.params as unknown as AcpPermissionRequest)
+    if (msg.method === 'session/request_permission' && hasId && msg.params) {
+      void this.handlePermissionRequest(msg.id as JsonRpcId, msg.params as unknown as AcpPermissionRequest)
+      return
+    }
+
+    if (msg.method && hasId) {
+      this.send({
+        jsonrpc: '2.0',
+        id: msg.id,
+        error: { code: JSON_RPC_METHOD_NOT_FOUND, message: `Method not found: ${msg.method}` }
+      })
     }
   }
 
-  private async handlePermissionRequest(reqId: number, req: AcpPermissionRequest): Promise<void> {
+  private async handlePermissionRequest(reqId: JsonRpcId, req: AcpPermissionRequest): Promise<void> {
     try {
       const result = this.options.onPermission
         ? await this.options.onPermission(req)

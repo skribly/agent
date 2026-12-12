@@ -1,7 +1,9 @@
 /*
  * Fake ACP v1 stdio agent fixture for unit tests (W3-A-T15). Speaks the real ACP v1 JSON-RPC 2.0 wire format:
  * initialize (protocolVersion: 1), session/new (cwd, mcpServers), session/prompt (content blocks -> stopReason),
- * session/update (agent_message_chunk, plan, tool_call, tool_call_update), and session/request_permission.
+ * session/update (agent_message_chunk, plan, tool_call, tool_call_update), and session/request_permission (with a
+ * numeric id, or a string id for "ask-permission-string"); for "ask-fs" it sends an fs/read_text_file request with a
+ * string id and ends the turn once the client answers, writing the error code it got to stderr.
  */
 import readline from 'node:readline'
 
@@ -78,6 +80,30 @@ rl.on('line', (line) => {
         }
       }
     })
+    if (text.includes('ask-fs')) {
+      pendingPromptId = msg.id
+      send({
+        jsonrpc: '2.0',
+        id: 'fs-1',
+        method: 'fs/read_text_file',
+        params: { sessionId: activeSessionId, path: 'x' }
+      })
+      return
+    }
+    if (text.includes('ask-permission-string')) {
+      pendingPromptId = msg.id
+      send({
+        jsonrpc: '2.0',
+        id: 'perm-1',
+        method: 'session/request_permission',
+        params: {
+          sessionId: activeSessionId,
+          toolCall: { toolCallId: 'tc-1', title: 'Run tests', kind: 'execute' },
+          options: [{ optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' }]
+        }
+      })
+      return
+    }
     if (text.includes('ask-permission')) {
       pendingPromptId = msg.id
       send({
@@ -107,6 +133,22 @@ rl.on('line', (line) => {
       }
     })
     send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } })
+    return
+  }
+
+  if (msg.id === 'fs-1' && pendingPromptId !== null) {
+    process.stderr.write(`fake agent: fs answered ${String(msg.error?.code)}\n`)
+    const replyId = pendingPromptId
+    pendingPromptId = null
+    send({ jsonrpc: '2.0', id: replyId, result: { stopReason: 'end_turn' } })
+    return
+  }
+
+  if (msg.id === 'perm-1' && pendingPromptId !== null) {
+    const replyId = pendingPromptId
+    pendingPromptId = null
+    const approved = msg.result?.outcome?.outcome === 'selected'
+    send({ jsonrpc: '2.0', id: replyId, result: { stopReason: approved ? 'end_turn' : 'cancelled' } })
     return
   }
 
