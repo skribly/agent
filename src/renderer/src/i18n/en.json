@@ -4497,9 +4497,16 @@
   "Linear zwrócił adres przesyłania spoza linear.app.": "Linear returned an upload address outside linear.app.",
   "Otwarto zadanie {0} z linku.": "Opened task {0} from a link.",
   "Zadania {0} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "Task {0} is not in any project. Fetch it from the tracker in the Tasks view.",
+  "Sesje agenta w Skribly Tracker": "Agent sessions in Skribly Tracker",
+  "adres Twojego Skribly Trackera dodanego w Ustawieniach": "the address of your Skribly Tracker added in Settings",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.": "Sends agent session state, plan updates, and STATE.md hand-off text (up to 64 KiB) to a Skribly Tracker issue. Off by default for every project.",
+  "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "Only when you enable session reporting for a project and start a task linked to Skribly Tracker.",
+  "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "So the team can see agent session progress and waiting states without copying notes.",
   "Profil projektu": "Project profile",
   "Konwencje": "Conventions",
   "Plik profilu nie jest poprawny, więc Skribly go pomija.": "The profile file is not valid, so Skribly skips it.",
   "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly reads this description and adds it to every agent's task file. Skill files stay unchanged.",
-  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "This project has no profile yet. The skills install button in the project panel writes it (agent-skills init)."
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "This project has no profile yet. The skills install button in the project panel writes it (agent-skills init).",
+  "Treść wpisu aktywności nie może być pusta.": "The activity entry text must not be empty.",
+  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "The activity entry is {0} UTF-8 bytes, over the {1}-byte limit (64 KiB) of the Skribly Core contract."
 }

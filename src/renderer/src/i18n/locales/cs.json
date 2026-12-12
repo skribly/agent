@@ -4501,5 +4501,12 @@
   "Konwencje": "Konvence",
   "Plik profilu nie jest poprawny, więc Skribly go pomija.": "Soubor profilu není platný, proto ho Skribly přeskočí.",
   "Skribly czyta ten opis i dodaje go do pliku zadania każdego agenta. Pliki skilli zostają bez zmian.": "Skribly tento popis čte a přidává ho do souboru úkolu každého agenta. Soubory skillů zůstávají beze změny.",
-  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Tento projekt zatím nemá profil. Zapíše ho tlačítko instalace skillů v panelu projektu (agent-skills init)."
+  "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Tento projekt zatím nemá profil. Zapíše ho tlačítko instalace skillů v panelu projektu (agent-skills init).",
+  "Sesje agenta w Skribly Tracker": "Relace agenta ve Skribly Tracker",
+  "adres Twojego Skribly Trackera dodanego w Ustawieniach": "adresa vašeho Skribly Trackeru přidaného v Nastavení",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.": "Odesílá stav relace agenta, změny plánu a předávací text STATE.md (až 64 KiB) do úkolu ve Skribly Trackeru. Ve výchozím stavu vypnuto pro každý projekt.",
+  "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "Jen když pro projekt zapnete hlášení relací a spustíte úkol propojený se Skribly Trackerem.",
+  "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "Aby tým viděl postup relace agenta a stavy čekání bez kopírování poznámek.",
+  "Treść wpisu aktywności nie może być pusta.": "Text záznamu aktivity nesmí být prázdný.",
+  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "Záznam aktivity má {0} bajtů UTF-8, což překračuje limit {1} bajtů (64 KiB) smlouvy Skribly Core."
 }
