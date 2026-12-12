@@ -4497,6 +4497,7 @@
   "Linear zwrócił adres przesyłania spoza linear.app.": "Linear ha restituito un indirizzo di caricamento fuori da linear.app.",
   "Otwarto zadanie {0} z linku.": "Attività {0} aperta da un link.",
   "Zadania {0} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "L’attività {0} non è in nessun progetto. Recuperala dal tracker nella vista Attività.",
+  "Odrzucono link Skribly Agent: nieprawidłowy format lub nieznany host trackera.": "Link di Skribly Agent rifiutato: formato non valido o host del tracker sconosciuto.",
   "Wartość {0} wygląda na sekret, a ten zakres zapisuje plik w projekcie. Zapisz ją w zmiennej środowiskowej i wpisz jej nazwę jako $NAZWA.": "Il valore di {0} sembra un segreto e questo ambito scrive un file nel progetto. Salvalo in una variabile d'ambiente e inserisci il suo nome come $NOME.",
   "Uwaga: {0} zapisano jawnie w pliku ustawień. Bezpieczniej trzymać tę wartość w zmiennej środowiskowej.": "Nota: {0} è stato salvato in chiaro nel file delle impostazioni. È più sicuro tenere questo valore in una variabile d'ambiente.",
   "Uwaga: {0} nie ma przypiętej wersji, więc każde uruchomienie pobiera najnowszą.": "Nota: {0} non ha una versione fissata, quindi ogni avvio scarica la più recente.",

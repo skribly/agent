@@ -4497,6 +4497,7 @@
   "Linear zwrócił adres przesyłania spoza linear.app.": "Linear が linear.app 以外のアップロード先アドレスを返しました。",
   "Otwarto zadanie {0} z linku.": "リンクからタスク {0} を開きました。",
   "Zadania {0} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "タスク {0} はどのプロジェクトにもありません。タスク画面でトラッカーから取得してください。",
+  "Odrzucono link Skribly Agent: nieprawidłowy format lub nieznany host trackera.": "Skribly Agent のリンクを拒否しました: 形式が無効か、トラッカーのホストが不明です。",
   "Wartość {0} wygląda na sekret, a ten zakres zapisuje plik w projekcie. Zapisz ją w zmiennej środowiskowej i wpisz jej nazwę jako $NAZWA.": "{0} の値はシークレットのようです。このスコープはプロジェクト内にファイルを書き込みます。環境変数に保存し、その名前を $NAME の形式で入力してください。",
   "Uwaga: {0} zapisano jawnie w pliku ustawień. Bezpieczniej trzymać tę wartość w zmiennej środowiskowej.": "注意: {0} は設定ファイルに平文で保存されました。この値は環境変数に保持するほうが安全です。",
   "Uwaga: {0} nie ma przypiętej wersji, więc każde uruchomienie pobiera najnowszą.": "注意: {0} にはバージョンが固定されていないため、起動のたびに最新版がダウンロードされます。",

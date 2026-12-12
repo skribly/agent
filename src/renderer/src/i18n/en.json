@@ -4497,6 +4497,7 @@
   "Linear zwrócił adres przesyłania spoza linear.app.": "Linear returned an upload address outside linear.app.",
   "Otwarto zadanie {0} z linku.": "Opened task {0} from a link.",
   "Zadania {0} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "Task {0} is not in any project. Fetch it from the tracker in the Tasks view.",
+  "Odrzucono link Skribly Agent: nieprawidłowy format lub nieznany host trackera.": "Rejected the Skribly Agent link: invalid format or unknown tracker host.",
   "Wartość {0} wygląda na sekret, a ten zakres zapisuje plik w projekcie. Zapisz ją w zmiennej środowiskowej i wpisz jej nazwę jako $NAZWA.": "The value of {0} looks like a secret, and this scope writes a file in the project. Keep it in an environment variable and enter its name as $NAME.",
   "Uwaga: {0} zapisano jawnie w pliku ustawień. Bezpieczniej trzymać tę wartość w zmiennej środowiskowej.": "Note: {0} was saved in plain text in the settings file. It is safer to keep this value in an environment variable.",
   "Uwaga: {0} nie ma przypiętej wersji, więc każde uruchomienie pobiera najnowszą.": "Note: {0} has no pinned version, so every start downloads the newest one.",

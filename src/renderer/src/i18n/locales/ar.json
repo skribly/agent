@@ -4497,6 +4497,7 @@
   "Linear zwrócił adres przesyłania spoza linear.app.": "أعاد Linear عنوان رفع خارج linear.app.",
   "Otwarto zadanie {0} z linku.": "تم فتح المهمة {0} من رابط.",
   "Zadania {0} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "المهمة {0} غير موجودة في أي مشروع. اجلبها من المتتبع في عرض المهام.",
+  "Odrzucono link Skribly Agent: nieprawidłowy format lub nieznany host trackera.": "تم رفض رابط Skribly Agent: تنسيق غير صالح أو مضيف متتبع غير معروف.",
   "Wartość {0} wygląda na sekret, a ten zakres zapisuje plik w projekcie. Zapisz ją w zmiennej środowiskowej i wpisz jej nazwę jako $NAZWA.": "تبدو قيمة {0} سرًا، وهذا النطاق يكتب ملفًا داخل المشروع. احفظها في متغير بيئة وأدخل اسمه بالشكل $NAME.",
   "Uwaga: {0} zapisano jawnie w pliku ustawień. Bezpieczniej trzymać tę wartość w zmiennej środowiskowej.": "ملاحظة: حُفظ {0} كنص صريح في ملف الإعدادات. الأكثر أمانًا الاحتفاظ بهذه القيمة في متغير بيئة.",
   "Uwaga: {0} nie ma przypiętej wersji, więc każde uruchomienie pobiera najnowszą.": "ملاحظة: لا يحتوي {0} على إصدار مثبت، لذا يُنزَّل الأحدث عند كل تشغيل.",

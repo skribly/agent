@@ -4497,6 +4497,7 @@
   "Linear zwrócił adres przesyłania spoza linear.app.": "Linear 返回了 linear.app 之外的上传地址。",
   "Otwarto zadanie {0} z linku.": "已从链接打开任务 {0}。",
   "Zadania {0} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "任务 {0} 不在任何项目中。请在“任务”视图中从跟踪器获取。",
+  "Odrzucono link Skribly Agent: nieprawidłowy format lub nieznany host trackera.": "已拒绝 Skribly Agent 链接：格式无效或追踪器主机未知。",
   "Wartość {0} wygląda na sekret, a ten zakres zapisuje plik w projekcie. Zapisz ją w zmiennej środowiskowej i wpisz jej nazwę jako $NAZWA.": "{0} 的值看起来像密钥，而此范围会在项目中写入文件。请将其保存在环境变量中，并以 $NAME 的形式输入变量名。",
   "Uwaga: {0} zapisano jawnie w pliku ustawień. Bezpieczniej trzymać tę wartość w zmiennej środowiskowej.": "注意：{0} 以明文保存在设置文件中。将此值保存在环境变量中更安全。",
   "Uwaga: {0} nie ma przypiętej wersji, więc każde uruchomienie pobiera najnowszą.": "注意：{0} 没有固定版本，因此每次启动都会下载最新版本。",

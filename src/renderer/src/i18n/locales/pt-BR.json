@@ -4497,6 +4497,7 @@
   "Linear zwrócił adres przesyłania spoza linear.app.": "O Linear retornou um endereço de envio fora de linear.app.",
   "Otwarto zadanie {0} z linku.": "A tarefa {0} foi aberta a partir de um link.",
   "Zadania {0} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "A tarefa {0} não está em nenhum projeto. Busque-a no tracker na visão Tarefas.",
+  "Odrzucono link Skribly Agent: nieprawidłowy format lub nieznany host trackera.": "Link do Skribly Agent recusado: formato inválido ou host do tracker desconhecido.",
   "Wartość {0} wygląda na sekret, a ten zakres zapisuje plik w projekcie. Zapisz ją w zmiennej środowiskowej i wpisz jej nazwę jako $NAZWA.": "O valor de {0} parece um segredo, e este escopo grava um arquivo no projeto. Guarde-o em uma variável de ambiente e digite o nome dela como $NOME.",
   "Uwaga: {0} zapisano jawnie w pliku ustawień. Bezpieczniej trzymać tę wartość w zmiennej środowiskowej.": "Atenção: {0} foi salvo em texto puro no arquivo de configurações. É mais seguro manter esse valor em uma variável de ambiente.",
   "Uwaga: {0} nie ma przypiętej wersji, więc każde uruchomienie pobiera najnowszą.": "Atenção: {0} não tem versão fixada, então cada início baixa a mais recente.",

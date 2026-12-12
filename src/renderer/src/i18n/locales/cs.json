@@ -4497,6 +4497,7 @@
   "Linear zwrócił adres przesyłania spoza linear.app.": "Linear vrátil adresu pro nahrání mimo linear.app.",
   "Otwarto zadanie {0} z linku.": "Úkol {0} byl otevřen z odkazu.",
   "Zadania {0} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "Úkol {0} není v žádném projektu. Stáhněte ho z trackeru v zobrazení Úkoly.",
+  "Odrzucono link Skribly Agent: nieprawidłowy format lub nieznany host trackera.": "Odkaz Skribly Agent byl odmítnut: neplatný formát nebo neznámý hostitel trackeru.",
   "Wartość {0} wygląda na sekret, a ten zakres zapisuje plik w projekcie. Zapisz ją w zmiennej środowiskowej i wpisz jej nazwę jako $NAZWA.": "Hodnota {0} vypadá jako tajemství a tento rozsah zapisuje soubor do projektu. Uložte ji do proměnné prostředí a zadejte její název jako $NAZEV.",
   "Uwaga: {0} zapisano jawnie w pliku ustawień. Bezpieczniej trzymać tę wartość w zmiennej środowiskowej.": "Pozor: {0} byla uložena jako prostý text v souboru nastavení. Bezpečnější je držet tuto hodnotu v proměnné prostředí.",
   "Uwaga: {0} nie ma przypiętej wersji, więc każde uruchomienie pobiera najnowszą.": "Pozor: {0} nemá připnutou verzi, takže každé spuštění stáhne nejnovější.",
