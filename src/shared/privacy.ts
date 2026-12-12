@@ -65,6 +65,16 @@ export const NETWORK_CALLS = [
     token: false
   },
   {
+    id: 'acp-registry',
+    title: 'Rejestr agentów ACP',
+    files: ['src/main/services/acp/registry.ts'],
+    hosts: 'cdn.agentclientprotocol.com',
+    what: 'Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.',
+    when: 'Tylko gdy otwierasz listę agentów ACP w Ustawieniach.',
+    why: 'Żeby ułatwić wybór agentów mówiących protokołem ACP.',
+    token: false
+  },
+  {
     id: 'editor-extension',
     title: 'Rozszerzenie w edytorze',
     files: ['src/main/services/themes.ts'],
@@ -82,6 +92,16 @@ export const NETWORK_CALLS = [
     what: 'Pobiera i zmienia zadania w trackerze, który sam dodałeś: listę, szczegóły, komentarze, statusy i czas pracy, a przy rozpoczęciu zadania także jego załączniki do folderu zadania. Token trafia tylko do tego trackera, w nagłówku zapytania. Skribly Tracker pod adresem localhost nie opuszcza komputera. Zrzuty ekranu raportu testów e2e wysyła do GitLaba, Jiry, Redmine’a albo Lineara tylko wtedy, gdy potwierdzisz komentarz z nimi. Linear przechowuje przesłane pliki na uploads.linear.app: aplikacja wysyła tam plik pod adres, który Linear podał w odpowiedzi, bez tokenu Lineara.',
     when: 'Gdy otwierasz zadania, wybierasz zadanie, komentujesz, zmieniasz status albo testujesz połączenie w Ustawieniach. Przy włączonym przełączniku „Śledź zmiany w trackerze” także w tle: co 30 s, gdy okno ma fokus, co 5 min, gdy jest widoczne bez fokusu, wcale, gdy jest ukryte; pytanie dotyczy tylko zadań zmienionych od ostatniego sprawdzenia.',
     why: 'Żeby agent dostał treść zadania, a Ty nie musiał jej przepisywać.',
+    token: true
+  },
+  {
+    id: 'tracker-sessions',
+    title: 'Sesje agenta w Skribly Tracker',
+    files: ['src/main/services/tracker-sessions.ts'],
+    hosts: 'adres Twojego Skribly Trackera dodanego w Ustawieniach',
+    what: 'Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.',
+    when: 'Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.',
+    why: 'Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.',
     token: true
   },
   {

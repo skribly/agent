@@ -138,6 +138,7 @@ One module per feature of the main process.
 - `tech-detect.ts`: Technology detection for the Extensions tab: reads the manifest files at the root of a project (package.json, composer.json, pyproject.toml, requirements.txt, go.mod, Cargo.toml, Gemfile, pom.xml, build.gradle, *.csproj) and a few marker files, and returns the technologies found with the entry that proved each one.
 - `themes.ts`: This service discovers editor themes from installed extensions and Open VSX.
 - `ticket-seen.ts`: The agent's "seen up to" marker and the "only what's new" text for it, kept in the task folder.
+- `tracker-sessions.ts`: Reports Skribly Agent session lifecycle, plans, and STATE.md handoffs to Skribly Tracker (W3-A-T18).
 - `tracker-watch-core.ts`: The logic of the tracker watcher, with its storage and its tracker calls passed in, so a test runs it without Electron, files or a network.
 - `tracker-watch.ts`: The tracker watcher of the app: the timer, the window state, the stored snapshots and the notification around the logic in tracker-watch-core.
 - `tray-state.ts`: Collects the state behind the tray menu and tells the tray when it must be rebuilt.
@@ -544,4 +545,5 @@ Build, release, screenshot and documentation scripts.
 - `release-smoke.mjs`: Smoke test of a packaged Skribly Agent, run by the release workflow on each system after electron-builder.
 - `release.mjs`: The release files of Skribly Agent in one place: the release home (the GitHub Releases of the public repository skribly/agent itself), the fixed download names beside the versioned installers, the update feeds and the checks the release workflow runs on them.
 - `screenshots.mjs`: Screenshots for the README and .docs/how-to from the demo mode (the interface in a browser on the data of src/renderer/src/lib/mock.ts), with the interface in English by default (SKRIBLY_DEMO_LANG=pl for Polish).
+- `smoke-tracker-session.mjs`: Owner smoke script for W3-A-T18: exercises startAgentSession, updateAgentPlan, postAgentActivity (including a STATE.md handoff), and finishAgentSession against a local Skribly Tracker instance.
 - `win-signed.mjs`: Puts the Windows installers signed by SignPath back into release/ and makes the update feed match them.

@@ -49,6 +49,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/services/themes.ts`
 
+### ACP Agent Registry (`acp-registry`)
+
+- **To:** cdn.agentclientprotocol.com
+- **What:** Fetches the list of Agent Client Protocol agents with their source and install command preview (read-only text only). No script ever runs automatically.
+- **When:** Only when you open the ACP agents list in Settings.
+- **Why:** So you can choose agents that speak the Agent Client Protocol.
+- **Carries a token:** no
+- **Code:** `src/main/services/acp/registry.ts`
+
 ### Editor extension (`editor-extension`)
 
 - **To:** your editor's extension marketplace
@@ -66,6 +75,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Why:** So that the agent gets the text of the task and you do not have to retype it.
 - **Carries a token:** yes, only to the server named above
 - **Code:** `src/main/services/trackers/http.ts`, `src/main/services/trackers/skribly.ts`
+
+### Agent sessions in Skribly Tracker (`tracker-sessions`)
+
+- **To:** the address of your Skribly Tracker added in Settings
+- **What:** Sends agent session state, plan updates, and STATE.md hand-off text (up to 64 KiB) to a Skribly Tracker issue. Off by default for every project.
+- **When:** Only when you enable session reporting for a project and start a task linked to Skribly Tracker.
+- **Why:** So the team can see agent session progress and waiting states without copying notes.
+- **Carries a token:** yes, only to the server named above
+- **Code:** `src/main/services/tracker-sessions.ts`
 
 ### Git accounts and activity (`git-hosts`)
 

@@ -128,7 +128,29 @@ Example `skribly agent list`:
 ]
 ```
 
-<!-- TODO: verify — exact shape of the objects returned by control.ts (fields beyond TerminalInfo) -->
+`skribly agent list`, `skribly pane list`, and the panes that `agent start`, `pane create` and `pane rename` return,
+have these fields:
+
+| Field          | Meaning                                                               |
+| -------------- | --------------------------------------------------------------------- |
+| `id`           | id of the pane                                                        |
+| `name`         | name given with `--name`, when the pane has one                       |
+| `kind`         | the agent, `shell` or `custom:<name>`                                 |
+| `agent`        | the agent of an agent pane                                            |
+| `status`       | `starting`, `working`, `blocked`, `done`, `idle` or `exited`          |
+| `seen`         | whether the person has looked at the pane since it last changed state |
+| `title`        | title of the pane                                                     |
+| `cwd`          | working folder                                                        |
+| `projectId`    | id of the project the pane belongs to                                 |
+| `project`      | name of that project                                                  |
+| `worktree`     | branch of the linked worktree the pane works in                       |
+| `machine`      | id of the SSH machine the pane runs on                                |
+| `taskKey`      | task the pane works on                                                |
+| `agentSession` | id of the agent's own session                                         |
+| `startedAt`    | start time                                                            |
+| `exitCode`     | exit code, once the pane has exited                                   |
+
+A field that is not set for a pane is left out of the JSON, so the example above shows only the fields that pane has.
 
 ## MCP server
 
@@ -226,7 +248,7 @@ before anything is read. A project that is a folder of a larger repository sees 
 
 **Not covered.** The tools that read terminals (`skribly_read_pane`, `skribly_read_agent`, `skribly_wait_output`) show
 whatever is on a screen and are not limited to one project (`skribly_list_panes` and `skribly_list_agents` also list every pane). Use them only with agents you trust, or leave them out by
-giving the agent only the six tools above through its own tool allow list.
+giving the agent only the seven tools above through its own tool allow list.
 
 Ready-made configurations (you can copy the same ones in **Settings → Sessions & control**):
 
