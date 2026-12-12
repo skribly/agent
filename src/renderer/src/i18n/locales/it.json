@@ -4507,9 +4507,9 @@
   "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "Perché il team veda l'avanzamento della sessione dell'agente e gli stati di attesa senza copiare note.",
   "Treść wpisu aktywności nie może być pusta.": "Il testo della voce di attività non può essere vuoto.",
   "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "La voce di attività ha {0} byte UTF-8 e supera il limite di {1} byte (64 KiB) del contratto di Skribly Core.",
-  "Rejestr agentów ACP": "ACP Agent Registry",
+  "Rejestr agentów ACP": "Registro degli agenti ACP",
   "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
-  "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Fetches the list of Agent Client Protocol agents with their source and install command preview (read-only text only). No script ever runs automatically.",
-  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Only when you open the ACP agents list in Settings.",
-  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "So you can choose agents that speak the Agent Client Protocol."
+  "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Scarica l'elenco degli agenti compatibili con Agent Client Protocol con la loro fonte e un'anteprima del comando di installazione (solo come testo). Nessuno script viene eseguito automaticamente.",
+  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Solo quando apri l'elenco degli agenti ACP in Impostazioni.",
+  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Per aiutarti a scegliere agenti che parlano il protocollo ACP."
 }

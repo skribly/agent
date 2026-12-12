@@ -4508,10 +4508,7 @@
   "Treść wpisu aktywności nie może być pusta.": "The activity entry text must not be empty.",
   "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "The activity entry is {0} UTF-8 bytes, over the {1}-byte limit (64 KiB) of the Skribly Core contract.",
   "Rejestr agentów ACP": "ACP Agent Registry",
-  "registry.agentclientprotocol.com": "registry.agentclientprotocol.com",
-  "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji. Żaden skrypt nie uruchamia się bez Twojego potwierdzenia.": "Downloads the list of Agent Client Protocol agents with their source and install command preview. No script runs without your confirmation.",
   "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Only when you open the ACP agents list in Settings.",
-  "Żeby ułatwić wybór i instalację agentów mówiących protokołem ACP.": "To make it easier to choose and install agents that speak ACP.",
   "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Fetches the list of Agent Client Protocol agents with their source and install command preview (read-only text only). No script ever runs automatically.",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "So you can choose agents that speak the Agent Client Protocol."
