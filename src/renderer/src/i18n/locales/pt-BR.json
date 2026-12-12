@@ -4506,5 +4506,10 @@
   "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "Só quando você ativa o relatório de sessões de um projeto e inicia uma tarefa ligada ao Skribly Tracker.",
   "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "Para a equipe ver o progresso da sessão do agente e os estados de espera sem copiar anotações.",
   "Treść wpisu aktywności nie może być pusta.": "O texto da entrada de atividade não pode ficar vazio.",
-  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "A entrada de atividade tem {0} bytes UTF-8 e passa do limite de {1} bytes (64 KiB) do contrato do Skribly Core."
+  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "A entrada de atividade tem {0} bytes UTF-8 e passa do limite de {1} bytes (64 KiB) do contrato do Skribly Core.",
+  "Rejestr agentów ACP": "Registro de agentes ACP",
+  "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
+  "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Baixa a lista de agentes compatíveis com o Agent Client Protocol, com a origem e uma prévia do comando de instalação (só como texto). Nenhum script é executado automaticamente.",
+  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Só quando você abre a lista de agentes ACP em Configurações.",
+  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Para você escolher agentes que falam o protocolo ACP."
 }

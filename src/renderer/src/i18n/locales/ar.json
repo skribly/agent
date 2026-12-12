@@ -4506,5 +4506,10 @@
   "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "فقط عندما تفعّل تقارير الجلسات لمشروع وتبدأ مهمة مرتبطة بـ Skribly Tracker.",
   "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "ليرى الفريق تقدّم جلسة الوكيل وحالات الانتظار دون نسخ الملاحظات.",
   "Treść wpisu aktywności nie może być pusta.": "لا يمكن أن يكون نص إدخال النشاط فارغًا.",
-  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "حجم إدخال النشاط {0} بايت UTF-8، وهو يتجاوز حد {1} بايت (64 KiB) في عقد Skribly Core."
+  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "حجم إدخال النشاط {0} بايت UTF-8، وهو يتجاوز حد {1} بايت (64 KiB) في عقد Skribly Core.",
+  "Rejestr agentów ACP": "سجل وكلاء ACP",
+  "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
+  "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "ينزّل قائمة الوكلاء المتوافقين مع Agent Client Protocol مع مصدرهم ومعاينة أمر التثبيت (كنص فقط). لا يعمل أي سكربت تلقائيًا.",
+  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "فقط عندما تفتح قائمة وكلاء ACP في الإعدادات.",
+  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "لتسهيل اختيار الوكلاء الذين يتحدثون بروتوكول ACP."
 }

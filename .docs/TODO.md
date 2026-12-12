@@ -52,6 +52,13 @@ Generated on 2026-12-11 from the Skribly roadmap. Everything above "Local tasks"
 
 The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two sentences.` under `###` headings. A ticked task moves to `.docs/archive/DONE.md` with the date on the next run.
 
+### ACP, what is left after the transport (W3-A-T15, W3-A-T16)
+
+- [ ] **ACP session mode in a pane.** Start an agent from the registry list in a pane through `AcpClient`, beside the PTY sessions.
+- [ ] **Approvals from ACP.** Bridge `session/request_permission` to the approval queue under the pane, with the same buttons as PTY approvals.
+- [ ] **Pane state from ACP.** Map `session/update` (plan, tool calls, `stopReason`) to the pane's working, waiting and finished states.
+- [ ] **The ACP Registry page in Settings.** List the registry's agents with their read-only install text, and install only after a confirmation.
+
 ### Skills
 
 ### Plugin sandbox

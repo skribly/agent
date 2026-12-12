@@ -4506,5 +4506,10 @@
   "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "プロジェクトでセッションの報告を有効にし、Skribly Tracker に紐づいたタスクを開始したときだけです。",
   "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "メモをコピーしなくても、チームがエージェントセッションの進行と待機状態を確認できるようにするためです。",
   "Treść wpisu aktywności nie może być pusta.": "アクティビティ項目のテキストは空にできません。",
-  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "アクティビティ項目は UTF-8 で {0} バイトあり、Skribly Core の契約の上限 {1} バイト（64 KiB）を超えています。"
+  "Wpis aktywności ma {0} bajtów UTF-8, co przekracza limit {1} bajtów (64 KiB) kontraktu Skribly Core.": "アクティビティ項目は UTF-8 で {0} バイトあり、Skribly Core の契約の上限 {1} バイト（64 KiB）を超えています。",
+  "Rejestr agentów ACP": "ACP エージェントレジストリ",
+  "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
+  "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Agent Client Protocol に対応したエージェントの一覧を、ソースとインストールコマンドのプレビュー（テキストのみ）とともに取得します。スクリプトが自動で実行されることはありません。",
+  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "設定で ACP エージェントの一覧を開いたときだけです。",
+  "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "ACP に対応したエージェントを選びやすくするためです。"
 }
