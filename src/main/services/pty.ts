@@ -743,7 +743,7 @@ export function markSeen(id: string): void {
 
 export function renameTerminal(id: string, title: string): TerminalInfo {
   const s = get(id)
-  s.info.title = title.trim().slice(0, 80) || s.info.title
+  s.info.title = (typeof title === 'string' ? title.trim().slice(0, 80) : '') || s.info.title
   publish(s)
   persistSoon()
   return { ...s.info }
