@@ -9,6 +9,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { netFetch } from './network'
+import { writeFresh } from './task-files'
 
 export const AGENT_KINDS = ['claude-code', 'codex', 'gemini', 'cursor', 'other'] as const
 export type TrackerAgentKind = (typeof AGENT_KINDS)[number]
@@ -91,7 +92,10 @@ export function createFileToggleStore(filePath: string): ProjectToggleStore {
     },
     write: (ids) => {
       fs.mkdirSync(path.dirname(filePath), { recursive: true })
-      fs.writeFileSync(filePath, `${JSON.stringify([...new Set(ids)], null, 2)}\n`, { mode: 0o600 })
+      writeFresh(filePath, `${JSON.stringify([...new Set(ids)], null, 2)}\n`)
+      try {
+        fs.chmodSync(filePath, 0o600)
+      } catch {}
     }
   }
 }

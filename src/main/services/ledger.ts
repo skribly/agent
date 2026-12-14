@@ -8,6 +8,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { NetworkLedgerEntry } from '@shared/privacy'
+import { writeFresh } from './task-files'
 
 export const LEDGER_RETENTION_DAYS = 90
 export const LEDGER_RETENTION_MS = LEDGER_RETENTION_DAYS * 24 * 60 * 60 * 1000
@@ -71,10 +72,23 @@ function parseJsonl(raw: string, now: number): NetworkLedgerEntry[] {
   return out.slice(-LEDGER_MAX_ENTRIES)
 }
 
+function appendNoFollow(filePath: string, line: string): void {
+  const fd = fs.openSync(
+    filePath,
+    fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT | (fs.constants.O_NOFOLLOW ?? 0),
+    0o600
+  )
+  try {
+    fs.writeSync(fd, line)
+  } finally {
+    fs.closeSync(fd)
+  }
+}
+
 function writeJsonl(filePath: string, entries: readonly NetworkLedgerEntry[]): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 })
   const body = entries.map((e) => JSON.stringify(e)).join('\n') + (entries.length ? '\n' : '')
-  fs.writeFileSync(filePath, body, { encoding: 'utf8', mode: 0o600 })
+  writeFresh(filePath, body)
   try {
     fs.chmodSync(filePath, 0o600)
   } catch {}
@@ -104,7 +118,7 @@ export function appendLedgerEntry(entry: NetworkLedgerEntry, now = Date.now()): 
   }
   try {
     fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 })
-    fs.appendFileSync(filePath, `${JSON.stringify(entry)}\n`, { encoding: 'utf8', mode: 0o600 })
+    appendNoFollow(filePath, `${JSON.stringify(entry)}\n`)
   } catch {
     return
   }

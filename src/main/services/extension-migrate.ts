@@ -46,9 +46,14 @@ function readJson(file: string): { value?: unknown; missing?: boolean; broken?: 
 function replace(file: string, from: number, value: unknown): void {
   const backup = `${file}.v${from}.bak`
   if (!fs.existsSync(backup)) fs.copyFileSync(file, backup)
-  const tmp = `${file}.migrate-${process.pid}.tmp`
-  fs.writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`)
-  fs.renameSync(tmp, file)
+  const tmp = `${file}.migrate-${process.pid}.${Math.random().toString(36).slice(2, 10)}.tmp`
+  try {
+    fs.writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { flag: 'wx' })
+    fs.renameSync(tmp, file)
+  } catch (error) {
+    fs.rmSync(tmp, { force: true })
+    throw error
+  }
 }
 
 function migrateGrants(extensions: string, report: MigrationReport): void {
