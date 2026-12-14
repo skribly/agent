@@ -46,6 +46,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Changed
 
+- **Translations.** Three dictionary entries that no source uses any more, `Kopiuj polecenie instalacji`, `Zamknij Historia` and `Model domyślny`, are removed from `en.json` and the ten locale files; the unused list of the coverage test drops them too.
 - **Comments folded into headers, README brought up to date.** The two Python scripts carry English headers and no comments in their bodies, `dependabot.yml` has its header; the README lists the missing how-to pages, the `check:rules` and per-system `dist` scripts, the seventh read-only MCP tool and the remote view; `CONTRIBUTING.md` says what `npm run check` runs.
 - README: the Agents part names the remote view and guest links, the window snapshot and the subscription limits in the title bar, and the Features list says that `TASK.md` carries a copy of `AGENTS.md` for agents that do not read it (#145).
 - **Fields of a pane in the CLI reference.** `.docs/reference/cli-and-mcp.md` lists the fields that `skribly agent list`, `skribly pane list` and the panes returned by `agent start`, `pane create` and `pane rename` have, and says that a field that is not set is left out. The `TODO: verify` note about their shape is gone (#209).
