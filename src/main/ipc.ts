@@ -570,8 +570,10 @@ const handlers: Api = {
     acceptOwnChange(trackerId, key)
   },
   taskAssign: async (trackerId, key, to) => (await client(trackerId)).assign(key, to),
-  taskCreate: async ({ trackerId, ...input }) => {
-    if (!input.title.trim()) throw new Error('Podaj tytuł zadania.')
+  taskCreate: async (args) => {
+    if (!args || typeof args !== 'object') throw new Error('Podaj tytuł zadania.')
+    const { trackerId, ...input } = args
+    if (typeof input.title !== 'string' || !input.title.trim()) throw new Error('Podaj tytuł zadania.')
     if (!input.project) throw new Error('Wybierz projekt, repozytorium albo zespół.')
     return (await client(trackerId)).create({ ...input, title: input.title.trim() })
   },
