@@ -239,7 +239,7 @@ export async function checkout(cwd: string, branch: string, create = false): Pro
 }
 
 export async function commit(cwd: string, message: string): Promise<{ hash: string }> {
-  const clean = stripTrailers(message).trim()
+  const clean = typeof message === 'string' ? stripTrailers(message).trim() : ''
   if (!clean) throw new Error('Pusta wiadomość commita.')
   await git(cwd, ['commit', '-F', '-'], clean + '\n')
   return { hash: (await git(cwd, ['rev-parse', '--short', 'HEAD'])).trim() }
