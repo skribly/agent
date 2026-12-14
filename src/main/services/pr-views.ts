@@ -74,8 +74,18 @@ const save = (all: Record<string, { selected: string; custom: PrSavedView[] }>):
   writeJson(FILE, { version: 1, byProject: all })
 }
 
-const viewsOf = (projectId: string): { selected: string; custom: PrSavedView[] } =>
-  load()[projectId] ?? { selected: 'open', custom: [] }
+const entryOf = (
+  all: Record<string, { selected: string; custom: PrSavedView[] }>,
+  projectId: string
+): { selected: string; custom: PrSavedView[] } =>
+  typeof projectId === 'string' && Object.hasOwn(all, projectId) ? all[projectId] : { selected: 'open', custom: [] }
+
+const projectOf = (projectId: string): string => {
+  if (typeof projectId !== 'string' || !projectId.trim() || projectId === '__proto__') throw new Error('Brak projektu.')
+  return projectId
+}
+
+const viewsOf = (projectId: string): { selected: string; custom: PrSavedView[] } => entryOf(load(), projectId)
 
 const listOf = (entry: { selected: string; custom: PrSavedView[] }): PrViewsSnapshot => {
   const views = [...BUILTIN_PR_VIEWS, ...entry.custom]
@@ -86,8 +96,9 @@ const listOf = (entry: { selected: string; custom: PrSavedView[] }): PrViewsSnap
 export const prViews = (projectId: string): PrViewsSnapshot => listOf(viewsOf(projectId))
 
 export const prViewSelect = (projectId: string, id: string): PrViewsSnapshot => {
+  projectOf(projectId)
   const all = load()
-  const entry = all[projectId] ?? { selected: 'open', custom: [] }
+  const entry = entryOf(all, projectId)
   const next = { ...entry, selected: id }
   all[projectId] = next
   save(all)
@@ -95,12 +106,13 @@ export const prViewSelect = (projectId: string, id: string): PrViewsSnapshot => 
 }
 
 export const prViewSave = (projectId: string, draft: Omit<PrSavedView, 'id' | 'builtin'>): PrViewsSnapshot => {
-  const name = draft.name.trim()
+  projectOf(projectId)
+  const name = draft && typeof draft === 'object' && typeof draft.name === 'string' ? draft.name.trim() : ''
   if (!name) throw new Error('Nazwa widoku jest wymagana.')
   const [view] = parseCustom([{ ...draft, name, id: `view-${randomUUID()}` }])
   if (!view) throw new Error('Nazwa widoku jest wymagana.')
   const all = load()
-  const entry = all[projectId] ?? { selected: 'open', custom: [] }
+  const entry = entryOf(all, projectId)
   const next = { selected: view.id, custom: [...entry.custom, view] }
   all[projectId] = next
   save(all)
@@ -109,8 +121,9 @@ export const prViewSave = (projectId: string, draft: Omit<PrSavedView, 'id' | 'b
 
 export const prViewDelete = (projectId: string, id: string): PrViewsSnapshot => {
   if (BUILTIN_PR_VIEWS.some((v) => v.id === id)) throw new Error('Wbudowanego widoku nie można usunąć.')
+  projectOf(projectId)
   const all = load()
-  const entry = all[projectId] ?? { selected: 'open', custom: [] }
+  const entry = entryOf(all, projectId)
   const custom = entry.custom.filter((v) => v.id !== id)
   const selected = entry.selected === id ? 'open' : entry.selected
   const next = { selected, custom }
