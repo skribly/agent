@@ -32,8 +32,14 @@ export function sideContext(messages: SideTurn[]): string {
     .join('\n\n')
 }
 
+function clipUnits(text: string, max: number): string {
+  const cut = text.slice(0, max)
+  const last = cut.charCodeAt(cut.length - 1)
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut
+}
+
 export function sideTitle(title: string): string {
-  return `Pobocznie · ${title}`.slice(0, 80)
+  return clipUnits(`Pobocznie · ${title}`, 80)
 }
 
 export function sideNote(title: string): string {
