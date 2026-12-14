@@ -4043,6 +4043,7 @@
   "Niepoprawny numer pull requesta.": "プルリクエスト番号が正しくありません。",
   "Niepoprawna nazwa gałęzi bazowej.": "ベースブランチ名が正しくありません。",
   "Niepoprawna nazwa pliku.": "ファイル名が正しくありません。",
+  "Niepoprawne dane pliku.": "ファイルのデータが無効です。",
   "Niepoprawne dane obrazu.": "画像データが正しくありません。",
   "Niepoprawna ścieżka pliku.": "ファイルパスが正しくありません。",
   "Otwarto czat dla zgłoszenia #{0}.": "課題 #{0} のチャットを開きました。",

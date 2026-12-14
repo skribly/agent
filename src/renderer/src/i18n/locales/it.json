@@ -4043,6 +4043,7 @@
   "Niepoprawny numer pull requesta.": "Numero di pull request non valido.",
   "Niepoprawna nazwa gałęzi bazowej.": "Nome del branch base non valido.",
   "Niepoprawna nazwa pliku.": "Nome del file non valido.",
+  "Niepoprawne dane pliku.": "Dati del file non validi.",
   "Niepoprawne dane obrazu.": "Dati dell'immagine non validi.",
   "Niepoprawna ścieżka pliku.": "Percorso del file non valido.",
   "Otwarto czat dla zgłoszenia #{0}.": "Aperta una chat per l’issue #{0}.",

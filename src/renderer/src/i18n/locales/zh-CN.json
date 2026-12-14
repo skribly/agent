@@ -4043,6 +4043,7 @@
   "Niepoprawny numer pull requesta.": "拉取请求编号无效。",
   "Niepoprawna nazwa gałęzi bazowej.": "基础分支名称无效。",
   "Niepoprawna nazwa pliku.": "文件名无效。",
+  "Niepoprawne dane pliku.": "文件数据无效。",
   "Niepoprawne dane obrazu.": "图像数据无效。",
   "Niepoprawna ścieżka pliku.": "文件路径无效。",
   "Otwarto czat dla zgłoszenia #{0}.": "已为议题 #{0} 打开聊天。",
