@@ -630,7 +630,10 @@ const handlers: Api = {
   taskLifecycle: async (opts) => taskLifecycle(opts),
   localTaskText: async (opts) => localTaskText(opts),
   taskLabels: async () => taskLabels(),
-  taskLabelsSet: async (trackerId, key, labels) => setTaskLabels(trackerId, key, labels),
+  taskLabelsSet: async (trackerId, key, labels) => {
+    if (typeof labels !== 'string' && !Array.isArray(labels)) throw new Error('Niepoprawne etykiety.')
+    return setTaskLabels(trackerId, key, Array.isArray(labels) ? labels.filter((l) => typeof l === 'string') : labels)
+  },
   taskSyncMerged: async (projectId) => syncMergedTasks(projectId),
   taskStageInfo: async (key, projectId) => taskStageInfo(key, projectId),
   taskStage: async (opts) => runTaskStage(opts),
