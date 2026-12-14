@@ -741,9 +741,15 @@ export function markSeen(id: string): void {
   if (s.info.status === 'done') setStatus(s, 'idle')
 }
 
+function clipUnits(text: string, max: number): string {
+  const cut = text.slice(0, max)
+  const last = cut.charCodeAt(cut.length - 1)
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut
+}
+
 export function renameTerminal(id: string, title: string): TerminalInfo {
   const s = get(id)
-  s.info.title = title.trim().slice(0, 80) || s.info.title
+  s.info.title = clipUnits(title.trim(), 80) || s.info.title
   publish(s)
   persistSoon()
   return { ...s.info }
