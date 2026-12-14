@@ -4,7 +4,7 @@
     "keys": []
   },
   "unused": {
-    "count": 84,
+    "count": 81,
     "keys": [
       "… (Enter wysyła, Shift+Enter nowa linia)",
       "{0} (zmiany)",
@@ -29,7 +29,6 @@
       "Każda nowa wersja z GitHuba pobiera się w tle. Przewodnik uruchomisz ponownie z widoku Pomoc. Miłej pracy!",
       "Kimi CLI — kliknij, aby zainstalować",
       "Kontener api-django-worker-1 restartuje się w pętli (4× w 2 min). Otwórz widok Docker, żeby zobaczyć logi.",
-      "Kopiuj polecenie instalacji",
       "Motyw: jak system — zmień dzień / noc",
       "Najpierw Ctrl+B (puść), potem klawisz — jak w tmux i herdr. Skróty działają także wtedy, gdy fokus jest w terminalu.",
       "Nowa karta (Ctrl+B c)",
@@ -74,7 +73,6 @@
       "Wyłącz Superpowers",
       "Wypróbuj ⌃B",
       "Zamknij (Ctrl+B x)",
-      "Zamknij Historia",
       "Zaznacz Audyt bezpieczeństwa",
       "Zaznacz Audyt WCAG 2.2 AA",
       "Zaznacz Commit w stylu projektu",
@@ -88,8 +86,7 @@
       "Zaznacz Sprawdzenie w przeglądarce",
       "Zaznacz Szukanie przyczyny błędu",
       "Zaznacz Techniczny audyt SEO",
-      "Zaznacz Wycena zadania",
-      "Model domyślny"
+      "Zaznacz Wycena zadania"
     ]
   }
 }
