@@ -191,7 +191,7 @@ export async function logTime(trackerId: string, key: string, entry: TimeEntryIn
 }
 
 export async function searchTasks(query: string, opts: { trackerId?: string; project?: string } = {}): Promise<Task[]> {
-  if (!query.trim()) return []
+  if (typeof query !== 'string' || !query.trim()) return []
   const accounts = listAccounts().filter((a) => a.hasSecret && (!opts.trackerId || a.id === opts.trackerId))
   const results = await Promise.allSettled(
     accounts.map(async (a) => (await client(a.id)).search(query, opts.trackerId ? opts.project : undefined))
