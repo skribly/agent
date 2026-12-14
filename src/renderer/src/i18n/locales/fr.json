@@ -4550,5 +4550,7 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "Aucune connexion sortante au cours des 90 derniers jours.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Chaque connexion sortante que l'application a envoyée ou que l'interrupteur a arrêtée, conservée localement 90 jours avec l'hôte, le nombre d'octets, l'heure et, le cas échéant, la tâche ou le panneau. Les adresses localhost sont ignorées.",
   "Zapisano rejestr sieciowy: {0}": "Journal réseau enregistré : {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} o envoyés / {1} o reçus"
+  "{0} B wysłane / {1} B odebrane": "{0} o envoyés / {1} o reçus",
+  "Raportuj sesje agenta do Skribly Trackera": "Signaler les sessions d'agent à Skribly Tracker",
+  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "Désactivé par défaut. Une fois activé, les changements d'état des panneaux d'agent lancés pour une tâche et le passage de relais de STATE.md sont envoyés à la session d'agent de la tâche dans Skribly Tracker."
 }

@@ -4550,5 +4550,7 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "لم تكن هناك اتصالات صادرة بعد خلال آخر 90 يومًا.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "كل اتصال صادر أرسله التطبيق أو أوقفه المفتاح، محفوظ محليًا لمدة 90 يومًا مع المضيف وعدد البايتات والوقت والمهمة أو اللوحة إن وُجدت. تُستثنى عناوين localhost.",
   "Zapisano rejestr sieciowy: {0}": "حُفظ سجل الشبكة: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} بايت مُرسلة / {1} بايت مُستلمة"
+  "{0} B wysłane / {1} B odebrane": "{0} بايت مُرسلة / {1} بايت مُستلمة",
+  "Raportuj sesje agenta do Skribly Trackera": "الإبلاغ عن جلسات الوكيل إلى Skribly Tracker",
+  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "متوقف افتراضيًا. عند تشغيله، تُرسل تغييرات حالة لوحات الوكيل التي بدأت لمهمة والتسليم من STATE.md إلى جلسة الوكيل الخاصة بالمهمة في Skribly Tracker."
 }

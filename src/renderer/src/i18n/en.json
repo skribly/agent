@@ -4550,5 +4550,7 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped.",
   "Zapisano rejestr sieciowy: {0}": "Network ledger saved: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} B sent / {1} B received"
+  "{0} B wysłane / {1} B odebrane": "{0} B sent / {1} B received",
+  "Raportuj sesje agenta do Skribly Trackera": "Report agent sessions to Skribly Tracker",
+  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "Off by default. When on, state changes of agent panes started for a task and the hand-off from STATE.md go to the agent session of the task in Skribly Tracker."
 }

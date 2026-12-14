@@ -4550,5 +4550,7 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "Za posledních 90 dní zatím nebylo žádné odchozí připojení.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Každé odchozí připojení, které aplikace odeslala nebo které zastavil přepínač, uložené místně na 90 dní s hostitelem, počtem bajtů, časem a volitelně úkolem nebo panelem. Adresy localhost jsou vynechány.",
   "Zapisano rejestr sieciowy: {0}": "Záznam sítě uložen: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} B odesláno / {1} B přijato"
+  "{0} B wysłane / {1} B odebrane": "{0} B odesláno / {1} B přijato",
+  "Raportuj sesje agenta do Skribly Trackera": "Hlásit relace agenta do Skribly Trackeru",
+  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "Ve výchozím stavu vypnuto. Když je zapnuto, změny stavu panelů agenta spuštěných pro úkol a předání ze STATE.md se posílají do relace agenta úkolu ve Skribly Trackeru."
 }

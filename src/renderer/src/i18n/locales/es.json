@@ -4550,5 +4550,7 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "En los últimos 90 días todavía no ha habido conexiones salientes.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Cada conexión saliente que la aplicación envió o que el interruptor detuvo, guardada localmente durante 90 días con el host, los bytes, la hora y, si hay, la tarea o el panel. Las direcciones localhost se omiten.",
   "Zapisano rejestr sieciowy: {0}": "Registro de red guardado: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} B enviados / {1} B recibidos"
+  "{0} B wysłane / {1} B odebrane": "{0} B enviados / {1} B recibidos",
+  "Raportuj sesje agenta do Skribly Trackera": "Informar de las sesiones del agente a Skribly Tracker",
+  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "Desactivado por defecto. Si se activa, los cambios de estado de los paneles de agente iniciados para una tarea y la entrega de STATE.md llegan a la sesión del agente de la tarea en Skribly Tracker."
 }

@@ -4550,5 +4550,7 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "过去 90 天内还没有出站连接。",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "应用发送的或被开关阻止的每个出站连接，在本地保存 90 天，包含主机、字节数、时间，以及可选的任务或窗格。localhost 地址不计入。",
   "Zapisano rejestr sieciowy: {0}": "网络记录已保存：{0}",
-  "{0} B wysłane / {1} B odebrane": "已发送 {0} B / 已接收 {1} B"
+  "{0} B wysłane / {1} B odebrane": "已发送 {0} B / 已接收 {1} B",
+  "Raportuj sesje agenta do Skribly Trackera": "向 Skribly Tracker 报告智能体会话",
+  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "默认关闭。开启后，为任务启动的智能体面板的状态变化以及 STATE.md 的交接会发送到 Skribly Tracker 中该任务的智能体会话。"
 }

@@ -4550,5 +4550,7 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "За останні 90 днів ще не було вихідних з’єднань.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Кожне вихідне з’єднання, яке надіслав застосунок або зупинив перемикач, зберігається локально 90 днів із хостом, кількістю байтів, часом і, за потреби, завданням або панеллю. Адреси localhost пропускаються.",
   "Zapisano rejestr sieciowy: {0}": "Мережевий журнал збережено: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} Б надіслано / {1} Б отримано"
+  "{0} B wysłane / {1} B odebrane": "{0} Б надіслано / {1} Б отримано",
+  "Raportuj sesje agenta do Skribly Trackera": "Повідомляти про сесії агента в Skribly Tracker",
+  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "Типово вимкнено. Коли ввімкнено, зміни стану панелей агента, запущених для завдання, і передача зі STATE.md надходять до сесії агента завдання в Skribly Tracker."
 }

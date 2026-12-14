@@ -6812,6 +6812,8 @@ const dockerApi: { [K in keyof Api as K extends `docker${string}` ? K : never]: 
 
 const visualBaselines = new Set<string>()
 
+const mockTrackerReporting = new Set<string>()
+
 export const mockApi: Api = {
   ...dockerApi,
   ...createVcsMockApi(() => mockApi),
@@ -6910,6 +6912,14 @@ export const mockApi: Api = {
     await tick()
   },
 
+  async trackerSessionReportingGet(projectId) {
+    return mockTrackerReporting.has(projectId)
+  },
+  async trackerSessionReportingSet(projectId, enabled) {
+    if (enabled) mockTrackerReporting.add(projectId)
+    else mockTrackerReporting.delete(projectId)
+    return enabled
+  },
   async agentsDetect(force) {
     await tick(force ? 600 : 80, force ? 1000 : 200)
     return clone(AGENTS)
