@@ -61,6 +61,8 @@ its default field by field. A new choice is added there, to the search index and
 
 ## Agents, sessions and tasks
 
+The **ACP Registry** section lists the agents of the official Agent Client Protocol registry with their read-only install text. It is not a stored setting: the list is fetched from cdn.agentclientprotocol.com when the section opens. **Install** shows the package install command (`npm install -g` for an `npx` agent, `uv tool install` for a `uvx` agent) and runs it in the install terminal only after the confirmation; an agent shipped as a binary archive has no Install button.
+
 | Key                   | Default                  | Where                                               | What it does                                                                                                                                                                                                                  |
 | --------------------- | ------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `defaultAgent`        | `"claude"`               | Settings → Agents → Default agent                   | the agent suggested for tasks, audits, skills and commit fixes                                                                                                                                                                |

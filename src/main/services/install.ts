@@ -2,12 +2,15 @@
  * Plans and executes installation of tools required by coding agents.
  * It detects available commands, emits progress events, and reports installation results to the UI.
  * An id of the form update:<agent> runs that agent's own update command in the same kind of hidden terminal.
+ * An id of the form acp:<agent> installs that agent of the ACP Registry with the package install command the registry
+ * loader built from its validated package name (npm install -g or uv tool install); the renderer sends only the id.
  */
 import os from 'node:os'
 import type { AgentId, InstallPlan, InstallStart } from '@shared/types'
 import { updateCommandOf } from '@shared/cli-update'
 import { emit } from '../bus'
 import { which } from '../env'
+import { acpRegistryAgents } from './acp/registry'
 import { AGENTS } from './agents'
 import { clearCliUpdateCache } from './cli-update'
 import { guard } from './network'
@@ -199,8 +202,26 @@ export function installPlan(id: string): InstallPlan {
 const MARK = '__SKRIBLY_INSTALL_'
 const MARK_RE = /__SKRIBLY_INSTALL_(\d+)__/
 
+export const ACP_INSTALL_PREFIX = 'acp:'
+
+export async function acpInstallPlan(id: string): Promise<InstallPlan> {
+  const agentId = id.slice(ACP_INSTALL_PREFIX.length)
+  let agent = (await acpRegistryAgents()).find((a) => a.id === agentId)
+  if (!agent) agent = (await acpRegistryAgents(true)).find((a) => a.id === agentId)
+  if (!agent?.installCommand) throw new Error(`Nie wiem, jak zainstalować „${agentId}”.`)
+  const command = agent.installCommand
+  return {
+    id,
+    name: agent.name,
+    command,
+    ...(command.startsWith('npm ') ? { requires: 'node' as const } : {}),
+    interactive: false,
+    ...(agent.repository ? { url: agent.repository } : {})
+  }
+}
+
 export async function installTool(id: string): Promise<InstallStart> {
-  const plan = installPlan(id)
+  const plan = id.startsWith(ACP_INSTALL_PREFIX) ? await acpInstallPlan(id) : installPlan(id)
   if (!plan.command) return { kind: 'url', plan }
   guard('tool-install')
   if (plan.requires && !present(plan.requires)) return { kind: 'needs', plan, prerequisite: plan.requires }

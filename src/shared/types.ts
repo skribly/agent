@@ -100,6 +100,7 @@
  * pane); a click on a failure notification opens the Docker view on that container; a choice in the tray menu shows a
  * project in the Agents view or opens Settings.
  */
+import type { AcpRegistryEntry } from './acp-registry'
 import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
@@ -1300,6 +1301,7 @@ export interface Api {
   agentsDetect(force?: boolean): Promise<AgentInfo[]>
   agentCliUpdates(force?: boolean): Promise<Partial<Record<AgentId, AgentCliUpdate>>>
 
+  acpRegistryList(refresh?: boolean): Promise<AcpRegistryEntry[]>
   termCreate(opts: TerminalCreate): Promise<TerminalInfo>
   termList(): Promise<TerminalInfo[]>
   termWrite(id: string, data: string): Promise<void>

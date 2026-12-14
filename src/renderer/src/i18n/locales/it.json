@@ -4550,5 +4550,16 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "Negli ultimi 90 giorni non ci sono ancora state connessioni in uscita.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Ogni connessione in uscita che l'app ha inviato o che l'interruttore ha fermato, salvata in locale per 90 giorni con host, byte, ora e, se presenti, attività o pannello. Gli indirizzi localhost sono esclusi.",
   "Zapisano rejestr sieciowy: {0}": "Registro di rete salvato: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} B inviati / {1} B ricevuti"
+  "{0} B wysłane / {1} B odebrane": "{0} B inviati / {1} B ricevuti",
+  "Agenci z oficjalnego rejestru Agent Client Protocol. Instrukcja instalacji jest tylko tekstem do odczytu. Skribly instaluje agenta dopiero po Twoim potwierdzeniu, a archiwów wydań binarnych nigdy nie pobiera.": "Agenti dal registro ufficiale Agent Client Protocol. Le istruzioni di installazione sono testo di sola lettura. Skribly installa un agente solo dopo la tua conferma e non scarica mai gli archivi delle versioni binarie.",
+  "Nie udało się pobrać rejestru agentów ACP": "Impossibile caricare il registro degli agenti ACP",
+  "Brak agentów do pokazania.": "Nessun agente da mostrare.",
+  "Instalacja (tylko tekst)": "Installazione (solo testo)",
+  "Rejestr nie podaje instrukcji instalacji.": "Il registro non indica istruzioni di installazione.",
+  "Skribly uruchomi to polecenie w swoim terminalu instalacji. Pakiet pochodzi z rejestru ACP, więc sprawdź je przed potwierdzeniem": "Skribly eseguirà questo comando nel proprio terminale di installazione. Il pacchetto proviene dal registro ACP, quindi controllalo prima di confermare",
+  "Instrukcja z rejestru (tylko tekst)": "Istruzioni del registro (solo testo)",
+  "Szukaj agenta w rejestrze": "Cerca un agente nel registro",
+  "Szukaj agenta": "Cerca un agente",
+  "Zainstalować {0}?": "Installare {0}?",
+  "Agenci ACP i instalacja po potwierdzeniu": "Agenti ACP e installazione dopo conferma"
 }

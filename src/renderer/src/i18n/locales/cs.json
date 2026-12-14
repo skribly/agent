@@ -4550,5 +4550,16 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "Za posledních 90 dní zatím nebylo žádné odchozí připojení.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Každé odchozí připojení, které aplikace odeslala nebo které zastavil přepínač, uložené místně na 90 dní s hostitelem, počtem bajtů, časem a volitelně úkolem nebo panelem. Adresy localhost jsou vynechány.",
   "Zapisano rejestr sieciowy: {0}": "Záznam sítě uložen: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} B odesláno / {1} B přijato"
+  "{0} B wysłane / {1} B odebrane": "{0} B odesláno / {1} B přijato",
+  "Agenci z oficjalnego rejestru Agent Client Protocol. Instrukcja instalacji jest tylko tekstem do odczytu. Skribly instaluje agenta dopiero po Twoim potwierdzeniu, a archiwów wydań binarnych nigdy nie pobiera.": "Agenti z oficiálního registru Agent Client Protocol. Pokyny k instalaci jsou text jen ke čtení. Skribly nainstaluje agenta až po vašem potvrzení a archivy binárních vydání nikdy nestahuje.",
+  "Nie udało się pobrać rejestru agentów ACP": "Registr agentů ACP se nepodařilo načíst",
+  "Brak agentów do pokazania.": "Nejsou žádní agenti k zobrazení.",
+  "Instalacja (tylko tekst)": "Instalace (jen text)",
+  "Rejestr nie podaje instrukcji instalacji.": "Registr neuvádí pokyny k instalaci.",
+  "Skribly uruchomi to polecenie w swoim terminalu instalacji. Pakiet pochodzi z rejestru ACP, więc sprawdź je przed potwierdzeniem": "Skribly spustí tento příkaz ve svém instalačním terminálu. Balíček pochází z registru ACP, proto ho před potvrzením zkontrolujte",
+  "Instrukcja z rejestru (tylko tekst)": "Pokyny z registru (jen text)",
+  "Szukaj agenta w rejestrze": "Hledat agenta v registru",
+  "Szukaj agenta": "Hledat agenta",
+  "Zainstalować {0}?": "Nainstalovat {0}?",
+  "Agenci ACP i instalacja po potwierdzeniu": "Agenti ACP a instalace po potvrzení"
 }

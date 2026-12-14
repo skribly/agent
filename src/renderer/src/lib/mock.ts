@@ -9521,6 +9521,37 @@ export const mockApi: Api = {
     if (url) mockDrafts.delete(url)
   },
 
+  async acpRegistryList() {
+    await tick()
+    return [
+      {
+        id: 'gemini',
+        name: 'Gemini CLI',
+        version: '0.73.0',
+        description: "Google's official CLI for Gemini",
+        repository: 'https://github.com/google-gemini/gemini-cli',
+        installCommandText: 'npx -- @google/gemini-cli@0.73.0 --acp',
+        installCommand: 'npm install -g @google/gemini-cli@0.73.0'
+      },
+      {
+        id: 'fast-agent',
+        name: 'fast-agent',
+        version: '0.10.66',
+        description: 'Code and build agents with comprehensive multi-provider support',
+        repository: 'https://github.com/evalstate/fast-agent',
+        installCommandText: 'uvx fast-agent-acp==0.10.66 -x',
+        installCommand: 'uv tool install fast-agent-acp==0.10.66'
+      },
+      {
+        id: 'goose',
+        name: 'goose',
+        version: '1.63.0',
+        description: 'A local, extensible, open source AI agent that automates engineering tasks',
+        repository: 'https://github.com/block/goose',
+        installCommandText: 'binary release archive (darwin-aarch64, linux-x86_64, windows-x86_64)'
+      }
+    ]
+  },
   async installPlan(id) {
     await tick()
     return mockInstallPlan(id)
@@ -9649,6 +9680,11 @@ function mockInstallPlan(id: string): InstallPlan {
     brew: ['Homebrew', 'install.sh'],
     python: ['Python', 'brew install python'],
     git: ['Git', 'xcode-select --install']
+  }
+  if (id.startsWith('acp:')) {
+    const command =
+      id === 'acp:fast-agent' ? 'uv tool install fast-agent-acp==0.10.66' : 'npm install -g @google/gemini-cli@0.73.0'
+    return { id, name: id.slice(4), command, interactive: false }
   }
   const [name, command] = other[id] || [id, `install ${id}`]
   return { id, name, command, interactive: false }

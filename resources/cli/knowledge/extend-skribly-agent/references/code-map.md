@@ -219,6 +219,7 @@ The bridge between the renderer and the main process.
 Types and pure helpers compiled into both processes; no Node or Electron import.
 
 - `accessibility.ts`: This module holds the reader settings of the Agent: the switches of the accessibility panel of the Skribly sites, with the same names, values and order, taken from @skribly/ui (site/a11y): text sizes 100 to 140, the colour modes grayscale, contrast, invert and light (one at a time), and the reading options links, font, motion and focus.
+- `acp-registry.ts`: Shared shape of one agent of the ACP Registry as the ACP Registry page in Settings lists it: the name, version and description, the repository link, the registry's install instructions as read-only text, and the package install command that runs only after the person confirms it (none for a binary distribution).
 - `additions.ts`: Shared model of the Extensions tab ("Rozszerzenia"): the kinds of additions a developer can bring to an agent or to a technology, their scopes, the checks every addition passes before it is stored, and the one-file bundle used by export and import.
 - `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): the shapes and pure rules shared by the main process, the view and the demo.
 - `agent-guard.ts`: The agent guard: which dangerous commands always ask, which groups of commands an agent may run without asking, and the rule entries these become for each agent (Claude Code, Codex, OpenCode).
@@ -372,6 +373,7 @@ Shared React components.
 
 - `AboutSettings.tsx`: Settings → "O aplikacji i autorzy": the version and the update channel (stable or beta, from the settings, read from the GitHub Releases of skribly/agent) with the same check for updates as the Updates section, the five authors of src/shared/authors.ts with their bundled photos and links (cards that swipe one at a time in a narrow window), the links to the repository, issues, changelog and documentation, the MIT licence text read from the LICENSE file at build time and, in a section that opens on demand, THIRD_PARTY_NOTICES.md (written by scripts/notices.mjs), loaded as its own chunk only when the section is opened.
 - `AccessibilitySettings.tsx`: This component renders the reader settings of the application interface.
+- `AcpRegistrySettings.tsx`: Settings → ACP Registry: lists the agents of the official Agent Client Protocol registry (fetched through the main process only when this page opens, honouring the "no network calls" switch) with their name, version, description, repository link and the registry's install instructions as read-only text.
 - `ActivityCard.tsx`: This component displays repository activity as recent charts and contribution heatmaps.
 - `AdditionsPanel.tsx`: Tab "Rozszerzenia" of the Plugins and MCP view: the developer's own prompts, rules, skills, MCP servers and shell commands, per agent or per technology.
 - `AgentChat.tsx`: This component renders agent chat messages and the message composer.
