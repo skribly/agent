@@ -1088,6 +1088,7 @@ const IMAGE_MIME: Record<string, string> = {
 }
 
 function imageDataUrl(file: string): string {
+  if (typeof file !== 'string') throw new Error('To nie jest obraz.')
   const ext = nodePath.extname(file).toLowerCase()
   const type = IMAGE_MIME[ext]
   if (!type) throw new Error('To nie jest obraz.')
