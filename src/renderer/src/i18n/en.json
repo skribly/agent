@@ -3462,7 +3462,6 @@
   "Panele w WSL (Windows)": "Panes in WSL (Windows)",
   "Ustawienia projektu pokazują opcję uruchamiania paneli w dystrybucji WSL. Nie zostało to sprawdzone na prawdziwym WSL.": "The project settings show the option to run panes in a WSL distribution. This has not been tried on a real WSL.",
   "Serwer MCP Skribly w każdym panelu agenta": "The Skribly MCP server in every agent pane",
-  "Każdy panel Claude Code i Codexa uruchomiony z aplikacji dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Every Claude Code and Codex pane started from the app gets the Skribly MCP server (skribly mcp, read-only) through its own flags, without changing the agents' configuration files. The flags have not been tried against installed agents.",
   "Podpowiedzi promptów": "Prompt suggestions",
   "Zapisane prompty": "Saved prompts",
   "Bez nazwy pokaże się pierwsza linia promptu": "Without a name, the first line of the prompt is shown",
@@ -4550,5 +4549,6 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped.",
   "Zapisano rejestr sieciowy: {0}": "Network ledger saved: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} B sent / {1} B received"
+  "{0} B wysłane / {1} B odebrane": "{0} B sent / {1} B received",
+  "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Every Claude Code, Codex and GitHub Copilot CLI session started from the app, whether a pane, a chat or a pipeline, gets the Skribly MCP server (skribly mcp, read-only) through its own flags, without changing the agents' configuration files. The flags have not been tried against installed agents."
 }

@@ -3462,7 +3462,6 @@
   "Panele w WSL (Windows)": "在 WSL 中运行窗格（Windows）",
   "Ustawienia projektu pokazują opcję uruchamiania paneli w dystrybucji WSL. Nie zostało to sprawdzone na prawdziwym WSL.": "项目设置中会显示在 WSL 发行版中运行窗格的选项。这尚未在真实的 WSL 上试用。",
   "Serwer MCP Skribly w każdym panelu agenta": "每个代理面板中的 Skribly MCP 服务器",
-  "Każdy panel Claude Code i Codexa uruchomiony z aplikacji dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "从应用启动的每个 Claude Code 和 Codex 面板都会通过各自的参数获得 Skribly MCP 服务器（skribly mcp，只读），无需更改代理的配置文件。这些参数尚未在已安装的代理上试过。",
   "Podpowiedzi promptów": "提示词建议",
   "Zapisane prompty": "已保存的提示词",
   "Bez nazwy pokaże się pierwsza linia promptu": "无名称时显示提示词的第一行",
@@ -4550,5 +4549,6 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "过去 90 天内还没有出站连接。",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "应用发送的或被开关阻止的每个出站连接，在本地保存 90 天，包含主机、字节数、时间，以及可选的任务或窗格。localhost 地址不计入。",
   "Zapisano rejestr sieciowy: {0}": "网络记录已保存：{0}",
-  "{0} B wysłane / {1} B odebrane": "已发送 {0} B / 已接收 {1} B"
+  "{0} B wysłane / {1} B odebrane": "已发送 {0} B / 已接收 {1} B",
+  "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "从应用启动的每个 Claude Code、Codex 和 GitHub Copilot CLI 会话（无论是面板、聊天还是流水线）都会通过各自的标志获得 Skribly MCP 服务器（skribly mcp，只读），而不会更改智能体的配置文件。这些标志尚未在已安装的智能体上试用。"
 }

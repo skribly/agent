@@ -3462,7 +3462,6 @@
   "Panele w WSL (Windows)": "Volets dans WSL (Windows)",
   "Ustawienia projektu pokazują opcję uruchamiania paneli w dystrybucji WSL. Nie zostało to sprawdzone na prawdziwym WSL.": "Les réglages du projet affichent l’option d’exécuter les volets dans une distribution WSL. Cela n’a pas été essayé sur un vrai WSL.",
   "Serwer MCP Skribly w każdym panelu agenta": "Le serveur MCP Skribly dans chaque panneau d’agent",
-  "Każdy panel Claude Code i Codexa uruchomiony z aplikacji dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Chaque panneau Claude Code et Codex lancé depuis l’application reçoit le serveur MCP Skribly (skribly mcp, en lecture seule) par ses propres options, sans modifier les fichiers de configuration des agents. Ces options n’ont pas été essayées sur des agents installés.",
   "Podpowiedzi promptów": "Suggestions de prompts",
   "Zapisane prompty": "Prompts enregistrés",
   "Bez nazwy pokaże się pierwsza linia promptu": "Sans nom, la première ligne du prompt est affichée",
@@ -4550,5 +4549,6 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "Aucune connexion sortante au cours des 90 derniers jours.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Chaque connexion sortante que l'application a envoyée ou que l'interrupteur a arrêtée, conservée localement 90 jours avec l'hôte, le nombre d'octets, l'heure et, le cas échéant, la tâche ou le panneau. Les adresses localhost sont ignorées.",
   "Zapisano rejestr sieciowy: {0}": "Journal réseau enregistré : {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} o envoyés / {1} o reçus"
+  "{0} B wysłane / {1} B odebrane": "{0} o envoyés / {1} o reçus",
+  "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Chaque session de Claude Code, Codex et GitHub Copilot CLI lancée depuis l'application, qu'il s'agisse d'un panneau, d'un chat ou d'un pipeline, reçoit le serveur MCP de Skribly (skribly mcp, en lecture seule) par ses propres options, sans modifier les fichiers de configuration des agents. Ces options n'ont pas été essayées avec des agents installés."
 }

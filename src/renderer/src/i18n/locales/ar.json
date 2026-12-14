@@ -3462,7 +3462,6 @@
   "Panele w WSL (Windows)": "الألواح في WSL (Windows)",
   "Ustawienia projektu pokazują opcję uruchamiania paneli w dystrybucji WSL. Nie zostało to sprawdzone na prawdziwym WSL.": "تعرض إعدادات المشروع خيار تشغيل الألواح داخل توزيعة WSL. لم يُجرَّب ذلك على WSL حقيقي.",
   "Serwer MCP Skribly w każdym panelu agenta": "خادم MCP من Skribly في كل لوحة وكيل",
-  "Każdy panel Claude Code i Codexa uruchomiony z aplikacji dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "تحصل كل لوحة Claude Code وCodex تُشغَّل من التطبيق على خادم MCP من Skribly ‏(skribly mcp، للقراءة فقط) عبر خياراتها الخاصة، دون تغيير ملفات إعداد الوكلاء. لم تُجرَّب هذه الخيارات على وكلاء مثبتين.",
   "Podpowiedzi promptów": "اقتراحات الأوامر",
   "Zapisane prompty": "الأوامر المحفوظة",
   "Bez nazwy pokaże się pierwsza linia promptu": "بلا اسم يظهر السطر الأول من الأمر",
@@ -4550,5 +4549,6 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "لم تكن هناك اتصالات صادرة بعد خلال آخر 90 يومًا.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "كل اتصال صادر أرسله التطبيق أو أوقفه المفتاح، محفوظ محليًا لمدة 90 يومًا مع المضيف وعدد البايتات والوقت والمهمة أو اللوحة إن وُجدت. تُستثنى عناوين localhost.",
   "Zapisano rejestr sieciowy: {0}": "حُفظ سجل الشبكة: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} بايت مُرسلة / {1} بايت مُستلمة"
+  "{0} B wysłane / {1} B odebrane": "{0} بايت مُرسلة / {1} بايت مُستلمة",
+  "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "تحصل كل جلسة من Claude Code وCodex وGitHub Copilot CLI تبدأ من التطبيق، سواء كانت لوحة أو محادثة أو مسار عمل، على خادم Skribly MCP ‏(skribly mcp، للقراءة فقط) عبر أعلامها الخاصة، دون تغيير ملفات إعداد الوكلاء. لم تُجرَّب هذه الأعلام على وكلاء مثبتين."
 }
