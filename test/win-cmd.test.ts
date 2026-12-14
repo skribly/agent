@@ -2,7 +2,8 @@
  * Tests of the cmd.exe line for a Windows batch file: metacharacters in an argument stay text (escaped with `^` and
  * quoted the way the C runtime reads them), npm shims under node_modules/.bin get the double escape, a line break is
  * refused, and on Windows run() and windowsCommand use the line instead of `shell: true`. An npm shim is started as
- * node with its script instead, so a multi-line prompt arrives whole.
+ * node with its script instead, so a multi-line prompt arrives whole. A shim that only starts one `.exe` (pnpm, Bun,
+ * Scoop) starts that program directly, for the same reason.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -15,7 +16,14 @@ const execFile = vi.fn<(...args: unknown[]) => { stdin: null }>((...args: unknow
   return { stdin: null }
 })
 vi.mock('node:child_process', async (load) => ({ ...(await load<object>()), execFile }))
-import { cmdInvocation, escapeArgument, escapeCommand, isBatchFile, npmShimScript } from '../src/shared/win-cmd'
+import {
+  cmdInvocation,
+  escapeArgument,
+  escapeCommand,
+  exeShimTarget,
+  isBatchFile,
+  npmShimScript
+} from '../src/shared/win-cmd'
 
 describe('escapeArgument', () => {
   it('quotes and escapes every cmd.exe metacharacter', () => {
@@ -174,5 +182,60 @@ describe('npm shims on Windows', () => {
     const { windowsCommand } = await import('../src/main/env')
     expect(windowsCommand(shim, ['x']).windowsVerbatimArguments).toBe(true)
     expect(() => windowsCommand(shim, ['a\nb'])).toThrow(/nowej linii/)
+  })
+})
+
+function exeShimFile(body: string, programs: string[]): { shim: string; dir: string } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'win-exe-shim-'))
+  for (const program of programs) {
+    fs.mkdirSync(path.dirname(path.join(dir, program)), { recursive: true })
+    fs.writeFileSync(path.join(dir, program), '')
+  }
+  const shim = path.join(dir, 'agent.cmd')
+  fs.writeFileSync(shim, body)
+  return { shim, dir }
+}
+
+describe('shims that start one .exe', () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')
+  afterEach(() => {
+    if (platform) Object.defineProperty(process, 'platform', platform)
+  })
+
+  it('reads the program of pnpm, Bun and Scoop shims', () => {
+    expect(exeShimTarget('@echo off\r\n"%~dp0\\claude.exe"   %*\r\n')).toBe('%~dp0\\claude.exe')
+    expect(exeShimTarget('@"%~dp0\\gemini.exe" %*')).toBe('%~dp0\\gemini.exe')
+    expect(exeShimTarget('@echo off\n"C:\\scoop\\apps\\codex\\current\\codex.exe" %*\n')).toBe(
+      'C:\\scoop\\apps\\codex\\current\\codex.exe'
+    )
+    expect(exeShimTarget('@echo off\r\n"%~dp0\\x.exe" %1 %2 %3 %4 %5 %6 %7 %8 %9')).toBe('%~dp0\\x.exe')
+  })
+
+  it('leaves a batch file that does more than start the program', () => {
+    expect(exeShimTarget('@echo off\r\nset FOO=1\r\n"%~dp0\\x.exe" %*')).toBeUndefined()
+    expect(exeShimTarget('"%~dp0\\x.exe" %* & del /q *')).toBeUndefined()
+    expect(exeShimTarget('"%~dp0\\x.cmd" %*')).toBeUndefined()
+    expect(exeShimTarget('@echo off')).toBeUndefined()
+  })
+
+  it('starts the program directly, so a multi-line prompt reaches it whole', async () => {
+    const { shim, dir } = exeShimFile('@echo off\r\n"%~dp0\\claude.exe"   %*\r\n', ['claude.exe'])
+    onWindows()
+    const { run } = await import('../src/main/env')
+    const prompt = 'First line & more\nSecond line | rest'
+    expect((await run(shim, ['-p', prompt])).code).toBe(0)
+    const [file, args, options] = execFile.mock.calls.at(-1) as [string, string[], Record<string, unknown>]
+    expect(file).toBe(path.join(dir, 'claude.exe'))
+    expect(args).toEqual(['-p', prompt])
+    expect(options['windowsVerbatimArguments']).toBeUndefined()
+  })
+
+  it('falls back to cmd.exe when the program is missing or the path has another variable', async () => {
+    const missing = exeShimFile('@echo off\r\n"%~dp0\\gone.exe" %*\r\n', [])
+    const variable = exeShimFile('@echo off\r\n"%LOCALAPPDATA%\\x.exe" %*\r\n', [])
+    onWindows()
+    const { windowsCommand } = await import('../src/main/env')
+    expect(windowsCommand(missing.shim, ['x']).windowsVerbatimArguments).toBe(true)
+    expect(windowsCommand(variable.shim, ['x']).windowsVerbatimArguments).toBe(true)
   })
 })
