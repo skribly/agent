@@ -3832,7 +3832,7 @@
   "Nie czytam plików historii tego agenta, bo nie wyraziłeś zgody. Możesz ją dać w Ustawieniach, w dziale Prywatność i sieć.": "Não leio os arquivos de histórico deste agente porque você não deu consentimento. Você pode concedê-lo em Configurações, em Privacidade e rede.",
   "Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji i gdy wznawiasz sesję.": "Somente após o consentimento único para o agente (Configurações → Privacidade e rede): quando você abre o gráfico de tokens, o painel de uso ou o histórico de sessões e quando retoma uma sessão.",
   "Bez zgody nie czytam plików": "Sem consentimento não leio os arquivos de",
-  "Nadzorowany": "Supervised",
+  "Nadzorowany": "Supervisionado",
   "Akceptuj edycje": "Aceitar edições",
   "Auto (recenzja agenta)": "Auto (revisão do agente)",
   "Pełny dostęp": "Acesso completo",

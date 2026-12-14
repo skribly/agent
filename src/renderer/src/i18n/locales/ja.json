@@ -3832,7 +3832,7 @@
   "Nie czytam plików historii tego agenta, bo nie wyraziłeś zgody. Możesz ją dać w Ustawieniach, w dziale Prywatność i sieć.": "同意が得られていないため、このエージェントの履歴ファイルは読みません。「設定」の「プライバシーとネットワーク」で許可できます。",
   "Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji i gdy wznawiasz sesję.": "エージェントごとに一度の同意の後だけ（設定 → プライバシーとネットワーク）：トークンのグラフ、使用状況ボード、またはセッション履歴を開いたとき、およびセッションを再開したとき。",
   "Bez zgody nie czytam plików": "同意がないため、次のファイルは読みません",
-  "Nadzorowany": "Supervised",
+  "Nadzorowany": "監視あり",
   "Akceptuj edycje": "編集を承認",
   "Auto (recenzja agenta)": "自動（エージェントによる確認）",
   "Pełny dostęp": "フルアクセス",

@@ -3832,7 +3832,7 @@
   "Nie czytam plików historii tego agenta, bo nie wyraziłeś zgody. Możesz ją dać w Ustawieniach, w dziale Prywatność i sieć.": "لا أقرأ ملفات سجل هذا الوكيل لأنك لم تمنح الموافقة. يمكنك منحها في الإعدادات، ضمن الخصوصية والشبكة.",
   "Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji i gdy wznawiasz sesję.": "فقط بعد موافقة لمرة واحدة على الوكيل (الإعدادات → الخصوصية والشبكة): عند فتح مخطط الرموز أو لوحة الاستخدام أو سجل الجلسات وعند استئناف جلسة.",
   "Bez zgody nie czytam plików": "من دون موافقة لا أقرأ ملفات",
-  "Nadzorowany": "Supervised",
+  "Nadzorowany": "تحت الإشراف",
   "Akceptuj edycje": "قبول التعديلات",
   "Auto (recenzja agenta)": "تلقائي (مراجعة الوكيل)",
   "Pełny dostęp": "وصول كامل",
