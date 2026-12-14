@@ -1026,7 +1026,7 @@ async function pickFiles(title?: string): Promise<string[]> {
   const win = BrowserWindow.getFocusedWindow()
   const options = {
     properties: ['openFile', 'multiSelections'] as Array<'openFile' | 'multiSelections'>,
-    title: title ? mt(title) : mt('Wybierz pliki')
+    title: typeof title === 'string' && title ? mt(title) : mt('Wybierz pliki')
   }
   const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
   return result.canceled ? [] : result.filePaths
@@ -1083,7 +1083,7 @@ async function pickFolder(title?: string, defaultPath?: string): Promise<string 
   const win = BrowserWindow.getFocusedWindow()
   const options = {
     properties: ['openDirectory', 'createDirectory'] as Array<'openDirectory' | 'createDirectory'>,
-    title: title ? mt(title) : mt('Wybierz folder'),
+    title: typeof title === 'string' && title ? mt(title) : mt('Wybierz folder'),
     defaultPath
   }
   const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
