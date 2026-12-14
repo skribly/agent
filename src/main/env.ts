@@ -95,6 +95,10 @@ function npmShim(file: string): { node: string; script: string } | undefined {
   return node && /\.exe$/i.test(node) ? { node, script } : undefined
 }
 
+export function runsThroughCmd(file: string): boolean {
+  return process.platform === 'win32' && isBatchFile(file) && !npmShim(file)
+}
+
 export function windowsCommand(
   file: string,
   args: readonly string[]
