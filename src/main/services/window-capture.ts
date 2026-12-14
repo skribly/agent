@@ -12,6 +12,7 @@
  * Electron is passed in, so tests use a fake capturer.
  */
 import fs from 'node:fs'
+import { writeFresh } from './task-files'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { WindowCapture, WindowCaptureList, WindowCaptureSaved } from '@shared/types'
@@ -99,11 +100,11 @@ export async function captureWindow(deps: CaptureDeps, id: string): Promise<Wind
   const dir = deps.attachmentsDir()
   fs.mkdirSync(dir, { recursive: true })
   const file = path.join(dir, `${randomUUID().slice(0, 8)}-${windowFileName(source.name)}`)
-  fs.writeFileSync(file, source.thumbnail.toPNG())
+  writeFresh(file, source.thumbnail.toPNG())
   if (!deps.text) return { files: [file] }
   const read = await readWindowText({ ...deps.text, platform: deps.platform, translate: deps.translate }, file)
   if (read.status !== 'ok') return { files: [file], text: read.status, message: read.message }
   const textFile = file.replace(/\.png$/, '') + '.txt'
-  fs.writeFileSync(textFile, `${read.text}\n`)
+  writeFresh(textFile, `${read.text}\n`)
   return { files: [file, textFile], text: 'ok' }
 }
