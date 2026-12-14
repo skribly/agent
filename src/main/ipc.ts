@@ -1069,6 +1069,8 @@ function ocrResourcesDir(): string {
 }
 
 function saveAttachment(name: string, base64: string): string {
+  if (typeof name !== 'string') throw new Error('Niepoprawna nazwa pliku.')
+  if (typeof base64 !== 'string') throw new Error('Niepoprawne dane pliku.')
   const buffer = Buffer.from(base64, 'base64')
   if (buffer.length > ATTACHMENT_LIMIT) throw new Error('Plik jest za duży (limit 25 MB).')
   const dir = nodePath.join(dataDir(), 'attachments')

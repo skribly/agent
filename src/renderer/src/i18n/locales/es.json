@@ -1813,6 +1813,8 @@
   "Język interfejsu: jak system": "Idioma de la interfaz: como el sistema",
   "Dwanaście wbudowanych języków albo jak system. Zmiana działa od razu, także w menu i powiadomieniach. Więcej języków i własne tłumaczenia: Język i tłumaczenie.": "Doce idiomas integrados o como el sistema. El cambio se aplica al instante, también en los menús y las notificaciones. Más idiomas y tus propias traducciones: Idioma y traducción.",
   "Ścieżka poza katalogiem projektu.": "La ruta está fuera de la carpeta del proyecto.",
+  "Niepoprawna nazwa pliku.": "Invalid file name.",
+  "Niepoprawne dane pliku.": "Invalid file data.",
   "Nieprawidłowa nazwa gałęzi.": "Nombre de branch no válido.",
   "Instaluję…": "Instalando…",
   "Przeczytaj załączone pliki.": "Lee los archivos adjuntos.",
