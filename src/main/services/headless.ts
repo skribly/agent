@@ -213,7 +213,10 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     let pending = ''
     let stderr = ''
     const timer = setTimeout(() => child.kill(), opts.timeoutMs ?? 30 * 60_000)
-    opts.signal?.addEventListener('abort', () => child.kill())
+    const onAbort = () => child.kill()
+    opts.signal?.addEventListener('abort', onAbort, { once: true })
+    const dropAbort = () => opts.signal?.removeEventListener('abort', onAbort)
+    if (opts.signal?.aborted) child.kill()
     const handle = (events: ChatEvent[]) => {
       for (const event of events) {
         if (event.t === 'text') text += event.text
@@ -241,10 +244,12 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     child.stderr.on('data', (d) => (stderr += d.toString()))
     child.on('error', (err) => {
       clearTimeout(timer)
+      dropAbort()
       reject(err)
     })
     child.on('close', (code) => {
       clearTimeout(timer)
+      dropAbort()
       if (pending.trim()) handle(parseLine(pending))
       if (code && !text.trim())
         opts.onEvent?.({ t: 'error', message: stderr.trim().slice(-800) || `Agent zakończył się kodem ${code}` })
