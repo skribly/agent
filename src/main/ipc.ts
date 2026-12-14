@@ -954,6 +954,7 @@ const handlers: Api = {
     return state
   },
   agentGuardRemove: async (agents) => {
+    if (agents !== undefined && agents !== null && !Array.isArray(agents)) throw new Error('Niepoprawna lista agentów.')
     const state = guardRemove(guardEnv(), agents)
     const left = state.agents.filter((a) => a.installed).map((a) => a.id)
     const current = getSettings().agentGuard
