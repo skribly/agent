@@ -102,4 +102,4 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 ### Hardening of the features from T3 Code (2026-12-06)
 
 - [x] **README features.** Name the session, chat and pull request features from this round in the README once they are on `develop`. The 1.1.0 features are listed; the features of this round still need their lines.
-- [ ] **A how-to page for the session tools.** Pin and snooze, stash, rewind, goals, compaction, the usage-limit badge, pull request watching, pools and the policy in one page of `.docs/how-to`, and the same on docs.skribly.pl. The `.docs/how-to` page is in; docs.skribly.pl waits for skribly/docs#78.
+- [x] **A how-to page for the session tools.** Pin and snooze, stash, rewind, goals, compaction, the usage-limit badge, pull request watching, pools and the policy in one page of `.docs/how-to`, and the same on docs.skribly.pl. The `.docs/how-to` page is in, and docs.skribly.pl has it since skribly/docs#78 was merged on 2026-12-06.
