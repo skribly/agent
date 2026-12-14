@@ -65,6 +65,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- - **Imported pane programs named like built-in object properties.** The Herdr importers guessed the agent of a pane from its program name through a plain lookup table, so a program named `constructor`, `__proto__` or `valueOf` was read as a value inherited from `Object.prototype` instead of `shell`. Such names now read as `shell`.
 - **Links of the self-knowledge pack.** The reference pages copied into `resources/cli/knowledge/` keep relative links that were written for `.docs/reference/`, so from the pack folder 17 of them pointed at files that are not there. `scripts/knowledge.mjs` now rewrites them for the pack folder, and a test fails when a relative link of the pack reaches no file (#208).
 - The archive preview in **Settings → Import and export** shows its states (new, the same, information, omitted) and the item counts in the interface language instead of Polish.
 - Below 900 px, picking a view closed the navigation drawer by updating the layout while the title bar was still rendering, which React reports as an error in the console. The drawer now closes after the view has changed, with the same result on screen.
