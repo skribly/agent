@@ -3897,11 +3897,11 @@ html.sk-a11y-font body {
   width: 1%;
   min-width: 44px;
   padding: 0 8px;
-  text-align: right;
+  text-align: end;
   color: var(--muted);
   user-select: none;
   white-space: nowrap;
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
 }
 .rv-pick {
   display: inline-block;
@@ -3910,7 +3910,7 @@ html.sk-a11y-font body {
   padding: 0;
   font: inherit;
   color: inherit;
-  text-align: right;
+  text-align: end;
   min-width: 100%;
   cursor: pointer;
   border-radius: 3px;
@@ -3964,10 +3964,10 @@ html.sk-a11y-font body {
   background: var(--panel);
 }
 .rv-findings .rv-note {
-  padding-left: 10px;
+  padding-inline-start: 10px;
 }
 .rv-composer {
-  padding-left: 54px;
+  padding-inline-start: 54px;
 }
 .rv-loose {
   border-top: 1px solid var(--border);
@@ -4025,7 +4025,7 @@ html.sk-a11y-font body {
   align-items: center;
   gap: 2px;
   max-width: 18ch;
-  padding-left: 6px;
+  padding-inline-start: 6px;
   border: 1px solid var(--border);
   border-radius: 999px;
   font-size: 11px;
@@ -4036,7 +4036,7 @@ html.sk-a11y-font body {
 }
 
 .task-stages .stage-model {
-  margin-left: 4px;
+  margin-inline-start: 4px;
   font-size: 0.85em;
   opacity: 0.7;
   font-family: var(--mono);
@@ -4160,7 +4160,7 @@ html.sk-a11y-font body {
   color: var(--warn);
 }
 .cost-mine {
-  margin-left: 6px;
+  margin-inline-start: 6px;
   font-size: 10.5px;
   font-weight: 650;
   color: var(--accent);
@@ -4236,7 +4236,7 @@ html.sk-a11y-font body {
   gap: 6px;
   padding: 8px;
   overflow: auto;
-  border-left: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
   background: var(--side);
 }
 .pane-changes-head {
@@ -4417,7 +4417,7 @@ html.sk-a11y-font body {
 
 .ship-steps {
   margin: 0;
-  padding-left: 18px;
+  padding-inline-start: 18px;
 }
 
 .ship-steps li.active {
@@ -4444,7 +4444,7 @@ html.sk-a11y-font body {
   align-items: center;
   gap: 2px;
   max-width: 24ch;
-  padding-left: 6px;
+  padding-inline-start: 6px;
   border: 1px solid var(--border);
   border-radius: 999px;
   font-size: 11px;
