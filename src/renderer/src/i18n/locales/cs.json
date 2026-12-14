@@ -4516,6 +4516,8 @@
   "~/.claude/settings.json (albo folder z CLAUDE_CONFIG_DIR), ~/.gemini/settings.json (albo folder z GEMINI_CLI_HOME) i ~/.codex/hooks.json (albo folder z CODEX_HOME)": "~/.claude/settings.json (nebo složka z CLAUDE_CONFIG_DIR), ~/.gemini/settings.json (nebo složka z GEMINI_CLI_HOME) a ~/.codex/hooks.json (nebo složka z CODEX_HOME)",
   "Codex uruchomi nowe hooki dopiero, gdy zaufasz im w /hooks.": "Codex spustí nové hooky až poté, co jim v /hooks dáte důvěru.",
   "Otwarto zadanie {0} z linku.": "Úkol {0} byl otevřen z odkazu.",
+  "Otwarto zadanie {0} (sesja {1}) z linku.": "Úkol {0} (relace {1}) byl otevřen z odkazu.",
+  "Zadania {0} (sesja {1}) nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "Úkol {0} (relace {1}) není v žádném projektu. Načtěte ho z trackeru v zobrazení Úkoly.",
   "Zadania {0} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "Úkol {0} není v žádném projektu. Stáhněte ho z trackeru v zobrazení Úkoly.",
   "Odrzucono link Skribly Agent: nieprawidłowy format lub nieznany host trackera.": "Odkaz Skribly Agent byl odmítnut: neplatný formát nebo neznámý hostitel trackeru.",
   "Wartość {0} wygląda na sekret, a ten zakres zapisuje plik w projekcie. Zapisz ją w zmiennej środowiskowej i wpisz jej nazwę jako $NAZWA.": "Hodnota {0} vypadá jako tajemství a tento rozsah zapisuje soubor do projektu. Uložte ji do proměnné prostředí a zadejte její název jako $NAZEV.",

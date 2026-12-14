@@ -4516,6 +4516,8 @@
   "~/.claude/settings.json (albo folder z CLAUDE_CONFIG_DIR), ~/.gemini/settings.json (albo folder z GEMINI_CLI_HOME) i ~/.codex/hooks.json (albo folder z CODEX_HOME)": "~/.claude/settings.json (o la cartella di CLAUDE_CONFIG_DIR), ~/.gemini/settings.json (o la cartella di GEMINI_CLI_HOME) e ~/.codex/hooks.json (o la cartella di CODEX_HOME)",
   "Codex uruchomi nowe hooki dopiero, gdy zaufasz im w /hooks.": "Codex esegue i nuovi hook solo dopo che ti fidi di loro in /hooks.",
   "Otwarto zadanie {0} z linku.": "Attività {0} aperta da un link.",
+  "Otwarto zadanie {0} (sesja {1}) z linku.": "Attività {0} (sessione {1}) aperta da un link.",
+  "Zadania {0} (sesja {1}) nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "L’attività {0} (sessione {1}) non è in alcun progetto. Recuperala dal tracker nella vista Attività.",
   "Zadania {0} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.": "L’attività {0} non è in nessun progetto. Recuperala dal tracker nella vista Attività.",
   "Odrzucono link Skribly Agent: nieprawidłowy format lub nieznany host trackera.": "Link di Skribly Agent rifiutato: formato non valido o host del tracker sconosciuto.",
   "Wartość {0} wygląda na sekret, a ten zakres zapisuje plik w projekcie. Zapisz ją w zmiennej środowiskowej i wpisz jej nazwę jako $NAZWA.": "Il valore di {0} sembra un segreto e questo ambito scrive un file nel progetto. Salvalo in una variabile d'ambiente e inserisci il suo nome come $NOME.",
