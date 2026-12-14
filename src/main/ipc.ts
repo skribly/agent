@@ -296,7 +296,7 @@ import {
   emptyLedger,
   type GuardEnv
 } from './services/agent-guard'
-import { normalizeGuardSettings } from '@shared/agent-guard'
+import { normalizeGuardSettings, type AgentGuardDraft } from '@shared/agent-guard'
 import { guardDraftAllowed } from '@shared/settings-experimental'
 import os from 'node:os'
 import { installPlan, installTool } from './services/install'
@@ -1005,8 +1005,10 @@ const handlers: Api = {
 
   opencodeProvider: async (action, input) => opencodeProvider(guardEnv(), action, input),
   agentGuardState: async () => guardState(guardEnv(), getSettings().agentGuard),
-  agentGuardPreview: async (draft) => guardPreview(guardEnv(), guardDraftAllowed(draft, getSettings().experimental)),
-  agentGuardApply: async (input) => {
+  agentGuardPreview: async (draft) =>
+    guardPreview(guardEnv(), guardDraftAllowed(guardDraft(draft), getSettings().experimental)),
+  agentGuardApply: async (raw) => {
+    const input = guardDraft(raw)
     const draft = guardDraftAllowed(input, getSettings().experimental)
     const state = guardApply(guardEnv(), draft)
     const saved = normalizeGuardSettings({ ...draft, enabled: true })
@@ -1145,6 +1147,13 @@ function mcpServerOpts<T>(opts: T): T {
   if (!s || typeof s.name !== 'string' || typeof s.agent !== 'string' || typeof s.file !== 'string')
     throw new Error('Niepoprawny serwer MCP.')
   return opts
+}
+
+function guardDraft(input: unknown): AgentGuardDraft {
+  if (!input || typeof input !== 'object' || !Array.isArray((input as { agents?: unknown }).agents))
+    throw new Error('Niepoprawne ustawienia strażnika.')
+  const { agents, groups } = normalizeGuardSettings(input)
+  return { agents, groups }
 }
 
 function saveAttachment(name: string, base64: string): string {
