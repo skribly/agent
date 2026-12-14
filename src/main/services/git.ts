@@ -165,12 +165,14 @@ const exists = async (cwd: string, file: string, staged: boolean): Promise<boole
   staged ? (await run('git', ['cat-file', '-e', `:${file}`], { cwd })).code === 0 : fs.existsSync(path.join(cwd, file))
 
 export async function stage(cwd: string, files: string[], add: boolean): Promise<void> {
+  if (!Array.isArray(files) || files.some((f) => typeof f !== 'string')) throw new Error('Niepoprawna lista plików.')
   if (!files.length) return
   if (add) await git(cwd, ['add', '--', ...files])
   else await git(cwd, ['restore', '--staged', '--', ...files]).catch(() => git(cwd, ['rm', '--cached', '--', ...files]))
 }
 
 export async function discard(cwd: string, files: string[]): Promise<void> {
+  if (!Array.isArray(files) || files.some((f) => typeof f !== 'string')) throw new Error('Niepoprawna lista plików.')
   if (!files.length) return
   const root = path.resolve(cwd)
   const safe = files.map((f) => {
