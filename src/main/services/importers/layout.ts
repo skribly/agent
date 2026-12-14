@@ -16,7 +16,7 @@ const PROGRAMS: Record<string, string> = { 'cursor-agent': 'cursor', agent: 'cur
 export function kindOfProgram(program: string | undefined): string {
   const name = path.basename(program ?? '').toLowerCase()
   if (KINDS.has(name)) return name
-  return PROGRAMS[name] ?? 'shell'
+  return Object.hasOwn(PROGRAMS, name) ? PROGRAMS[name] : 'shell'
 }
 
 export function kindOfLabel(label: string | undefined): string {
