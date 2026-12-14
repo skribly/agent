@@ -518,7 +518,14 @@ const handlers: Api = {
   windowCaptureList: async () => listWindows(windowCaptureDeps()),
   windowCaptureSave: async (id) => captureWindow(windowCaptureDeps(), id),
   imageDataUrl: async (file) => imageDataUrl(file),
-  vcsCloneUrl: async ({ url, parentDir, branch }) => {
+  vcsCloneUrl: async (opts) => {
+    const { url, parentDir, branch } = opts && typeof opts === 'object' ? opts : ({} as Partial<typeof opts>)
+    if (
+      typeof url !== 'string' ||
+      typeof parentDir !== 'string' ||
+      (branch !== undefined && branch !== null && typeof branch !== 'string')
+    )
+      throw new Error('Niepoprawne dane klonowania.')
     writeJson('vcs-clone', { dir: parentDir })
     const project = await vcsCloneUrl({ url, parentDir, branch })
     invalidateActivity()
