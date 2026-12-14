@@ -193,6 +193,7 @@ export async function discard(cwd: string, files: string[]): Promise<void> {
 const SEP = '\x1f'
 
 export async function log(cwd: string, limit = 300, all = true): Promise<GitCommit[]> {
+  if (!Number.isInteger(limit) || limit < 1) limit = 300
   const args = [
     'log',
     `-n${limit}`,
