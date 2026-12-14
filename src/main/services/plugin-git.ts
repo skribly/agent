@@ -29,6 +29,7 @@
  * the plugin was built from.
  */
 import fs from 'node:fs'
+import { writeFresh } from './task-files'
 import os from 'node:os'
 import path from 'node:path'
 import { foldPart } from '@shared/plugin-api'
@@ -257,8 +258,8 @@ export function createPluginGit(run: BrokerRun, repos: string, timeoutMs = 30_00
       await git(folder, ['init', '-q', '--template='])
     }
     fs.mkdirSync(path.join(repo, 'info'), { recursive: true })
-    fs.writeFileSync(path.join(repo, 'info', 'attributes'), REPO_ATTRIBUTES)
-    fs.writeFileSync(path.join(repo, 'info', 'exclude'), REPO_EXCLUDE)
+    writeFresh(path.join(repo, 'info', 'attributes'), REPO_ATTRIBUTES)
+    writeFresh(path.join(repo, 'info', 'exclude'), REPO_EXCLUDE)
   }
 
   const stage = async (folder: string): Promise<string> => {
