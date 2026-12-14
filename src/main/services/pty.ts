@@ -503,6 +503,9 @@ function projectAutomation(projectId?: string): ProjectAutomation {
   }
 }
 
+const paneSize = (value: number | undefined, fallback: number): number =>
+  Number.isInteger(value) && (value as number) > 0 && (value as number) <= 1000 ? (value as number) : fallback
+
 export async function createTerminal(input: TerminalCreate, extra: Extra = {}): Promise<TerminalInfo> {
   const { spawn } = await loadPty()
   const automation = projectAutomation(input.projectId)
@@ -559,8 +562,8 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     ...(isDefaultAutomation(automation) ? {} : { SKRIBLY_AUTOMATION: automationEnv(automation) }),
     ...(bin ? { PATH: [bin, process.env.PATH || ''].join(path.delimiter) } : {})
   } as Record<string, string>
-  const cols = opts.cols || 120
-  const rows = opts.rows || 32
+  const cols = paneSize(opts.cols, 120)
+  const rows = paneSize(opts.rows, 32)
   let file = shell().file
   let args = shell().args
   let cwd = opts.cwd || os.homedir()
