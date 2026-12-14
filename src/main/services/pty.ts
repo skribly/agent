@@ -754,7 +754,7 @@ function clipUnits(text: string, max: number): string {
 
 export function renameTerminal(id: string, title: string): TerminalInfo {
   const s = get(id)
-  s.info.title = clipUnits(title.trim(), 80) || s.info.title
+  s.info.title = (typeof title === 'string' ? clipUnits(title.trim(), 80) : '') || s.info.title
   publish(s)
   persistSoon()
   return { ...s.info }
