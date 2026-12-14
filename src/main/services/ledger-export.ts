@@ -4,11 +4,12 @@
  */
 import fs from 'node:fs'
 import { BrowserWindow, dialog } from 'electron'
+import { localDay } from '@shared/usage'
 import { exportLedgerText, readLedgerEntries } from './ledger'
 
 export async function exportNetworkLedger(format: 'json' | 'csv'): Promise<string | null> {
   const ext = format === 'csv' ? 'csv' : 'json'
-  const day = new Date().toISOString().slice(0, 10)
+  const day = localDay(Date.now())
   const options = {
     title: 'Eksport rejestru sieciowego',
     defaultPath: `skribly-network-ledger-${day}.${ext}`,
