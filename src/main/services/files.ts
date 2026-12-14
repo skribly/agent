@@ -63,6 +63,7 @@ function realOf(full: string): string {
 }
 
 export function inside(root: string, rel: string): string {
+  if (typeof rel !== 'string') throw new Error('Niepoprawna ścieżka pliku.')
   const full = path.resolve(root, rel)
   const relative = path.relative(root, full)
   if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) outside()
