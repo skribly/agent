@@ -18,6 +18,7 @@
  */
 import { app, BrowserWindow, dialog, session } from 'electron'
 import { applyEdits, modify, parse as parseJsonc, type FormattingOptions, type ParseError } from 'jsonc-parser'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -83,9 +84,14 @@ export function writeFile(file: string, value: unknown): void {
   if (linkedInsideProject(file))
     throw new Error('Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.')
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  const tmp = `${file}.skribly-${process.pid}.tmp`
-  fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n')
-  fs.renameSync(tmp, file)
+  const tmp = `${file}.skribly-${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', { flag: 'wx' })
+    fs.renameSync(tmp, file)
+  } catch (error) {
+    fs.rmSync(tmp, { force: true })
+    throw error
+  }
 }
 
 function detectFormatting(text: string): FormattingOptions {
@@ -153,9 +159,14 @@ export function editJsoncConfigBatch(
   }
   const output = next.endsWith('\n') ? next : `${next}\n`
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  const tmp = `${file}.skribly-${process.pid}.tmp`
-  fs.writeFileSync(tmp, output)
-  fs.renameSync(tmp, file)
+  const tmp = `${file}.skribly-${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`
+  try {
+    fs.writeFileSync(tmp, output, { flag: 'wx' })
+    fs.renameSync(tmp, file)
+  } catch (error) {
+    fs.rmSync(tmp, { force: true })
+    throw error
+  }
 }
 
 export function editJsoncConfig(file: string, agent: string, jsonPath: string[], value: unknown): void {
