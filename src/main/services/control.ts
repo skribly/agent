@@ -711,7 +711,16 @@ function writeControlFile(): void {
 
 function writeControlTo(file: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
-  const tmp = `${file}.${process.pid}.tmp`
+  const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 10)}.tmp`
+  try {
+    writeControlTemp(tmp, file)
+  } catch (error) {
+    fs.rmSync(tmp, { force: true })
+    throw error
+  }
+}
+
+function writeControlTemp(tmp: string, file: string): void {
   fs.writeFileSync(
     tmp,
     JSON.stringify(
@@ -719,7 +728,7 @@ function writeControlTo(file: string): void {
       null,
       2
     ),
-    { mode: 0o600 }
+    { mode: 0o600, flag: 'wx' }
   )
   fs.renameSync(tmp, file)
   try {
