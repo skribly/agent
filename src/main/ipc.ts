@@ -590,7 +590,7 @@ const handlers: Api = {
   trackerCreateMeta: async (trackerId, project) => (await client(trackerId)).createMeta(project),
   trackerActivities: async (trackerId) => (await (await client(trackerId)).activities?.()) || [],
   taskComment: async (trackerId, key, markdown) => {
-    if (!markdown.trim()) throw new Error('Komentarz jest pusty.')
+    if (typeof markdown !== 'string' || !markdown.trim()) throw new Error('Komentarz jest pusty.')
     await (await client(trackerId)).comment(key, markdown)
     acceptOwnChange(trackerId, key)
   },
