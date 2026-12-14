@@ -3,6 +3,8 @@
  * It reads status, history, diffs, branches, and repository metadata used by the application.
  * A snapshot of the working folder is a tree written through a temporary copy of the index (git add -A, write-tree):
  * ignored files stay out and the folder, the real index and the stash are not touched.
+ * excludeLocally adds a pattern to `.git/info/exclude` without following a symbolic link: a linked `info` folder or a
+ * linked `exclude` file is left alone, so a repository that ships one never makes the app append outside `.git`.
  */
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
@@ -259,9 +261,19 @@ export async function excludeLocally(cwd: string, pattern: string): Promise<void
   if (!gitDir) return
   const file = path.resolve(cwd, gitDir, 'info', 'exclude')
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
-  if (!current.split('\n').includes(pattern))
-    fs.appendFileSync(file, `${current.endsWith('\n') || !current ? '' : '\n'}${pattern}\n`)
+  const stat = fs.lstatSync(file, { throwIfNoEntry: false })
+  if (fs.lstatSync(path.dirname(file)).isSymbolicLink() || (stat && !stat.isFile())) return
+  const current = stat ? fs.readFileSync(file, 'utf8') : ''
+  if (current.split('\n').includes(pattern)) return
+  const fd = fs.openSync(
+    file,
+    fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT | (fs.constants.O_NOFOLLOW ?? 0)
+  )
+  try {
+    fs.writeSync(fd, `${current.endsWith('\n') || !current ? '' : '\n'}${pattern}\n`)
+  } finally {
+    fs.closeSync(fd)
+  }
 }
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
