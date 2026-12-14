@@ -1006,30 +1006,6 @@ kbd {
   bottom: calc(var(--statusbar) + 14px);
 }
 
-.board {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  gap: 10px;
-  padding: 10px;
-  background: var(--panel);
-}
-.board.n1 {
-  grid-template-columns: 1fr;
-}
-.board.n2 {
-  grid-template-columns: 1fr 1fr;
-}
-.board.n3,
-.board.n4 {
-  grid-template-columns: 1fr 1fr;
-  grid-auto-rows: 1fr;
-}
-.board.n5,
-.board.n6 {
-  grid-template-columns: 1fr 1fr 1fr;
-  grid-auto-rows: 1fr;
-}
 .agent-pane {
   display: flex;
   flex-direction: column;
@@ -1721,13 +1697,6 @@ kbd {
   flex-direction: column;
   align-items: stretch;
   gap: 10px;
-}
-.language-list:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.language-list:focus-visible .list-item.cursor {
-  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .setting .text {
   flex: 1 1 220px;
