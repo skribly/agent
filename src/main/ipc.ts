@@ -790,13 +790,13 @@ const handlers: Api = {
     fork.prCreate(String(opts.name), { title: String(opts.title ?? ''), body: String(opts.body ?? '') }),
   extForkRemove: async (opts) => fork.remove(String(opts.name), opts.force === true),
   mcpList: async (projectId) => mcpList(projectId),
-  mcpToggle: async (opts) => mcpToggle(opts),
+  mcpToggle: async (opts) => mcpToggle(mcpServerOpts(opts)),
   mcpAdd: async (opts) => mcpAdd(opts),
-  mcpPlan: async (opts) => mcpPlan(opts),
-  mcpTest: async (opts) => mcpTest(opts),
-  mcpCopyPreview: async (opts) => mcpCopyPreview(opts),
-  mcpCopyApply: async (opts) => mcpCopyApply(opts),
-  mcpRemove: async (opts) => mcpRemove(opts),
+  mcpPlan: async (opts) => mcpPlan(mcpServerOpts(opts)),
+  mcpTest: async (opts) => mcpTest(mcpServerOpts(opts)),
+  mcpCopyPreview: async (opts) => mcpCopyPreview(mcpServerOpts(opts)),
+  mcpCopyApply: async (opts) => mcpCopyApply(mcpServerOpts(opts)),
+  mcpRemove: async (opts) => mcpRemove(mcpServerOpts(opts)),
   designDownloads: async () => designDownloads(),
   designImport: async (opts) => designImport(opts),
 
@@ -1066,6 +1066,14 @@ function windowCaptureDeps(): CaptureDeps {
 
 function ocrResourcesDir(): string {
   return app.isPackaged ? process.resourcesPath : nodePath.join(app.getAppPath(), 'resources')
+}
+
+function mcpServerOpts<T>(opts: T): T {
+  const server = opts && typeof opts === 'object' ? (opts as { server?: unknown }).server : undefined
+  const s = server && typeof server === 'object' ? (server as Record<string, unknown>) : undefined
+  if (!s || typeof s.name !== 'string' || typeof s.agent !== 'string' || typeof s.file !== 'string')
+    throw new Error('Niepoprawny serwer MCP.')
+  return opts
 }
 
 function saveAttachment(name: string, base64: string): string {
