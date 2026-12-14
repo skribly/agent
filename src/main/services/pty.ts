@@ -760,7 +760,8 @@ export function setTerminalName(id: string, name: string | undefined): TerminalI
 }
 
 export function readTerminal(id: string, lines = 60): string {
-  return get(id).screen.text(Math.max(1, Math.min(lines, 5000)))
+  const count = typeof lines === 'number' && Number.isFinite(lines) ? lines : 60
+  return get(id).screen.text(Math.max(1, Math.min(count, 5000)))
 }
 
 export function outputMark(id: string): number {
