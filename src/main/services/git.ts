@@ -125,7 +125,8 @@ const LANGS: Record<string, string> = {
 export const languageOf = (file: string): string => {
   const base = path.basename(file).toLowerCase()
   if (base === 'dockerfile') return 'dockerfile'
-  return LANGS[base.split('.').pop() || ''] || 'plaintext'
+  const ext = base.split('.').pop() || ''
+  return (Object.hasOwn(LANGS, ext) ? LANGS[ext] : undefined) || 'plaintext'
 }
 
 const show = async (cwd: string, spec: string): Promise<string> => {
