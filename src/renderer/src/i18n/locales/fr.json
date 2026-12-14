@@ -2069,6 +2069,7 @@
   "Treść zmieniła się poza aplikacją, więc dodatek jest wyłączony. Przeczytaj go i włącz ponownie.": "Le contenu a changé en dehors de l'application, l'ajout est donc désactivé. Lisez-le et activez-le à nouveau.",
   "Odmowa: ścieżka w folderze dodatków prowadzi przez dowiązanie symboliczne albo poza ten folder.": "Refusé : un chemin du dossier des ajouts passe par un lien symbolique ou sort de ce dossier.",
   "Odmowa: plik konfiguracji w projekcie prowadzi przez dowiązanie symboliczne.": "Refusé : un fichier de configuration du projet passe par un lien symbolique.",
+  "Folder hooków jest dowiązaniem symbolicznym; hook nie został zainstalowany.": "Le dossier des hooks est un lien symbolique ; le hook n’a pas été installé.",
   "Plik w folderze dodatków jest za duży.": "Un fichier du dossier des ajouts est trop volumineux.",
   "Odmowa: skill w folderze dodatków zawiera dowiązanie symboliczne albo plik specjalny.": "Refusé : un skill du dossier des ajouts contient un lien symbolique ou un fichier spécial.",
   "Niepoprawny identyfikator dodatku.": "Identifiant d'ajout non valide.",
