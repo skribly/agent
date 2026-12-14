@@ -720,7 +720,11 @@ const handlers: Api = {
 
   auditSecurity: async (projectId) => auditSecurity(projectId),
   auditWeb: async (url, kind) => auditWeb(url, kind),
-  auditToPrompt: async (report, ids) => auditToPrompt(report, ids),
+  auditToPrompt: async (report, ids) => {
+    if (!report || typeof report !== 'object' || !Array.isArray((report as { findings?: unknown }).findings))
+      throw new Error('Niepoprawny raport audytu.')
+    return auditToPrompt(report, Array.isArray(ids) ? ids : [])
+  },
   visualCheck: async (input) => visualCheck(input),
   visualShot: async (opts) => visualShot(opts),
   visualClear: async (projectId) => visualClear(projectId),
