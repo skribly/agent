@@ -59,7 +59,7 @@
     "@monaco-editor/react": "^4.7.0",
     "@playwright/test": "^1.65.2",
     "@skribly/core": "file:vendor/skribly-core-0.3.0.tgz",
-    "@skribly/ui": "file:vendor/skribly-ui-0.1.0.tgz",
+    "@skribly/ui": "file:vendor/skribly-ui-0.3.0.tgz",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
