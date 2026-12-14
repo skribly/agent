@@ -871,7 +871,10 @@ const handlers: Api = {
   additionsImportPick: async (projectId) => additionsImportPick(projectId),
   additionsImportApply: async (opts) => additionsImportApply(opts),
   transferSections: async () => transferSections(),
-  transferExport: async (sections) => transferExport(sections),
+  transferExport: async (sections) => {
+    if (!Array.isArray(sections)) throw new Error('Niepoprawna lista sekcji.')
+    return transferExport(sections)
+  },
   transferImportPick: async () => transferImportPick(),
   transferImportApply: async (opts) => transferImportApply(opts),
   importSources: async () => sourcesDetect(),
