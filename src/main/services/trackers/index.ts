@@ -106,7 +106,8 @@ export async function saveAccount(input: TrackerAccountInput): Promise<TrackerAc
       : {})
   }
   if (input.secret) await setSecret(`tracker:${id}`, input.secret)
-  writeJson('trackers', [...all.filter((a) => a.id !== id), account])
+  const current = input.secret ? readJson<TrackerAccount[]>('trackers', []) : all
+  writeJson('trackers', [...current.filter((a) => a.id !== id), account])
   return { ...account, hasSecret: hasSecret(`tracker:${id}`) }
 }
 

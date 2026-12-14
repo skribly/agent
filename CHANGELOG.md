@@ -65,6 +65,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- - **Tracker accounts lost when two are saved at once.** Saving a tracker account read the account list, stored the secret, then wrote the list back from the copy read before. Two saves started together both read the same list, so the second write dropped the account the first had added. The list is now read again after the secret is stored.
 - **Links of the self-knowledge pack.** The reference pages copied into `resources/cli/knowledge/` keep relative links that were written for `.docs/reference/`, so from the pack folder 17 of them pointed at files that are not there. `scripts/knowledge.mjs` now rewrites them for the pack folder, and a test fails when a relative link of the pack reaches no file (#208).
 - The archive preview in **Settings → Import and export** shows its states (new, the same, information, omitted) and the item counts in the interface language instead of Polish.
 - Below 900 px, picking a view closed the navigation drawer by updating the layout while the title bar was still rendering, which React reports as an error in the console. The drawer now closes after the view has changed, with the same result on screen.
