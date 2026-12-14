@@ -405,7 +405,7 @@ const handlers: Api = {
   agentsDetect: async (force) => detectAgents(force),
   agentCliUpdates: async (force) => agentCliUpdates(force),
 
-  termCreate: async (opts) => createTerminal(opts),
+  termCreate: async (opts) => createTerminal(terminalCreateOpts(opts)),
   termList: async () => listTerminals(),
   termWrite: async (id, data) => writeTerminal(id, data),
   termResize: async (id, cols, rows) => resizeTerminal(id, cols, rows),
@@ -1066,6 +1066,33 @@ function windowCaptureDeps(): CaptureDeps {
 
 function ocrResourcesDir(): string {
   return app.isPackaged ? process.resourcesPath : nodePath.join(app.getAppPath(), 'resources')
+}
+
+const TERMINAL_TEXT_FIELDS = [
+  'projectId',
+  'taskKey',
+  'title',
+  'prompt',
+  'name',
+  'machine',
+  'worktree',
+  'resume',
+  'model',
+  'effort',
+  'id',
+  'command'
+] as const
+
+function terminalCreateOpts<T>(opts: T): T {
+  const o = opts && typeof opts === 'object' ? (opts as Record<string, unknown>) : undefined
+  if (
+    !o ||
+    typeof o.kind !== 'string' ||
+    typeof o.cwd !== 'string' ||
+    TERMINAL_TEXT_FIELDS.some((key) => o[key] !== undefined && o[key] !== null && typeof o[key] !== 'string')
+  )
+    throw new Error('Niepoprawne ustawienia terminala.')
+  return opts
 }
 
 function saveAttachment(name: string, base64: string): string {
