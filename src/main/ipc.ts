@@ -412,7 +412,13 @@ const handlers: Api = {
   termKill: async (id) => killTerminal(id),
   termBuffer: async (id) => terminalBuffer(id),
   termPreviews: async () => terminalPreviews(),
-  termBroadcast: async (ids, text) => broadcast(ids, text),
+  termBroadcast: async (ids, text) => {
+    if (!Array.isArray(ids) || typeof text !== 'string') return
+    broadcast(
+      ids.filter((id) => typeof id === 'string'),
+      text
+    )
+  },
   termSeen: async (id) => markSeen(id),
   termApproval: async (id) => currentApproval(id),
   termApprove: async (id, fingerprint, kind) =>
