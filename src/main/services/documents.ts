@@ -170,6 +170,7 @@ export function docsRead(root: string, rel: string): DocFile {
 }
 
 export function docsSearch(root: string, query: string): DocHit[] {
+  if (typeof query !== 'string') return []
   if (!String(query ?? '').trim()) return []
   const files = allFiles(list(root))
   const texts = readAll(root, files)
