@@ -3832,7 +3832,7 @@
   "Nie czytam plików historii tego agenta, bo nie wyraziłeś zgody. Możesz ją dać w Ustawieniach, w dziale Prywatność i sieć.": "未获得你的同意，因此不会读取此智能体的历史文件。你可以在“设置”的“隐私与网络”中授予同意。",
   "Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji i gdy wznawiasz sesję.": "仅在为该智能体一次性同意之后（设置 → 隐私和网络）：当你打开令牌图表、使用情况看板或会话历史，以及恢复会话时。",
   "Bez zgody nie czytam plików": "未获同意时不读取以下文件",
-  "Nadzorowany": "Supervised",
+  "Nadzorowany": "受监督",
   "Akceptuj edycje": "Accept edits",
   "Auto (recenzja agenta)": "Auto (agent review)",
   "Pełny dostęp": "Full access",
