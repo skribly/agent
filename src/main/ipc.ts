@@ -1068,12 +1068,21 @@ function ocrResourcesDir(): string {
   return app.isPackaged ? process.resourcesPath : nodePath.join(app.getAppPath(), 'resources')
 }
 
+const ATTACHMENT_NAME_LIMIT = 200
+
+function shortenName(name: string): string {
+  if (name.length <= ATTACHMENT_NAME_LIMIT) return name
+  const dot = name.lastIndexOf('.')
+  const ext = dot > 0 && name.length - dot <= 16 ? name.slice(dot) : ''
+  return name.slice(0, ATTACHMENT_NAME_LIMIT - ext.length) + ext
+}
+
 function saveAttachment(name: string, base64: string): string {
   const buffer = Buffer.from(base64, 'base64')
   if (buffer.length > ATTACHMENT_LIMIT) throw new Error('Plik jest za duży (limit 25 MB).')
   const dir = nodePath.join(dataDir(), 'attachments')
   fs.mkdirSync(dir, { recursive: true })
-  const safe = nodePath.basename(name).replace(/[^\w.-]+/g, '-') || 'file'
+  const safe = shortenName(nodePath.basename(name).replace(/[^\w.-]+/g, '-') || 'file')
   const file = nodePath.join(dir, `${randomUUID().slice(0, 8)}-${safe}`)
   fs.writeFileSync(file, buffer)
   return file
