@@ -153,6 +153,15 @@ export function pipelinesList(): Pipeline[] {
 }
 
 export function pipelineSave(p: Pipeline): Pipeline {
+  if (
+    !p ||
+    typeof p !== 'object' ||
+    typeof p.id !== 'string' ||
+    !p.id.trim() ||
+    !Array.isArray(p.steps) ||
+    p.steps.some((step) => !step || typeof step !== 'object')
+  )
+    throw new Error('Niepoprawny potok.')
   const clean = normalizePipeline({ ...p, layout: pruneLayout(p.layout, p.steps) })
   writeJson('pipelines', upsertPipeline(pipelinesList(), clean))
   return clean
