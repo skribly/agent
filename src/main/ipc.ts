@@ -27,6 +27,7 @@ import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/
 import { fork, forkSourcePick } from './plugin-host/fork'
 import { afterReady } from './startup'
 import { dataDir, readJson, writeJson } from './store'
+import { writeFresh } from './services/task-files'
 import { captureWindow, listWindows, type CaptureDeps } from './services/window-capture'
 import { detectAgents } from './services/agents'
 import { agentCliUpdates } from './services/cli-update'
@@ -829,7 +830,7 @@ const handlers: Api = {
     const base = projectId ? path.join(getProject(projectId).path, PROJECT_DIR, 'shots') : path.join(dataDir(), 'shots')
     fs.mkdirSync(base, { recursive: true })
     const file = path.join(base, `podglad-${new Date().toISOString().replace(/[:.]/g, '-')}.png`)
-    fs.writeFileSync(file, Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64'))
+    writeFresh(file, Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64'))
     if (projectId) await git.excludeLocally(getProject(projectId).path, `${PROJECT_DIR}/`)
     return file
   },
@@ -1075,7 +1076,7 @@ function saveAttachment(name: string, base64: string): string {
   fs.mkdirSync(dir, { recursive: true })
   const safe = nodePath.basename(name).replace(/[^\w.-]+/g, '-') || 'file'
   const file = nodePath.join(dir, `${randomUUID().slice(0, 8)}-${safe}`)
-  fs.writeFileSync(file, buffer)
+  writeFresh(file, buffer)
   return file
 }
 
