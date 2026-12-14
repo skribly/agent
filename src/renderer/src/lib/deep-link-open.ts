@@ -13,16 +13,21 @@ export function openDeepLink(link: DeepLinkOpen): void {
     state.toast('error', 'Odrzucono link Skribly Agent: nieprawidłowy format lub nieznany host trackera.')
     return
   }
-  const sessionNote = link.sessionId ? ` (sesja ${link.sessionId})` : ''
+  const session = link.sessionId
   if (link.projectId && state.projects.some((p) => p.id === link.projectId)) {
     state.setProject(link.projectId)
     state.setView('tasks')
-    state.toast('info', `Otwarto zadanie ${link.key}${sessionNote} z linku.`)
+    state.toast(
+      'info',
+      session ? `Otwarto zadanie ${link.key} (sesja ${session}) z linku.` : `Otwarto zadanie ${link.key} z linku.`
+    )
     return
   }
   state.setView('tasks')
   state.toast(
     'info',
-    `Zadania ${link.key}${sessionNote} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.`
+    session
+      ? `Zadania ${link.key} (sesja ${session}) nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.`
+      : `Zadania ${link.key} nie ma w żadnym projekcie. Pobierz je z trackera w widoku Zadania.`
   )
 }
