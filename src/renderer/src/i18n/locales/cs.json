@@ -4039,6 +4039,8 @@
   "Niepoprawny numer zgłoszenia.": "Neplatné číslo issue.",
   "Niepoprawny numer pull requesta.": "Neplatné číslo pull requestu.",
   "Niepoprawna nazwa gałęzi bazowej.": "Neplatný název základní větve.",
+  "Niepoprawna nazwa pliku.": "Neplatný název souboru.",
+  "Niepoprawne dane obrazu.": "Neplatná data obrázku.",
   "Niepoprawna ścieżka pliku.": "Neplatná cesta k souboru.",
   "Otwarto czat dla zgłoszenia #{0}.": "Byl otevřen chat pro issue #{0}.",
   "Połączono czat ze zgłoszeniem #{0}.": "Chat byl propojen s issue #{0}.",

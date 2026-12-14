@@ -862,6 +862,7 @@ const handlers: Api = {
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
   shotSave: async (projectId, dataUrl) => {
+    if (typeof dataUrl !== 'string') throw new Error('Niepoprawne dane obrazu.')
     const base = projectId ? path.join(getProject(projectId).path, PROJECT_DIR, 'shots') : path.join(dataDir(), 'shots')
     fs.mkdirSync(base, { recursive: true })
     const file = path.join(base, `podglad-${new Date().toISOString().replace(/[:.]/g, '-')}.png`)
@@ -1114,6 +1115,7 @@ function shortenName(name: string): string {
 }
 
 function saveAttachment(name: string, base64: string): string {
+  if (typeof name !== 'string') throw new Error('Niepoprawna nazwa pliku.')
   const buffer = Buffer.from(base64, 'base64')
   if (buffer.length > ATTACHMENT_LIMIT) throw new Error('Plik jest za duży (limit 25 MB).')
   const dir = nodePath.join(dataDir(), 'attachments')

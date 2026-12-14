@@ -4039,6 +4039,8 @@
   "Niepoprawny numer zgłoszenia.": "议题编号无效。",
   "Niepoprawny numer pull requesta.": "拉取请求编号无效。",
   "Niepoprawna nazwa gałęzi bazowej.": "基础分支名称无效。",
+  "Niepoprawna nazwa pliku.": "文件名无效。",
+  "Niepoprawne dane obrazu.": "图像数据无效。",
   "Niepoprawna ścieżka pliku.": "文件路径无效。",
   "Otwarto czat dla zgłoszenia #{0}.": "已为议题 #{0} 打开聊天。",
   "Połączono czat ze zgłoszeniem #{0}.": "已将聊天关联到议题 #{0}。",
