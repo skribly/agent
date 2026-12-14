@@ -4040,6 +4040,8 @@
   "Niepoprawny numer zgłoszenia.": "Ungültige Issue-Nummer.",
   "Niepoprawny numer pull requesta.": "Ungültige Pull-Request-Nummer.",
   "Niepoprawna nazwa gałęzi bazowej.": "Ungültiger Name des Basis-Branches.",
+  "Niepoprawna nazwa pliku.": "Ungültiger Dateiname.",
+  "Niepoprawne dane obrazu.": "Ungültige Bilddaten.",
   "Otwarto czat dla zgłoszenia #{0}.": "Ein Chat für Issue #{0} wurde geöffnet.",
   "Połączono czat ze zgłoszeniem #{0}.": "Der Chat wurde mit Issue #{0} verknüpft.",
   "Połącz z czatem": "Mit einem Chat verknüpfen",

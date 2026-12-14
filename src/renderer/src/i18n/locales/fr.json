@@ -4040,6 +4040,8 @@
   "Niepoprawny numer zgłoszenia.": "Numéro d’issue non valide.",
   "Niepoprawny numer pull requesta.": "Numéro de pull request non valide.",
   "Niepoprawna nazwa gałęzi bazowej.": "Nom de branche de base non valide.",
+  "Niepoprawna nazwa pliku.": "Nom de fichier non valide.",
+  "Niepoprawne dane obrazu.": "Données d'image non valides.",
   "Otwarto czat dla zgłoszenia #{0}.": "Une discussion a été ouverte pour l’issue #{0}.",
   "Połączono czat ze zgłoszeniem #{0}.": "La discussion a été liée à l’issue #{0}.",
   "Połącz z czatem": "Lier à une discussion",

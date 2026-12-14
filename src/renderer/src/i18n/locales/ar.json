@@ -4040,6 +4040,8 @@
   "Niepoprawny numer zgłoszenia.": "رقم المسألة غير صالح.",
   "Niepoprawny numer pull requesta.": "رقم طلب السحب غير صالح.",
   "Niepoprawna nazwa gałęzi bazowej.": "اسم الفرع الأساسي غير صالح.",
+  "Niepoprawna nazwa pliku.": "اسم الملف غير صالح.",
+  "Niepoprawne dane obrazu.": "بيانات الصورة غير صالحة.",
   "Otwarto czat dla zgłoszenia #{0}.": "تم فتح محادثة للمسألة #{0}.",
   "Połączono czat ze zgłoszeniem #{0}.": "تم ربط المحادثة بالمسألة #{0}.",
   "Połącz z czatem": "ربط بمحادثة",

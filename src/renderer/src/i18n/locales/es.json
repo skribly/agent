@@ -4040,6 +4040,8 @@
   "Niepoprawny numer zgłoszenia.": "Número de incidencia no válido.",
   "Niepoprawny numer pull requesta.": "Número de pull request no válido.",
   "Niepoprawna nazwa gałęzi bazowej.": "Nombre de rama base no válido.",
+  "Niepoprawna nazwa pliku.": "Nombre de archivo no válido.",
+  "Niepoprawne dane obrazu.": "Datos de imagen no válidos.",
   "Otwarto czat dla zgłoszenia #{0}.": "Se abrió un chat para la incidencia #{0}.",
   "Połączono czat ze zgłoszeniem #{0}.": "El chat se vinculó a la incidencia #{0}.",
   "Połącz z czatem": "Vincular a un chat",
