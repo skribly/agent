@@ -737,6 +737,7 @@ const handlers: Api = {
     })
   },
   commitRefine: async (projectId, agent, draft) => {
+    if (draft !== undefined && typeof draft !== 'string') throw new Error('Niepoprawna wiadomość commita.')
     const project = getProject(projectId)
     const prompt = commitPrompt(await collectCommitContext(project), draft)
     const result = await runHeadless({ agent, cwd: project.path, prompt, allowEdits: false, timeoutMs: 120_000 })
