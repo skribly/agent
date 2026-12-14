@@ -701,7 +701,9 @@ export function broadcast(ids: string[], text: string): void {
 
 export function resizeTerminal(id: string, cols: number, rows: number): void {
   const s = sessions.get(id)
-  if (!s || cols <= 0 || rows <= 0) return
+  if (!s || !Number.isInteger(cols) || !Number.isInteger(rows) || cols <= 0 || rows <= 0) return
+  cols = Math.min(cols, 1000)
+  rows = Math.min(rows, 1000)
   try {
     s.pty.resize(cols, rows)
   } catch {}
