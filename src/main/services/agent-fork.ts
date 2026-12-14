@@ -128,9 +128,14 @@ export function createForkService(deps: ForkDeps) {
 
   const write = (data: Stored): void => {
     fs.mkdirSync(deps.root, { recursive: true })
-    const tmp = `${file}.tmp`
-    fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n')
-    fs.renameSync(tmp, file)
+    const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 10)}.tmp`
+    try {
+      fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
+      fs.renameSync(tmp, file)
+    } catch (error) {
+      fs.rmSync(tmp, { force: true })
+      throw error
+    }
   }
 
   const liveOf = (name: string): Live => {
