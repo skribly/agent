@@ -1,6 +1,9 @@
 /*
  * This service discovers editor themes from installed extensions and Open VSX.
  * It reads theme data and exposes normalized theme information to the application.
+ * A theme downloaded from Open VSX is unpacked file by file under the app's themes folder; an entry whose path has a
+ * `.` or `..` part, split on `/` or `\`, is skipped, so a crafted archive cannot write outside that folder on Windows,
+ * where `\` is a separator too.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -240,7 +243,9 @@ export async function marketInstallTheme(ext: MarketExtension): Promise<ThemeInf
   const target = path.join(downloadedDir(), ext.id.replace(/[^\w.-]/g, '_'))
   fs.rmSync(target, { recursive: true, force: true })
   for (const [name, content] of Object.entries(files)) {
-    const dest = path.resolve(target, name)
+    const parts = name.split(/[\\/]/)
+    if (parts.some((part) => part === '..' || part === '.' || part === '')) continue
+    const dest = path.resolve(target, ...parts)
     if (!dest.startsWith(target + path.sep)) continue
     fs.mkdirSync(path.dirname(dest), { recursive: true })
     fs.writeFileSync(dest, content)
