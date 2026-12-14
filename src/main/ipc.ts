@@ -495,6 +495,7 @@ const handlers: Api = {
   skillInstallSkribly: async (projectId) => installSkriblySkill(projectId),
 
   chatSend: async (opts) => {
+    if (!opts || typeof opts !== 'object') throw new Error('Brak rozmowy.')
     void chatSend(opts)
   },
   chatStop: async (id) => chatStop(id),
