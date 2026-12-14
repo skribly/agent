@@ -1126,6 +1126,16 @@ async function pickFolder(title?: string, defaultPath?: string): Promise<string 
   return result.canceled || !result.filePaths[0] ? null : result.filePaths[0]
 }
 
+function hideHome(message: string): string {
+  const home = os.homedir()
+  if (!home || home === path.sep) return message
+  return message
+    .split(home + path.sep)
+    .join('~' + path.sep)
+    .split(home + "'")
+    .join("~'")
+}
+
 export function registerIpc(appUrl: string, ready: Promise<void> = Promise.resolve()): void {
   void ready.then(() => {
     try {
@@ -1139,7 +1149,12 @@ export function registerIpc(appUrl: string, ready: Promise<void> = Promise.resol
     const handler = ownMethod(handlers as unknown as Record<string, unknown>, method) as
       ((...a: unknown[]) => Promise<unknown>) | undefined
     if (!handler) throw new Error(`Nieznana operacja: ${method}`)
-    return afterReady(ready, handler)(...args)
+    try {
+      return await afterReady(ready, handler)(...args)
+    } catch (error) {
+      if (error instanceof Error) error.message = hideHome(error.message)
+      throw error
+    }
   })
   void which
 }
