@@ -9,7 +9,8 @@
  * the project the agent works in. A TodoWrite payload is kept whole so the session bar can read the agent's task list.
  * On Windows an agent installed by npm (a `.cmd` shim) is started as node with the shim's script (windowsCommand in
  * env.ts), so a prompt with `&`, `|` or line breaks reaches it whole; another batch file runs through an escaped cmd.exe
- * line, which refuses a prompt with a line break.
+ * line, which refuses a prompt with a line break. For Claude Code and Codex that prompt is then sent through standard
+ * input instead (stdinPromptArgs), so a multi-line prompt also works with a batch file that is not such a shim.
  */
 import { spawn } from 'node:child_process'
 import { withSessionMcp } from '@shared/session-mcp'
@@ -24,7 +25,8 @@ import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
 import { listProjects } from './projects'
 import { trackerEnv } from './trackers/env'
-import { windowsCommand } from '../env'
+import { runsThroughCmd, windowsCommand } from '../env'
+import { stdinPromptArgs } from '@shared/win-cmd'
 
 async function agentTrackerEnv(cwd: string): Promise<Record<string, string>> {
   try {
@@ -204,7 +206,9 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     getSettings().experimental.sessionMcp === true
   )
   const trackerVars = await agentTrackerEnv(opts.cwd)
-  const command = windowsCommand(file, args)
+  const viaStdin =
+    runsThroughCmd(file) && /[\r\n]/.test(opts.prompt) ? stdinPromptArgs(opts.agent, args, opts.prompt) : undefined
+  const command = windowsCommand(file, viaStdin ?? args)
   return new Promise((resolve, reject) => {
     const child = spawn(command.file, command.args, {
       cwd: opts.cwd,
@@ -212,7 +216,8 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       windowsHide: true,
       windowsVerbatimArguments: command.windowsVerbatimArguments
     })
-    child.stdin.end()
+    if (viaStdin) child.stdin.end(opts.prompt)
+    else child.stdin.end()
     let text = ''
     let sessionId = opts.sessionId
     let summary: Extract<ChatEvent, { t: 'done' }> = { t: 'done' }

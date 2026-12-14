@@ -114,6 +114,10 @@ function exeShim(file: string): string | undefined {
   return isFile(program) ? program : undefined
 }
 
+export function runsThroughCmd(file: string): boolean {
+  return process.platform === 'win32' && isBatchFile(file) && !npmShim(file) && !exeShim(file)
+}
+
 export function windowsCommand(
   file: string,
   args: readonly string[]
