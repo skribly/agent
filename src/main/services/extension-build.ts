@@ -204,6 +204,9 @@ export function createBuildService(deps: BuildDeps) {
     async start(raw: BuildRequest): Promise<BuildState> {
       if (state?.phase === 'running')
         throw new Error('Już trwa budowanie wtyczki. Zatrzymaj je, zanim zaczniesz następne.')
+      if (!raw || typeof raw !== 'object' || typeof raw.wish !== 'string') throw new Error('Opisz, czego potrzebujesz.')
+      if (typeof raw.name !== 'string')
+        throw new Error('Nazwa: od 2 do 50 małych liter, cyfr lub myślników, zaczyna się literą.')
       const limits = clampLimits(raw.minutes, raw.budget)
       const input: BuildRequest = { ...raw, wish: raw.wish.trim(), change: Boolean(raw.change), ...limits }
       const problem = checkRequest(input, deps.taken())

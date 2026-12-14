@@ -1813,6 +1813,8 @@
   "Język interfejsu: jak system": "Interface language: follow the system",
   "Dwanaście wbudowanych języków albo jak system. Zmiana działa od razu, także w menu i powiadomieniach. Więcej języków i własne tłumaczenia: Język i tłumaczenie.": "Twelve installed languages or follow the system. A change applies at once, menus and notifications included. More languages and your own translations: Language and translation.",
   "Ścieżka poza katalogiem projektu.": "The path is outside the project folder.",
+  "Nazwa: od 2 do 50 małych liter, cyfr lub myślników, zaczyna się literą.": "Name: 2 to 50 lowercase letters, digits or hyphens, starting with a letter.",
+  "Opisz, czego potrzebujesz.": "Describe what you need.",
   "Nieprawidłowa nazwa gałęzi.": "Invalid branch name.",
   "Instaluję…": "Installing…",
   "Przeczytaj załączone pliki.": "Read the attached files.",
