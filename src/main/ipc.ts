@@ -601,7 +601,10 @@ const handlers: Api = {
   taskDraftSave: async (opts) => saveTaskDraft(opts),
   taskDraftRemove: async (opts) => removeTaskDraft(opts),
   taskMergeRequest: async (opts) => taskMergeRequest(opts),
-  startQueueAdd: async (jobs) => addToQueue(jobs),
+  startQueueAdd: async (jobs) => {
+    if (!Array.isArray(jobs)) throw new Error('Niepoprawna lista zadań.')
+    return addToQueue(jobs.filter((job) => job && typeof job === 'object'))
+  },
   startQueueState: async () => queueState(),
   startQueueClear: async () => clearQueue(),
   recentWork: async () => recentWork(),
