@@ -204,9 +204,9 @@ NSIS installers, each for the user (`/currentuser`) and the machine (`/allusers`
 public and reviewed by Microsoft's bots and moderators. To submit, from a Windows machine:
 
 ```powershell
-winget validate packaging\winget\manifests\s\Skribly\Agent\1.1.0
-winget install --manifest packaging\winget\manifests\s\Skribly\Agent\1.1.0   # needs: winget settings --enable LocalManifestFiles
-wingetcreate submit packaging\winget\manifests\s\Skribly\Agent\1.1.0        # opens the pull request with a GitHub token
+winget validate build\winget\manifests\s\Skribly\Agent\1.1.0
+winget install --manifest build\winget\manifests\s\Skribly\Agent\1.1.0   # needs: winget settings --enable LocalManifestFiles
+wingetcreate submit build\winget\manifests\s\Skribly\Agent\1.1.0        # opens the pull request with a GitHub token
 ```
 
 The pull request text, to send once the first two commands pass (neither has been run yet):
