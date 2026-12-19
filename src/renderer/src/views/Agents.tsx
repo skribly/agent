@@ -66,6 +66,7 @@ import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } fro
 import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
 import { isAway, sortByParkThen } from '@shared/session-park'
 import { ApprovalBar } from '../components/ApprovalBar'
+import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
 import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
@@ -150,7 +151,8 @@ function NewSession({
   const openChat = useChats((s) => s.open)
   const layout = useLayout()
   const [kind, setKind] = useState<SessionKind>(initial || agents.find((a) => a.installed)?.id || 'shell')
-  const [mode, setMode] = useState<'terminal' | 'chat'>('terminal')
+  const [mode, setMode] = useState<'terminal' | 'chat' | 'acp'>('terminal')
+  const [acpAgent, setAcpAgent] = useState('')
   const placementProject = placement?.ws
     ? projects.find(
         (p) => placement.ws === norm(p.path) || (worktrees[p.id] || []).some((w) => norm(w.path) === placement.ws)
@@ -198,7 +200,18 @@ function NewSession({
         }
         const ws = norm(cwd)
         const sameWs = placement?.ws === ws
-        if (mode === 'chat' && kind !== 'shell' && !kind.startsWith('custom:')) {
+        if (mode === 'acp') {
+          if (!acpAgent) throw new Error('Wybierz agenta')
+          const t = await api.acpStart({
+            agentId: acpAgent,
+            cwd,
+            projectId: proj.id,
+            worktree,
+            prompt: prompt.trim() || undefined
+          })
+          layout.place({ type: 'term', id: t.id }, ws, sameWs ? placement : undefined)
+          await refreshTerminals()
+        } else if (mode === 'chat' && kind !== 'shell' && !kind.startsWith('custom:')) {
           const id = openChat({
             agent: kind as AgentId,
             cwd,
@@ -404,11 +417,13 @@ function NewSession({
                       <MessageSquare /> Czat
                     </>
                   )
-                }
+                },
+                { value: 'acp', label: <>ACP</> }
               ]}
             />
           </div>
         )}
+        {mode === 'acp' && <AcpAgentSelect value={acpAgent} onChange={setAcpAgent} />}
         {mode === 'chat' && kind !== 'shell' && (
           <label className="field" style={{ marginBottom: 6 }} htmlFor="start-permission-mode">
             <span>Tryb uprawnień</span>
@@ -820,10 +835,11 @@ function TermPane({
         </IconButton>
       </div>
       <div className="pane-body">
-        <TerminalView id={t.id} onFocus={() => focus(tab.id, t.id)} />
+        {t.acp ? <AcpPaneBody t={t} /> : <TerminalView id={t.id} onFocus={() => focus(tab.id, t.id)} />}
         {showChanges && <PaneChanges t={t} visible={visible} />}
       </div>
       <ApprovalBar t={t} />
+      {t.acp && <AcpComposer t={t} />}
       {t.agent && t.status !== 'exited' && <TerminalBar t={t} />}
     </div>
   )

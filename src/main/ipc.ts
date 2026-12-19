@@ -101,6 +101,17 @@ import {
   sendText,
   terminalProcesses
 } from './services/pty'
+import {
+  acpPrompt,
+  acpRegistryChoices,
+  acpTranscript,
+  approveAcpPane,
+  isAcpPaneId,
+  killAcpPane,
+  listAcpPanes,
+  markAcpSeen,
+  startAcpPane
+} from './services/acp/panes'
 import { controlInfo, syncControl } from './services/control'
 import {
   guestProposalResolve,
@@ -406,19 +417,25 @@ const handlers: Api = {
   agentCliUpdates: async (force) => agentCliUpdates(force),
 
   termCreate: async (opts) => createTerminal(opts),
-  termList: async () => listTerminals(),
+  termList: async () => [...listTerminals(), ...listAcpPanes()],
   termWrite: async (id, data) => writeTerminal(id, data),
   termResize: async (id, cols, rows) => resizeTerminal(id, cols, rows),
-  termKill: async (id) => killTerminal(id),
+  termKill: async (id) => (isAcpPaneId(id) ? killAcpPane(id) : killTerminal(id)),
   termBuffer: async (id) => terminalBuffer(id),
   termPreviews: async () => terminalPreviews(),
   termBroadcast: async (ids, text) => broadcast(ids, text),
-  termSeen: async (id) => markSeen(id),
+  termSeen: async (id) => (isAcpPaneId(id) ? markAcpSeen(id) : markSeen(id)),
   termApproval: async (id) => currentApproval(id),
   termApprove: async (id, fingerprint, kind) =>
     kind === 'yes' || kind === 'always' || kind === 'no'
-      ? approveTerminal(id, String(fingerprint), kind)
+      ? isAcpPaneId(id)
+        ? approveAcpPane(id, String(fingerprint), kind)
+        : approveTerminal(id, String(fingerprint), kind)
       : { ok: false, reason: 'no-option' },
+  acpRegistry: async (refresh) => acpRegistryChoices(refresh === true),
+  acpStart: async (opts) => startAcpPane(opts),
+  acpTranscript: async (id) => acpTranscript(String(id)),
+  acpPrompt: async (id, text) => acpPrompt(String(id), String(text ?? '')),
   termVisible: async (ids) => setVisiblePanes(Array.isArray(ids) ? ids.filter((i) => typeof i === 'string') : []),
   attentionList: async () => attentionSnapshot(),
   sessionParks: async () => listParks(),
@@ -427,7 +444,17 @@ const handlers: Api = {
     const info = getTerminal(id)
     return info ? settleSessionWorktree(info.projectId, info.cwd) : { ran: false }
   },
-  termExplain: async (id) => explainTerminal(id),
+  termExplain: async (id) =>
+    isAcpPaneId(id)
+      ? {
+          id,
+          status: listAcpPanes().find((p) => p.id === id)?.status ?? 'exited',
+          source: 'none' as const,
+          screen: acpTranscript(id)
+            .lines.slice(-20)
+            .map((l) => l.text)
+        }
+      : explainTerminal(id),
   termRead: async (id, lines) => readTerminal(id, lines),
   termRename: async (id, title) => renameTerminal(id, title),
   layoutGet: async () => readJson<unknown>('layout', null),
@@ -511,7 +538,7 @@ const handlers: Api = {
   chatSteer: async (id, text) => chatSteer(typeof id === 'string' ? id : '', typeof text === 'string' ? text : ''),
   agentToolbox: async (agent, cwd, force) => agentToolbox(agent, cwd, force),
   termStats: async (id) => terminalStats(id),
-  termSend: async (id, text) => sendText(id, text),
+  termSend: async (id, text) => (isAcpPaneId(id) ? acpPrompt(id, text) : sendText(id, text)),
   pickFiles: async (title) => pickFiles(title),
   expandAttachments: async (paths) => expandAttachments(paths),
   attachmentSave: async (name, base64) => saveAttachment(name, base64),

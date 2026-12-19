@@ -7,7 +7,10 @@
  * (optionally `==version`), every argument is limited to letters, digits and `._=:/@+-`, every token is shell-quoted,
  * `npx -- <package>` keeps the arguments away from npx's own options, and an argument that is one of uv's run
  * options (`--from`, `--with`, `--index`, ...) drops the entry's install text. The test parses a trimmed,
- * dated copy of the real registry (`test/fixtures/acp-registry-2026-12-12.json`).
+ * dated copy of the real registry (`test/fixtures/acp-registry-2026-12-12.json`). Besides the install text, each entry can carry a
+ * launch spec built only from the same validated tokens (npx or uvx with the package and its arguments, or for a
+ * binary distribution the program name of this platform's `cmd`), so a pane can start the agent as a process
+ * without a shell; the distribution's env is kept only for plain names and values.
  */
 import { netFetch } from '../network'
 
@@ -20,6 +23,13 @@ export interface AcpRegistryAgent {
   description: string
   repository?: string
   installCommandText?: string
+  launch?: AcpLaunch
+}
+
+export interface AcpLaunch {
+  command: string
+  args: string[]
+  env?: Record<string, string>
 }
 
 function isSafeHttpsUrl(value: unknown): value is string {
@@ -87,7 +97,60 @@ function formatInstallText(distribution: unknown): string | undefined {
   return undefined
 }
 
-export function parseAcpRegistry(raw: unknown): AcpRegistryAgent[] {
+const ENV_NAME = /^[A-Z_][A-Z0-9_]{0,63}$/
+const PROGRAM = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
+
+function envOf(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const out: Record<string, string> = {}
+  for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
+    if (ENV_NAME.test(key) && typeof v === 'string' && SAFE_ARG.test(v)) out[key] = v
+  }
+  return Object.keys(out).length ? out : undefined
+}
+
+export function registryPlatform(platform: string = process.platform, arch: string = process.arch): string {
+  const os = platform === 'win32' ? 'windows' : platform
+  const cpu = arch === 'x64' ? 'x86_64' : arch === 'arm64' ? 'aarch64' : arch
+  return os + '-' + cpu
+}
+
+function launchOf(distribution: unknown, platform: string): AcpLaunch | undefined {
+  if (!distribution || typeof distribution !== 'object') return undefined
+  const dist = distribution as Record<string, unknown>
+  const npx = dist.npx as { package?: unknown; args?: unknown; env?: unknown } | undefined
+  if (npx && typeof npx.package === 'string' && NPX_PACKAGE.test(npx.package)) {
+    const args = argsOf(npx.args)
+    if (args !== null) {
+      const env = envOf(npx.env)
+      return { command: 'npx', args: ['--yes', '--', npx.package, ...args], ...(env ? { env } : {}) }
+    }
+  }
+  const uvx = dist.uvx as { package?: unknown; args?: unknown; env?: unknown } | undefined
+  if (uvx && typeof uvx.package === 'string' && UVX_PACKAGE.test(uvx.package)) {
+    const args = argsOf(uvx.args, refusedByUv)
+    if (args !== null) {
+      const env = envOf(uvx.env)
+      return { command: 'uvx', args: [uvx.package, ...args], ...(env ? { env } : {}) }
+    }
+  }
+  const binary = dist.binary
+  if (binary && typeof binary === 'object' && !Array.isArray(binary)) {
+    const entry = (binary as Record<string, unknown>)[platform] as
+      { cmd?: unknown; args?: unknown; env?: unknown } | undefined
+    if (entry && typeof entry.cmd === 'string') {
+      const program = entry.cmd.replace(/^\.\//, '').replace(/\.exe$/i, '')
+      const args = argsOf(entry.args)
+      if (PROGRAM.test(program) && args !== null) {
+        const env = envOf(entry.env)
+        return { command: program, args, ...(env ? { env } : {}) }
+      }
+    }
+  }
+  return undefined
+}
+
+export function parseAcpRegistry(raw: unknown, platform: string = registryPlatform()): AcpRegistryAgent[] {
   if (!raw || typeof raw !== 'object') return []
   const list = (raw as { agents?: unknown }).agents
   if (!Array.isArray(list)) return []
@@ -104,7 +167,8 @@ export function parseAcpRegistry(raw: unknown): AcpRegistryAgent[] {
       version: typeof rec.version === 'string' ? rec.version : '0.0.0',
       description: typeof rec.description === 'string' ? rec.description.trim() : '',
       ...(isSafeHttpsUrl(rec.repository) ? { repository: rec.repository } : {}),
-      ...(installCommandText ? { installCommandText } : {})
+      ...(installCommandText ? { installCommandText } : {}),
+      ...(launchOf(rec.distribution, platform) ? { launch: launchOf(rec.distribution, platform) } : {})
     })
   }
   return out
