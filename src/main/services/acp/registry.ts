@@ -10,8 +10,14 @@
  * dated copy of the real registry (`test/fixtures/acp-registry-2026-12-12.json`). Besides the install text, each entry can carry a
  * launch spec built only from the same validated tokens (npx or uvx with the package and its arguments, or for a
  * binary distribution the program name of this platform's `cmd`), so a pane can start the agent as a process
- * without a shell; the distribution's env is kept only for plain names and values.
+ * without a shell; the distribution's env is kept only for plain names and values. An npx or uvx entry also carries
+ * the package install command the Settings page runs only after the person's confirmation: `npm install -g <package>`
+ * or `uv tool install <package>`, built from the same validated package name; a binary distribution has none, because
+ * its archive is never downloaded. The end-to-end check of an unpackaged build may name a registry file in
+ * SKRIBLY_E2E_ACP_REGISTRY instead of the network; a packaged app ignores it.
  */
+import type { AcpRegistryEntry } from '@shared/acp-registry'
+import { readFileSync } from 'node:fs'
 import { netFetch } from '../network'
 
 export const ACP_REGISTRY_URL = 'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json'
@@ -23,6 +29,7 @@ export interface AcpRegistryAgent {
   description: string
   repository?: string
   installCommandText?: string
+  installCommand?: string
   launch?: AcpLaunch
 }
 
@@ -150,6 +157,20 @@ function launchOf(distribution: unknown, platform: string): AcpLaunch | undefine
   return undefined
 }
 
+function installCommandOf(distribution: unknown): string | undefined {
+  if (!distribution || typeof distribution !== 'object') return undefined
+  const dist = distribution as Record<string, unknown>
+  const npx = dist.npx as { package?: unknown; args?: unknown } | undefined
+  if (npx && typeof npx.package === 'string' && NPX_PACKAGE.test(npx.package)) {
+    if (argsOf(npx.args) !== null) return ['npm', 'install', '-g', npx.package].map(shellWord).join(' ')
+  }
+  const uvx = dist.uvx as { package?: unknown; args?: unknown } | undefined
+  if (uvx && typeof uvx.package === 'string' && UVX_PACKAGE.test(uvx.package)) {
+    if (argsOf(uvx.args, refusedByUv) !== null) return ['uv', 'tool', 'install', uvx.package].map(shellWord).join(' ')
+  }
+  return undefined
+}
+
 export function parseAcpRegistry(raw: unknown, platform: string = registryPlatform()): AcpRegistryAgent[] {
   if (!raw || typeof raw !== 'object') return []
   const list = (raw as { agents?: unknown }).agents
@@ -161,6 +182,7 @@ export function parseAcpRegistry(raw: unknown, platform: string = registryPlatfo
     if (typeof rec.id !== 'string' || !/^[a-z0-9._-]{1,64}$/i.test(rec.id)) continue
     if (typeof rec.name !== 'string' || !rec.name.trim()) continue
     const installCommandText = formatInstallText(rec.distribution)
+    const installCommand = installCommandOf(rec.distribution)
     out.push({
       id: rec.id,
       name: rec.name.trim(),
@@ -168,6 +190,7 @@ export function parseAcpRegistry(raw: unknown, platform: string = registryPlatfo
       description: typeof rec.description === 'string' ? rec.description.trim() : '',
       ...(isSafeHttpsUrl(rec.repository) ? { repository: rec.repository } : {}),
       ...(installCommandText ? { installCommandText } : {}),
+      ...(installCommand ? { installCommand } : {}),
       ...(launchOf(rec.distribution, platform) ? { launch: launchOf(rec.distribution, platform) } : {})
     })
   }
@@ -181,4 +204,30 @@ export async function fetchAcpRegistry(
   if (!res.ok) throw new Error(`ACP registry HTTP ${res.status}`)
   const data = (await res.json()) as unknown
   return parseAcpRegistry(data)
+}
+
+let cached: { at: number; agents: AcpRegistryAgent[] } | undefined
+
+export async function acpRegistryAgents(refresh = false): Promise<AcpRegistryAgent[]> {
+  const standIn = process.defaultApp ? process.env.SKRIBLY_E2E_ACP_REGISTRY : undefined
+  if (standIn) return parseAcpRegistry(JSON.parse(readFileSync(standIn, 'utf8')) as unknown)
+  if (!refresh && cached && Date.now() - cached.at < 10 * 60_000) return cached.agents
+  const agents = await fetchAcpRegistry()
+  cached = { at: Date.now(), agents }
+  return agents
+}
+
+export function acpRegistryEntries(agents: AcpRegistryAgent[]): AcpRegistryEntry[] {
+  return agents.map((agent) => {
+    const entry: AcpRegistryEntry = {
+      id: agent.id,
+      name: agent.name,
+      version: agent.version,
+      description: agent.description
+    }
+    if (agent.repository) entry.repository = agent.repository
+    if (agent.installCommandText) entry.installCommandText = agent.installCommandText
+    if (agent.installCommand) entry.installCommand = agent.installCommand
+    return entry
+  })
 }

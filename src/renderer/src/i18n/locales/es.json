@@ -4550,5 +4550,16 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "En los últimos 90 días todavía no ha habido conexiones salientes.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Cada conexión saliente que la aplicación envió o que el interruptor detuvo, guardada localmente durante 90 días con el host, los bytes, la hora y, si hay, la tarea o el panel. Las direcciones localhost se omiten.",
   "Zapisano rejestr sieciowy: {0}": "Registro de red guardado: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} B enviados / {1} B recibidos"
+  "{0} B wysłane / {1} B odebrane": "{0} B enviados / {1} B recibidos",
+  "Agenci z oficjalnego rejestru Agent Client Protocol. Instrukcja instalacji jest tylko tekstem do odczytu. Skribly instaluje agenta dopiero po Twoim potwierdzeniu, a archiwów wydań binarnych nigdy nie pobiera.": "Agentes del registro oficial de Agent Client Protocol. Las instrucciones de instalación son texto de solo lectura. Skribly instala un agente solo después de tu confirmación y nunca descarga archivos de versiones binarias.",
+  "Nie udało się pobrać rejestru agentów ACP": "No se pudo cargar el registro de agentes ACP",
+  "Brak agentów do pokazania.": "No hay agentes que mostrar.",
+  "Instalacja (tylko tekst)": "Instalación (solo texto)",
+  "Rejestr nie podaje instrukcji instalacji.": "El registro no indica instrucciones de instalación.",
+  "Skribly uruchomi to polecenie w swoim terminalu instalacji. Pakiet pochodzi z rejestru ACP, więc sprawdź je przed potwierdzeniem": "Skribly ejecutará este comando en su terminal de instalación. El paquete procede del registro ACP, así que revísalo antes de confirmar",
+  "Instrukcja z rejestru (tylko tekst)": "Instrucciones del registro (solo texto)",
+  "Szukaj agenta w rejestrze": "Buscar un agente en el registro",
+  "Szukaj agenta": "Buscar un agente",
+  "Zainstalować {0}?": "¿Instalar {0}?",
+  "Agenci ACP i instalacja po potwierdzeniu": "Agentes ACP e instalación tras confirmación"
 }

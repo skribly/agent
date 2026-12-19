@@ -4550,5 +4550,16 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "In den letzten 90 Tagen gab es noch keine ausgehenden Verbindungen.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Jede ausgehende Verbindung, die die App gesendet oder die der Schalter gestoppt hat, 90 Tage lang lokal gespeichert mit Host, Byteanzahl, Zeit und optional Aufgabe oder Bereich. Localhost-Adressen werden ausgelassen.",
   "Zapisano rejestr sieciowy: {0}": "Netzwerkprotokoll gespeichert: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} B gesendet / {1} B empfangen"
+  "{0} B wysłane / {1} B odebrane": "{0} B gesendet / {1} B empfangen",
+  "Agenci z oficjalnego rejestru Agent Client Protocol. Instrukcja instalacji jest tylko tekstem do odczytu. Skribly instaluje agenta dopiero po Twoim potwierdzeniu, a archiwów wydań binarnych nigdy nie pobiera.": "Agenten aus dem offiziellen Agent-Client-Protocol-Verzeichnis. Die Installationshinweise sind reiner Text zum Lesen. Skribly installiert einen Agenten erst nach deiner Bestätigung und lädt nie Archive binärer Releases herunter.",
+  "Nie udało się pobrać rejestru agentów ACP": "Das ACP-Agentenverzeichnis konnte nicht geladen werden",
+  "Brak agentów do pokazania.": "Keine Agenten zum Anzeigen.",
+  "Instalacja (tylko tekst)": "Installation (nur Text)",
+  "Rejestr nie podaje instrukcji instalacji.": "Das Verzeichnis nennt keine Installationshinweise.",
+  "Skribly uruchomi to polecenie w swoim terminalu instalacji. Pakiet pochodzi z rejestru ACP, więc sprawdź je przed potwierdzeniem": "Skribly führt diesen Befehl in seinem Installationsterminal aus. Das Paket stammt aus dem ACP-Verzeichnis, prüfe ihn deshalb vor der Bestätigung",
+  "Instrukcja z rejestru (tylko tekst)": "Hinweise aus dem Verzeichnis (nur Text)",
+  "Szukaj agenta w rejestrze": "Im Verzeichnis nach einem Agenten suchen",
+  "Szukaj agenta": "Nach einem Agenten suchen",
+  "Zainstalować {0}?": "{0} installieren?",
+  "Agenci ACP i instalacja po potwierdzeniu": "ACP-Agenten und Installation nach Bestätigung"
 }

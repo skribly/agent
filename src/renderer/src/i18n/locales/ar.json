@@ -4550,5 +4550,16 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "لم تكن هناك اتصالات صادرة بعد خلال آخر 90 يومًا.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "كل اتصال صادر أرسله التطبيق أو أوقفه المفتاح، محفوظ محليًا لمدة 90 يومًا مع المضيف وعدد البايتات والوقت والمهمة أو اللوحة إن وُجدت. تُستثنى عناوين localhost.",
   "Zapisano rejestr sieciowy: {0}": "حُفظ سجل الشبكة: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} بايت مُرسلة / {1} بايت مُستلمة"
+  "{0} B wysłane / {1} B odebrane": "{0} بايت مُرسلة / {1} بايت مُستلمة",
+  "Agenci z oficjalnego rejestru Agent Client Protocol. Instrukcja instalacji jest tylko tekstem do odczytu. Skribly instaluje agenta dopiero po Twoim potwierdzeniu, a archiwów wydań binarnych nigdy nie pobiera.": "وكلاء من سجل Agent Client Protocol الرسمي. تعليمات التثبيت نص للقراءة فقط. لا يثبّت Skribly وكيلاً إلا بعد تأكيدك، ولا ينزّل أبدًا أرشيفات الإصدارات الثنائية.",
+  "Nie udało się pobrać rejestru agentów ACP": "تعذّر تحميل سجل وكلاء ACP",
+  "Brak agentów do pokazania.": "لا يوجد وكلاء لعرضهم.",
+  "Instalacja (tylko tekst)": "التثبيت (نص فقط)",
+  "Rejestr nie podaje instrukcji instalacji.": "لا يقدّم السجل تعليمات تثبيت.",
+  "Skribly uruchomi to polecenie w swoim terminalu instalacji. Pakiet pochodzi z rejestru ACP, więc sprawdź je przed potwierdzeniem": "سيشغّل Skribly هذا الأمر في طرفية التثبيت الخاصة به. تأتي الحزمة من سجل ACP، لذا تحقق منه قبل التأكيد",
+  "Instrukcja z rejestru (tylko tekst)": "تعليمات السجل (نص فقط)",
+  "Szukaj agenta w rejestrze": "ابحث عن وكيل في السجل",
+  "Szukaj agenta": "ابحث عن وكيل",
+  "Zainstalować {0}?": "هل تريد تثبيت {0}؟",
+  "Agenci ACP i instalacja po potwierdzeniu": "وكلاء ACP والتثبيت بعد التأكيد"
 }

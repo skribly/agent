@@ -4550,5 +4550,16 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "過去 90 日間に外部への接続はまだありません。",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "アプリが送信した、またはスイッチが止めた外部への接続を、ホスト、バイト数、時刻、必要に応じてタスクやペインとともに 90 日間ローカルに保存します。localhost のアドレスは含みません。",
   "Zapisano rejestr sieciowy: {0}": "ネットワークの記録を保存しました: {0}",
-  "{0} B wysłane / {1} B odebrane": "送信 {0} B / 受信 {1} B"
+  "{0} B wysłane / {1} B odebrane": "送信 {0} B / 受信 {1} B",
+  "Agenci z oficjalnego rejestru Agent Client Protocol. Instrukcja instalacji jest tylko tekstem do odczytu. Skribly instaluje agenta dopiero po Twoim potwierdzeniu, a archiwów wydań binarnych nigdy nie pobiera.": "公式の Agent Client Protocol レジストリのエージェントです。インストール手順は読み取り専用のテキストです。Skribly は確認後にのみエージェントをインストールし、バイナリリリースのアーカイブは一切ダウンロードしません。",
+  "Nie udało się pobrać rejestru agentów ACP": "ACP エージェントレジストリを読み込めませんでした",
+  "Brak agentów do pokazania.": "表示するエージェントはありません。",
+  "Instalacja (tylko tekst)": "インストール（テキストのみ）",
+  "Rejestr nie podaje instrukcji instalacji.": "レジストリにインストール手順はありません。",
+  "Skribly uruchomi to polecenie w swoim terminalu instalacji. Pakiet pochodzi z rejestru ACP, więc sprawdź je przed potwierdzeniem": "Skribly はこのコマンドをインストール用ターミナルで実行します。パッケージは ACP レジストリのものなので、確認する前に内容を確かめてください",
+  "Instrukcja z rejestru (tylko tekst)": "レジストリの手順（テキストのみ）",
+  "Szukaj agenta w rejestrze": "レジストリでエージェントを検索",
+  "Szukaj agenta": "エージェントを検索",
+  "Zainstalować {0}?": "{0} をインストールしますか？",
+  "Agenci ACP i instalacja po potwierdzeniu": "ACP エージェントと確認後のインストール"
 }

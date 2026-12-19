@@ -4550,5 +4550,16 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "No outbound connections have been recorded in the last 90 days.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Every outbound call the app sent or the switch stopped, stored locally for 90 days with host, byte counts, time, and optional task or pane context. Localhost addresses are skipped.",
   "Zapisano rejestr sieciowy: {0}": "Network ledger saved: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} B sent / {1} B received"
+  "{0} B wysłane / {1} B odebrane": "{0} B sent / {1} B received",
+  "Agenci z oficjalnego rejestru Agent Client Protocol. Instrukcja instalacji jest tylko tekstem do odczytu. Skribly instaluje agenta dopiero po Twoim potwierdzeniu, a archiwów wydań binarnych nigdy nie pobiera.": "Agents from the official Agent Client Protocol registry. The install instructions are read-only text. Skribly installs an agent only after you confirm, and never downloads binary release archives.",
+  "Nie udało się pobrać rejestru agentów ACP": "Could not load the ACP agent registry",
+  "Brak agentów do pokazania.": "No agents to show.",
+  "Instalacja (tylko tekst)": "Install (text only)",
+  "Rejestr nie podaje instrukcji instalacji.": "The registry gives no install instructions.",
+  "Skribly uruchomi to polecenie w swoim terminalu instalacji. Pakiet pochodzi z rejestru ACP, więc sprawdź je przed potwierdzeniem": "Skribly will run this command in its install terminal. The package comes from the ACP registry, so check it before you confirm",
+  "Instrukcja z rejestru (tylko tekst)": "Registry instructions (text only)",
+  "Szukaj agenta w rejestrze": "Search the registry for an agent",
+  "Szukaj agenta": "Search for an agent",
+  "Zainstalować {0}?": "Install {0}?",
+  "Agenci ACP i instalacja po potwierdzeniu": "ACP agents and install after confirmation"
 }

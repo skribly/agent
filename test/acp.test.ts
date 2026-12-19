@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { startAcpSession, type AcpSessionUpdateNotification } from '../src/main/services/acp/client'
+import { acpRegistryEntries } from '../src/main/services/acp/registry'
 import { ACP_REGISTRY_URL, fetchAcpRegistry, parseAcpRegistry } from '../src/main/services/acp/registry'
 
 const fixture = path.resolve(process.cwd(), 'test/fixtures/acp-agent.mjs')
@@ -128,5 +129,39 @@ describe('ACP registry loader (W3-A-T16)', () => {
       agents: [{ id: 'x', name: 'X', distribution: { npx: { package: 'pkg@1.0.0', args: ['--call', '-c'] } } }]
     })
     expect(agent?.installCommandText).toBe('npx -- pkg@1.0.0 --call -c')
+  })
+
+  it('builds the package install command only for npx and uvx entries, from the validated package', () => {
+    const parsed = parseAcpRegistry(recordedRegistry)
+    expect(parsed.map((agent) => [agent.id, agent.installCommand])).toEqual([
+      ['codex-acp', 'npm install -g @agentclientprotocol/codex-acp@2.14.0'],
+      ['fast-agent', 'uv tool install fast-agent-acp==0.10.66'],
+      ['gemini', 'npm install -g @google/gemini-cli@0.73.0'],
+      ['goose', undefined]
+    ])
+    const hostile = parseAcpRegistry({
+      agents: [
+        entry({ uvx: { package: 'tool<evil' } }),
+        entry({ uvx: { package: 'tool', args: ['--with', 'evil'] } }),
+        entry({ npx: { package: 'pkg;rm' } }),
+        entry({ npx: { package: 'pkg', args: ['$(id)'] } })
+      ]
+    })
+    expect(hostile.map((agent) => agent.installCommand)).toEqual(Array(4).fill(undefined))
+  })
+
+  it('hands the Settings page the read-only text and the repository, never a launch spec', () => {
+    const entries = acpRegistryEntries(parseAcpRegistry(recordedRegistry))
+    expect(entries.map((e) => e.id)).toEqual(['codex-acp', 'fast-agent', 'gemini', 'goose'])
+    expect(entries[2]).toEqual({
+      id: 'gemini',
+      name: 'Gemini CLI',
+      version: '0.73.0',
+      description: "Google's official CLI for Gemini",
+      repository: 'https://github.com/google-gemini/gemini-cli',
+      installCommandText: 'npx -- @google/gemini-cli@0.73.0 --acp',
+      installCommand: 'npm install -g @google/gemini-cli@0.73.0'
+    })
+    expect(entries[3]?.installCommand).toBeUndefined()
   })
 })

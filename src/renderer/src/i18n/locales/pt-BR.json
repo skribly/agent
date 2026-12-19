@@ -4550,5 +4550,16 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "Ainda não houve conexões de saída nos últimos 90 dias.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Cada conexão de saída que o app enviou ou que o interruptor bloqueou, guardada localmente por 90 dias com o host, os bytes, o horário e, se houver, a tarefa ou o painel. Endereços localhost ficam de fora.",
   "Zapisano rejestr sieciowy: {0}": "Registro de rede salvo: {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} B enviados / {1} B recebidos"
+  "{0} B wysłane / {1} B odebrane": "{0} B enviados / {1} B recebidos",
+  "Agenci z oficjalnego rejestru Agent Client Protocol. Instrukcja instalacji jest tylko tekstem do odczytu. Skribly instaluje agenta dopiero po Twoim potwierdzeniu, a archiwów wydań binarnych nigdy nie pobiera.": "Agentes do registro oficial do Agent Client Protocol. As instruções de instalação são texto somente leitura. O Skribly instala um agente só depois da sua confirmação e nunca baixa arquivos de versões binárias.",
+  "Nie udało się pobrać rejestru agentów ACP": "Não foi possível carregar o registro de agentes ACP",
+  "Brak agentów do pokazania.": "Nenhum agente para mostrar.",
+  "Instalacja (tylko tekst)": "Instalação (somente texto)",
+  "Rejestr nie podaje instrukcji instalacji.": "O registro não informa instruções de instalação.",
+  "Skribly uruchomi to polecenie w swoim terminalu instalacji. Pakiet pochodzi z rejestru ACP, więc sprawdź je przed potwierdzeniem": "O Skribly executará este comando no seu terminal de instalação. O pacote vem do registro ACP, então confira-o antes de confirmar",
+  "Instrukcja z rejestru (tylko tekst)": "Instruções do registro (somente texto)",
+  "Szukaj agenta w rejestrze": "Buscar um agente no registro",
+  "Szukaj agenta": "Buscar um agente",
+  "Zainstalować {0}?": "Instalar {0}?",
+  "Agenci ACP i instalacja po potwierdzeniu": "Agentes ACP e instalação após confirmação"
 }

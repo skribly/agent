@@ -298,6 +298,7 @@ import { normalizeGuardSettings } from '@shared/agent-guard'
 import { guardDraftAllowed } from '@shared/settings-experimental'
 import os from 'node:os'
 import { installPlan, installTool } from './services/install'
+import { acpRegistryAgents, acpRegistryEntries } from './services/acp/registry'
 import {
   listVcsAccounts,
   vcsCliStatus,
@@ -416,6 +417,7 @@ const handlers: Api = {
   agentsDetect: async (force) => detectAgents(force),
   agentCliUpdates: async (force) => agentCliUpdates(force),
 
+  acpRegistryList: async (refresh) => acpRegistryEntries(await acpRegistryAgents(refresh === true)),
   termCreate: async (opts) => createTerminal(opts),
   termList: async () => [...listTerminals(), ...listAcpPanes()],
   termWrite: async (id, data) => writeTerminal(id, data),

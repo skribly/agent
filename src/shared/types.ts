@@ -101,6 +101,7 @@
  * project in the Agents view or opens Settings.
  */
 import type { AcpPaneStart, AcpRegistryChoice, AcpTranscript } from './acp-pane'
+import type { AcpRegistryEntry } from './acp-registry'
 import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
@@ -1302,6 +1303,7 @@ export interface Api {
   agentsDetect(force?: boolean): Promise<AgentInfo[]>
   agentCliUpdates(force?: boolean): Promise<Partial<Record<AgentId, AgentCliUpdate>>>
 
+  acpRegistryList(refresh?: boolean): Promise<AcpRegistryEntry[]>
   termCreate(opts: TerminalCreate): Promise<TerminalInfo>
   termList(): Promise<TerminalInfo[]>
   acpRegistry(refresh?: boolean): Promise<AcpRegistryChoice[]>

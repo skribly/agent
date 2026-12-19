@@ -4550,5 +4550,16 @@
   "W ostatnich 90 dniach nie było jeszcze żadnych połączeń wychodzących.": "Aucune connexion sortante au cours des 90 derniers jours.",
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Chaque connexion sortante que l'application a envoyée ou que l'interrupteur a arrêtée, conservée localement 90 jours avec l'hôte, le nombre d'octets, l'heure et, le cas échéant, la tâche ou le panneau. Les adresses localhost sont ignorées.",
   "Zapisano rejestr sieciowy: {0}": "Journal réseau enregistré : {0}",
-  "{0} B wysłane / {1} B odebrane": "{0} o envoyés / {1} o reçus"
+  "{0} B wysłane / {1} B odebrane": "{0} o envoyés / {1} o reçus",
+  "Agenci z oficjalnego rejestru Agent Client Protocol. Instrukcja instalacji jest tylko tekstem do odczytu. Skribly instaluje agenta dopiero po Twoim potwierdzeniu, a archiwów wydań binarnych nigdy nie pobiera.": "Agents du registre officiel Agent Client Protocol. Les instructions d'installation sont un texte en lecture seule. Skribly n'installe un agent qu'après votre confirmation et ne télécharge jamais les archives des versions binaires.",
+  "Nie udało się pobrać rejestru agentów ACP": "Impossible de charger le registre des agents ACP",
+  "Brak agentów do pokazania.": "Aucun agent à afficher.",
+  "Instalacja (tylko tekst)": "Installation (texte seulement)",
+  "Rejestr nie podaje instrukcji instalacji.": "Le registre ne donne aucune instruction d'installation.",
+  "Skribly uruchomi to polecenie w swoim terminalu instalacji. Pakiet pochodzi z rejestru ACP, więc sprawdź je przed potwierdzeniem": "Skribly exécutera cette commande dans son terminal d'installation. Le paquet vient du registre ACP, vérifiez-la donc avant de confirmer",
+  "Instrukcja z rejestru (tylko tekst)": "Instructions du registre (texte seulement)",
+  "Szukaj agenta w rejestrze": "Rechercher un agent dans le registre",
+  "Szukaj agenta": "Rechercher un agent",
+  "Zainstalować {0}?": "Installer {0} ?",
+  "Agenci ACP i instalacja po potwierdzeniu": "Agents ACP et installation après confirmation"
 }
