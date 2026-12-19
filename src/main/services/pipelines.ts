@@ -6,7 +6,9 @@
  * person does when copying the answer of one agent to another, minus the copying. A step can ask the person a question
  * with choices, wait for an answer (and an optional reason), or be withdrawn. A step or a whole run can name a
  * concurrency pool so only a few of that kind of work run at once and the rest wait in order. A run may carry tags and
- * a subject (a task, a pull request or a session) so it can be found from them.
+ * a subject (a task, a pull request or a session) so it can be found from them. The run folder is made and handoff.md
+ * written, read and appended through contained.ts without following a symbolic link, so a link planted in `.skribly/runs`
+ * of a cloned repository never sends the handoff outside the project or feeds an outside file to the next agent.
  *
  * A run is saved on every step change with the result of each finished step and a copy of its pipeline. A failed step
  * pauses the run, and a run that was still running when the app closed is paused on the next start
@@ -24,6 +26,7 @@ import { normalizePipeline, pruneLayout, upsertPipeline } from '@shared/pipeline
 import { emit } from '../bus'
 import { PROJECT_DIR } from '../legacy'
 import { readJson, writeJson } from '../store'
+import { ensureDir, readNoFollow, writeNew } from './contained'
 import { excludeLocally } from './git'
 import { runHeadless } from './headless'
 import { getProject } from './projects'
@@ -150,6 +153,15 @@ export function pipelinesList(): Pipeline[] {
 }
 
 export function pipelineSave(p: Pipeline): Pipeline {
+  if (
+    !p ||
+    typeof p !== 'object' ||
+    typeof p.id !== 'string' ||
+    !p.id.trim() ||
+    !Array.isArray(p.steps) ||
+    p.steps.some((step) => !step || typeof step !== 'object')
+  )
+    throw new Error('Niepoprawny potok.')
   const clean = normalizePipeline({ ...p, layout: pruneLayout(p.layout, p.steps) })
   writeJson('pipelines', upsertPipeline(pipelinesList(), clean))
   return clean
@@ -268,6 +280,21 @@ export function recoverPipelineRuns(now = new Date()): number {
   return count
 }
 
+const NOFOLLOW = fs.constants.O_NOFOLLOW ?? 0
+
+function readHandoff(file: string): string {
+  return readNoFollow(file, Number.MAX_SAFE_INTEGER).toString('utf8')
+}
+
+function appendHandoff(file: string, text: string): void {
+  const fd = fs.openSync(file, fs.constants.O_WRONLY | fs.constants.O_APPEND | NOFOLLOW)
+  try {
+    fs.writeSync(fd, text)
+  } finally {
+    fs.closeSync(fd)
+  }
+}
+
 function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }) {
   const controller = new AbortController()
   controllers.set(run.id, controller)
@@ -291,7 +318,7 @@ function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }
         const steps = pipeline.steps.filter((s) => s.stage === stage)
         const stateOf = (id: string) => run.steps.find((s) => s.stepId === id)
         if (steps.every((step) => stateOf(step.id)?.status === 'done' && stateOf(step.id)?.handedOff)) return false
-        const context = fs.readFileSync(handoffFile, 'utf8').slice(-16_000)
+        const context = readHandoff(handoffFile).slice(-16_000)
         const results = await Promise.all(
           steps.map(async (step) => {
             const state = stateOf(step.id)
@@ -380,7 +407,7 @@ function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }
           return true
         }
         for (const r of results) {
-          fs.appendFileSync(
+          appendHandoff(
             handoffFile,
             `\n## Etap ${stage}: ${r.step.role} (${r.step.agent})\n\n${r.text.trim() || '_(brak odpowiedzi)_'}\n`
           )
@@ -395,6 +422,10 @@ function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }
         run.status = controller.signal.aborted ? 'stopped' : 'done'
         run.finishedAt = new Date().toISOString()
       }
+      controllers.delete(run.id)
+      persist(run)
+    } catch {
+      run.status = 'paused'
       controllers.delete(run.id)
       persist(run)
     } finally {
@@ -415,7 +446,7 @@ export async function pipelineRun(opts: {
   const project = getProject(opts.projectId)
   const id = randomUUID().slice(0, 8)
   const dir = path.join(project.path, PROJECT_DIR, 'runs', id)
-  fs.mkdirSync(dir, { recursive: true })
+  ensureDir(project.path, [PROJECT_DIR, 'runs', id])
   await excludeLocally(project.path, `${PROJECT_DIR}/`)
   const handoffFile = path.join(dir, 'handoff.md')
   const tags = parseTags(opts.tags)
@@ -424,7 +455,11 @@ export async function pipelineRun(opts: {
     ? `\nPowiązanie: ${subject.kind} ${subjectLabel(subject)}${subject.id !== subjectLabel(subject) ? ` (${subject.id})` : ''}\n`
     : ''
   const tagLine = tags.length ? `\nTagi: ${tags.join(', ')}\n` : ''
-  fs.writeFileSync(handoffFile, `# Przekazanie — ${pipeline.name}\n\nCel: ${opts.goal}\n${subjectLine}${tagLine}`)
+  writeNew(
+    project.path,
+    [PROJECT_DIR, 'runs', id, 'handoff.md'],
+    `# Przekazanie — ${pipeline.name}\n\nCel: ${opts.goal}\n${subjectLine}${tagLine}`
+  )
   const run: PipelineRun = {
     id,
     pipelineId: pipeline.id,

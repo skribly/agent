@@ -144,7 +144,7 @@ export async function herdrFocus(kind: 'workspace' | 'agent', id: string): Promi
 
 export async function herdrPrompt(paneId: string, text: string): Promise<void> {
   if (!ID.test(paneId)) throw new Error('Nieprawidłowy identyfikator Herdr.')
-  const body = text.trim()
+  const body = typeof text === 'string' ? text.trim() : ''
   if (!body) throw new Error('Wpisz polecenie dla agenta.')
   if (body.length > 8000) throw new Error('Polecenie dla agenta jest za długie (najwyżej 8000 znaków).')
   if (body.startsWith('-')) throw new Error('Polecenie dla agenta nie może zaczynać się od myślnika.')

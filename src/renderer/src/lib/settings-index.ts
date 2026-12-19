@@ -51,6 +51,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { key: 'autoCompact', label: 'Kompaktuj sam', section: 'agents' },
   { key: 'concurrencyPools', label: 'Pule równoległości', section: 'agents' },
   { key: 'customAgents', label: 'Własni agenci', section: 'agents' },
+  { key: 'acpRegistry', label: 'Rejestr agentów ACP', section: 'acp' },
   { key: 'cost', label: 'Pokazuj koszt', section: 'cost' },
   { key: 'cost.limits', label: 'Limity abonamentu w górnym pasku', section: 'cost' },
   { key: 'restoreSessions', label: 'Odtwarzaj sesje po restarcie', section: 'control' },

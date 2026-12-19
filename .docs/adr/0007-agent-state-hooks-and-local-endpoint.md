@@ -13,17 +13,17 @@ Skribly Agent currently infers pane states (`working`, `waiting`, `finished`, `f
 ## Decision Outcome
 
 1. **Local loopback-only endpoint (W3-A-T13):**
-   - Bind strictly to `127.0.0.1` on an ephemeral OS-assigned port (`port: 0`), **never** `0.0.0.0`.
-   - Authenticate every `POST /v1/hook-event` request with a random 256-bit per-session bearer token passed only via the spawned pane's environment (`SKRIBLY_HOOK_URL`, `SKRIBLY_HOOK_TOKEN`, `SKRIBLY_PANE_ID`). Requests with a missing or mismatched token are refused with HTTP `401` using constant-time comparison.
-   - Validate payloads with Zod against the W3-A-T01 `state` enum (`started`, `working`, `waiting`, `finished`, `failed`), optional `agentKind` (`claude-code`, `codex`, `gemini`, `cursor`, `other`), and optional `summary` (capped at 512 bytes).
+   - Bind strictly to `127.0.0.1` on an ephemeral OS-assigned port (`port: 0`), **never** `0.0.0.0`, started only while at least one agent has hooks installed.
+   - Authenticate every `POST /hook` request with a loopback `Host` header, no `Origin` header, a 4 KB body cap, and a random 256-bit per-install secret sent in `x-skribly-hook` (compared in constant time). The port and secret live in `agent-hooks/endpoint.json` inside the app data folder with mode `0600`; spawned panes receive `SKRIBLY_TERMINAL` so the hook script reports only when running inside a Skribly pane.
+   - Validate payloads strictly (`parseHookPayload`) against the supported hook events and map them to the pane states (`working`, `blocked`, `done`) consumed by `detect.ts` (`hookVerdict`, `withHook`).
 2. **Non-destructive marked hook installation (W3-A-T14):**
-   - Ask for explicit user confirmation the first time a hook is installed for an agent.
+   - Ask for explicit user confirmation the first time hooks are installed for an agent (`claude`, `gemini`, `codex`, `cursor`).
    - Never touch configuration files of agents that are not installed.
-   - Before modifying any user config file (`settings.json`, `config.toml`, `hooks.json`), write a timestamped backup in Skribly Agent's data folder and insert only a clearly marked Skribly hook entry (`skribly-agent-state-hook`).
-   - If an existing user config file is malformed (invalid JSON/TOML), leave it untouched and show a clear warning.
-   - Uninstall removes only the marked entry and restores the original file bytes cleanly.
+   - Before modifying any user config file (`~/.claude/settings.json`, `~/.gemini/settings.json`, `~/.codex/hooks.json`, `~/.cursor/hooks.json`), write a mode-`0600` backup under `backups/agent-hooks/` and edit in place with `jsonc-parser`, marking Skribly's entries by the `skribly-state.mjs` command so comments and user hooks stay intact.
+   - If an existing user config file is malformed (invalid JSON/JSONC), refuse to modify it and leave its bytes untouched.
+   - Uninstall removes only Skribly's marked entries, restores the original file bytes cleanly, and stops the local endpoint when no agent has hooks installed.
 3. **Screen-reading fallback:**
-   - `attention.ts` prefers hook / ACP events per pane when present and falls back automatically to existing PTY screen reading whenever an agent does not emit hook events.
+   - `detect.ts` (`hookVerdict` + `withHook`) prefers hook events per pane when present (while allowing an active approval prompt on screen to win) and falls back automatically to existing PTY screen reading whenever an agent does not emit hook events.
 
 ## Consequences
 

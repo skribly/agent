@@ -100,9 +100,12 @@
  * pane); a click on a failure notification opens the Docker view on that container; a choice in the tray menu shows a
  * project in the Agents view or opens Settings.
  */
+import type { AcpPaneStart, AcpRegistryChoice, AcpTranscript } from './acp-pane'
+import type { AcpRegistryEntry } from './acp-registry'
 import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
+import type { AgentHooksAction, AgentHooksState, HookAgent } from './agent-hooks'
 import type { NetworkLedgerEntry } from './privacy'
 import type { SteerReason } from './chat-steer'
 import type { GuestShareInfo, RemoteInfo } from './remote-view'
@@ -310,6 +313,7 @@ export interface TerminalInfo {
   seen: boolean
   hidden?: boolean
   limit?: UsageLimit
+  acp?: { agentId: string; name: string }
 }
 
 export interface TerminalCreate {
@@ -563,6 +567,15 @@ export interface QueueItem {
 export interface QueueState {
   limit: number
   items: QueueItem[]
+}
+
+export interface DeepLinkOpen {
+  key: string
+  projectId?: string
+  trackerHost?: string
+  sessionId?: string
+  rejected?: boolean
+  reason?: string
 }
 
 export interface LocalTask {
@@ -1288,10 +1301,17 @@ export interface Api {
   revealPath(path: string): Promise<void>
 
   agentsDetect(force?: boolean): Promise<AgentInfo[]>
+  trackerSessionReportingGet(projectId: string): Promise<boolean>
+  trackerSessionReportingSet(projectId: string, enabled: boolean): Promise<boolean>
   agentCliUpdates(force?: boolean): Promise<Partial<Record<AgentId, AgentCliUpdate>>>
 
+  acpRegistryList(refresh?: boolean): Promise<AcpRegistryEntry[]>
   termCreate(opts: TerminalCreate): Promise<TerminalInfo>
   termList(): Promise<TerminalInfo[]>
+  acpRegistry(refresh?: boolean): Promise<AcpRegistryChoice[]>
+  acpStart(opts: AcpPaneStart): Promise<TerminalInfo>
+  acpTranscript(id: string): Promise<AcpTranscript>
+  acpPrompt(id: string, text: string): Promise<void>
   termWrite(id: string, data: string): Promise<void>
   termResize(id: string, cols: number, rows: number): Promise<void>
   termKill(id: string): Promise<void>
@@ -1442,6 +1462,7 @@ export interface Api {
   recentWorkRestore(): Promise<void>
   recentWorkWhere(opts: { projectId: string; key: string; where: ResumeWhere }): Promise<void>
   trackerChanges(): Promise<TrackerChange[]>
+  deepLinkTake(): Promise<DeepLinkOpen | null>
   trackerChangeSeen(trackerId: string, key: string): Promise<void>
 
   gitStatus(projectId: string): Promise<GitStatus>
@@ -1594,6 +1615,7 @@ export interface Api {
   costRates(force?: boolean): Promise<Settings>
   planLimits(): Promise<PlanLimitsReport>
   limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>
+  agentHooks(action: AgentHooksAction, agent?: HookAgent): Promise<AgentHooksState>
   historyList(): Promise<HistoryResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
   historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>
@@ -1697,7 +1719,7 @@ export interface Api {
   forgePrReady(projectId: string): Promise<void>
 
   installPlan(id: string): Promise<InstallPlan>
-  installTool(id: string): Promise<InstallStart>
+  installTool(id: string, confirmed?: string): Promise<InstallStart>
 
   opencodeProvider(
     action: OpencodeProviderAction,
@@ -1756,6 +1778,7 @@ export interface Events {
   'term:data': { id: string; data: string }
   'term:status': TerminalInfo
   'term:exit': { id: string; exitCode: number }
+  'acp:transcript': string
   'term:attention': { id: string; status: 'blocked' | 'done' }
   'attention:update': AttentionSnapshot
   'park:update': SessionParks
@@ -1775,6 +1798,7 @@ export interface Events {
   'vcs:clone': { repo: string; line: string }
   'tray:open': { view?: 'settings' | 'tasks'; projectId?: string }
   'tracker:changes': { changes: TrackerChange[] }
+  'deeplink:task': DeepLinkOpen
   'pr-watch:update': { watch: PrWatch; notice: string }
   'queue:state': QueueState
   'recent-work:changed': Record<string, never>

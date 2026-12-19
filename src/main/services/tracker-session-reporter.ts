@@ -1,0 +1,156 @@
+/*
+ * Posts agent session states and STATE.md hand-offs to Skribly Tracker agent sessions (W3-A-T18), using the client
+ * of tracker-sessions.ts. It listens to the status and exit events of the terminal panes: an agent pane started for
+ * a task (taskKey) in a project whose reporting is switched on, and whose tracker is a Skribly Tracker account,
+ * opens a Tracker agent session on its first status. Later status changes go out as activity right away, well
+ * within ten seconds: working, done and idle as a message, blocked as waiting. When the pane exits, the task's
+ * STATE.md is posted as a handoff (cut to the contract's 64 KiB on a character boundary) and the Tracker session
+ * is finished as completed, or failed when the pane exited with a non-zero code. Panes on an SSH machine are left
+ * out, because their STATE.md is not on this computer. Every call of one pane runs after the previous one, and a
+ * failed call is dropped quietly so reporting never disturbs the pane. Reporting is off per project until a person
+ * switches it on in the project's settings.
+ */
+import path from 'node:path'
+import type { TerminalInfo, TerminalStatus } from '@shared/types'
+import { dataDir, getSecret } from '../store'
+import { getProject } from './projects'
+import { terminalEvents } from './pty'
+import { readTaskState } from './task-state-file'
+import { taskDir } from './tasks'
+import { listAccounts } from './trackers'
+import {
+  AGENT_ACTIVITY_TEXT_MAX_BYTES,
+  createFileToggleStore,
+  finishTrackerSession,
+  isTrackerSessionReportingEnabled,
+  postTrackerSessionActivity,
+  registerTrackerSessionStore,
+  startTrackerAgentSession,
+  type TrackerActivityKind,
+  type TrackerAgentKind,
+  type TrackerSessionTarget
+} from './tracker-sessions'
+
+interface Reported {
+  session?: Promise<string | null>
+  last?: TerminalStatus
+  chain: Promise<void>
+  ended: boolean
+}
+
+const reported = new Map<string, Reported>()
+
+const AGENT_KIND: Record<string, TrackerAgentKind> = {
+  claude: 'claude-code',
+  codex: 'codex',
+  gemini: 'gemini',
+  cursor: 'cursor'
+}
+
+export function activityFor(status: TerminalStatus): { kind: TrackerActivityKind; text: string } | undefined {
+  if (status === 'working') return { kind: 'message', text: 'working' }
+  if (status === 'blocked') return { kind: 'waiting', text: 'waiting for you' }
+  if (status === 'done') return { kind: 'message', text: 'finished a turn' }
+  if (status === 'idle') return { kind: 'message', text: 'idle' }
+  return undefined
+}
+
+export function cutToLimit(text: string, limit = AGENT_ACTIVITY_TEXT_MAX_BYTES): string {
+  if (Buffer.byteLength(text, 'utf8') <= limit) return text
+  let out = ''
+  let bytes = 0
+  for (const char of text) {
+    const size = Buffer.byteLength(char, 'utf8')
+    if (bytes + size > limit) break
+    out += char
+    bytes += size
+  }
+  return out
+}
+
+async function targetOf(projectId: string): Promise<TrackerSessionTarget | undefined> {
+  if (!isTrackerSessionReportingEnabled(projectId)) return undefined
+  const trackerId = getProject(projectId).config.trackerId
+  const account = trackerId ? listAccounts().find((a) => a.id === trackerId) : undefined
+  if (!account || account.kind !== 'skribly') return undefined
+  const token = await getSecret(`tracker:${account.id}`)
+  if (!token) return undefined
+  return { baseUrl: account.url || 'http://localhost:8100', token, projectId }
+}
+
+const eligible = (info: TerminalInfo): boolean =>
+  Boolean(info.agent && info.projectId && info.taskKey && !info.machine && !info.hidden)
+
+function queue(entry: Reported, job: () => Promise<void>): void {
+  entry.chain = entry.chain.then(job).catch(() => undefined)
+}
+
+async function openSession(info: TerminalInfo): Promise<string | null> {
+  if (!info.projectId || !info.taskKey) return null
+  const target = await targetOf(info.projectId)
+  if (!target) return null
+  const started = await startTrackerAgentSession(target, info.taskKey, AGENT_KIND[info.agent ?? ''] ?? 'other')
+  return started?.id ?? null
+}
+
+function onStatus(info: TerminalInfo): void {
+  if (!eligible(info)) return
+  let entry = reported.get(info.id)
+  if (!entry) {
+    if (!info.projectId || !isTrackerSessionReportingEnabled(info.projectId)) return
+    entry = { chain: Promise.resolve(), ended: false }
+    reported.set(info.id, entry)
+    entry.session = openSession(info).catch(() => null)
+  }
+  if (entry.ended || entry.last === info.status) return
+  entry.last = info.status
+  const activity = activityFor(info.status)
+  if (!activity) return
+  const current = entry
+  const snapshot = { ...info }
+  queue(current, async () => {
+    const id = await current.session
+    const target = id && snapshot.projectId ? await targetOf(snapshot.projectId) : undefined
+    if (id && target) await postTrackerSessionActivity(target, id, activity.kind, activity.text)
+  })
+}
+
+function onExit(payload: { id: string; exitCode: number }): void {
+  const entry = reported.get(payload.id)
+  if (!entry || entry.ended) return
+  entry.ended = true
+  const info = lastInfo.get(payload.id)
+  queue(entry, async () => {
+    reported.delete(payload.id)
+    lastInfo.delete(payload.id)
+    if (!info?.projectId || !info.taskKey) return
+    const id = await entry.session
+    const target = id ? await targetOf(info.projectId) : undefined
+    if (!id || !target) return
+    let state = ''
+    try {
+      state = readTaskState(getProject(info.projectId).path, taskDir(getProject(info.projectId).path, info.taskKey))
+    } catch {
+      state = ''
+    }
+    if (state.trim()) await postTrackerSessionActivity(target, id, 'handoff', cutToLimit(state.trim()))
+    await finishTrackerSession(target, id, payload.exitCode === 0 ? 'completed' : 'failed')
+  })
+}
+
+const lastInfo = new Map<string, TerminalInfo>()
+
+function onPaneStatus(info: TerminalInfo): void {
+  if (eligible(info)) lastInfo.set(info.id, { ...info })
+  onStatus(info)
+}
+
+export function startTrackerSessionReporter(): () => void {
+  registerTrackerSessionStore(createFileToggleStore(path.join(dataDir(), 'tracker-session-projects.json')))
+  terminalEvents.on('status', onPaneStatus)
+  terminalEvents.on('exit', onExit)
+  return () => {
+    terminalEvents.off('status', onPaneStatus)
+    terminalEvents.off('exit', onExit)
+  }
+}

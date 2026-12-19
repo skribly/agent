@@ -69,9 +69,11 @@ import type {
 import { AgentAvatar, Choice, Empty, Modal, RefInput, Spinner, Switch } from '../components/ui'
 import { Segmented } from '@skribly/ui/navigation'
 import { AccessibilitySettings } from '../components/AccessibilitySettings'
+import { AcpRegistrySettings } from '../components/AcpRegistrySettings'
 import { AppearanceSettings } from '../components/AppearanceSettings'
 import { DockerSettings } from '../components/DockerSettings'
 import { RemoteViewSettings } from '../components/RemoteViewSettings'
+import { AgentHooksSettings } from '../components/AgentHooksSettings'
 import { AgentGuardSettings } from '../components/AgentGuardSettings'
 import { OpencodeProvider } from '../components/OpencodeProvider'
 import { StageModelSettings } from '../components/StageModelSettings'
@@ -110,6 +112,7 @@ type Section =
   | 'trackers'
   | 'vcs'
   | 'agents'
+  | 'acp'
   | 'cost'
   | 'projects'
   | 'control'
@@ -133,6 +136,7 @@ const SECTIONS: Array<{ id: Section; label: string; hint: string; icon: LucideIc
   { id: 'trackers', label: 'Trackery zadań', hint: 'Jira, Redmine, GitHub, GitLab, Linear', icon: ListTodo },
   { id: 'vcs', label: 'Konta Git', hint: 'GitHub, GitLab, Bitbucket, aktywność', icon: GitBranch },
   { id: 'agents', label: 'Agenci', hint: 'Wykrywanie i agent domyślny', icon: Bot },
+  { id: 'acp', label: 'Rejestr agentów ACP', hint: 'Agenci ACP i instalacja po potwierdzeniu', icon: Download },
   { id: 'cost', label: 'Koszt', hint: 'Waluta, abonamenty, budżety, ceny', icon: CircleDollarSign },
   { id: 'projects', label: 'Projekty', hint: 'Gałęzie, commity, sprawdzenia', icon: FolderGit2 },
   { id: 'control', label: 'Sesje i sterowanie', hint: 'Wznawianie, worktree, SSH, CLI i MCP', icon: TerminalSquare },
@@ -1268,6 +1272,9 @@ function ProjectEditor({ project, onRemove }: { project: Project; onRemove: () =
         />
       </label>
       <ProjectWorktreeSettings projectId={project.id} config={config} patch={patch} />
+      {trackers.some((t) => t.id === config.trackerId && t.kind === 'skribly') && (
+        <TrackerSessionReporting projectId={project.id} />
+      )}
       <ProjectAutomationSettings config={config} patch={patch} />
       {platform === 'win32' && wslSettingShown(experimental, config.wsl) && (
         <ProjectWslSettings config={config} patch={patch} />
@@ -1618,6 +1625,7 @@ function Control({ settings }: { settings: Settings }) {
       </div>
 
       <RemoteViewSettings />
+      <AgentHooksSettings />
     </>
   )
 }
@@ -2371,6 +2379,8 @@ export default function SettingsView() {
               <VcsSettings />
             ) : section === 'agents' ? (
               <Agents />
+            ) : section === 'acp' ? (
+              <AcpRegistrySettings />
             ) : section === 'cost' ? (
               <CostSettings settings={settings} />
             ) : section === 'projects' ? (
@@ -2409,6 +2419,39 @@ export default function SettingsView() {
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+function TrackerSessionReporting({ projectId }: { projectId: string }) {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    let live = true
+    void api.trackerSessionReportingGet(projectId).then((value) => {
+      if (live) setOn(value)
+      return value
+    })
+    return () => {
+      live = false
+    }
+  }, [projectId])
+  return (
+    <div className="setting" id="setting-trackerSessionReporting">
+      <div className="grow">
+        <div>Raportuj sesje agenta do Skribly Trackera</div>
+        <div className="meta">
+          Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z
+          STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.
+        </div>
+      </div>
+      <Switch
+        on={on}
+        label="Raportuj sesje agenta do Skribly Trackera"
+        onChange={(value) => {
+          setOn(value)
+          void attempt(() => api.trackerSessionReportingSet(projectId, value))
+        }}
+      />
     </div>
   )
 }

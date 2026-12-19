@@ -3,6 +3,8 @@
  * It reads status, history, diffs, branches, and repository metadata used by the application.
  * A snapshot of the working folder is a tree written through a temporary copy of the index (git add -A, write-tree):
  * ignored files stay out and the folder, the real index and the stash are not touched.
+ * excludeLocally adds a pattern to `.git/info/exclude` without following a symbolic link: a linked `info` folder or a
+ * linked `exclude` file is left alone, so a repository that ships one never makes the app append outside `.git`.
  */
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
@@ -125,7 +127,8 @@ const LANGS: Record<string, string> = {
 export const languageOf = (file: string): string => {
   const base = path.basename(file).toLowerCase()
   if (base === 'dockerfile') return 'dockerfile'
-  return LANGS[base.split('.').pop() || ''] || 'plaintext'
+  const ext = base.split('.').pop() || ''
+  return (Object.hasOwn(LANGS, ext) ? LANGS[ext] : undefined) || 'plaintext'
 }
 
 const show = async (cwd: string, spec: string): Promise<string> => {
@@ -134,6 +137,7 @@ const show = async (cwd: string, spec: string): Promise<string> => {
 }
 
 export async function diff(cwd: string, file: string, staged: boolean) {
+  if (typeof file !== 'string') throw new Error('Niepoprawna ścieżka pliku.')
   const original = staged
     ? await show(cwd, `HEAD:${file}`)
     : (await show(cwd, `:${file}`)) || (await show(cwd, `HEAD:${file}`))
@@ -161,12 +165,14 @@ const exists = async (cwd: string, file: string, staged: boolean): Promise<boole
   staged ? (await run('git', ['cat-file', '-e', `:${file}`], { cwd })).code === 0 : fs.existsSync(path.join(cwd, file))
 
 export async function stage(cwd: string, files: string[], add: boolean): Promise<void> {
+  if (!Array.isArray(files) || files.some((f) => typeof f !== 'string')) throw new Error('Niepoprawna lista plików.')
   if (!files.length) return
   if (add) await git(cwd, ['add', '--', ...files])
   else await git(cwd, ['restore', '--staged', '--', ...files]).catch(() => git(cwd, ['rm', '--cached', '--', ...files]))
 }
 
 export async function discard(cwd: string, files: string[]): Promise<void> {
+  if (!Array.isArray(files) || files.some((f) => typeof f !== 'string')) throw new Error('Niepoprawna lista plików.')
   if (!files.length) return
   const root = path.resolve(cwd)
   const safe = files.map((f) => {
@@ -190,6 +196,7 @@ export async function discard(cwd: string, files: string[]): Promise<void> {
 const SEP = '\x1f'
 
 export async function log(cwd: string, limit = 300, all = true): Promise<GitCommit[]> {
+  if (!Number.isInteger(limit) || limit < 1) limit = 300
   const args = [
     'log',
     `-n${limit}`,
@@ -234,7 +241,7 @@ export async function checkout(cwd: string, branch: string, create = false): Pro
 }
 
 export async function commit(cwd: string, message: string): Promise<{ hash: string }> {
-  const clean = stripTrailers(message).trim()
+  const clean = typeof message === 'string' ? stripTrailers(message).trim() : ''
   if (!clean) throw new Error('Pusta wiadomość commita.')
   await git(cwd, ['commit', '-F', '-'], clean + '\n')
   return { hash: (await git(cwd, ['rev-parse', '--short', 'HEAD'])).trim() }
@@ -259,9 +266,19 @@ export async function excludeLocally(cwd: string, pattern: string): Promise<void
   if (!gitDir) return
   const file = path.resolve(cwd, gitDir, 'info', 'exclude')
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : ''
-  if (!current.split('\n').includes(pattern))
-    fs.appendFileSync(file, `${current.endsWith('\n') || !current ? '' : '\n'}${pattern}\n`)
+  const stat = fs.lstatSync(file, { throwIfNoEntry: false })
+  if (fs.lstatSync(path.dirname(file)).isSymbolicLink() || (stat && !stat.isFile())) return
+  const current = stat ? fs.readFileSync(file, 'utf8') : ''
+  if (current.split('\n').includes(pattern)) return
+  const fd = fs.openSync(
+    file,
+    fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_CREAT | (fs.constants.O_NOFOLLOW ?? 0)
+  )
+  try {
+    fs.writeSync(fd, `${current.endsWith('\n') || !current ? '' : '\n'}${pattern}\n`)
+  } finally {
+    fs.closeSync(fd)
+  }
 }
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'

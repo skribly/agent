@@ -14,7 +14,8 @@
  * never stops the others. The Resources view reads the process id of each pane whose program still runs. A new agent
  * session without a chosen model starts with the agent's default model from Settings (defaultModels); a resumed one
  * keeps its own. A usage limit on the bottom of the screen of a Claude Code or Codex pane is published with the pane
- * (limit, cleared when the agent works again).
+ * (limit, cleared when the agent works again). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen
+ * until the person types into the pane or 30 minutes pass, except that an approval prompt on screen always shows.
  */
 import { withLegacyEnv } from '../legacy'
 import { randomUUID } from 'node:crypto'
@@ -73,12 +74,15 @@ import {
   agentFromBinary,
   agentFromScreen,
   classify,
+  hookVerdict,
   INTERPRETERS,
   previewLines,
   QUIET_MS,
   ScreenTracker,
   SHELLS,
   step,
+  withHook,
+  type HookMark,
   type Verdict
 } from './detect'
 import { DISCOVERABLE, findSession } from './native-sessions'
@@ -106,6 +110,7 @@ interface Session {
   booted: boolean
   exited: boolean
   verdict?: Verdict
+  hook?: HookMark
   source: DetectionExplain['source']
   process?: string
   processCheckedAt: number
@@ -220,7 +225,7 @@ function evaluate(s: Session, now: number): void {
     if (found) applyAgent(s, found)
   }
   const agent = s.info.agent
-  const verdict = classify(screen, agent)
+  const verdict = withHook(classify(screen, agent), hookVerdict(s.hook, s.lastInput, now))
   s.verdict = verdict
   if (verdict?.state === 'working') s.turn = true
   if (s.info.status === 'working' && s.booted && s.busySince && now - s.busySince >= (hasAgent(s) ? 6000 : 3000))
@@ -271,6 +276,14 @@ export const currentApproval = (id: string): Approval | undefined => {
 }
 
 export const approveTerminal = answerApproval
+
+export function applyHookState(id: string, state: HookMark['state']): void {
+  const s = sessions.get(id)
+  if (!s || s.info.status === 'exited') return
+  s.hook = { state, at: Date.now() }
+  if (state === 'working') s.turn = true
+  s.dirty = true
+}
 
 setApprovalSource({ current: currentApproval, answer: answerApproval })
 
@@ -490,6 +503,9 @@ function projectAutomation(projectId?: string): ProjectAutomation {
   }
 }
 
+const paneSize = (value: number | undefined, fallback: number): number =>
+  Number.isInteger(value) && (value as number) > 0 && (value as number) <= 1000 ? (value as number) : fallback
+
 export async function createTerminal(input: TerminalCreate, extra: Extra = {}): Promise<TerminalInfo> {
   const { spawn } = await loadPty()
   const automation = projectAutomation(input.projectId)
@@ -546,8 +562,8 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     ...(isDefaultAutomation(automation) ? {} : { SKRIBLY_AUTOMATION: automationEnv(automation) }),
     ...(bin ? { PATH: [bin, process.env.PATH || ''].join(path.delimiter) } : {})
   } as Record<string, string>
-  const cols = opts.cols || 120
-  const rows = opts.rows || 32
+  const cols = paneSize(opts.cols, 120)
+  const rows = paneSize(opts.rows, 32)
   let file = shell().file
   let args = shell().args
   let cwd = opts.cwd || os.homedir()
@@ -688,7 +704,9 @@ export function broadcast(ids: string[], text: string): void {
 
 export function resizeTerminal(id: string, cols: number, rows: number): void {
   const s = sessions.get(id)
-  if (!s || cols <= 0 || rows <= 0) return
+  if (!s || !Number.isInteger(cols) || !Number.isInteger(rows) || cols <= 0 || rows <= 0) return
+  cols = Math.min(cols, 1000)
+  rows = Math.min(rows, 1000)
   try {
     s.pty.resize(cols, rows)
   } catch {}
@@ -728,9 +746,15 @@ export function markSeen(id: string): void {
   if (s.info.status === 'done') setStatus(s, 'idle')
 }
 
+function clipUnits(text: string, max: number): string {
+  const cut = text.slice(0, max)
+  const last = cut.charCodeAt(cut.length - 1)
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut
+}
+
 export function renameTerminal(id: string, title: string): TerminalInfo {
   const s = get(id)
-  s.info.title = title.trim().slice(0, 80) || s.info.title
+  s.info.title = (typeof title === 'string' ? clipUnits(title.trim(), 80) : '') || s.info.title
   publish(s)
   persistSoon()
   return { ...s.info }
@@ -747,7 +771,8 @@ export function setTerminalName(id: string, name: string | undefined): TerminalI
 }
 
 export function readTerminal(id: string, lines = 60): string {
-  return get(id).screen.text(Math.max(1, Math.min(lines, 5000)))
+  const count = typeof lines === 'number' && Number.isFinite(lines) ? lines : 60
+  return get(id).screen.text(Math.max(1, Math.min(count, 5000)))
 }
 
 export function outputMark(id: string): number {

@@ -14,6 +14,7 @@
  * Every path comes from the environment argument, so tests run on temporary folders.
  */
 import fs from 'node:fs'
+import { writeFresh } from './task-files'
 import path from 'node:path'
 import { applyEdits, modify } from 'jsonc-parser'
 import {
@@ -116,15 +117,16 @@ export function installRecorder(g: LimitsEnv): LimitsRecorderState {
   fs.mkdirSync(dir, { recursive: true })
   fs.copyFileSync(path.join(g.hooksSource, SCRIPT), path.join(dir, SCRIPT))
   const chained = commandOf(previous)
-  fs.writeFileSync(path.join(dir, 'chain.json'), `${JSON.stringify(chained ? { command: chained } : {})}\n`, {
-    mode: 0o600
-  })
+  const chainFile = path.join(dir, 'chain.json')
+  writeFresh(chainFile, `${JSON.stringify(chained ? { command: chained } : {})}\n`)
+  fs.chmodSync(chainFile, 0o600)
   const saved = old?.backup || backup(g, file)
   const padding = previous && typeof previous === 'object' ? (previous as Record<string, unknown>).padding : undefined
   setStatusLine(file, { type: 'command', command, ...(typeof padding === 'number' ? { padding } : {}) })
   const ledger: RecorderLedger = { command, at: g.now().toISOString(), ...(saved ? { backup: saved } : {}) }
   if (previous !== undefined) ledger.previous = previous
-  fs.writeFileSync(ledgerFile(g), `${JSON.stringify(ledger, null, 2)}\n`, { mode: 0o600 })
+  writeFresh(ledgerFile(g), `${JSON.stringify(ledger, null, 2)}\n`)
+  fs.chmodSync(ledgerFile(g), 0o600)
   return recorderState(g)
 }
 

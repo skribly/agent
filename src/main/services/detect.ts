@@ -9,7 +9,8 @@
  * status_indicator_widget.rs), Gemini CLI (ToolConfirmationMessage.tsx, LoadingIndicator.tsx), Aider (io.py confirm_ask),
  * Goose (goose-cli session) and Crush (ui/dialog/permissions.go). The transition function is pure for tests; pty.ts feeds it
  * observations. Output within ACTIVE_MS means working, silence for QUIET_MS means the turn ended, and a hysteresis window
- * keeps short output gaps from flickering the state.
+ * keeps short output gaps from flickering the state. hookVerdict turns a state reported by the agent's own hook into a
+ * verdict that holds until the person types or 30 minutes pass; withHook lets an approval prompt on screen win over it.
  */
 import xtermHeadless from '@xterm/headless'
 import type { Terminal as HeadlessTerminal } from '@xterm/headless'
@@ -383,6 +384,22 @@ export interface StepInput {
   recentBytes: number
   seen: boolean
   turn: boolean
+}
+
+export interface HookMark {
+  state: 'working' | 'blocked' | 'done'
+  at: number
+}
+
+export const HOOK_TTL_MS = 30 * 60_000
+
+export function hookVerdict(hook: HookMark | undefined, lastInput: number, now: number): Verdict | undefined {
+  if (!hook || lastInput > hook.at || now - hook.at > HOOK_TTL_MS) return undefined
+  return { state: hook.state === 'done' ? 'idle' : hook.state, rule: 'hook' }
+}
+
+export function withHook(screen: Verdict | undefined, hook: Verdict | undefined): Verdict | undefined {
+  return screen?.state === 'blocked' ? screen : (hook ?? screen)
 }
 
 export function step(input: StepInput): { status: TerminalStatus; source: 'manifest' | 'activity' | 'exit' | 'none' } {

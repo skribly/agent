@@ -35,6 +35,7 @@ One module per feature of the main process.
 - `additions.ts`: Glue of the Extensions tab between the plain-file store and the rest of the app: the folder in the app's data folder, the agent registry that decides which agent scopes exist, the projects, the file dialogs, the MCP integration code and the terminals.
 - `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): deeper changes than a plugin can make, done in the Agent's own source.
 - `agent-guard.ts`: The IO of the agent guard: it writes Skribly's rules into the configuration of other agents and takes exactly those rules out again.
+- `agent-hooks.ts`: The IO of agent state from hooks (shared/agent-hooks.ts holds the events, the payload and the settings edit).
 - `agent-policy.ts`: Reads the managed policy files and answers with the effective caps for a project folder.
 - `agent-tools.ts`: Implements tools and command handling for running and tracking coding agent sessions.
 - `agents.ts`: Manages configured coding agents and their project-specific specifications.
@@ -56,6 +57,7 @@ One module per feature of the main process.
 - `cost.ts`: The cost side of the main process: the price table in force, the cost of today and of this month, the budget notifications and the optional daily rate of the European Central Bank.
 - `cursor.ts`: Integrates project settings and commands with the Cursor editor.
 - `dashboard.ts`: Builds the dashboard data shown by the renderer.
+- `deep-link.ts`: Receives "Open in Skribly Agent" links (shared/deep-link.ts) from the operating system: `open-url` on macOS (registered synchronously in startApp() before will-finish-launching and app.whenReady() so cold-start links are captured), the arguments of a second start on Windows and Linux, and the arguments of the first start.
 - `detect.ts`: Detects terminal status and activity from headless terminal output.
 - `diff-notes.ts`: The store of notes on a diff, one list per project folder (a session's worktree is its own project folder).
 - `diff-summary.ts`: Turns a unified diff into a text summary that fits a character budget.
@@ -81,6 +83,7 @@ One module per feature of the main process.
 - `mac-updater.ts`: Checks for and applies application updates on macOS.
 - `mcp-cost.ts`: The cost tools of `skribly mcp`: the cost of one local task, session by session, and the cost of today and of this month per agent.
 - `mcp-health.ts`: The health check of the MCP servers that the agents have configured, and the copy of one server entry from one agent to another.
+- `mcp-safety.ts`: Safe defaults for an MCP server the app writes into an agent's configuration.
 - `measure.ts`: Measures the light-app budgets of `.docs/reference/budgets.md`, and only when the app is started with --measure (scripts/measure.mjs starts it that way five times).
 - `merge-request.ts`: The "new merge request" address of a task: the origin remote of the project, the branch the task recorded in its meta.json and the draft the person has in front of them.
 - `native-sessions.ts`: Stores and restores native agent session metadata for local projects.
@@ -140,6 +143,7 @@ One module per feature of the main process.
 - `tech-detect.ts`: Technology detection for the Extensions tab: reads the manifest files at the root of a project (package.json, composer.json, pyproject.toml, requirements.txt, go.mod, Cargo.toml, Gemfile, pom.xml, build.gradle, *.csproj) and a few marker files, and returns the technologies found with the entry that proved each one.
 - `themes.ts`: This service discovers editor themes from installed extensions and Open VSX.
 - `ticket-seen.ts`: The agent's "seen up to" marker and the "only what's new" text for it, kept in the task folder.
+- `tracker-session-reporter.ts`: Posts agent session states and STATE.md hand-offs to Skribly Tracker agent sessions (W3-A-T18), using the client of tracker-sessions.ts.
 - `tracker-sessions.ts`: Reports Skribly Agent session lifecycle, plans, and STATE.md handoffs to Skribly Tracker (W3-A-T18).
 - `tracker-watch-core.ts`: The logic of the tracker watcher, with its storage and its tracker calls passed in, so a test runs it without Electron, files or a network.
 - `tracker-watch.ts`: The tracker watcher of the app: the timer, the window state, the stored snapshots and the notification around the logic in tracker-watch-core.
@@ -216,9 +220,12 @@ The bridge between the renderer and the main process.
 Types and pure helpers compiled into both processes; no Node or Electron import.
 
 - `accessibility.ts`: This module holds the reader settings of the Agent: the switches of the accessibility panel of the Skribly sites, with the same names, values and order, taken from @skribly/ui (site/a11y): text sizes 100 to 140, the colour modes grayscale, contrast, invert and light (one at a time), and the reading options links, font, motion and focus.
+- `acp-pane.ts`: Shared shapes of an ACP session shown in a pane: the start request from the registry list, one line of the pane's transcript (the person's prompt, the agent's message, a tool call, the plan or a note), and the transcript answer.
+- `acp-registry.ts`: Shared shape of one agent of the ACP Registry as the ACP Registry page in Settings lists it: the name, version and description, the repository link, the registry's install instructions as read-only text, and the package install command that runs only after the person confirms it (none for a binary distribution).
 - `additions.ts`: Shared model of the Extensions tab ("Rozszerzenia"): the kinds of additions a developer can bring to an agent or to a technology, their scopes, the checks every addition passes before it is stored, and the one-file bundle used by export and import.
 - `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): the shapes and pure rules shared by the main process, the view and the demo.
 - `agent-guard.ts`: The agent guard: which dangerous commands always ask, which groups of commands an agent may run without asking, and the rule entries these become for each agent (Claude Code, Codex, OpenCode).
+- `agent-hooks.ts`: The agent state hooks, shared by the main process and the renderer: which hook events Skribly adds for each agent, the pane state each event means, the payload the hook script sends to the local endpoint, and the edit of the `hooks` key of the agent's settings file.
 - `agent-policy.ts`: A managed policy that caps permission modes and a few other agent settings for every project on the machine or in a team.
 - `agent-todos.ts`: Reads the task list an agent keeps while it works (Claude Code's TodoWrite tool).
 - `app-schedule.ts`: Pure helpers for schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request appears.
@@ -243,6 +250,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
 - `concurrency-pools.ts`: Pure helpers for named concurrency pools: each pool caps how many pipeline steps or runs work at once and lets the rest wait in order.
 - `cost.ts`: The cost estimate of token use: pure functions shared by the main process (tray, budgets), the renderer (board, chart, dashboard, toolbar, Settings) and the tests.
+- `deep-link.ts`: The "Open in Skribly Agent" link: `skribly://open?tracker=<host>&issue=<KEY>` (with optional `&session=<id>`), plus the legacy `skribly://task/<KEY>` and `skryba://` forms.
 - `diff-notes.ts`: Notes on a diff: the type of one note, the checks that keep a stored note sane, the order the notes are read in and the single message that carries them to an agent.
 - `docker.ts`: This module parses Docker command output and classifies container activity and alerts.
 - `documents.ts`: The documentation a project keeps beside its code, for the Documents view: the types of the index, the front matter and title of a Markdown file, the fields of a decision record (number, title, status, date), the changelog with its unreleased part moved first, the search over the listed files, and the rule for links inside a document.
@@ -367,12 +375,15 @@ Shared React components.
 
 - `AboutSettings.tsx`: Settings → "O aplikacji i autorzy": the version and the update channel (stable or beta, from the settings, read from the GitHub Releases of skribly/agent) with the same check for updates as the Updates section, the five authors of src/shared/authors.ts with their bundled photos and links (cards that swipe one at a time in a narrow window), the links to the repository, issues, changelog and documentation, the MIT licence text read from the LICENSE file at build time and, in a section that opens on demand, THIRD_PARTY_NOTICES.md (written by scripts/notices.mjs), loaded as its own chunk only when the section is opened.
 - `AccessibilitySettings.tsx`: This component renders the reader settings of the application interface.
+- `AcpPane.tsx`: The body and the composer of an ACP session pane in the Agents layout (W3-A-T15): the transcript of the person's prompts, the agent's messages, its tool calls with their status and notes, the agent's current plan beside them, and a composer that sends the next prompt through acpPrompt (a prompt sent while the agent works waits in the main process until the turn ends).
+- `AcpRegistrySettings.tsx`: Settings → ACP Registry: lists the agents of the official Agent Client Protocol registry (fetched through the main process only when this page opens, honouring the "no network calls" switch) with their name, version, description, repository link and the registry's install instructions as read-only text.
 - `ActivityCard.tsx`: This component displays repository activity as recent charts and contribution heatmaps.
 - `AdditionsPanel.tsx`: Tab "Rozszerzenia" of the Plugins and MCP view: the developer's own prompts, rules, skills, MCP servers and shell commands, per agent or per technology.
 - `AgentChat.tsx`: This component renders agent chat messages and the message composer.
 - `AgentDock.tsx`: This component provides the docked agent conversation panel.
 - `AgentGuardSettings.tsx`: This component renders the agent guard section in Settings: the main switch (off by default), per agent the groups of commands it may run without asking, the read-only list of commands that always ask, a preview of the exact files and entries that will change, and the removal of everything Skribly added.
 - `AgentHandoff.tsx`: The dialog that hands a plan item or a document to an agent as a task, the same way the Code view sends code: the prompt is shown first and the person edits it, then it goes to a running session of the project (typed into its terminal) or starts a new session of an installed agent in the Agents layout.
+- `AgentHooksSettings.tsx`: The Settings card of agent state from hooks in the "Sesje i sterowanie" section.
 - `AgentOverview.tsx`: This component shows a keyboard navigable overview of active agent sessions.
 - `AgentToolbar.tsx`: This module contains controls shared by agent chats and terminal sessions.
 - `AppSidebar.tsx`: The sidebar of the window, built on the kit's SidebarRail: a compact rail with one button per section, the section's panel opening to the side over the content (the pin docks it), and below 900 px a drawer whose levels slide in as screens.
@@ -486,6 +497,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `accessibility.ts`: Applies accessibility settings, page scaling, guest zoom, and reduced-motion behavior.
 - `api.ts`: Provides the typed renderer API over the Electron preload bridge or demo mock.
 - `cost.ts`: The cost settings of the interface in one hook: the price table in force (the shipped one with the user's overrides, rebuilt only when they change), the rate of the chosen currency, whether cost is on for a place, and the functions that price a usage row and format an amount in the interface language.
+- `deep-link-open.ts`: Opens what an "Open in Skribly Agent" link names: the Tasks view of the project that holds the task, with a short notice, or the Tasks view with a notice that the task is not in any project yet.
 - `doc-render.tsx`: Renders a project's Markdown document for the Documents view as React elements, read only.
 - `fit.ts`: Keeps the app's own floating boxes inside the window: the overlays that do not come from the kit (whose React Aria popovers flip and shift on their own), such as the label menu opened at the pointer, the session peek beside the sidebar and the menus that open above a composer.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.

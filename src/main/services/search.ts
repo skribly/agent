@@ -308,8 +308,9 @@ export async function searchNode(
 }
 
 export async function searchText(root: string, query: string, opts: SearchOptions = {}): Promise<SearchMatch[]> {
-  if (!query) return []
-  const max = Math.max(1, Math.min(opts.max || DEFAULT_MAX, 20_000))
+  if (!query || typeof query !== 'string') return []
+  const wanted = typeof opts.max === 'number' && Number.isFinite(opts.max) && opts.max !== 0 ? opts.max : DEFAULT_MAX
+  const max = Math.max(1, Math.min(wanted, 20_000))
   if (opts.regex) {
     try {
       RegExp(query)
