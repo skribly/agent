@@ -4038,6 +4038,7 @@
   "Niepoprawny numer zgłoszenia.": "Invalid issue number.",
   "Niepoprawny numer pull requesta.": "Invalid pull request number.",
   "Niepoprawna nazwa gałęzi bazowej.": "Invalid base branch name.",
+  "Niepoprawna ścieżka pliku.": "Invalid file path.",
   "Otwarto czat dla zgłoszenia #{0}.": "Opened a chat for issue #{0}.",
   "Połączono czat ze zgłoszeniem #{0}.": "Linked the chat to issue #{0}.",
   "Połącz z czatem": "Link to a chat",

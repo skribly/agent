@@ -137,6 +137,7 @@ const show = async (cwd: string, spec: string): Promise<string> => {
 }
 
 export async function diff(cwd: string, file: string, staged: boolean) {
+  if (typeof file !== 'string') throw new Error('Niepoprawna ścieżka pliku.')
   const original = staged
     ? await show(cwd, `HEAD:${file}`)
     : (await show(cwd, `:${file}`)) || (await show(cwd, `HEAD:${file}`))
