@@ -4550,5 +4550,16 @@
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "Кожне вихідне з’єднання, яке надіслав застосунок або зупинив перемикач, зберігається локально 90 днів із хостом, кількістю байтів, часом і, за потреби, завданням або панеллю. Адреси localhost пропускаються.",
   "Zapisano rejestr sieciowy: {0}": "Мережевий журнал збережено: {0}",
   "{0} B wysłane / {1} B odebrane": "{0} Б надіслано / {1} Б отримано",
+  "Agenci z oficjalnego rejestru Agent Client Protocol. Instrukcja instalacji jest tylko tekstem do odczytu. Skribly instaluje agenta dopiero po Twoim potwierdzeniu, a archiwów wydań binarnych nigdy nie pobiera.": "Агенти з офіційного реєстру Agent Client Protocol. Інструкції зі встановлення — лише текст для читання. Skribly встановлює агента тільки після вашого підтвердження і ніколи не завантажує архіви бінарних випусків.",
+  "Nie udało się pobrać rejestru agentów ACP": "Не вдалося завантажити реєстр агентів ACP",
+  "Brak agentów do pokazania.": "Немає агентів для показу.",
+  "Instalacja (tylko tekst)": "Встановлення (лише текст)",
+  "Rejestr nie podaje instrukcji instalacji.": "Реєстр не містить інструкцій зі встановлення.",
+  "Skribly uruchomi to polecenie w swoim terminalu instalacji. Pakiet pochodzi z rejestru ACP, więc sprawdź je przed potwierdzeniem": "Skribly виконає цю команду у своєму терміналі встановлення. Пакунок походить із реєстру ACP, тож перевірте її перед підтвердженням",
+  "Instrukcja z rejestru (tylko tekst)": "Інструкції з реєстру (лише текст)",
+  "Szukaj agenta w rejestrze": "Шукати агента в реєстрі",
+  "Szukaj agenta": "Шукати агента",
+  "Zainstalować {0}?": "Встановити {0}?",
+  "Agenci ACP i instalacja po potwierdzeniu": "Агенти ACP і встановлення після підтвердження",
   "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Кожна сесія Claude Code, Codex і GitHub Copilot CLI, запущена із застосунку, хай то панель, чат чи конвеєр, отримує сервер Skribly MCP (skribly mcp, лише читання) через власні прапорці, без зміни файлів конфігурації агентів. Прапорці не перевірялися на встановлених агентах."
 }

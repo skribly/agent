@@ -4550,5 +4550,16 @@
   "Każde połączenie wychodzące, które aplikacja wysłała albo które zatrzymał przełącznik, zapisane lokalnie na 90 dni z hostem, liczbą bajtów, czasem i opcjonalnym zadaniem lub panelem. Adresy localhost są pominięte.": "应用发送的或被开关阻止的每个出站连接，在本地保存 90 天，包含主机、字节数、时间，以及可选的任务或窗格。localhost 地址不计入。",
   "Zapisano rejestr sieciowy: {0}": "网络记录已保存：{0}",
   "{0} B wysłane / {1} B odebrane": "已发送 {0} B / 已接收 {1} B",
+  "Agenci z oficjalnego rejestru Agent Client Protocol. Instrukcja instalacji jest tylko tekstem do odczytu. Skribly instaluje agenta dopiero po Twoim potwierdzeniu, a archiwów wydań binarnych nigdy nie pobiera.": "来自官方 Agent Client Protocol 注册表的智能体。安装说明是只读文本。Skribly 仅在你确认后安装智能体，并且从不下载二进制发行版的压缩包。",
+  "Nie udało się pobrać rejestru agentów ACP": "无法加载 ACP 智能体注册表",
+  "Brak agentów do pokazania.": "没有可显示的智能体。",
+  "Instalacja (tylko tekst)": "安装（仅文本）",
+  "Rejestr nie podaje instrukcji instalacji.": "注册表未提供安装说明。",
+  "Skribly uruchomi to polecenie w swoim terminalu instalacji. Pakiet pochodzi z rejestru ACP, więc sprawdź je przed potwierdzeniem": "Skribly 将在其安装终端中运行此命令。该软件包来自 ACP 注册表，请在确认前检查命令",
+  "Instrukcja z rejestru (tylko tekst)": "注册表说明（仅文本）",
+  "Szukaj agenta w rejestrze": "在注册表中搜索智能体",
+  "Szukaj agenta": "搜索智能体",
+  "Zainstalować {0}?": "安装 {0}？",
+  "Agenci ACP i instalacja po potwierdzeniu": "ACP 智能体与确认后安装",
   "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "从应用启动的每个 Claude Code、Codex 和 GitHub Copilot CLI 会话（无论是面板、聊天还是流水线）都会通过各自的标志获得 Skribly MCP 服务器（skribly mcp，只读），而不会更改智能体的配置文件。这些标志尚未在已安装的智能体上试用。"
 }

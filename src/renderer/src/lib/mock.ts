@@ -30,6 +30,7 @@
 
 import { fetchJsonWith, googleUrl, isLangCode, normalizeKey, translateTexts } from '@shared/i18n'
 import { guardAnswer, parseApproval } from '@shared/approval'
+import type { AcpTranscript } from '@shared/acp-pane'
 import { checkTranslation, hasErrors } from '@shared/i18n-check'
 import { paneChanges } from '@shared/pane-changes'
 import { DEFAULT_EXPERIMENTAL } from '@shared/settings-experimental'
@@ -972,6 +973,7 @@ interface Sim {
 }
 
 const sims = new Map<string, Sim>()
+const mockAcp = new Map<string, AcpTranscript>()
 const BUFFER_LIMIT = 400_000
 const WAIT: Record<Act['k'], number> = { say: 1100, read: 650, search: 800, edit: 1500, bash: 2300, todo: 700 }
 
@@ -6931,6 +6933,32 @@ export const mockApi: Api = {
     await tick(30, 80)
     return [...sims.values()].map((s) => clone(s.info))
   },
+  async acpRegistry() {
+    return [
+      {
+        id: 'gemini',
+        name: 'Gemini CLI',
+        version: '0.73.0',
+        description: 'Google official CLI for Gemini',
+        installCommandText: 'npx -- @google/gemini-cli@0.73.0 --acp',
+        startable: true
+      }
+    ]
+  },
+  async acpStart(opts) {
+    const t = await mockApi.termCreate({ kind: 'shell', cwd: opts.cwd, projectId: opts.projectId })
+    t.title = 'Gemini CLI (ACP)'
+    t.acp = { agentId: opts.agentId, name: 'Gemini CLI' }
+    mockAcp.set(t.id, { id: t.id, lines: opts.prompt ? [{ id: 1, kind: 'user', text: opts.prompt }] : [], plan: [] })
+    return clone(t)
+  },
+  async acpTranscript(id) {
+    return clone(mockAcp.get(id) ?? { id, lines: [], plan: [] })
+  },
+  async acpPrompt(id, text) {
+    const tr = mockAcp.get(id)
+    if (tr && text.trim()) tr.lines.push({ id: tr.lines.length + 1, kind: 'user', text: text.trim() })
+  },
   async termWrite(id, data) {
     typeInto(getSim(id), data)
   },
@@ -9521,6 +9549,37 @@ export const mockApi: Api = {
     if (url) mockDrafts.delete(url)
   },
 
+  async acpRegistryList() {
+    await tick()
+    return [
+      {
+        id: 'gemini',
+        name: 'Gemini CLI',
+        version: '0.73.0',
+        description: "Google's official CLI for Gemini",
+        repository: 'https://github.com/google-gemini/gemini-cli',
+        installCommandText: 'npx -- @google/gemini-cli@0.73.0 --acp',
+        installCommand: 'npm install -g @google/gemini-cli@0.73.0'
+      },
+      {
+        id: 'fast-agent',
+        name: 'fast-agent',
+        version: '0.10.66',
+        description: 'Code and build agents with comprehensive multi-provider support',
+        repository: 'https://github.com/evalstate/fast-agent',
+        installCommandText: 'uvx fast-agent-acp==0.10.66 -x',
+        installCommand: 'uv tool install fast-agent-acp==0.10.66'
+      },
+      {
+        id: 'goose',
+        name: 'goose',
+        version: '1.63.0',
+        description: 'A local, extensible, open source AI agent that automates engineering tasks',
+        repository: 'https://github.com/block/goose',
+        installCommandText: 'binary release archive (darwin-aarch64, linux-x86_64, windows-x86_64)'
+      }
+    ]
+  },
   async installPlan(id) {
     await tick()
     return mockInstallPlan(id)
@@ -9649,6 +9708,11 @@ function mockInstallPlan(id: string): InstallPlan {
     brew: ['Homebrew', 'install.sh'],
     python: ['Python', 'brew install python'],
     git: ['Git', 'xcode-select --install']
+  }
+  if (id.startsWith('acp:')) {
+    const command =
+      id === 'acp:fast-agent' ? 'uv tool install fast-agent-acp==0.10.66' : 'npm install -g @google/gemini-cli@0.73.0'
+    return { id, name: id.slice(4), command, interactive: false }
   }
   const [name, command] = other[id] || [id, `install ${id}`]
   return { id, name, command, interactive: false }

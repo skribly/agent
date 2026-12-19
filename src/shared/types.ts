@@ -100,6 +100,8 @@
  * pane); a click on a failure notification opens the Docker view on that container; a choice in the tray menu shows a
  * project in the Agents view or opens Settings.
  */
+import type { AcpPaneStart, AcpRegistryChoice, AcpTranscript } from './acp-pane'
+import type { AcpRegistryEntry } from './acp-registry'
 import type { IssueListState, RepoIssue } from './github-issues'
 
 import type { PrWatch } from './pr-watch'
@@ -311,6 +313,7 @@ export interface TerminalInfo {
   seen: boolean
   hidden?: boolean
   limit?: UsageLimit
+  acp?: { agentId: string; name: string }
 }
 
 export interface TerminalCreate {
@@ -1300,8 +1303,13 @@ export interface Api {
   agentsDetect(force?: boolean): Promise<AgentInfo[]>
   agentCliUpdates(force?: boolean): Promise<Partial<Record<AgentId, AgentCliUpdate>>>
 
+  acpRegistryList(refresh?: boolean): Promise<AcpRegistryEntry[]>
   termCreate(opts: TerminalCreate): Promise<TerminalInfo>
   termList(): Promise<TerminalInfo[]>
+  acpRegistry(refresh?: boolean): Promise<AcpRegistryChoice[]>
+  acpStart(opts: AcpPaneStart): Promise<TerminalInfo>
+  acpTranscript(id: string): Promise<AcpTranscript>
+  acpPrompt(id: string, text: string): Promise<void>
   termWrite(id: string, data: string): Promise<void>
   termResize(id: string, cols: number, rows: number): Promise<void>
   termKill(id: string): Promise<void>
@@ -1768,6 +1776,7 @@ export interface Events {
   'term:data': { id: string; data: string }
   'term:status': TerminalInfo
   'term:exit': { id: string; exitCode: number }
+  'acp:transcript': string
   'term:attention': { id: string; status: 'blocked' | 'done' }
   'attention:update': AttentionSnapshot
   'park:update': SessionParks
