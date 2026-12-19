@@ -1,7 +1,9 @@
 /*
  * The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): deeper changes
  * than a plugin can make, done in the Agent's own source. The source is a clone the person points at or a clone of
- * the public repository the app makes in its data folder (`agent-fork/source`). A fork is a git worktree of that
+ * the public repository the app makes in its data folder (`agent-fork/source`). A source must be the top folder of its
+ * repository; that is checked against git's own top folder through the system's real path of both, so a Windows short
+ * (8.3) name such as RUNNER~1 or another letter case still names the same folder. A fork is a git worktree of that
  * source on the branch `fork/<name>`, made from `develop` (the branch pull requests go to) in
  * `agent-fork/worktrees/<name>`, an existing branch of that name is picked up again. Building runs the source's own
  * install and build (`npm ci`, `npm run build`) on the person's click; starting runs the worktree's own Electron on
@@ -229,7 +231,7 @@ export function createForkService(deps: ForkDeps) {
     const resolved = path.resolve(dir)
     if (!fs.existsSync(resolved)) throw new Error('Ten folder nie istnieje.')
     const top = await gitTry(resolved, ['rev-parse', '--show-toplevel'])
-    if (!top || fs.realpathSync(top) !== fs.realpathSync(resolved))
+    if (!top || fs.realpathSync.native(top) !== fs.realpathSync.native(resolved))
       throw new Error('Wskaż główny folder repozytorium git ze źródłem Skribly Agent.')
     if (readPackageName(resolved) !== FORK_PACKAGE)
       throw new Error('Ten folder nie jest źródłem Skribly Agent (package.json nie nazywa pakietu skribly-agent).')
