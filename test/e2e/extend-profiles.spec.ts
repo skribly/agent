@@ -1,7 +1,8 @@
 /*
  * Extension profiles in the built app (.docs/adr/0005-extension-runtime-and-review.md, "Profiles"). The first app
  * starts on a data folder with two plugins made by hand; the person opens Profiles in "Extend the Agent", saves both
- * plugins as a profile (the description stands in for the missing wish and is edited), and exports the profile to
+ * plugins as a profile (the description stands in for the missing wish and is edited; the plugins come in the
+ * name order of the plugin discovery, so todo-scan before word-count), and exports the profile to
  * one file through the save dialog (stubbed to a path of the test). A second app starts on a fresh data folder:
  * importing the file through the open dialog (stubbed the same way) shows what the file holds before anything is
  * written, then adds the profile with both plugins marked as missing on this computer and nothing enabled or granted.
@@ -70,7 +71,7 @@ test('saves and exports a profile of the plugins found', async () => {
     await expect(dialog).toHaveCount(0)
 
     const profile = card.locator('[data-profile="local-helpers"]')
-    await expect(profile).toContainText('word-count, todo-scan')
+    await expect(profile).toContainText('todo-scan, word-count')
     await expect(profile).toContainText('Every plugin of this profile is in place.')
 
     await app.evaluate(({ dialog: native }, target) => {
@@ -80,7 +81,8 @@ test('saves and exports a profile of the plugins found', async () => {
     await expect.poll(() => fs.existsSync(file)).toBe(true)
     const bundle = JSON.parse(fs.readFileSync(file, 'utf8'))
     expect(bundle.format).toBe('skribly-extension-profiles')
-    expect(bundle.profiles[0].plugins[0].prompt).toBe(
+    expect(bundle.profiles[0].plugins.map((p: { name: string }) => p.name)).toEqual(['todo-scan', 'word-count'])
+    expect(bundle.profiles[0].plugins[1].prompt).toBe(
       'Count the words of the open Markdown file and show them in the status bar.'
     )
     expect(JSON.stringify(bundle)).not.toMatch(/enabled|granted/)

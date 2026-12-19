@@ -1,8 +1,9 @@
 /*
  * End-to-end check of the checked-in worktree actions in the project settings of the built app, on a seeded project
  * whose folder holds `.skribly/actions.json`. The settings list the setup and tidy-up commands and say they will not
- * run yet; trusting them and saving keeps the exact commands in the project config, and revoking the trust and saving removes
- * them again.
+ * run yet; trusting them and saving keeps the exact commands in the project config, and revoking the trust and saving
+ * removes them again. The card of the current project may already be open, and the commands show only once the
+ * project's worktree pool has been read, so the test opens the card only when it is closed and then waits for them.
  * Run: npm run build, then npm run test:e2e -- worktree-actions
  */
 
@@ -53,8 +54,9 @@ test('checked-in actions wait for trust, and the trust can be revoked', async ()
   await openView(page, 'settings')
   await page.locator('button[aria-labelledby^="sec-projects-label"]').click()
   const card = page.locator('.card').filter({ hasText: 'demo' }).first()
-  if (!(await card.getByText('Actions from the repository', { exact: false }).isVisible()))
-    await card.getByRole('button', { name: /Configure/ }).click()
+  const configure = card.getByRole('button', { name: 'Configure', exact: true })
+  await expect(configure.or(card.getByRole('button', { name: 'Collapse', exact: true }))).toBeVisible()
+  if (await configure.isVisible()) await configure.click()
   await expect(card.getByText('Actions from the repository (.skribly/actions.json)')).toBeVisible()
   await expect(card.locator('code').filter({ hasText: 'npm ci' })).toBeVisible()
   await expect(card.locator('code').filter({ hasText: 'git clean -n' })).toBeVisible()
