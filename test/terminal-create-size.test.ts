@@ -15,7 +15,7 @@ let dir: string
 const ids: string[] = []
 
 const waitFor = async (id: string, text: string, until: number): Promise<boolean> => {
-  if (readTerminal(id, 5000).includes(text)) return true
+  if (readTerminal(id, 5000).split('\n').some((l) => l.trim() === text)) return true
   if (Date.now() >= until) return false
   await new Promise((r) => setTimeout(r, 100))
   return waitFor(id, text, until)

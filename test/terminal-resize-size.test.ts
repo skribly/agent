@@ -17,7 +17,7 @@ let id: string
 let dir: string
 
 const waitFor = async (text: string, until: number): Promise<boolean> => {
-  if (readTerminal(id, 5000).includes(text)) return true
+  if (readTerminal(id, 5000).split('\n').some((l) => l.trim() === text)) return true
   if (Date.now() >= until) return false
   await new Promise((r) => setTimeout(r, 100))
   return waitFor(text, until)
@@ -25,7 +25,7 @@ const waitFor = async (text: string, until: number): Promise<boolean> => {
 
 const shownSize = async (mark: string): Promise<string> => {
   writeTerminal(id, `stty size; echo ${mark}-end\r`)
-  await waitFor(mark, Date.now() + 5000)
+  await waitFor(`${mark}-end`, Date.now() + 5000)
   const lines = readTerminal(id, 5000).split('\n')
   const at = lines.findIndex((l) => l.trim() === `${mark}-end`)
   return (lines[at - 1] ?? '').trim()
