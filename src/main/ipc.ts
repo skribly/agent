@@ -298,7 +298,7 @@ import { normalizeGuardSettings } from '@shared/agent-guard'
 import { guardDraftAllowed } from '@shared/settings-experimental'
 import os from 'node:os'
 import { installPlan, installTool } from './services/install'
-import { acpRegistryAgents, acpRegistryEntries } from './services/acp/registry'
+import { acpRegistryList } from './services/acp/registry'
 import {
   listVcsAccounts,
   vcsCliStatus,
@@ -417,7 +417,7 @@ const handlers: Api = {
   agentsDetect: async (force) => detectAgents(force),
   agentCliUpdates: async (force) => agentCliUpdates(force),
 
-  acpRegistryList: async (refresh) => acpRegistryEntries(await acpRegistryAgents(refresh === true)),
+  acpRegistryList: async (refresh) => acpRegistryList(refresh === true),
   termCreate: async (opts) => createTerminal(opts),
   termList: async () => [...listTerminals(), ...listAcpPanes()],
   termWrite: async (id, data) => writeTerminal(id, data),
@@ -1007,7 +1007,7 @@ const handlers: Api = {
   dockerAlertsClear: async () => docker.dockerAlertsClear(),
 
   installPlan: async (id) => installPlan(id),
-  installTool: async (id) => installTool(id),
+  installTool: async (id, confirmed) => installTool(id, typeof confirmed === 'string' ? confirmed : undefined),
 
   vcsAccounts: async () => listVcsAccounts(),
   vcsCliStatus: async () => vcsCliStatus(),

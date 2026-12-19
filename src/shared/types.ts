@@ -1717,7 +1717,7 @@ export interface Api {
   forgePrReady(projectId: string): Promise<void>
 
   installPlan(id: string): Promise<InstallPlan>
-  installTool(id: string): Promise<InstallStart>
+  installTool(id: string, confirmed?: string): Promise<InstallStart>
 
   opencodeProvider(
     action: OpencodeProviderAction,

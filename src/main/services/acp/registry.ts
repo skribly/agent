@@ -14,7 +14,9 @@
  * the package install command the Settings page runs only after the person's confirmation: `npm install -g <package>`
  * or `uv tool install <package>`, built from the same validated package name; a binary distribution has none, because
  * its archive is never downloaded. The end-to-end check of an unpackaged build may name a registry file in
- * SKRIBLY_E2E_ACP_REGISTRY instead of the network; a packaged app ignores it.
+ * SKRIBLY_E2E_ACP_REGISTRY instead of the network; a packaged app ignores it. An id that repeats is ignored after its
+ * first entry, and the entries the Settings page was last served are kept by id, so an install runs only the command
+ * from that list and never one from a later fetch.
  */
 import type { AcpRegistryEntry } from '@shared/acp-registry'
 import { readFileSync } from 'node:fs'
@@ -176,11 +178,14 @@ export function parseAcpRegistry(raw: unknown, platform: string = registryPlatfo
   const list = (raw as { agents?: unknown }).agents
   if (!Array.isArray(list)) return []
   const out: AcpRegistryAgent[] = []
+  const seen = new Set<string>()
   for (const item of list) {
     if (!item || typeof item !== 'object') continue
     const rec = item as Record<string, unknown>
     if (typeof rec.id !== 'string' || !/^[a-z0-9._-]{1,64}$/i.test(rec.id)) continue
+    if (seen.has(rec.id)) continue
     if (typeof rec.name !== 'string' || !rec.name.trim()) continue
+    seen.add(rec.id)
     const installCommandText = formatInstallText(rec.distribution)
     const installCommand = installCommandOf(rec.distribution)
     out.push({
@@ -230,4 +235,19 @@ export function acpRegistryEntries(agents: AcpRegistryAgent[]): AcpRegistryEntry
     if (agent.installCommand) entry.installCommand = agent.installCommand
     return entry
   })
+}
+
+let listed = new Map<string, AcpRegistryAgent>()
+
+export function rememberListed(agents: AcpRegistryAgent[]): AcpRegistryEntry[] {
+  listed = new Map(agents.map((agent) => [agent.id, agent]))
+  return acpRegistryEntries(agents)
+}
+
+export async function acpRegistryList(refresh = false): Promise<AcpRegistryEntry[]> {
+  return rememberListed(await acpRegistryAgents(refresh))
+}
+
+export function acpListedAgent(id: string): AcpRegistryAgent | undefined {
+  return listed.get(id)
 }
