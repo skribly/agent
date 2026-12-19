@@ -72,7 +72,7 @@ export const decodeEntities = (text: string): string =>
       const n = code[1].toLowerCase() === 'x' ? Number.parseInt(code.slice(2), 16) : Number.parseInt(code.slice(1), 10)
       return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : all
     }
-    return ENTITIES[code.toLowerCase()] ?? all
+    return (Object.hasOwn(ENTITIES, code.toLowerCase()) ? ENTITIES[code.toLowerCase()] : undefined) ?? all
   })
 
 export function htmlToText(input: string): string {

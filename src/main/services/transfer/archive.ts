@@ -16,6 +16,7 @@
  * tested on temporary folders.
  */
 import fs from 'node:fs'
+import { writeFresh } from '../task-files'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { buildBundle, parseBundle, type AdditionItem, type BundleItem } from '@shared/additions'
@@ -604,7 +605,7 @@ export function applyArchive(env: TransferEnv, opts: ArchiveApply): ArchiveResul
       backupDir = path.join(env.dir, 'backups', `import-${stamp}`)
       fs.mkdirSync(backupDir, { recursive: true })
     }
-    fs.writeFileSync(path.join(backupDir, `${name}-${++n}.json`), JSON.stringify({ replaced: value }, null, 2))
+    writeFresh(path.join(backupDir, `${name}-${++n}.json`), JSON.stringify({ replaced: value }, null, 2))
   }
   let applied = 0
   let skipped = 0

@@ -105,7 +105,7 @@ export function stopPrWatcher(): void {
 }
 
 export async function prWatchStart(opts: { projectId: string; ref: string; chatId?: string }): Promise<PrWatch> {
-  const ref = parsePrRef(opts.ref)
+  const ref = opts && typeof opts === 'object' && typeof opts.ref === 'string' ? parsePrRef(opts.ref) : undefined
   if (!ref) throw new Error('Niepoprawny numer albo odnośnik pull requesta.')
   if (typeof opts.projectId !== 'string' || !opts.projectId.trim()) throw new Error('Brak projektu.')
   const snapshot = await ghPrSnapshot(opts.projectId, ref)

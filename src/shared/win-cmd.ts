@@ -10,6 +10,10 @@
  * exeShimTarget reads the program of a shim that only starts one `.exe` with the arguments it got (the shims pnpm,
  * Bun and Scoop write): a shim whose lines are only `@echo off`, `setlocal`, `rem` or `::` and one
  * `"<program>.exe" %*` line. The caller starts that program directly, so a multi-line argument arrives whole there too.
+ * stdinPromptArgs moves a headless prompt out of the arguments for the agents that read it from standard input: Claude
+ * Code takes the prompt from stdin when `-p` is last and has no value, and `codex exec` reads stdin when the prompt is
+ * `-`. It returns undefined for another agent or when the prompt is not where expected, so the caller keeps the
+ * arguments as they are.
  */
 
 const META = /([()\][%!^"`<>&|;, *?])/g
@@ -52,4 +56,15 @@ export function exeShimTarget(text: string): string | undefined {
     .filter((line) => line && !SHIM_NOISE.test(line))
   if (lines.length !== 1) return undefined
   return EXE_SHIM.exec(lines[0])?.[1]
+}
+
+export function stdinPromptArgs(agent: string, args: readonly string[], prompt: string): string[] | undefined {
+  if (!prompt || !args.includes(prompt)) return undefined
+  if (agent === 'claude') {
+    const at = args.indexOf('-p')
+    if (at < 0 || args[at + 1] !== prompt) return undefined
+    return [...args.slice(0, at), ...args.slice(at + 2), '-p']
+  }
+  if (agent === 'codex' && args.at(-1) === prompt) return [...args.slice(0, -1), '-']
+  return undefined
 }

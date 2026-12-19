@@ -35,6 +35,7 @@ import {
   type HookStatus
 } from '@shared/agent-hooks'
 import { agentFile, formatting, parseConfig, writeText, type GuardEnv } from './agent-guard'
+import { writeFresh } from './task-files'
 
 export type HooksEnv = Pick<GuardEnv, 'home' | 'env' | 'dataDir' | 'hooksSource' | 'now' | 'nodeAvailable'>
 export type OnHookState = (terminal: string, state: HookState) => void
@@ -143,7 +144,7 @@ export async function startHookEndpoint(g: HooksEnv, onState: OnHookState): Prom
   server = next
   const port = (next.address() as { port: number }).port
   fs.mkdirSync(hooksFolder(g), { recursive: true })
-  fs.writeFileSync(endpointFile(g), `${JSON.stringify({ port, secret })}\n`, { mode: 0o600 })
+  writeFresh(endpointFile(g), `${JSON.stringify({ port, secret })}\n`)
   fs.chmodSync(endpointFile(g), 0o600)
   return port
 }

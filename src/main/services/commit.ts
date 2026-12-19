@@ -6,7 +6,8 @@
  * it still gets a ready draft: tens of tokens instead of the whole history. Agent names match as whole words (so "Ali
  * Haider" stays) and "Generated with" only at a line start. The commit-msg hook below uses the same pattern in grep -E
  * syntax, strips agent footers also for commits made by agents themselves, and a project hook set aside before the rename
- * keeps running because the new hook looks for it under the new name.
+ * keeps running because the new hook looks for it under the new name. installHook never writes through a symbolic link:
+ * a linked `hooks` folder is refused, and a linked `commit-msg` is removed as a link and replaced by a new file.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -257,11 +258,16 @@ const ours = (text: string) => text.includes(HOOK_MARK) || text.includes(LEGACY_
 export function installHook(gitDir: string): string {
   const hooks = path.join(gitDir, 'hooks')
   fs.mkdirSync(hooks, { recursive: true })
+  if (fs.lstatSync(hooks).isSymbolicLink() || fs.lstatSync(gitDir).isSymbolicLink())
+    throw new Error('Folder hooków jest dowiązaniem symbolicznym; hook nie został zainstalowany.')
   const file = path.join(hooks, 'commit-msg')
-  if (fs.existsSync(file) && !ours(fs.readFileSync(file, 'utf8'))) fs.renameSync(file, `${file}${HOOK_BACKUP_SUFFIX}`)
+  const existing = fs.lstatSync(file, { throwIfNoEntry: false })
+  if (existing?.isSymbolicLink()) fs.unlinkSync(file)
+  else if (existing && !ours(fs.readFileSync(file, 'utf8'))) fs.renameSync(file, `${file}${HOOK_BACKUP_SUFFIX}`)
   const legacyBackup = `${file}${LEGACY_HOOK_BACKUP_SUFFIX}`
   if (fs.existsSync(legacyBackup) && !fs.existsSync(`${file}${HOOK_BACKUP_SUFFIX}`))
     fs.renameSync(legacyBackup, `${file}${HOOK_BACKUP_SUFFIX}`)
-  fs.writeFileSync(file, COMMIT_MSG_HOOK, { mode: 0o755 })
+  fs.rmSync(file, { force: true })
+  fs.writeFileSync(file, COMMIT_MSG_HOOK, { mode: 0o755, flag: 'wx' })
   return file
 }

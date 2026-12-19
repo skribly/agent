@@ -68,7 +68,10 @@ export async function commentWithShots(opts: {
   markdown: string
   shots: string[]
 }): Promise<{ attached: number }> {
-  if (!opts.markdown.trim()) throw new Error('Komentarz jest pusty.')
+  if (!opts || typeof opts !== 'object' || typeof opts.markdown !== 'string' || !opts.markdown.trim())
+    throw new Error('Komentarz jest pusty.')
+  if (!Array.isArray(opts.shots) || opts.shots.some((shot) => typeof shot !== 'string'))
+    throw new Error('Niepoprawna lista zrzutów ekranu.')
   const listed = new Set(listE2eShots(opts.projectId, opts.key).map((shot) => shot.name))
   const names = [...new Set(opts.shots)]
   if (names.some((name) => !listed.has(name)))

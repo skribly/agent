@@ -503,6 +503,9 @@ function projectAutomation(projectId?: string): ProjectAutomation {
   }
 }
 
+const paneSize = (value: number | undefined, fallback: number): number =>
+  Number.isInteger(value) && (value as number) > 0 && (value as number) <= 1000 ? (value as number) : fallback
+
 export async function createTerminal(input: TerminalCreate, extra: Extra = {}): Promise<TerminalInfo> {
   const { spawn } = await loadPty()
   const automation = projectAutomation(input.projectId)
@@ -559,8 +562,8 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     ...(isDefaultAutomation(automation) ? {} : { SKRIBLY_AUTOMATION: automationEnv(automation) }),
     ...(bin ? { PATH: [bin, process.env.PATH || ''].join(path.delimiter) } : {})
   } as Record<string, string>
-  const cols = opts.cols || 120
-  const rows = opts.rows || 32
+  const cols = paneSize(opts.cols, 120)
+  const rows = paneSize(opts.rows, 32)
   let file = shell().file
   let args = shell().args
   let cwd = opts.cwd || os.homedir()
@@ -701,7 +704,9 @@ export function broadcast(ids: string[], text: string): void {
 
 export function resizeTerminal(id: string, cols: number, rows: number): void {
   const s = sessions.get(id)
-  if (!s || cols <= 0 || rows <= 0) return
+  if (!s || !Number.isInteger(cols) || !Number.isInteger(rows) || cols <= 0 || rows <= 0) return
+  cols = Math.min(cols, 1000)
+  rows = Math.min(rows, 1000)
   try {
     s.pty.resize(cols, rows)
   } catch {}
@@ -741,9 +746,15 @@ export function markSeen(id: string): void {
   if (s.info.status === 'done') setStatus(s, 'idle')
 }
 
+function clipUnits(text: string, max: number): string {
+  const cut = text.slice(0, max)
+  const last = cut.charCodeAt(cut.length - 1)
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut
+}
+
 export function renameTerminal(id: string, title: string): TerminalInfo {
   const s = get(id)
-  s.info.title = title.trim().slice(0, 80) || s.info.title
+  s.info.title = (typeof title === 'string' ? clipUnits(title.trim(), 80) : '') || s.info.title
   publish(s)
   persistSoon()
   return { ...s.info }
@@ -760,7 +771,8 @@ export function setTerminalName(id: string, name: string | undefined): TerminalI
 }
 
 export function readTerminal(id: string, lines = 60): string {
-  return get(id).screen.text(Math.max(1, Math.min(lines, 5000)))
+  const count = typeof lines === 'number' && Number.isFinite(lines) ? lines : 60
+  return get(id).screen.text(Math.max(1, Math.min(count, 5000)))
 }
 
 export function outputMark(id: string): number {

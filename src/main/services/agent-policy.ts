@@ -83,8 +83,13 @@ export function writeMachinePolicy(policy: AgentPolicy, projectPath?: string): P
     return policySnapshot(projectPath)
   }
   fs.mkdirSync(path.dirname(file), { recursive: true })
-  const tmp = `${file}.${process.pid}.tmp`
-  fs.writeFileSync(tmp, `${JSON.stringify(next, null, 2)}\n`)
-  fs.renameSync(tmp, file)
+  const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 10)}.tmp`
+  try {
+    fs.writeFileSync(tmp, `${JSON.stringify(next, null, 2)}\n`, { flag: 'wx' })
+    fs.renameSync(tmp, file)
+  } catch (error) {
+    fs.rmSync(tmp, { force: true })
+    throw error
+  }
   return policySnapshot(projectPath)
 }

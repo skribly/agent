@@ -21,6 +21,7 @@ import type {
   SourcePreview,
   SourceResult
 } from '@shared/transfer'
+import { localDay } from '@shared/usage'
 import type { Pipeline, Project } from '@shared/types'
 import { readJson, dataDir, writeJson } from '../../store'
 import { AGENTS, customAgent } from '../agents'
@@ -67,7 +68,7 @@ export async function transferExport(sections: ExportSection[]): Promise<ExportR
   const built = buildArchive(env(), sections)
   const options = {
     title: mt('Eksport danych'),
-    defaultPath: `skribly-export-${new Date().toISOString().slice(0, 10)}.zip`,
+    defaultPath: `skribly-export-${localDay(Date.now())}.zip`,
     filters: [{ name: 'ZIP', extensions: ['zip'] }]
   }
   const result = await dialogOf(

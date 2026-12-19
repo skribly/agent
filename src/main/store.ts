@@ -3,7 +3,9 @@
  * It also stores API credentials using encrypted system storage when available.
  *
  * App data is a few small JSON files in the user folder. A write goes through a temporary file and a rename, so an
- * interrupted write (quit, power loss) never leaves a truncated JSON. Tracker and Git tokens are encrypted by the system
+ * interrupted write (quit, power loss) never leaves a truncated JSON. The temporary file has a random name and is
+ * created exclusively (`wx`), so a file or symbolic link planted at a predictable temporary name is never written
+ * through, and the rename replaces a link at the target instead of following it. Tracker and Git tokens are encrypted by the system
  * through the asynchronous safeStorage API (Keychain, DPAPI, libsecret or KWallet) and kept base64 in secrets.json, the
  * same format the former synchronous API wrote, so older entries still decrypt. setSecret and getSecret are async;
  * hasSecret only says whether a value is stored and decrypts nothing. Writes run one after another, so two saves never
@@ -42,9 +44,14 @@ export function readJson<T>(name: string, fallback: T): T {
 
 export function writeJson<T>(name: string, value: T): T {
   const file = path.join(dataDir(), `${name}.json`)
-  const tmp = `${file}.${process.pid}.tmp`
-  fs.writeFileSync(tmp, JSON.stringify(value, null, 2))
-  fs.renameSync(tmp, file)
+  const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 10)}.tmp`
+  try {
+    fs.writeFileSync(tmp, JSON.stringify(value, null, 2), { flag: 'wx' })
+    fs.renameSync(tmp, file)
+  } catch (error) {
+    fs.rmSync(tmp, { force: true })
+    throw error
+  }
   cache.set(name, value)
   return value
 }
