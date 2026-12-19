@@ -92,8 +92,8 @@ The packages the source imports and the build bundles into the app code, with wh
 | `@xterm/addon-fit` | 0.11.0 | MIT |
 | `@xterm/addon-web-links` | 0.12.0 | MIT |
 | `@xterm/xterm` | 6.0.0 | MIT |
-| `@xyflow/react` | 13.0.3 | MIT |
-| `@xyflow/system` | 1.0.1 | MIT |
+| `@xyflow/react` | 13.1.0 | MIT |
+| `@xyflow/system` | 1.0.2 | MIT |
 | `aria-hidden` | 1.2.6 | MIT |
 | `classcat` | 5.0.5 | MIT |
 | `client-only` | 0.0.1 | MIT |
@@ -123,7 +123,7 @@ The packages the source imports and the build bundles into the app code, with wh
 | `immer` | 11.2.9 | MIT |
 | `internmap` | 2.0.3 | ISC |
 | `linkifyjs` | 4.4.0 | MIT |
-| `lucide-react` | 1.89.0 | ISC |
+| `lucide-react` | 1.90.0 | ISC |
 | `marked` | 14.0.0 | MIT |
 | `marked` | 18.4.1 | MIT |
 | `monaco-editor` | 0.58.0 | MIT |
@@ -1049,7 +1049,7 @@ THIS SOFTWARE.
 
 ### ISC
 
-- lucide-react@1.89.0
+- lucide-react@1.90.0
 
 ````text
 ISC License
@@ -1556,8 +1556,8 @@ THE SOFTWARE.
 
 ### MIT
 
-- @xyflow/react@13.0.3
-- @xyflow/system@1.0.1
+- @xyflow/react@13.1.0
+- @xyflow/system@1.0.2
 
 ````text
 MIT License
