@@ -12,6 +12,8 @@
  * line, which refuses a prompt with a line break.
  */
 import { spawn } from 'node:child_process'
+import { withSessionMcp } from '@shared/session-mcp'
+import { getSettings } from './settings'
 import type { PermissionMode } from '@shared/permission-mode'
 import { agentAllowed, capPermissionMode } from '@shared/agent-policy'
 import { allowsEdits, resolvePermissionMode } from '@shared/permission-mode'
@@ -196,7 +198,11 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
   const policy = effectivePolicy(opts.cwd)
   if (!agentAllowed(opts.agent, policy)) throw new Error('Ten agent jest niedozwolony przez politykę uprawnień.')
   const mode = capPermissionMode(resolvePermissionMode(opts), policy.maxPermissionMode)
-  const args = withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, mode), opts)
+  const args = withSessionMcp(
+    opts.agent,
+    withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, mode), opts),
+    getSettings().experimental.sessionMcp === true
+  )
   const trackerVars = await agentTrackerEnv(opts.cwd)
   const command = windowsCommand(file, args)
   return new Promise((resolve, reject) => {

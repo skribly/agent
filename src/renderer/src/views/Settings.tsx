@@ -69,6 +69,7 @@ import type {
 import { AgentAvatar, Choice, Empty, Modal, RefInput, Spinner, Switch } from '../components/ui'
 import { Segmented } from '@skribly/ui/navigation'
 import { AccessibilitySettings } from '../components/AccessibilitySettings'
+import { AcpRegistrySettings } from '../components/AcpRegistrySettings'
 import { AppearanceSettings } from '../components/AppearanceSettings'
 import { DockerSettings } from '../components/DockerSettings'
 import { RemoteViewSettings } from '../components/RemoteViewSettings'
@@ -111,6 +112,7 @@ type Section =
   | 'trackers'
   | 'vcs'
   | 'agents'
+  | 'acp'
   | 'cost'
   | 'projects'
   | 'control'
@@ -134,6 +136,7 @@ const SECTIONS: Array<{ id: Section; label: string; hint: string; icon: LucideIc
   { id: 'trackers', label: 'Trackery zadań', hint: 'Jira, Redmine, GitHub, GitLab, Linear', icon: ListTodo },
   { id: 'vcs', label: 'Konta Git', hint: 'GitHub, GitLab, Bitbucket, aktywność', icon: GitBranch },
   { id: 'agents', label: 'Agenci', hint: 'Wykrywanie i agent domyślny', icon: Bot },
+  { id: 'acp', label: 'Rejestr agentów ACP', hint: 'Agenci ACP i instalacja po potwierdzeniu', icon: Download },
   { id: 'cost', label: 'Koszt', hint: 'Waluta, abonamenty, budżety, ceny', icon: CircleDollarSign },
   { id: 'projects', label: 'Projekty', hint: 'Gałęzie, commity, sprawdzenia', icon: FolderGit2 },
   { id: 'control', label: 'Sesje i sterowanie', hint: 'Wznawianie, worktree, SSH, CLI i MCP', icon: TerminalSquare },
@@ -2376,6 +2379,8 @@ export default function SettingsView() {
               <VcsSettings />
             ) : section === 'agents' ? (
               <Agents />
+            ) : section === 'acp' ? (
+              <AcpRegistrySettings />
             ) : section === 'cost' ? (
               <CostSettings settings={settings} />
             ) : section === 'projects' ? (

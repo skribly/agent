@@ -39,6 +39,7 @@ import { stopRemoteView } from './services/remote-view'
 import { announceAttention, onAttention, pruneAttention } from './services/attention'
 import { pruneParks } from './services/session-park'
 import { killAll, listTerminals, restoreSessions } from './services/pty'
+import { killAllAcpPanes } from './services/acp/panes'
 import { appMenuTemplate } from './menus'
 import { trayMenuTemplate, type TrayMenuState } from './tray-menu'
 import { getSettings, onSettingsChange, setSettings } from './services/settings'
@@ -300,6 +301,7 @@ function startApp(): void {
     void plugins.stopAll()
     void fork.stopAll()
     killAll()
+    killAllAcpPanes()
     stopControl()
     stopRemoteView()
     stopDockerWatcher()
