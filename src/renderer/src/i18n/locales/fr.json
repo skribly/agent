@@ -3963,6 +3963,7 @@
   "Nieprawidłowy kod języka: {0}": "Code de langue non valide : {0}",
   "Nie wiem, jak zaktualizować „{0}”.": "Aucune méthode connue pour mettre à jour « {0} ».",
   "Nie wiem, jak zainstalować „{0}”.": "Aucune méthode connue pour installer « {0} ».",
+  "Polecenie instalacji „{0}” różni się od potwierdzonego. Otwórz listę ponownie.": "La commande d’installation de « {0} » diffère de celle que vous avez confirmée. Rouvrez la liste.",
   "Serwer {0} jest już wyłączony albo usunięty.": "Le serveur {0} est déjà désactivé ou supprimé.",
   "Codex ma już serwer {0}.": "Codex a déjà le serveur {0}.",
   "Serwer aktualizacji odpowiedział HTTP {0}.": "Le serveur de mises à jour a répondu HTTP {0}.",

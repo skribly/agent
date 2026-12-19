@@ -3,14 +3,16 @@
  * It detects available commands, emits progress events, and reports installation results to the UI.
  * An id of the form update:<agent> runs that agent's own update command in the same kind of hidden terminal.
  * An id of the form acp:<agent> installs that agent of the ACP Registry with the package install command the registry
- * loader built from its validated package name (npm install -g or uv tool install); the renderer sends only the id.
+ * loader built from its validated package name (npm install -g or uv tool install), taken from the list the Settings
+ * page was served without fetching the registry again; the renderer sends the id and the command its confirmation
+ * showed, and the install is refused unless that command is the one the main process resolves.
  */
 import os from 'node:os'
 import type { AgentId, InstallPlan, InstallStart } from '@shared/types'
 import { updateCommandOf } from '@shared/cli-update'
 import { emit } from '../bus'
 import { which } from '../env'
-import { acpRegistryAgents } from './acp/registry'
+import { acpListedAgent } from './acp/registry'
 import { AGENTS } from './agents'
 import { clearCliUpdateCache } from './cli-update'
 import { guard } from './network'
@@ -204,12 +206,13 @@ const MARK_RE = /__SKRIBLY_INSTALL_(\d+)__/
 
 export const ACP_INSTALL_PREFIX = 'acp:'
 
-export async function acpInstallPlan(id: string): Promise<InstallPlan> {
+export function acpInstallPlan(id: string, confirmed?: string): InstallPlan {
   const agentId = id.slice(ACP_INSTALL_PREFIX.length)
-  let agent = (await acpRegistryAgents()).find((a) => a.id === agentId)
-  if (!agent) agent = (await acpRegistryAgents(true)).find((a) => a.id === agentId)
+  const agent = acpListedAgent(agentId)
   if (!agent?.installCommand) throw new Error(`Nie wiem, jak zainstalować „${agentId}”.`)
   const command = agent.installCommand
+  if (confirmed !== command)
+    throw new Error(`Polecenie instalacji „${agent.name}” różni się od potwierdzonego. Otwórz listę ponownie.`)
   return {
     id,
     name: agent.name,
@@ -220,8 +223,8 @@ export async function acpInstallPlan(id: string): Promise<InstallPlan> {
   }
 }
 
-export async function installTool(id: string): Promise<InstallStart> {
-  const plan = id.startsWith(ACP_INSTALL_PREFIX) ? await acpInstallPlan(id) : installPlan(id)
+export async function installTool(id: string, confirmed?: string): Promise<InstallStart> {
+  const plan = id.startsWith(ACP_INSTALL_PREFIX) ? acpInstallPlan(id, confirmed) : installPlan(id)
   if (!plan.command) return { kind: 'url', plan }
   guard('tool-install')
   if (plan.requires && !present(plan.requires)) return { kind: 'needs', plan, prerequisite: plan.requires }

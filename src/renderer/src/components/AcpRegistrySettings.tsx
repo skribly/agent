@@ -3,8 +3,9 @@
  * process only when this page opens, honouring the "no network calls" switch) with their name, version, description,
  * repository link and the registry's install instructions as read-only text. Install asks first: a confirmation shows
  * the exact package install command (npm install -g or uv tool install, built in the main process from the validated
- * package name), and only the confirmation starts it, in the install terminal of Install.tsx, by the agent's id. A
- * binary distribution has no install button, because its archive is never downloaded. A filter narrows the list.
+ * package name), and only the confirmation starts it, in the install terminal of Install.tsx, by the agent's id and the
+ * command it showed, which the main process must resolve to the same text. A binary distribution has no install button,
+ * because its archive is never downloaded. A filter narrows the list.
  */
 import { Download, ExternalLink, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -127,9 +128,9 @@ export function AcpRegistrySettings() {
               </Button>
               <Button
                 onPress={() => {
-                  const id = ask.id
+                  const { id, installCommand } = ask
                   setAsk(undefined)
-                  void runInstall(`acp:${id}`)
+                  void runInstall(`acp:${id}`, undefined, installCommand)
                 }}
               >
                 Zainstaluj

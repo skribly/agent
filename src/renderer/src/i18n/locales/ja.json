@@ -3963,6 +3963,7 @@
   "Nieprawidłowy kod języka: {0}": "無効な言語コード: {0}",
   "Nie wiem, jak zaktualizować „{0}”.": "「{0}」を更新する方法がわかりません。",
   "Nie wiem, jak zainstalować „{0}”.": "「{0}」をインストールする方法がわかりません。",
+  "Polecenie instalacji „{0}” różni się od potwierdzonego. Otwórz listę ponownie.": "「{0}」のインストールコマンドが確認したものと異なります。一覧を開き直してください。",
   "Serwer {0} jest już wyłączony albo usunięty.": "サーバー {0} は既にオフか削除されています。",
   "Codex ma już serwer {0}.": "Codex には既にサーバー {0} があります。",
   "Serwer aktualizacji odpowiedział HTTP {0}.": "更新サーバーが HTTP {0} を返しました。",
