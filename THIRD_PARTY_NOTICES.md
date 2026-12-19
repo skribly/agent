@@ -40,7 +40,7 @@ The runtime dependencies that the installer copies into the app (`npm ls --omit=
 | `tiny-typed-emitter` | 2.1.0 | MIT |
 | `universalify` | 2.0.1 | MIT |
 
-## Packages built into the app code (74)
+## Packages built into the app code (118)
 
 The packages the source imports and the build bundles into the app code, with what they depend on.
 
@@ -54,7 +54,7 @@ The packages the source imports and the build bundles into the app code, with wh
 | `@react-types/shared` | 3.37.1 | Apache-2.0 |
 | `@reduxjs/toolkit` | 2.13.0 | MIT |
 | `@skribly/core` | 0.3.0 | MIT |
-| `@skribly/ui` | 0.1.0 | MIT |
+| `@skribly/ui` | 0.3.0 | MIT |
 | `@standard-schema/spec` | 1.1.0 | MIT |
 | `@standard-schema/utils` | 0.3.0 | MIT |
 | `@swc/helpers` | 0.5.24 | Apache-2.0 |
@@ -62,6 +62,32 @@ The packages the source imports and the build bundles into the app code, with wh
 | `@tanstack/react-table` | 9.3.1 | MIT |
 | `@tanstack/store` | 0.11.2 | MIT |
 | `@tanstack/table-core` | 9.3.1 | MIT |
+| `@tiptap/core` | 3.35.2 | MIT |
+| `@tiptap/extension-blockquote` | 3.35.2 | MIT |
+| `@tiptap/extension-bold` | 3.35.2 | MIT |
+| `@tiptap/extension-bullet-list` | 3.35.2 | MIT |
+| `@tiptap/extension-code` | 3.35.2 | MIT |
+| `@tiptap/extension-code-block` | 3.35.2 | MIT |
+| `@tiptap/extension-document` | 3.35.2 | MIT |
+| `@tiptap/extension-dropcursor` | 3.35.2 | MIT |
+| `@tiptap/extension-gapcursor` | 3.35.2 | MIT |
+| `@tiptap/extension-hard-break` | 3.35.2 | MIT |
+| `@tiptap/extension-heading` | 3.35.2 | MIT |
+| `@tiptap/extension-horizontal-rule` | 3.35.2 | MIT |
+| `@tiptap/extension-italic` | 3.35.2 | MIT |
+| `@tiptap/extension-link` | 3.35.2 | MIT |
+| `@tiptap/extension-list` | 3.35.2 | MIT |
+| `@tiptap/extension-list-item` | 3.35.2 | MIT |
+| `@tiptap/extension-list-keymap` | 3.35.2 | MIT |
+| `@tiptap/extension-ordered-list` | 3.35.2 | MIT |
+| `@tiptap/extension-paragraph` | 3.35.2 | MIT |
+| `@tiptap/extension-strike` | 3.35.2 | MIT |
+| `@tiptap/extension-text` | 3.35.2 | MIT |
+| `@tiptap/extension-underline` | 3.35.2 | MIT |
+| `@tiptap/extensions` | 3.35.2 | MIT |
+| `@tiptap/pm` | 3.35.2 | MIT |
+| `@tiptap/react` | 3.35.2 | MIT |
+| `@tiptap/starter-kit` | 3.35.2 | MIT |
 | `@vscode/diff` | 0.0.2-145 | MIT |
 | `@xterm/addon-fit` | 0.11.0 | MIT |
 | `@xterm/addon-web-links` | 0.12.0 | MIT |
@@ -93,12 +119,28 @@ The packages the source imports and the build bundles into the app code, with wh
 | `dompurify` | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
 | `es-toolkit` | 1.53.0 | MIT |
 | `eventemitter3` | 5.0.4 | MIT |
+| `fast-equals` | 5.4.8 | MIT |
 | `immer` | 11.2.9 | MIT |
 | `internmap` | 2.0.3 | ISC |
+| `linkifyjs` | 4.4.0 | MIT |
 | `lucide-react` | 1.89.0 | ISC |
 | `marked` | 14.0.0 | MIT |
 | `marked` | 18.4.1 | MIT |
 | `monaco-editor` | 0.58.0 | MIT |
+| `orderedmap` | 2.1.1 | MIT |
+| `prosemirror-changeset` | 2.4.7 | MIT |
+| `prosemirror-commands` | 1.7.2 | MIT |
+| `prosemirror-dropcursor` | 1.8.4 | MIT |
+| `prosemirror-gapcursor` | 1.4.1 | MIT |
+| `prosemirror-history` | 1.5.3 | MIT |
+| `prosemirror-inputrules` | 1.7.0 | MIT |
+| `prosemirror-keymap` | 1.2.3 | MIT |
+| `prosemirror-model` | 1.25.13 | MIT |
+| `prosemirror-schema-list` | 1.6.1 | MIT |
+| `prosemirror-state` | 1.4.4 | MIT |
+| `prosemirror-tables` | 1.8.5 | MIT |
+| `prosemirror-transform` | 1.13.0 | MIT |
+| `prosemirror-view` | 1.44.4 | MIT |
 | `react` | 19.3.1 | MIT |
 | `react-aria` | 3.54.0 | Apache-2.0 |
 | `react-aria-components` | 1.23.0 | Apache-2.0 |
@@ -110,6 +152,7 @@ The packages the source imports and the build bundles into the app code, with wh
 | `redux` | 5.0.1 | MIT |
 | `redux-thunk` | 3.1.0 | MIT |
 | `reselect` | 5.2.0 | MIT |
+| `rope-sequence` | 1.3.4 | MIT |
 | `scheduler` | 0.28.0 | MIT |
 | `sortablejs` | 1.15.7 | MIT |
 | `state-local` | 1.0.7 | MIT |
@@ -118,6 +161,7 @@ The packages the source imports and the build bundles into the app code, with wh
 | `tslib` | 2.8.1 | 0BSD |
 | `use-sync-external-store` | 1.7.0 | MIT |
 | `victory-vendor` | 38.1.1 | MIT AND ISC AND BSD-3-Clause |
+| `w3c-keyname` | 2.2.8 | MIT |
 | `zod` | 4.6.7 | MIT |
 | `zustand` | 5.1.0 | MIT |
 
@@ -1198,7 +1242,7 @@ SOFTWARE.
 ### MIT
 
 - @skribly/core@0.3.0
-- @skribly/ui@0.1.0
+- @skribly/ui@0.3.0
 
 ````text
 MIT License
@@ -1318,6 +1362,59 @@ SOFTWARE.
 MIT License
 
 Copyright (c) 2016 Tanner Linsley
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
+### MIT
+
+- @tiptap/core@3.35.2
+- @tiptap/extension-blockquote@3.35.2
+- @tiptap/extension-bold@3.35.2
+- @tiptap/extension-bullet-list@3.35.2
+- @tiptap/extension-code-block@3.35.2
+- @tiptap/extension-code@3.35.2
+- @tiptap/extension-document@3.35.2
+- @tiptap/extension-dropcursor@3.35.2
+- @tiptap/extension-gapcursor@3.35.2
+- @tiptap/extension-hard-break@3.35.2
+- @tiptap/extension-heading@3.35.2
+- @tiptap/extension-horizontal-rule@3.35.2
+- @tiptap/extension-italic@3.35.2
+- @tiptap/extension-link@3.35.2
+- @tiptap/extension-list-item@3.35.2
+- @tiptap/extension-list-keymap@3.35.2
+- @tiptap/extension-list@3.35.2
+- @tiptap/extension-ordered-list@3.35.2
+- @tiptap/extension-paragraph@3.35.2
+- @tiptap/extension-strike@3.35.2
+- @tiptap/extension-text@3.35.2
+- @tiptap/extension-underline@3.35.2
+- @tiptap/extensions@3.35.2
+- @tiptap/pm@3.35.2
+- @tiptap/react@3.35.2
+- @tiptap/starter-kit@3.35.2
+
+````text
+MIT License
+
+Copyright (c) 2025, Tiptap GmbH
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -1686,6 +1783,34 @@ SOFTWARE.
 
 ### MIT
 
+- fast-equals@5.4.8
+
+````text
+MIT License
+
+Copyright (c) 2025 Tony Quetano
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
+### MIT
+
 - fflate@0.8.4
 
 ````text
@@ -1838,6 +1963,32 @@ THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
 OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
  ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+````
+
+### MIT
+
+- linkifyjs@4.4.0
+
+````text
+Copyright (c) 2024 Nick Frasser
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 ````
 
 ### MIT
@@ -2058,6 +2209,121 @@ SOFTWARE.
 
 ### MIT
 
+- orderedmap@2.1.1
+- w3c-keyname@2.2.8
+
+````text
+Copyright (C) 2016 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+````
+
+### MIT
+
+- prosemirror-changeset@2.4.7
+
+````text
+Copyright (C) 2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+````
+
+### MIT
+
+- prosemirror-commands@1.7.2
+- prosemirror-dropcursor@1.8.4
+- prosemirror-gapcursor@1.4.1
+- prosemirror-history@1.5.3
+- prosemirror-inputrules@1.7.0
+- prosemirror-keymap@1.2.3
+- prosemirror-model@1.25.13
+- prosemirror-schema-list@1.6.1
+- prosemirror-state@1.4.4
+- prosemirror-transform@1.13.0
+- prosemirror-view@1.44.4
+
+````text
+Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+````
+
+### MIT
+
+- prosemirror-tables@1.8.5
+
+````text
+Copyright (C) 2015-2016 by Marijn Haverbeke <marijnh@gmail.com> and others
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+````
+
+### MIT
+
 - react-dom@19.3.1
 - react@19.3.1
 - scheduler@0.28.0
@@ -2171,6 +2437,32 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+````
+
+### MIT
+
+- rope-sequence@1.3.4
+
+````text
+Copyright (C) 2016 by Marijn Haverbeke <marijn@haverbeke.berlin>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 ````
 
 ### MIT
