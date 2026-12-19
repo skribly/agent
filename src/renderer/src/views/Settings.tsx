@@ -1272,6 +1272,9 @@ function ProjectEditor({ project, onRemove }: { project: Project; onRemove: () =
         />
       </label>
       <ProjectWorktreeSettings projectId={project.id} config={config} patch={patch} />
+      {trackers.some((t) => t.id === config.trackerId && t.kind === 'skribly') && (
+        <TrackerSessionReporting projectId={project.id} />
+      )}
       <ProjectAutomationSettings config={config} patch={patch} />
       {platform === 'win32' && wslSettingShown(experimental, config.wsl) && (
         <ProjectWslSettings config={config} patch={patch} />
@@ -2416,6 +2419,39 @@ export default function SettingsView() {
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+function TrackerSessionReporting({ projectId }: { projectId: string }) {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    let live = true
+    void api.trackerSessionReportingGet(projectId).then((value) => {
+      if (live) setOn(value)
+      return value
+    })
+    return () => {
+      live = false
+    }
+  }, [projectId])
+  return (
+    <div className="setting" id="setting-trackerSessionReporting">
+      <div className="grow">
+        <div>Raportuj sesje agenta do Skribly Trackera</div>
+        <div className="meta">
+          Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z
+          STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.
+        </div>
+      </div>
+      <Switch
+        on={on}
+        label="Raportuj sesje agenta do Skribly Trackera"
+        onChange={(value) => {
+          setOn(value)
+          void attempt(() => api.trackerSessionReportingSet(projectId, value))
+        }}
+      />
     </div>
   )
 }

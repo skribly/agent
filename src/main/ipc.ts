@@ -27,6 +27,7 @@ import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/
 import { fork, forkSourcePick } from './plugin-host/fork'
 import { afterReady } from './startup'
 import { dataDir, readJson, writeJson } from './store'
+import { isTrackerSessionReportingEnabled, setTrackerSessionReporting } from './services/tracker-sessions'
 import { captureWindow, listWindows, type CaptureDeps } from './services/window-capture'
 import { detectAgents } from './services/agents'
 import { agentCliUpdates } from './services/cli-update'
@@ -415,6 +416,11 @@ const handlers: Api = {
   revealPath: async (target) => shell.showItemInFolder(target),
 
   agentsDetect: async (force) => detectAgents(force),
+  trackerSessionReportingGet: async (projectId) => isTrackerSessionReportingEnabled(String(projectId)),
+  trackerSessionReportingSet: async (projectId, enabled) => {
+    setTrackerSessionReporting(String(projectId), enabled === true)
+    return isTrackerSessionReportingEnabled(String(projectId))
+  },
   agentCliUpdates: async (force) => agentCliUpdates(force),
 
   acpRegistryList: async (refresh) => acpRegistryList(refresh === true),

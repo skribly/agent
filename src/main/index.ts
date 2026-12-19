@@ -54,6 +54,7 @@ import { secureAppSession, secureMainWindow, secureSession } from './window-secu
 import { startDockerWatcher, stopDockerWatcher } from './services/docker'
 import { startAppScheduler, stopAppScheduler } from './services/app-schedule'
 import { startTrackerWatcher, stopTrackerWatcher } from './services/tracker-watch'
+import { startTrackerSessionReporter } from './services/tracker-session-reporter'
 import { startPrWatcher, stopPrWatcher } from './services/pr-watch'
 import { showOrCreate, showsQuietly } from './window-show'
 import { loadWindowState, MIN_HEIGHT, MIN_WIDTH, saveWindowState, usableBounds } from './window-state'
@@ -286,6 +287,7 @@ function startApp(): void {
     announceAttention()
     startDockerWatcher()
     startTrackerWatcher()
+    startTrackerSessionReporter()
     startPrWatcher()
     startAppScheduler()
     void initUpdater()

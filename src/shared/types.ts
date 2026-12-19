@@ -1301,6 +1301,8 @@ export interface Api {
   revealPath(path: string): Promise<void>
 
   agentsDetect(force?: boolean): Promise<AgentInfo[]>
+  trackerSessionReportingGet(projectId: string): Promise<boolean>
+  trackerSessionReportingSet(projectId: string, enabled: boolean): Promise<boolean>
   agentCliUpdates(force?: boolean): Promise<Partial<Record<AgentId, AgentCliUpdate>>>
 
   acpRegistryList(refresh?: boolean): Promise<AcpRegistryEntry[]>
