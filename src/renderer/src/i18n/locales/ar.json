@@ -3462,7 +3462,6 @@
   "Panele w WSL (Windows)": "الألواح في WSL (Windows)",
   "Ustawienia projektu pokazują opcję uruchamiania paneli w dystrybucji WSL. Nie zostało to sprawdzone na prawdziwym WSL.": "تعرض إعدادات المشروع خيار تشغيل الألواح داخل توزيعة WSL. لم يُجرَّب ذلك على WSL حقيقي.",
   "Serwer MCP Skribly w każdym panelu agenta": "خادم MCP من Skribly في كل لوحة وكيل",
-  "Każdy panel Claude Code i Codexa uruchomiony z aplikacji dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "تحصل كل لوحة Claude Code وCodex تُشغَّل من التطبيق على خادم MCP من Skribly ‏(skribly mcp، للقراءة فقط) عبر خياراتها الخاصة، دون تغيير ملفات إعداد الوكلاء. لم تُجرَّب هذه الخيارات على وكلاء مثبتين.",
   "Podpowiedzi promptów": "اقتراحات الأوامر",
   "Zapisane prompty": "الأوامر المحفوظة",
   "Bez nazwy pokaże się pierwsza linia promptu": "بلا اسم يظهر السطر الأول من الأمر",
@@ -4561,5 +4560,6 @@
   "Szukaj agenta w rejestrze": "ابحث عن وكيل في السجل",
   "Szukaj agenta": "ابحث عن وكيل",
   "Zainstalować {0}?": "هل تريد تثبيت {0}؟",
-  "Agenci ACP i instalacja po potwierdzeniu": "وكلاء ACP والتثبيت بعد التأكيد"
+  "Agenci ACP i instalacja po potwierdzeniu": "وكلاء ACP والتثبيت بعد التأكيد",
+  "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "تحصل كل جلسة من Claude Code وCodex وGitHub Copilot CLI تبدأ من التطبيق، سواء كانت لوحة أو محادثة أو مسار عمل، على خادم Skribly MCP ‏(skribly mcp، للقراءة فقط) عبر أعلامها الخاصة، دون تغيير ملفات إعداد الوكلاء. لم تُجرَّب هذه الأعلام على وكلاء مثبتين."
 }

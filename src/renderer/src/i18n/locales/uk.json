@@ -3462,7 +3462,6 @@
   "Panele w WSL (Windows)": "Панелі у WSL (Windows)",
   "Ustawienia projektu pokazują opcję uruchamiania paneli w dystrybucji WSL. Nie zostało to sprawdzone na prawdziwym WSL.": "Налаштування проєкту показують опцію запуску панелей у дистрибутиві WSL. Це не перевірено на справжньому WSL.",
   "Serwer MCP Skribly w każdym panelu agenta": "Сервер MCP Skribly в кожній панелі агента",
-  "Każdy panel Claude Code i Codexa uruchomiony z aplikacji dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Кожна панель Claude Code і Codex, запущена з застосунку, отримує сервер MCP Skribly (skribly mcp, лише читання) через власні прапорці, без зміни файлів конфігурації агентів. Прапорці не перевірено на встановлених агентах.",
   "Podpowiedzi promptów": "Підказки промптів",
   "Zapisane prompty": "Збережені промпти",
   "Bez nazwy pokaże się pierwsza linia promptu": "Без назви показується перший рядок промпту",
@@ -4561,5 +4560,6 @@
   "Szukaj agenta w rejestrze": "Шукати агента в реєстрі",
   "Szukaj agenta": "Шукати агента",
   "Zainstalować {0}?": "Встановити {0}?",
-  "Agenci ACP i instalacja po potwierdzeniu": "Агенти ACP і встановлення після підтвердження"
+  "Agenci ACP i instalacja po potwierdzeniu": "Агенти ACP і встановлення після підтвердження",
+  "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Кожна сесія Claude Code, Codex і GitHub Copilot CLI, запущена із застосунку, хай то панель, чат чи конвеєр, отримує сервер Skribly MCP (skribly mcp, лише читання) через власні прапорці, без зміни файлів конфігурації агентів. Прапорці не перевірялися на встановлених агентах."
 }

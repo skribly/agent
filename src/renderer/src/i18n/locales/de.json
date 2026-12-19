@@ -3462,7 +3462,6 @@
   "Panele w WSL (Windows)": "Bereiche in WSL (Windows)",
   "Ustawienia projektu pokazują opcję uruchamiania paneli w dystrybucji WSL. Nie zostało to sprawdzone na prawdziwym WSL.": "Die Projekteinstellungen zeigen die Option, Bereiche in einer WSL-Distribution auszuführen. Das wurde nicht auf einem echten WSL ausprobiert.",
   "Serwer MCP Skribly w każdym panelu agenta": "Der Skribly-MCP-Server in jedem Agentenbereich",
-  "Każdy panel Claude Code i Codexa uruchomiony z aplikacji dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Jeder aus der App gestartete Bereich von Claude Code und Codex erhält den Skribly-MCP-Server (skribly mcp, nur lesend) über eigene Optionen, ohne die Konfigurationsdateien der Agenten zu ändern. Die Optionen wurden nicht mit installierten Agenten getestet.",
   "Podpowiedzi promptów": "Prompt-Vorschläge",
   "Zapisane prompty": "Gespeicherte Prompts",
   "Bez nazwy pokaże się pierwsza linia promptu": "Ohne Namen wird die erste Zeile des Prompts angezeigt",
@@ -4561,5 +4560,6 @@
   "Szukaj agenta w rejestrze": "Im Verzeichnis nach einem Agenten suchen",
   "Szukaj agenta": "Nach einem Agenten suchen",
   "Zainstalować {0}?": "{0} installieren?",
-  "Agenci ACP i instalacja po potwierdzeniu": "ACP-Agenten und Installation nach Bestätigung"
+  "Agenci ACP i instalacja po potwierdzeniu": "ACP-Agenten und Installation nach Bestätigung",
+  "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Jede aus der App gestartete Sitzung von Claude Code, Codex und GitHub Copilot CLI, ob Bereich, Chat oder Pipeline, erhält den Skribly-MCP-Server (skribly mcp, nur lesend) über eigene Flags, ohne die Konfigurationsdateien der Agenten zu ändern. Die Flags wurden nicht mit installierten Agenten ausprobiert."
 }

@@ -3462,7 +3462,6 @@
   "Panele w WSL (Windows)": "Pannelli in WSL (Windows)",
   "Ustawienia projektu pokazują opcję uruchamiania paneli w dystrybucji WSL. Nie zostało to sprawdzone na prawdziwym WSL.": "Le impostazioni del progetto mostrano l’opzione per eseguire i pannelli in una distribuzione WSL. Non è stato provato su un vero WSL.",
   "Serwer MCP Skribly w każdym panelu agenta": "Il server MCP di Skribly in ogni pannello dell’agente",
-  "Każdy panel Claude Code i Codexa uruchomiony z aplikacji dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Ogni pannello di Claude Code e Codex avviato dall’app riceve il server MCP di Skribly (skribly mcp, sola lettura) tramite le proprie opzioni, senza modificare i file di configurazione degli agenti. Le opzioni non sono state provate su agenti installati.",
   "Podpowiedzi promptów": "Suggerimenti di prompt",
   "Zapisane prompty": "Prompt salvati",
   "Bez nazwy pokaże się pierwsza linia promptu": "Senza nome viene mostrata la prima riga del prompt",
@@ -4561,5 +4560,6 @@
   "Szukaj agenta w rejestrze": "Cerca un agente nel registro",
   "Szukaj agenta": "Cerca un agente",
   "Zainstalować {0}?": "Installare {0}?",
-  "Agenci ACP i instalacja po potwierdzeniu": "Agenti ACP e installazione dopo conferma"
+  "Agenci ACP i instalacja po potwierdzeniu": "Agenti ACP e installazione dopo conferma",
+  "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Ogni sessione di Claude Code, Codex e GitHub Copilot CLI avviata dall'app, che sia un pannello, una chat o una pipeline, riceve il server MCP di Skribly (skribly mcp, sola lettura) tramite i propri flag, senza modificare i file di configurazione degli agenti. I flag non sono stati provati con agenti installati."
 }

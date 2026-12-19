@@ -3462,7 +3462,6 @@
   "Panele w WSL (Windows)": "Paneles en WSL (Windows)",
   "Ustawienia projektu pokazują opcję uruchamiania paneli w dystrybucji WSL. Nie zostało to sprawdzone na prawdziwym WSL.": "Los ajustes del proyecto muestran la opción de ejecutar los paneles en una distribución de WSL. No se ha probado en un WSL real.",
   "Serwer MCP Skribly w każdym panelu agenta": "El servidor MCP de Skribly en cada panel de agente",
-  "Każdy panel Claude Code i Codexa uruchomiony z aplikacji dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Cada panel de Claude Code y Codex iniciado desde la aplicación recibe el servidor MCP de Skribly (skribly mcp, solo lectura) mediante sus propias opciones, sin cambiar los archivos de configuración de los agentes. Las opciones no se han probado con agentes instalados.",
   "Podpowiedzi promptów": "Sugerencias de prompts",
   "Zapisane prompty": "Prompts guardados",
   "Bez nazwy pokaże się pierwsza linia promptu": "Sin nombre se muestra la primera línea del prompt",
@@ -4561,5 +4560,6 @@
   "Szukaj agenta w rejestrze": "Buscar un agente en el registro",
   "Szukaj agenta": "Buscar un agente",
   "Zainstalować {0}?": "¿Instalar {0}?",
-  "Agenci ACP i instalacja po potwierdzeniu": "Agentes ACP e instalación tras confirmación"
+  "Agenci ACP i instalacja po potwierdzeniu": "Agentes ACP e instalación tras confirmación",
+  "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Cada sesión de Claude Code, Codex y GitHub Copilot CLI iniciada desde la aplicación, ya sea un panel, un chat o una canalización, recibe el servidor MCP de Skribly (skribly mcp, solo lectura) mediante sus propias opciones, sin cambiar los archivos de configuración de los agentes. Las opciones no se han probado con agentes instalados."
 }
