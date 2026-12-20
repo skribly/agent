@@ -1,10 +1,15 @@
 /*
  * The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): deeper changes
  * than a plugin can make, done in the Agent's own source. The source is a clone the person points at or a clone of
- * the public repository the app makes in its data folder (`agent-fork/source`). A fork is a git worktree of that
- * source on the branch `fork/<name>`, made from `develop` (the branch pull requests go to) in
- * `agent-fork/worktrees/<name>`, an existing branch of that name is picked up again. Building runs the source's own
- * install and build (`npm ci`, `npm run build`) on the person's click; starting runs the worktree's own Electron on
+ * the public repository the app makes in its data folder (`agent-fork/source`). A source must be the top folder of its
+ * repository; that is checked against git's own top folder through the system's real path of both, so a Windows short
+ * (8.3) name such as RUNNER~1 or another letter case still names the same folder. Removing a change is
+ * `git worktree remove`; when git has agreed but left the folder behind (on Windows, a file the stopped development
+ * build still held, or the junction of its node_modules), the app deletes the rest itself with removeTree, which takes
+ * a symbolic link or a junction away as a link and never walks into its target (fs.rmSync on Windows follows a junction
+ * and would empty the node_modules it points to). A fork is a git worktree of that source on the branch `fork/<name>`,
+ * made from `develop` (the branch pull requests go to) in `agent-fork/worktrees/<name>`, an existing branch of that
+ * name is picked up again. Building runs the source's own install and build (`npm ci`, `npm run build`) on the person's click; starting runs the worktree's own Electron on
  * the built app with a data folder of its own (`agent-fork/data/<name>`) and the fork switch, so the development
  * build never replaces the installed app or reaches its profile, its link handler, its local API file or its
  * `skribly` command, and it is refused when the worktree does not carry the module that honours that switch. One
@@ -96,6 +101,46 @@ const outputOf = (r: ForkRun): string => `${r.stdout}\n${r.stderr}`.trim()
 
 const lastLines = (text: string, count = 6): string => text.trim().split(/\r?\n/).slice(-count).join('\n')
 
+const realOf = (file: string): string => {
+  try {
+    return fs.realpathSync.native(file)
+  } catch {
+    return path.resolve(file)
+  }
+}
+
+export function removeTree(dir: string, inside = realOf(dir)): void {
+  let stat: fs.Stats
+  try {
+    stat = fs.lstatSync(dir)
+  } catch {
+    return
+  }
+  if (!stat.isDirectory() && !stat.isSymbolicLink()) return fs.unlinkSync(dir)
+  const real = realOf(dir)
+  if (stat.isSymbolicLink() || (real !== inside && !real.startsWith(inside + path.sep))) {
+    try {
+      fs.unlinkSync(dir)
+    } catch {
+      fs.rmdirSync(dir)
+    }
+    return
+  }
+  for (const name of fs.readdirSync(dir)) removeTree(path.join(dir, name), inside)
+  fs.rmdirSync(dir)
+}
+
+async function removeLeftovers(dir: string, attempt = 1): Promise<void> {
+  if (!fs.existsSync(dir)) return
+  try {
+    removeTree(dir)
+  } catch (error) {
+    if (attempt >= 5) throw error
+    await new Promise((resolve) => setTimeout(resolve, 200 * attempt))
+    return removeLeftovers(dir, attempt + 1)
+  }
+}
+
 const builtApp = (worktree: string): boolean => fs.existsSync(path.join(worktree, 'out', 'main', 'index.js'))
 
 export function readPackageName(dir: string): string | undefined {
@@ -128,9 +173,14 @@ export function createForkService(deps: ForkDeps) {
 
   const write = (data: Stored): void => {
     fs.mkdirSync(deps.root, { recursive: true })
-    const tmp = `${file}.tmp`
-    fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n')
-    fs.renameSync(tmp, file)
+    const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2, 10)}.tmp`
+    try {
+      fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
+      fs.renameSync(tmp, file)
+    } catch (error) {
+      fs.rmSync(tmp, { force: true })
+      throw error
+    }
   }
 
   const liveOf = (name: string): Live => {
@@ -224,7 +274,7 @@ export function createForkService(deps: ForkDeps) {
     const resolved = path.resolve(dir)
     if (!fs.existsSync(resolved)) throw new Error('Ten folder nie istnieje.')
     const top = await gitTry(resolved, ['rev-parse', '--show-toplevel'])
-    if (!top || fs.realpathSync(top) !== fs.realpathSync(resolved))
+    if (!top || fs.realpathSync.native(top) !== fs.realpathSync.native(resolved))
       throw new Error('Wskaż główny folder repozytorium git ze źródłem Skribly Agent.')
     if (readPackageName(resolved) !== FORK_PACKAGE)
       throw new Error('Ten folder nie jest źródłem Skribly Agent (package.json nie nazywa pakietu skribly-agent).')
@@ -485,6 +535,7 @@ export function createForkService(deps: ForkDeps) {
                 ? 'W tej zmianie są niezacommitowane pliki. Potwierdź usunięcie razem z nimi.'
                 : lastLines(outputOf(r))
             )
+          await removeLeftovers(fork.path)
         }
         if (source) await deps.git(source.path, ['worktree', 'prune'])
         fs.rmSync(path.join(deps.root, 'data', name), { recursive: true, force: true })

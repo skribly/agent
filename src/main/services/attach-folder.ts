@@ -34,7 +34,8 @@ export async function expandAttachments(paths: string[]): Promise<ExpandedAttach
   const files: string[] = []
   let truncated = false
   const room = () => ATTACH_FOLDER_LIMIT - files.length
-  await untilSequential([...new Set(paths)], async (item) => {
+  const list = Array.isArray(paths) ? paths.filter((p) => typeof p === 'string') : []
+  await untilSequential([...new Set(list)], async (item) => {
     if (room() <= 0) {
       truncated = true
       return true

@@ -9,9 +9,12 @@
  * the project the agent works in. A TodoWrite payload is kept whole so the session bar can read the agent's task list.
  * On Windows an agent installed by npm (a `.cmd` shim) is started as node with the shim's script (windowsCommand in
  * env.ts), so a prompt with `&`, `|` or line breaks reaches it whole; another batch file runs through an escaped cmd.exe
- * line, which refuses a prompt with a line break.
+ * line, which refuses a prompt with a line break. For Claude Code and Codex that prompt is then sent through standard
+ * input instead (stdinPromptArgs), so a multi-line prompt also works with a batch file that is not such a shim.
  */
 import { spawn } from 'node:child_process'
+import { withSessionMcp } from '@shared/session-mcp'
+import { getSettings } from './settings'
 import type { PermissionMode } from '@shared/permission-mode'
 import { agentAllowed, capPermissionMode } from '@shared/agent-policy'
 import { allowsEdits, resolvePermissionMode } from '@shared/permission-mode'
@@ -22,7 +25,8 @@ import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
 import { listProjects } from './projects'
 import { trackerEnv } from './trackers/env'
-import { windowsCommand } from '../env'
+import { runsThroughCmd, windowsCommand } from '../env'
+import { stdinPromptArgs } from '@shared/win-cmd'
 
 async function agentTrackerEnv(cwd: string): Promise<Record<string, string>> {
   try {
@@ -196,9 +200,15 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
   const policy = effectivePolicy(opts.cwd)
   if (!agentAllowed(opts.agent, policy)) throw new Error('Ten agent jest niedozwolony przez politykę uprawnień.')
   const mode = capPermissionMode(resolvePermissionMode(opts), policy.maxPermissionMode)
-  const args = withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, mode), opts)
+  const args = withSessionMcp(
+    opts.agent,
+    withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, mode), opts),
+    getSettings().experimental.sessionMcp === true
+  )
   const trackerVars = await agentTrackerEnv(opts.cwd)
-  const command = windowsCommand(file, args)
+  const viaStdin =
+    runsThroughCmd(file) && /[\r\n]/.test(opts.prompt) ? stdinPromptArgs(opts.agent, args, opts.prompt) : undefined
+  const command = windowsCommand(file, viaStdin ?? args)
   return new Promise((resolve, reject) => {
     const child = spawn(command.file, command.args, {
       cwd: opts.cwd,
@@ -206,14 +216,18 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       windowsHide: true,
       windowsVerbatimArguments: command.windowsVerbatimArguments
     })
-    child.stdin.end()
+    if (viaStdin) child.stdin.end(opts.prompt)
+    else child.stdin.end()
     let text = ''
     let sessionId = opts.sessionId
     let summary: Extract<ChatEvent, { t: 'done' }> = { t: 'done' }
     let pending = ''
     let stderr = ''
     const timer = setTimeout(() => child.kill(), opts.timeoutMs ?? 30 * 60_000)
-    opts.signal?.addEventListener('abort', () => child.kill())
+    const onAbort = () => child.kill()
+    opts.signal?.addEventListener('abort', onAbort, { once: true })
+    const dropAbort = () => opts.signal?.removeEventListener('abort', onAbort)
+    if (opts.signal?.aborted) child.kill()
     const handle = (events: ChatEvent[]) => {
       for (const event of events) {
         if (event.t === 'text') text += event.text
@@ -241,10 +255,12 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     child.stderr.on('data', (d) => (stderr += d.toString()))
     child.on('error', (err) => {
       clearTimeout(timer)
+      dropAbort()
       reject(err)
     })
     child.on('close', (code) => {
       clearTimeout(timer)
+      dropAbort()
       if (pending.trim()) handle(parseLine(pending))
       if (code && !text.trim())
         opts.onEvent?.({ t: 'error', message: stderr.trim().slice(-800) || `Agent zakończył się kodem ${code}` })

@@ -19,6 +19,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { LEGACY_CLI, LEGACY_SHIM_MARK, LEGACY_WIN_SHIM_DIR } from '../legacy'
 import { dataDir } from '../store'
+import { writeFresh } from './task-files'
 import { isForkBuild } from '../fork-build'
 
 const isWin = process.platform === 'win32'
@@ -73,7 +74,10 @@ function writeShim(file: string): void {
   try {
     current = fs.readFileSync(file, 'utf8')
   } catch {}
-  if (current !== content) fs.writeFileSync(file, content, { mode: 0o755 })
+  if (current !== content) {
+    writeFresh(file, content)
+    fs.chmodSync(file, 0o755)
+  }
   if (!isWin) fs.chmodSync(file, 0o755)
 }
 

@@ -19,6 +19,12 @@ const FILE = 'user-languages'
 const source = en as Record<string, string>
 const FROM = new Set<UserLanguage['from']>(['shipped', 'machine', 'file', 'new'])
 
+function clipUnits(text: string, max: number): string {
+  const cut = text.slice(0, max)
+  const last = cut.charCodeAt(cut.length - 1)
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut
+}
+
 const all = (): Record<string, UserLanguage> => readJson<Record<string, UserLanguage>>(FILE, {})
 
 export const userLanguages = (): UserLanguage[] => Object.values(all()).toSorted((a, b) => a.code.localeCompare(b.code))
@@ -36,7 +42,7 @@ export function saveUserLanguage(input: UserLanguage): UserLanguage {
   }
   const saved: UserLanguage = {
     code: input.code,
-    name: (typeof input.name === 'string' && input.name.trim().slice(0, 80)) || input.code,
+    name: (typeof input.name === 'string' && clipUnits(input.name.trim(), 80)) || input.code,
     strings: check.strings,
     updated: new Date().toISOString(),
     from: FROM.has(input.from) ? input.from : 'new'

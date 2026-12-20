@@ -74,6 +74,7 @@ export interface AcpSessionOptions {
   args?: string[]
   cwd: string
   env?: Record<string, string>
+  windowsVerbatimArguments?: boolean
   mcpServers?: ReadonlyArray<Record<string, unknown>>
   clientCapabilities?: AcpClientCapabilities
   onPermission?: (request: AcpPermissionRequest) => Promise<AcpPermissionResponse> | AcpPermissionResponse
@@ -107,7 +108,8 @@ export class AcpClient extends EventEmitter {
     this.child = spawn(options.command, options.args ?? [], {
       cwd: options.cwd,
       env: { ...process.env, ...options.env },
-      stdio: ['pipe', 'pipe', 'pipe']
+      stdio: ['pipe', 'pipe', 'pipe'],
+      ...(options.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
     })
 
     const rl = readline.createInterface({ input: this.child.stdout })

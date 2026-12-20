@@ -11,6 +11,7 @@
  * agent's settings can hold keys. The Codex file is removed only while it still starts with Skribly's mark. The ledger agent-guard.json records, per
  * file, the entries that Skribly really added; an entry the person already had is never recorded and never touched.
  */
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { applyEdits, modify, parse, type FormattingOptions, type ParseError } from 'jsonc-parser'
@@ -116,10 +117,15 @@ export function writeText(file: string, text: string): void {
   try {
     mode = fs.statSync(target).mode & 0o777
   } catch {}
-  const tmp = `${target}.skribly-${process.pid}.tmp`
-  fs.writeFileSync(tmp, text)
-  if (mode !== undefined) fs.chmodSync(tmp, mode)
-  fs.renameSync(tmp, target)
+  const tmp = `${target}.skribly-${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`
+  try {
+    fs.writeFileSync(tmp, text, { flag: 'wx' })
+    if (mode !== undefined) fs.chmodSync(tmp, mode)
+    fs.renameSync(tmp, target)
+  } catch (error) {
+    fs.rmSync(tmp, { force: true })
+    throw error
+  }
 }
 
 export function formatting(text: string): FormattingOptions {

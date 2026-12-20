@@ -5,7 +5,9 @@
  * installed. The empty input offers to resume the task, a slash lists the skill with its description, the arrows
  * mark an option and Tab or Enter put it in the input, Escape closes the list, a prompt saved from the toolbar is
  * offered again while typing, the list stays inside a narrow window, axe finds nothing in the light and dark themes,
- * and the switch in Settings → Agents turns the suggestions off.
+ * and the switch in Settings → Agents turns the suggestions off. Between the steps the input is emptied, left and
+ * focused again; it is left with a blur, not a click on the panel head, since in a narrow window the panel sits under
+ * the main area and the open list rises over its head.
  * Run: npm run build, then npm run test:e2e -- prompt-suggestions
  */
 
@@ -80,7 +82,7 @@ async function openDock(page: Page): Promise<void> {
 
 async function emptyAndFocus(page: Page): Promise<void> {
   await composer(page).fill('')
-  await page.locator('.dock-head').click()
+  await composer(page).blur()
   await composer(page).focus()
 }
 

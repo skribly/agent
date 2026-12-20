@@ -18,6 +18,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
+import { writeFresh } from './task-files'
 import path from 'node:path'
 import {
   BRIEF_FILE,
@@ -189,12 +190,12 @@ export function createBuildService(deps: BuildDeps) {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
     const rules = path.join(dir, 'guard.json')
     const settings = path.join(dir, 'claude-settings.json')
-    fs.writeFileSync(rules, JSON.stringify({ folder, sandbox }, null, 2))
+    writeFresh(rules, JSON.stringify({ folder, sandbox }, null, 2))
     for (const p of [rules, deps.docs.hook])
       if (p.includes('"'))
         throw new Error('Ścieżka folderu danych zawiera cudzysłów, więc strażnika nie da się uruchomić.')
     const hook = `node "${slash(deps.docs.hook, platform)}" "${slash(rules, platform)}"`
-    fs.writeFileSync(settings, JSON.stringify(claudeSettings(hook), null, 2))
+    writeFresh(settings, JSON.stringify(claudeSettings(hook), null, 2))
     return ['--session-id', id, '--settings', settings, '--setting-sources', 'user', '--permission-mode', 'default']
   }
 
@@ -204,6 +205,9 @@ export function createBuildService(deps: BuildDeps) {
     async start(raw: BuildRequest): Promise<BuildState> {
       if (state?.phase === 'running')
         throw new Error('Już trwa budowanie wtyczki. Zatrzymaj je, zanim zaczniesz następne.')
+      if (!raw || typeof raw !== 'object' || typeof raw.wish !== 'string') throw new Error('Opisz, czego potrzebujesz.')
+      if (typeof raw.name !== 'string')
+        throw new Error('Nazwa: od 2 do 50 małych liter, cyfr lub myślników, zaczyna się literą.')
       const limits = clampLimits(raw.minutes, raw.budget)
       const input: BuildRequest = { ...raw, wish: raw.wish.trim(), change: Boolean(raw.change), ...limits }
       const problem = checkRequest(input, deps.taken())
@@ -226,7 +230,7 @@ export function createBuildService(deps: BuildDeps) {
         apiRange: DEFAULT_API_RANGE,
         apiChanges: apiChangesText()
       })
-      fs.writeFileSync(path.join(folder, BRIEF_FILE), brief)
+      writeFresh(path.join(folder, BRIEF_FILE), brief)
       await deps.commit(folder, `${input.change ? 'change wish' : 'wish'}: ${firstLine(input.wish)}`)
       const terminal = randomUUID()
       state = {

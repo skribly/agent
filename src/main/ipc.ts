@@ -27,6 +27,8 @@ import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/
 import { fork, forkSourcePick } from './plugin-host/fork'
 import { afterReady } from './startup'
 import { dataDir, readJson, writeJson } from './store'
+import { isTrackerSessionReportingEnabled, setTrackerSessionReporting } from './services/tracker-sessions'
+import { writeFresh } from './services/task-files'
 import { captureWindow, listWindows, type CaptureDeps } from './services/window-capture'
 import { detectAgents } from './services/agents'
 import { agentCliUpdates } from './services/cli-update'
@@ -46,6 +48,8 @@ import { costSummary, refreshEcbRates } from './services/cost'
 import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
+import { HOOK_AGENTS } from '@shared/agent-hooks'
+import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
 import { getHistoryConsent } from './services/history-consent'
 import { codexRoots } from './services/usage'
 import { historyList, historyResume, historyTranscript } from './services/session-history'
@@ -87,6 +91,7 @@ import {
   getTerminal,
   killTerminal,
   listTerminals,
+  applyHookState,
   approveTerminal,
   currentApproval,
   markSeen,
@@ -98,6 +103,17 @@ import {
   sendText,
   terminalProcesses
 } from './services/pty'
+import {
+  acpPrompt,
+  acpRegistryChoices,
+  acpTranscript,
+  approveAcpPane,
+  isAcpPaneId,
+  killAcpPane,
+  listAcpPanes,
+  markAcpSeen,
+  startAcpPane
+} from './services/acp/panes'
 import { controlInfo, syncControl } from './services/control'
 import {
   guestProposalResolve,
@@ -172,6 +188,7 @@ import { taskTokens } from './services/task-tokens'
 import { addToQueue, clearQueue, queueState } from './services/start-queue'
 import { commentWithShots, listE2eShots } from './services/task-e2e-shots'
 import { acceptOwnChange, trackerChangeSeen, trackerChanges, trackerWatchKick } from './services/tracker-watch'
+import { deepLinkTake } from './services/deep-link'
 import {
   editorCli,
   extensionInstallInEditor,
@@ -279,10 +296,11 @@ import {
   emptyLedger,
   type GuardEnv
 } from './services/agent-guard'
-import { normalizeGuardSettings } from '@shared/agent-guard'
+import { normalizeGuardSettings, type AgentGuardDraft } from '@shared/agent-guard'
 import { guardDraftAllowed } from '@shared/settings-experimental'
 import os from 'node:os'
 import { installPlan, installTool } from './services/install'
+import { acpRegistryList } from './services/acp/registry'
 import {
   listVcsAccounts,
   vcsCliStatus,
@@ -399,22 +417,40 @@ const handlers: Api = {
   revealPath: async (target) => shell.showItemInFolder(target),
 
   agentsDetect: async (force) => detectAgents(force),
+  trackerSessionReportingGet: async (projectId) => isTrackerSessionReportingEnabled(String(projectId)),
+  trackerSessionReportingSet: async (projectId, enabled) => {
+    setTrackerSessionReporting(String(projectId), enabled === true)
+    return isTrackerSessionReportingEnabled(String(projectId))
+  },
   agentCliUpdates: async (force) => agentCliUpdates(force),
 
-  termCreate: async (opts) => createTerminal(opts),
-  termList: async () => listTerminals(),
+  acpRegistryList: async (refresh) => acpRegistryList(refresh === true),
+  termCreate: async (opts) => createTerminal(terminalCreateOpts(opts)),
+  termList: async () => [...listTerminals(), ...listAcpPanes()],
   termWrite: async (id, data) => writeTerminal(id, data),
   termResize: async (id, cols, rows) => resizeTerminal(id, cols, rows),
-  termKill: async (id) => killTerminal(id),
+  termKill: async (id) => (isAcpPaneId(id) ? killAcpPane(id) : killTerminal(id)),
   termBuffer: async (id) => terminalBuffer(id),
   termPreviews: async () => terminalPreviews(),
-  termBroadcast: async (ids, text) => broadcast(ids, text),
-  termSeen: async (id) => markSeen(id),
+  termBroadcast: async (ids, text) => {
+    if (!Array.isArray(ids) || typeof text !== 'string') return
+    broadcast(
+      ids.filter((id) => typeof id === 'string'),
+      text
+    )
+  },
+  termSeen: async (id) => (isAcpPaneId(id) ? markAcpSeen(id) : markSeen(id)),
   termApproval: async (id) => currentApproval(id),
   termApprove: async (id, fingerprint, kind) =>
     kind === 'yes' || kind === 'always' || kind === 'no'
-      ? approveTerminal(id, String(fingerprint), kind)
+      ? isAcpPaneId(id)
+        ? approveAcpPane(id, String(fingerprint), kind)
+        : approveTerminal(id, String(fingerprint), kind)
       : { ok: false, reason: 'no-option' },
+  acpRegistry: async (refresh) => acpRegistryChoices(refresh === true),
+  acpStart: async (opts) => startAcpPane(opts),
+  acpTranscript: async (id) => acpTranscript(String(id)),
+  acpPrompt: async (id, text) => acpPrompt(String(id), String(text ?? '')),
   termVisible: async (ids) => setVisiblePanes(Array.isArray(ids) ? ids.filter((i) => typeof i === 'string') : []),
   attentionList: async () => attentionSnapshot(),
   sessionParks: async () => listParks(),
@@ -423,7 +459,17 @@ const handlers: Api = {
     const info = getTerminal(id)
     return info ? settleSessionWorktree(info.projectId, info.cwd) : { ran: false }
   },
-  termExplain: async (id) => explainTerminal(id),
+  termExplain: async (id) =>
+    isAcpPaneId(id)
+      ? {
+          id,
+          status: listAcpPanes().find((p) => p.id === id)?.status ?? 'exited',
+          source: 'none' as const,
+          screen: acpTranscript(id)
+            .lines.slice(-20)
+            .map((l) => l.text)
+        }
+      : explainTerminal(id),
   termRead: async (id, lines) => readTerminal(id, lines),
   termRename: async (id, title) => renameTerminal(id, title),
   layoutGet: async () => readJson<unknown>('layout', null),
@@ -455,6 +501,7 @@ const handlers: Api = {
   skillInstallSkribly: async (projectId) => installSkriblySkill(projectId),
 
   chatSend: async (opts) => {
+    if (!opts || typeof opts !== 'object') throw new Error('Brak rozmowy.')
     void chatSend(opts)
   },
   chatStop: async (id) => chatStop(id),
@@ -507,14 +554,21 @@ const handlers: Api = {
   chatSteer: async (id, text) => chatSteer(typeof id === 'string' ? id : '', typeof text === 'string' ? text : ''),
   agentToolbox: async (agent, cwd, force) => agentToolbox(agent, cwd, force),
   termStats: async (id) => terminalStats(id),
-  termSend: async (id, text) => sendText(id, text),
+  termSend: async (id, text) => (isAcpPaneId(id) ? acpPrompt(id, text) : sendText(id, text)),
   pickFiles: async (title) => pickFiles(title),
   expandAttachments: async (paths) => expandAttachments(paths),
   attachmentSave: async (name, base64) => saveAttachment(name, base64),
   windowCaptureList: async () => listWindows(windowCaptureDeps()),
   windowCaptureSave: async (id) => captureWindow(windowCaptureDeps(), id),
   imageDataUrl: async (file) => imageDataUrl(file),
-  vcsCloneUrl: async ({ url, parentDir, branch }) => {
+  vcsCloneUrl: async (opts) => {
+    const { url, parentDir, branch } = opts && typeof opts === 'object' ? opts : ({} as Partial<typeof opts>)
+    if (
+      typeof url !== 'string' ||
+      typeof parentDir !== 'string' ||
+      (branch !== undefined && branch !== null && typeof branch !== 'string')
+    )
+      throw new Error('Niepoprawne dane klonowania.')
     writeJson('vcs-clone', { dir: parentDir })
     const project = await vcsCloneUrl({ url, parentDir, branch })
     invalidateActivity()
@@ -534,6 +588,7 @@ const handlers: Api = {
     trackerWatchKick()
   },
   trackerChanges: async () => trackerChanges(),
+  deepLinkTake: async () => deepLinkTake(),
   trackerChangeSeen: async (trackerId, key) => trackerChangeSeen(trackerId, key),
   trackerTest: async (id) => {
     try {
@@ -549,7 +604,7 @@ const handlers: Api = {
   trackerCreateMeta: async (trackerId, project) => (await client(trackerId)).createMeta(project),
   trackerActivities: async (trackerId) => (await (await client(trackerId)).activities?.()) || [],
   taskComment: async (trackerId, key, markdown) => {
-    if (!markdown.trim()) throw new Error('Komentarz jest pusty.')
+    if (typeof markdown !== 'string' || !markdown.trim()) throw new Error('Komentarz jest pusty.')
     await (await client(trackerId)).comment(key, markdown)
     acceptOwnChange(trackerId, key)
   },
@@ -565,8 +620,10 @@ const handlers: Api = {
     acceptOwnChange(trackerId, key)
   },
   taskAssign: async (trackerId, key, to) => (await client(trackerId)).assign(key, to),
-  taskCreate: async ({ trackerId, ...input }) => {
-    if (!input.title.trim()) throw new Error('Podaj tytuł zadania.')
+  taskCreate: async (args) => {
+    if (!args || typeof args !== 'object') throw new Error('Podaj tytuł zadania.')
+    const { trackerId, ...input } = args
+    if (typeof input.title !== 'string' || !input.title.trim()) throw new Error('Podaj tytuł zadania.')
     if (!input.project) throw new Error('Wybierz projekt, repozytorium albo zespół.')
     return (await client(trackerId)).create({ ...input, title: input.title.trim() })
   },
@@ -588,7 +645,10 @@ const handlers: Api = {
   taskLifecycle: async (opts) => taskLifecycle(opts),
   localTaskText: async (opts) => localTaskText(opts),
   taskLabels: async () => taskLabels(),
-  taskLabelsSet: async (trackerId, key, labels) => setTaskLabels(trackerId, key, labels),
+  taskLabelsSet: async (trackerId, key, labels) => {
+    if (typeof labels !== 'string' && !Array.isArray(labels)) throw new Error('Niepoprawne etykiety.')
+    return setTaskLabels(trackerId, key, Array.isArray(labels) ? labels.filter((l) => typeof l === 'string') : labels)
+  },
   taskSyncMerged: async (projectId) => syncMergedTasks(projectId),
   taskStageInfo: async (key, projectId) => taskStageInfo(key, projectId),
   taskStage: async (opts) => runTaskStage(opts),
@@ -596,7 +656,10 @@ const handlers: Api = {
   taskDraftSave: async (opts) => saveTaskDraft(opts),
   taskDraftRemove: async (opts) => removeTaskDraft(opts),
   taskMergeRequest: async (opts) => taskMergeRequest(opts),
-  startQueueAdd: async (jobs) => addToQueue(jobs),
+  startQueueAdd: async (jobs) => {
+    if (!Array.isArray(jobs)) throw new Error('Niepoprawna lista zadań.')
+    return addToQueue(jobs.filter((job) => job && typeof job === 'object'))
+  },
   startQueueState: async () => queueState(),
   startQueueClear: async () => clearQueue(),
   recentWork: async () => recentWork(),
@@ -683,6 +746,7 @@ const handlers: Api = {
     })
   },
   commitRefine: async (projectId, agent, draft) => {
+    if (draft !== undefined && typeof draft !== 'string') throw new Error('Niepoprawna wiadomość commita.')
     const project = getProject(projectId)
     const prompt = commitPrompt(await collectCommitContext(project), draft)
     const result = await runHeadless({ agent, cwd: project.path, prompt, allowEdits: false, timeoutMs: 120_000 })
@@ -715,7 +779,11 @@ const handlers: Api = {
 
   auditSecurity: async (projectId) => auditSecurity(projectId),
   auditWeb: async (url, kind) => auditWeb(url, kind),
-  auditToPrompt: async (report, ids) => auditToPrompt(report, ids),
+  auditToPrompt: async (report, ids) => {
+    if (!report || typeof report !== 'object' || !Array.isArray((report as { findings?: unknown }).findings))
+      throw new Error('Niepoprawny raport audytu.')
+    return auditToPrompt(report, Array.isArray(ids) ? ids : [])
+  },
   visualCheck: async (input) => visualCheck(input),
   visualShot: async (opts) => visualShot(opts),
   visualClear: async (projectId) => visualClear(projectId),
@@ -785,13 +853,13 @@ const handlers: Api = {
     fork.prCreate(String(opts.name), { title: String(opts.title ?? ''), body: String(opts.body ?? '') }),
   extForkRemove: async (opts) => fork.remove(String(opts.name), opts.force === true),
   mcpList: async (projectId) => mcpList(projectId),
-  mcpToggle: async (opts) => mcpToggle(opts),
+  mcpToggle: async (opts) => mcpToggle(mcpServerOpts(opts)),
   mcpAdd: async (opts) => mcpAdd(opts),
-  mcpPlan: async (opts) => mcpPlan(opts),
-  mcpTest: async (opts) => mcpTest(opts),
-  mcpCopyPreview: async (opts) => mcpCopyPreview(opts),
-  mcpCopyApply: async (opts) => mcpCopyApply(opts),
-  mcpRemove: async (opts) => mcpRemove(opts),
+  mcpPlan: async (opts) => mcpPlan(mcpServerOpts(opts)),
+  mcpTest: async (opts) => mcpTest(mcpServerOpts(opts)),
+  mcpCopyPreview: async (opts) => mcpCopyPreview(mcpServerOpts(opts)),
+  mcpCopyApply: async (opts) => mcpCopyApply(mcpServerOpts(opts)),
+  mcpRemove: async (opts) => mcpRemove(mcpServerOpts(opts)),
   designDownloads: async () => designDownloads(),
   designImport: async (opts) => designImport(opts),
 
@@ -809,14 +877,23 @@ const handlers: Api = {
       : action === 'remove'
         ? removeRecorder(guardEnv())
         : recorderState(guardEnv()),
+  agentHooks: async (action, agent = 'claude') => {
+    if (!(HOOK_AGENTS as readonly string[]).includes(agent)) throw new Error('Nieznany agent.')
+    return action === 'install'
+      ? installAgentHooks(agent, guardEnv(), applyHookState)
+      : action === 'remove'
+        ? removeAgentHooks(agent, guardEnv())
+        : hooksState(guardEnv())
+  },
   historyList: async () => historyList(),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
   shotSave: async (projectId, dataUrl) => {
+    if (typeof dataUrl !== 'string') throw new Error('Niepoprawne dane obrazu.')
     const base = projectId ? path.join(getProject(projectId).path, PROJECT_DIR, 'shots') : path.join(dataDir(), 'shots')
     fs.mkdirSync(base, { recursive: true })
     const file = path.join(base, `podglad-${new Date().toISOString().replace(/[:.]/g, '-')}.png`)
-    fs.writeFileSync(file, Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64'))
+    writeFresh(file, Buffer.from(dataUrl.replace(/^data:image\/png;base64,/, ''), 'base64'))
     if (projectId) await git.excludeLocally(getProject(projectId).path, `${PROJECT_DIR}/`)
     return file
   },
@@ -858,7 +935,10 @@ const handlers: Api = {
   additionsImportPick: async (projectId) => additionsImportPick(projectId),
   additionsImportApply: async (opts) => additionsImportApply(opts),
   transferSections: async () => transferSections(),
-  transferExport: async (sections) => transferExport(sections),
+  transferExport: async (sections) => {
+    if (!Array.isArray(sections)) throw new Error('Niepoprawna lista sekcji.')
+    return transferExport(sections)
+  },
   transferImportPick: async () => transferImportPick(),
   transferImportApply: async (opts) => transferImportApply(opts),
   importSources: async () => sourcesDetect(),
@@ -932,8 +1012,10 @@ const handlers: Api = {
 
   opencodeProvider: async (action, input) => opencodeProvider(guardEnv(), action, input),
   agentGuardState: async () => guardState(guardEnv(), getSettings().agentGuard),
-  agentGuardPreview: async (draft) => guardPreview(guardEnv(), guardDraftAllowed(draft, getSettings().experimental)),
-  agentGuardApply: async (input) => {
+  agentGuardPreview: async (draft) =>
+    guardPreview(guardEnv(), guardDraftAllowed(guardDraft(draft), getSettings().experimental)),
+  agentGuardApply: async (raw) => {
+    const input = guardDraft(raw)
     const draft = guardDraftAllowed(input, getSettings().experimental)
     const state = guardApply(guardEnv(), draft)
     const saved = normalizeGuardSettings({ ...draft, enabled: true })
@@ -941,6 +1023,7 @@ const handlers: Api = {
     return state
   },
   agentGuardRemove: async (agents) => {
+    if (agents !== undefined && agents !== null && !Array.isArray(agents)) throw new Error('Niepoprawna lista agentów.')
     const state = guardRemove(guardEnv(), agents)
     const left = state.agents.filter((a) => a.installed).map((a) => a.id)
     const current = getSettings().agentGuard
@@ -965,7 +1048,7 @@ const handlers: Api = {
   dockerAlertsClear: async () => docker.dockerAlertsClear(),
 
   installPlan: async (id) => installPlan(id),
-  installTool: async (id) => installTool(id),
+  installTool: async (id, confirmed) => installTool(id, typeof confirmed === 'string' ? confirmed : undefined),
 
   vcsAccounts: async () => listVcsAccounts(),
   vcsCliStatus: async () => vcsCliStatus(),
@@ -1013,7 +1096,7 @@ async function pickFiles(title?: string): Promise<string[]> {
   const win = BrowserWindow.getFocusedWindow()
   const options = {
     properties: ['openFile', 'multiSelections'] as Array<'openFile' | 'multiSelections'>,
-    title: title ? mt(title) : mt('Wybierz pliki')
+    title: typeof title === 'string' && title ? mt(title) : mt('Wybierz pliki')
   }
   const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
   return result.canceled ? [] : result.filePaths
@@ -1031,6 +1114,7 @@ const IMAGE_MIME: Record<string, string> = {
 }
 
 function imageDataUrl(file: string): string {
+  if (typeof file !== 'string') throw new Error('To nie jest obraz.')
   const ext = nodePath.extname(file).toLowerCase()
   const type = IMAGE_MIME[ext]
   if (!type) throw new Error('To nie jest obraz.')
@@ -1055,14 +1139,67 @@ function ocrResourcesDir(): string {
   return app.isPackaged ? process.resourcesPath : nodePath.join(app.getAppPath(), 'resources')
 }
 
+const ATTACHMENT_NAME_LIMIT = 200
+
+function shortenName(name: string): string {
+  if (name.length <= ATTACHMENT_NAME_LIMIT) return name
+  const dot = name.lastIndexOf('.')
+  const ext = dot > 0 && name.length - dot <= 16 ? name.slice(dot) : ''
+  return name.slice(0, ATTACHMENT_NAME_LIMIT - ext.length) + ext
+}
+
+function mcpServerOpts<T>(opts: T): T {
+  const server = opts && typeof opts === 'object' ? (opts as { server?: unknown }).server : undefined
+  const s = server && typeof server === 'object' ? (server as Record<string, unknown>) : undefined
+  if (!s || typeof s.name !== 'string' || typeof s.agent !== 'string' || typeof s.file !== 'string')
+    throw new Error('Niepoprawny serwer MCP.')
+  return opts
+}
+
+function guardDraft(input: unknown): AgentGuardDraft {
+  if (!input || typeof input !== 'object' || !Array.isArray((input as { agents?: unknown }).agents))
+    throw new Error('Niepoprawne ustawienia strażnika.')
+  const { agents, groups } = normalizeGuardSettings(input)
+  return { agents, groups }
+}
+
+const TERMINAL_TEXT_FIELDS = [
+  'projectId',
+  'taskKey',
+  'title',
+  'prompt',
+  'name',
+  'machine',
+  'worktree',
+  'resume',
+  'model',
+  'effort',
+  'id',
+  'command'
+] as const
+
+function terminalCreateOpts<T>(opts: T): T {
+  const o = opts && typeof opts === 'object' ? (opts as Record<string, unknown>) : undefined
+  if (
+    !o ||
+    typeof o.kind !== 'string' ||
+    typeof o.cwd !== 'string' ||
+    TERMINAL_TEXT_FIELDS.some((key) => o[key] !== undefined && o[key] !== null && typeof o[key] !== 'string')
+  )
+    throw new Error('Niepoprawne ustawienia terminala.')
+  return opts
+}
+
 function saveAttachment(name: string, base64: string): string {
+  if (typeof name !== 'string') throw new Error('Niepoprawna nazwa pliku.')
+  if (typeof base64 !== 'string') throw new Error('Niepoprawne dane pliku.')
   const buffer = Buffer.from(base64, 'base64')
   if (buffer.length > ATTACHMENT_LIMIT) throw new Error('Plik jest za duży (limit 25 MB).')
   const dir = nodePath.join(dataDir(), 'attachments')
   fs.mkdirSync(dir, { recursive: true })
-  const safe = nodePath.basename(name).replace(/[^\w.-]+/g, '-') || 'file'
+  const safe = shortenName(nodePath.basename(name).replace(/[^\w.-]+/g, '-') || 'file')
   const file = nodePath.join(dir, `${randomUUID().slice(0, 8)}-${safe}`)
-  fs.writeFileSync(file, buffer)
+  writeFresh(file, buffer)
   return file
 }
 
@@ -1070,11 +1207,21 @@ async function pickFolder(title?: string, defaultPath?: string): Promise<string 
   const win = BrowserWindow.getFocusedWindow()
   const options = {
     properties: ['openDirectory', 'createDirectory'] as Array<'openDirectory' | 'createDirectory'>,
-    title: title ? mt(title) : mt('Wybierz folder'),
+    title: typeof title === 'string' && title ? mt(title) : mt('Wybierz folder'),
     defaultPath
   }
   const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
   return result.canceled || !result.filePaths[0] ? null : result.filePaths[0]
+}
+
+function hideHome(message: string): string {
+  const home = os.homedir()
+  if (!home || home === path.sep) return message
+  return message
+    .split(home + path.sep)
+    .join('~' + path.sep)
+    .split(home + "'")
+    .join("~'")
 }
 
 export function registerIpc(appUrl: string, ready: Promise<void> = Promise.resolve()): void {
@@ -1082,6 +1229,7 @@ export function registerIpc(appUrl: string, ready: Promise<void> = Promise.resol
     try {
       autoEditorDefault()
     } catch {}
+    void resumeHookEndpoint(guardEnv(), applyHookState).catch(() => undefined)
     return undefined
   })
   ipcMain.handle('skribly:invoke', async (event, method: ApiMethod, args: unknown[]) => {
@@ -1089,7 +1237,12 @@ export function registerIpc(appUrl: string, ready: Promise<void> = Promise.resol
     const handler = ownMethod(handlers as unknown as Record<string, unknown>, method) as
       ((...a: unknown[]) => Promise<unknown>) | undefined
     if (!handler) throw new Error(`Nieznana operacja: ${method}`)
-    return afterReady(ready, handler)(...args)
+    try {
+      return await afterReady(ready, handler)(...args)
+    } catch (error) {
+      if (error instanceof Error) error.message = hideHome(error.message)
+      throw error
+    }
   })
   void which
 }

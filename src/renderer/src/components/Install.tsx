@@ -50,12 +50,12 @@ const useInstall = create<{
   set: (p: Partial<{ job?: Job; minimized: boolean }>) => void
 }>((set) => ({ minimized: false, set: (p) => set(p) }))
 
-export async function runInstall(tool: string, onDone?: (ok: boolean) => void): Promise<void> {
+export async function runInstall(tool: string, onDone?: (ok: boolean) => void, confirmed?: string): Promise<void> {
   const { set } = useInstall.getState()
   set({ job: { tool, state: 'starting' }, minimized: false })
   callbacks.set(tool, onDone)
   try {
-    const start = await api.installTool(tool)
+    const start = await api.installTool(tool, confirmed)
     if (start.kind === 'url') {
       set({ job: { tool, start, state: 'url' } })
       if (start.plan.url) void api.openExternal(start.plan.url)

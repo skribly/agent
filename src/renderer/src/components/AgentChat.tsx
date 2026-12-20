@@ -27,7 +27,9 @@
  * toolbar keeps the thread on screen above a divider and starts a new agent session on the next send. On request, the
  * lightbulb asks a read-only one-shot agent for the next message; the suggestion shows above the empty composer with
  * Wstaw and is never sent by itself. A side chat opens in the agent panel with the last turns as read-only context, for
- * a question that should not mix into the main history. A scratch chat (no project) shows a picker that attaches it to
+ * a question that should not mix into the main history. The divider of a new context and the opening note of a side
+ * chat are the app's own words, not a message, so their text sits in a span the interface translation still reaches
+ * (the direct text of a tool line is left as written, i18n/dom.ts). A scratch chat (no project) shows a picker that attaches it to
  * a project; the next message then carries the earlier turns into the project folder. Typing `@` lists the other chat
  * sessions and `#` the open pull requests; a pick becomes a chip, and on send the chips add a short context block to
  * the prompt (src/shared/chat-mentions.ts). The arrow keys move through the list, Enter or Tab picks, and Escape drops
@@ -81,6 +83,7 @@ import { fitAbove } from '../lib/fit'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
 import { otherChatUsesTree, userTurns } from '@shared/chat-rewind'
+import { sideNote } from '@shared/side-chat'
 import { useLayout } from '../store/layout'
 import { useChats, type Chat, type ChatMessage } from '../store/chats'
 import { plural } from '../lib/format'
@@ -178,6 +181,7 @@ interface MessageRowProps {
   streaming: boolean
   turn: number | undefined
   restoreHead: string | undefined
+  note: boolean
 }
 
 const forkFrom = (chatId: string, index: number, dock: boolean): void => {
@@ -202,13 +206,16 @@ const MessageRow = memo(function MessageRow({
   index: i,
   streaming,
   turn,
-  restoreHead
+  restoreHead,
+  note
 }: MessageRowProps) {
   const rewind = (files?: boolean) => void useChats.getState().rewind(chatId, i, files)
   return m.fresh ? (
-    <div className="tool-line chat-fresh">{m.text}</div>
+    <div className="tool-line chat-fresh">
+      <span>{m.text}</span>
+    </div>
   ) : m.role === 'tool' ? (
-    <div className="tool-line">▸ {m.text}</div>
+    <div className="tool-line">▸ {note ? <span>{m.text}</span> : m.text}</div>
   ) : m.role === 'error' ? (
     <div className="tool-line" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
       {m.text}
@@ -313,6 +320,7 @@ export function ChatThread({ chat }: { chat: Chat }) {
         streaming={chat.busy && i === last}
         turn={turn}
         restoreHead={turn === undefined || sharedTree ? undefined : chat.messages[turn]?.head}
+        note={i === 0 && m.role === 'tool' && !!chat.side && m.text === sideNote(chat.side.title)}
       />
     )
   }

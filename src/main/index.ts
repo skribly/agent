@@ -39,6 +39,7 @@ import { stopRemoteView } from './services/remote-view'
 import { announceAttention, onAttention, pruneAttention } from './services/attention'
 import { pruneParks } from './services/session-park'
 import { killAll, listTerminals, restoreSessions } from './services/pty'
+import { killAllAcpPanes } from './services/acp/panes'
 import { appMenuTemplate } from './menus'
 import { trayMenuTemplate, type TrayMenuState } from './tray-menu'
 import { getSettings, onSettingsChange, setSettings } from './services/settings'
@@ -53,6 +54,7 @@ import { secureAppSession, secureMainWindow, secureSession } from './window-secu
 import { startDockerWatcher, stopDockerWatcher } from './services/docker'
 import { startAppScheduler, stopAppScheduler } from './services/app-schedule'
 import { startTrackerWatcher, stopTrackerWatcher } from './services/tracker-watch'
+import { startTrackerSessionReporter } from './services/tracker-session-reporter'
 import { startPrWatcher, stopPrWatcher } from './services/pr-watch'
 import { showOrCreate, showsQuietly } from './window-show'
 import { loadWindowState, MIN_HEIGHT, MIN_WIDTH, saveWindowState, usableBounds } from './window-state'
@@ -63,6 +65,8 @@ import { onSecretsWarning } from './store'
 import { registerPluginScheme } from './plugin-host/runtime'
 import { plugins } from './plugin-host/app'
 import { setPluginPageHost } from './plugin-host/page-view'
+import { linkFromArgv } from '@shared/deep-link'
+import { receiveDeepLink } from './services/deep-link'
 
 void usesLegacyProfile
 void measuring
@@ -228,7 +232,14 @@ function startApp(): void {
     app.setAsDefaultProtocolClient(LEGACY_PROTOCOL)
   }
 
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv) => {
+    receiveDeepLink(linkFromArgv(argv))
+    if (app.isReady()) showWindow()
+  })
+
+  app.on('open-url', (event, url) => {
+    event.preventDefault()
+    receiveDeepLink(url)
     if (app.isReady()) showWindow()
   })
 
@@ -244,6 +255,7 @@ function startApp(): void {
         initUiLanguage()
         onSecretsWarning(showSecretsWarning)
         createWindow()
+        receiveDeepLink(linkFromArgv(process.argv))
         setConfirmWindow(() => (!win || win.isDestroyed() ? createWindow() : win))
         setPluginPageHost(() => (!win || win.isDestroyed() ? undefined : win))
         refreshAppMenu()
@@ -275,6 +287,7 @@ function startApp(): void {
     announceAttention()
     startDockerWatcher()
     startTrackerWatcher()
+    startTrackerSessionReporter()
     startPrWatcher()
     startAppScheduler()
     void initUpdater()
@@ -288,6 +301,7 @@ function startApp(): void {
     void plugins.stopAll()
     void fork.stopAll()
     killAll()
+    killAllAcpPanes()
     stopControl()
     stopRemoteView()
     stopDockerWatcher()

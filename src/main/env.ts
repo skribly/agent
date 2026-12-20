@@ -10,14 +10,15 @@
  * `claude.cmd`) can only run through cmd.exe, so windowsCommand builds a cmd.exe line for it with every argument quoted
  * and escaped (src/shared/win-cmd.ts) instead of `shell: true`, which would let `&` or `|` in an argument run as a
  * command. An npm shim (`claude.cmd`, `codex.cmd`, `gemini.cmd`) is not run through cmd.exe at all: node starts the
- * script the shim names, so the arguments, a multi-line prompt too, reach it unchanged; only another batch file goes
- * through cmd.exe.
+ * script the shim names, so the arguments, a multi-line prompt too, reach it unchanged. A shim that only starts one
+ * `.exe` with its arguments (pnpm, Bun, Scoop) starts that program directly for the same reason; only another batch
+ * file goes through cmd.exe, and there an argument with a line break is still refused.
  */
 import { execFile, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { cmdInvocation, isBatchFile, npmShimScript } from '@shared/win-cmd'
+import { cmdInvocation, exeShimTarget, isBatchFile, npmShimScript } from '@shared/win-cmd'
 
 export async function loadShellEnv(): Promise<void> {
   if (process.platform === 'win32') return
@@ -95,6 +96,28 @@ function npmShim(file: string): { node: string; script: string } | undefined {
   return node && /\.exe$/i.test(node) ? { node, script } : undefined
 }
 
+function exeShim(file: string): string | undefined {
+  let text: string
+  try {
+    if (fs.statSync(file).size > 64 * 1024) return undefined
+    text = fs.readFileSync(file, 'utf8')
+  } catch {
+    return undefined
+  }
+  const target = exeShimTarget(text)
+  if (!target) return undefined
+  const dir = path.dirname(file)
+  const expanded = target.replace(/%~dp0|%dp0%/gi, `${dir}${path.sep}`)
+  if (/%/.test(expanded)) return undefined
+  const local = expanded.replace(/[\\/]+/g, path.sep)
+  const program = path.win32.isAbsolute(expanded) || path.isAbsolute(local) ? local : path.join(dir, local)
+  return isFile(program) ? program : undefined
+}
+
+export function runsThroughCmd(file: string): boolean {
+  return process.platform === 'win32' && isBatchFile(file) && !npmShim(file) && !exeShim(file)
+}
+
 export function windowsCommand(
   file: string,
   args: readonly string[]
@@ -102,6 +125,8 @@ export function windowsCommand(
   if (process.platform !== 'win32' || !isBatchFile(file)) return { file, args: [...args] }
   const shim = npmShim(file)
   if (shim) return { file: shim.node, args: [shim.script, ...args] }
+  const program = exeShim(file)
+  if (program) return { file: program, args: [...args] }
   return cmdInvocation(file, args, process.env.ComSpec || 'cmd.exe')
 }
 

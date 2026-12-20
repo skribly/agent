@@ -81,11 +81,17 @@ const EMPTY_SAVED = 5
 
 export const DEFAULT_PROMPTS: PromptSettings = { suggestions: true, library: [] }
 
+function clipUnits(text: string, max: number): string {
+  const cut = text.slice(0, max)
+  const last = cut.charCodeAt(cut.length - 1)
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut
+}
+
 const str = (value: unknown): string => (typeof value === 'string' ? value : '')
 
 export const promptTitle = (text: string): string => {
   const line = text.trim().split('\n')[0]?.trim() ?? ''
-  return line.length > 60 ? `${line.slice(0, 59).trimEnd()}…` : line
+  return line.length > 60 ? `${clipUnits(line, 59).trimEnd()}…` : line
 }
 
 const byNewest = (a: SavedPrompt, b: SavedPrompt): number => b.updatedAt.localeCompare(a.updatedAt)
@@ -94,9 +100,9 @@ function normalizeOne(value: unknown): SavedPrompt | undefined {
   if (!value || typeof value !== 'object') return undefined
   const raw = value as Record<string, unknown>
   const id = str(raw.id).trim()
-  const text = str(raw.text).slice(0, TEXT_LIMIT)
+  const text = clipUnits(str(raw.text), TEXT_LIMIT)
   if (!id || !text.trim()) return undefined
-  const title = (str(raw.title).trim() || promptTitle(text)).slice(0, TITLE_LIMIT)
+  const title = clipUnits(str(raw.title).trim() || promptTitle(text), TITLE_LIMIT)
   const projectId = str(raw.projectId).trim()
   const updatedAt = str(raw.updatedAt) || new Date(0).toISOString()
   return { id, title, text, ...(projectId ? { projectId } : {}), updatedAt }
@@ -136,11 +142,11 @@ export function upsertPrompt(
   now: string,
   newId: () => string
 ): SavedPrompt[] {
-  const text = draft.text.slice(0, TEXT_LIMIT)
+  const text = clipUnits(draft.text, TEXT_LIMIT)
   if (!text.trim()) throw new Error('Prompt nie może być pusty.')
   const entry: SavedPrompt = {
     id: draft.id || newId(),
-    title: (draft.title.trim() || promptTitle(text)).slice(0, TITLE_LIMIT),
+    title: clipUnits(draft.title.trim() || promptTitle(text), TITLE_LIMIT),
     text,
     ...(draft.projectId ? { projectId: draft.projectId } : {}),
     updatedAt: now
