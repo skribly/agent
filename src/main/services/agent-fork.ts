@@ -5,11 +5,11 @@
  * repository; that is checked against git's own top folder through the system's real path of both, so a Windows short
  * (8.3) name such as RUNNER~1 or another letter case still names the same folder. Removing a change is
  * `git worktree remove`; when git has agreed but left the folder behind (on Windows, a file the stopped development
- * build still held, or the junction of its node_modules), the app deletes the rest itself, a link without its target.
- * A fork is a git worktree of that
- * source on the branch `fork/<name>`, made from `develop` (the branch pull requests go to) in
- * `agent-fork/worktrees/<name>`, an existing branch of that name is picked up again. Building runs the source's own
- * install and build (`npm ci`, `npm run build`) on the person's click; starting runs the worktree's own Electron on
+ * build still held, or the junction of its node_modules), the app deletes the rest itself with removeTree, which takes
+ * a symbolic link or a junction away as a link and never walks into its target (fs.rmSync on Windows follows a junction
+ * and would empty the node_modules it points to). A fork is a git worktree of that source on the branch `fork/<name>`,
+ * made from `develop` (the branch pull requests go to) in `agent-fork/worktrees/<name>`, an existing branch of that
+ * name is picked up again. Building runs the source's own install and build (`npm ci`, `npm run build`) on the person's click; starting runs the worktree's own Electron on
  * the built app with a data folder of its own (`agent-fork/data/<name>`) and the fork switch, so the development
  * build never replaces the installed app or reaches its profile, its link handler, its local API file or its
  * `skribly` command, and it is refused when the worktree does not carry the module that honours that switch. One
@@ -100,6 +100,46 @@ const CLONE_MS = 15 * 60_000
 const outputOf = (r: ForkRun): string => `${r.stdout}\n${r.stderr}`.trim()
 
 const lastLines = (text: string, count = 6): string => text.trim().split(/\r?\n/).slice(-count).join('\n')
+
+const realOf = (file: string): string => {
+  try {
+    return fs.realpathSync.native(file)
+  } catch {
+    return path.resolve(file)
+  }
+}
+
+export function removeTree(dir: string, inside = realOf(dir)): void {
+  let stat: fs.Stats
+  try {
+    stat = fs.lstatSync(dir)
+  } catch {
+    return
+  }
+  if (!stat.isDirectory() && !stat.isSymbolicLink()) return fs.unlinkSync(dir)
+  const real = realOf(dir)
+  if (stat.isSymbolicLink() || (real !== inside && !real.startsWith(inside + path.sep))) {
+    try {
+      fs.unlinkSync(dir)
+    } catch {
+      fs.rmdirSync(dir)
+    }
+    return
+  }
+  for (const name of fs.readdirSync(dir)) removeTree(path.join(dir, name), inside)
+  fs.rmdirSync(dir)
+}
+
+async function removeLeftovers(dir: string, attempt = 1): Promise<void> {
+  if (!fs.existsSync(dir)) return
+  try {
+    removeTree(dir)
+  } catch (error) {
+    if (attempt >= 5) throw error
+    await new Promise((resolve) => setTimeout(resolve, 200 * attempt))
+    return removeLeftovers(dir, attempt + 1)
+  }
+}
 
 const builtApp = (worktree: string): boolean => fs.existsSync(path.join(worktree, 'out', 'main', 'index.js'))
 
@@ -495,8 +535,7 @@ export function createForkService(deps: ForkDeps) {
                 ? 'W tej zmianie są niezacommitowane pliki. Potwierdź usunięcie razem z nimi.'
                 : lastLines(outputOf(r))
             )
-          if (fs.existsSync(fork.path))
-            fs.rmSync(fork.path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+          await removeLeftovers(fork.path)
         }
         if (source) await deps.git(source.path, ['worktree', 'prune'])
         fs.rmSync(path.join(deps.root, 'data', name), { recursive: true, force: true })

@@ -241,7 +241,10 @@ describe('a change', () => {
     expect(fs.readFileSync(path.join(again.path, 'src/tray.ts'), 'utf8')).toContain('quiet')
   })
 
-  it('finishes a removal that git agreed to but left on disk', async () => {
+  it('finishes a removal that git agreed to but left on disk, without emptying a linked folder', async () => {
+    const shared = path.join(tmp, 'shared-modules')
+    fs.mkdirSync(path.join(shared, 'electron'), { recursive: true })
+    fs.writeFileSync(path.join(shared, 'electron', 'index.js'), '')
     const service = createForkService(
       deps({
         git: async (cwd, args) => {
@@ -250,6 +253,7 @@ describe('a change', () => {
             const left = args.at(-1) as string
             fs.mkdirSync(path.join(left, 'out'), { recursive: true })
             fs.writeFileSync(path.join(left, 'out', 'held.js'), '')
+            fs.symlinkSync(shared, path.join(left, 'node_modules'), 'junction')
           }
           return r
         }
@@ -260,6 +264,7 @@ describe('a change', () => {
     const after = await service.remove('left-behind')
     expect(after.forks).toEqual([])
     expect(fs.existsSync(fork.path)).toBe(false)
+    expect(fs.existsSync(path.join(shared, 'electron', 'index.js'))).toBe(true)
   })
 
   it('builds with the install and the build of the source and records the built commit', async () => {
