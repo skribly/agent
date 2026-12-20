@@ -241,6 +241,27 @@ describe('a change', () => {
     expect(fs.readFileSync(path.join(again.path, 'src/tray.ts'), 'utf8')).toContain('quiet')
   })
 
+  it('finishes a removal that git agreed to but left on disk', async () => {
+    const service = createForkService(
+      deps({
+        git: async (cwd, args) => {
+          const r = await git(cwd, args)
+          if (args[0] === 'worktree' && args[1] === 'remove' && r.code === 0) {
+            const left = args.at(-1) as string
+            fs.mkdirSync(path.join(left, 'out'), { recursive: true })
+            fs.writeFileSync(path.join(left, 'out', 'held.js'), '')
+          }
+          return r
+        }
+      })
+    )
+    await service.cloneSource()
+    const fork = await service.create('left-behind')
+    const after = await service.remove('left-behind')
+    expect(after.forks).toEqual([])
+    expect(fs.existsSync(fork.path)).toBe(false)
+  })
+
   it('builds with the install and the build of the source and records the built commit', async () => {
     const phases: string[] = []
     const base = deps()

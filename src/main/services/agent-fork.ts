@@ -3,7 +3,10 @@
  * than a plugin can make, done in the Agent's own source. The source is a clone the person points at or a clone of
  * the public repository the app makes in its data folder (`agent-fork/source`). A source must be the top folder of its
  * repository; that is checked against git's own top folder through the system's real path of both, so a Windows short
- * (8.3) name such as RUNNER~1 or another letter case still names the same folder. A fork is a git worktree of that
+ * (8.3) name such as RUNNER~1 or another letter case still names the same folder. Removing a change is
+ * `git worktree remove`; when git has agreed but left the folder behind (on Windows, a file the stopped development
+ * build still held, or the junction of its node_modules), the app deletes the rest itself, a link without its target.
+ * A fork is a git worktree of that
  * source on the branch `fork/<name>`, made from `develop` (the branch pull requests go to) in
  * `agent-fork/worktrees/<name>`, an existing branch of that name is picked up again. Building runs the source's own
  * install and build (`npm ci`, `npm run build`) on the person's click; starting runs the worktree's own Electron on
@@ -492,6 +495,8 @@ export function createForkService(deps: ForkDeps) {
                 ? 'W tej zmianie są niezacommitowane pliki. Potwierdź usunięcie razem z nimi.'
                 : lastLines(outputOf(r))
             )
+          if (fs.existsSync(fork.path))
+            fs.rmSync(fork.path, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
         }
         if (source) await deps.git(source.path, ['worktree', 'prune'])
         fs.rmSync(path.join(deps.root, 'data', name), { recursive: true, force: true })
