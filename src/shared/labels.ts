@@ -9,6 +9,7 @@
  */
 import { tokens } from '@skribly/ui/tokens'
 import { contrast } from './themes'
+import { clipUnits } from './clip'
 
 export const LABEL_TONES = ['neutral', 'accent', 'ok', 'warn', 'danger', 'info'] as const
 export type LabelTone = (typeof LABEL_TONES)[number]
@@ -91,11 +92,12 @@ export function toneTextContrast(tone: LabelTone, theme: (typeof THEMES)[number]
 }
 
 export const cleanName = (raw: unknown): string =>
-  String(raw ?? '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_LABEL_NAME)
-    .trim()
+  clipUnits(
+    String(raw ?? '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+    MAX_LABEL_NAME
+  ).trim()
 
 const cleanColour = (raw: unknown): string => {
   const c = String(raw ?? '').trim()
