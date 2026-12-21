@@ -18,7 +18,8 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isEntry } from './lib/is-entry.mjs'
 
 export const PACK_DIR = 'resources/cli/knowledge'
 export const SKILL_NAME = 'extend-skribly-agent'
@@ -496,7 +497,7 @@ function main(argv) {
   process.stdout.write(`knowledge: ${files.size} files written to ${PACK_DIR}\n`)
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntry(import.meta.url)) {
   try {
     main(process.argv.slice(2))
   } catch (error) {

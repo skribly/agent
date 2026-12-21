@@ -11,9 +11,10 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import os from 'node:os'
+import { isEntry } from './lib/is-entry.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const PACKAGE_DIR = 'packages/agent-plugin'
@@ -88,4 +89,4 @@ function main() {
   process.stdout.write(`wrote ${PACKAGE_DIR}/dist\n`)
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main()
+if (isEntry(import.meta.url)) main()
