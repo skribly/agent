@@ -368,6 +368,7 @@ const handlers: Api = {
   agentPolicySetMachine: async (policy, projectId) =>
     writeMachinePolicy(policy, projectId ? getProject(projectId).path : undefined),
   settingsSet: async (patch) => {
+    if (!isPlainPatch(patch)) throw new Error('Niepoprawne ustawienia.')
     const next = setSettings(patch)
     if ('controlApi' in patch) await syncControl()
     if ('docker' in patch) docker.dockerSettingsChanged()
@@ -1076,7 +1077,10 @@ const handlers: Api = {
   },
   activity: async (force) => getActivity(force),
   activityConfig: async () => activityConfigState(),
-  activityConfigSet: async (patch) => activityConfigSet(patch),
+  activityConfigSet: async (patch) => {
+    if (!isPlainPatch(patch)) throw new Error('Niepoprawne ustawienia.')
+    return activityConfigSet(patch)
+  },
   pickFolder: async (title) => pickFolder(title),
   worktreeBoard: async () => worktreeBoard(listProjects(), listTerminals()),
   worktreeRemoveChecked: async ({ projectId, path: tree }) =>
@@ -1189,6 +1193,8 @@ function terminalCreateOpts<T>(opts: T): T {
     throw new Error('Niepoprawne ustawienia terminala.')
   return opts
 }
+
+const isPlainPatch = (patch: unknown): boolean => Boolean(patch) && typeof patch === 'object' && !Array.isArray(patch)
 
 function saveAttachment(name: string, base64: string): string {
   if (typeof name !== 'string') throw new Error('Niepoprawna nazwa pliku.')
