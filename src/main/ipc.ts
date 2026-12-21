@@ -213,7 +213,7 @@ import { updateCheck, updateInstall } from './services/updater'
 import { i18nCache, i18nClear, i18nOnline, i18nTranslate } from './services/i18n'
 import { deleteUserLanguage, exportLanguageFile, saveUserLanguage, userLanguages } from './services/user-languages'
 import { cleanSuggestion, collectCommitContext, commitPrompt } from './services/commit-context'
-import { parsePrSuggestion, prPrompt } from './services/pr-text'
+import { checkedPrText, parsePrSuggestion, prPrompt } from './services/pr-text'
 import { which, windowsCommand } from './env'
 import { openTarget } from './open-target'
 import {
@@ -985,7 +985,9 @@ const handlers: Api = {
   prViewDelete: async (projectId, id) => prViewDelete(projectId, id),
   ghPrCreate: async (projectId, title, body, draft) => ghPrCreate(projectId, title, body, draft),
   ghPrDraft: async (projectId) => ghPrDraft(projectId),
-  prRefine: async (projectId, agent, draft) => {
+  prRefine: async (projectId, agent, rawDraft) => {
+    const draft = checkedPrText(rawDraft)
+    if (typeof agent !== 'string') throw new Error('Nieznany agent.')
     const project = getProject(projectId)
     const { branch, base, log } = await ghPrLog(projectId)
     const prompt = prPrompt(log, branch, base, draft)
