@@ -265,7 +265,7 @@ export async function ghPrReview(projectId: string, number: number, kind: PrRevi
   guard('pull-requests')
   const flag = reviewFlag(kind)
   const args = ['pr', 'review', prNumber(number), flag]
-  const text = body?.trim()
+  const text = typeof body === 'string' ? body.trim() : ''
   if (text) args.push('--body', text)
   const r = await run(gh, args, { cwd: getProject(projectId).path, timeout: 30_000, env: GH_ENV })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się wysłać recenzji.')
@@ -369,6 +369,7 @@ export async function ghPrMergeStack(
   method: PrMergeMethod,
   base: string
 ): Promise<void> {
+  if (!Array.isArray(numbers)) throw new Error('Niepoprawny numer pull requesta.')
   if (!numbers.length) return
   numbers.forEach(prNumber)
   baseBranch(base)
@@ -386,6 +387,7 @@ export async function ghPrMergeStack(
 }
 
 export async function ghPrRebaseStack(projectId: string, numbers: number[]): Promise<void> {
+  if (!Array.isArray(numbers)) throw new Error('Niepoprawny numer pull requesta.')
   numbers.forEach(prNumber)
   const rebaseNext = async (i: number): Promise<void> => {
     const current = numbers[i]
