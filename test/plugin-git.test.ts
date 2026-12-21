@@ -52,21 +52,23 @@ const realRun: BrokerRun = async (program, args, options) => {
 
 const plainGit = (cwd: string, args: string[]) => spawnSync('git', args, { cwd, encoding: 'utf8' })
 
-const evilConfig = (): string =>
-  [
+const evilConfig = (): string => {
+  const command = `"'${script}'"`
+  return [
     '[core]',
-    `\tfsmonitor = ${script}`,
-    `\tpager = ${script}`,
+    `\tfsmonitor = ${command}`,
+    `\tpager = ${command}`,
     '[filter "evil"]',
-    `\tclean = ${script}`,
-    `\tsmudge = ${script}`,
+    `\tclean = ${command}`,
+    `\tsmudge = ${command}`,
     '[diff "evil"]',
-    `\ttextconv = ${script}`,
-    `\tcommand = ${script}`,
+    `\ttextconv = ${command}`,
+    `\tcommand = ${command}`,
     '[diff]',
-    `\texternal = ${script}`,
+    `\texternal = ${command}`,
     ''
   ].join('\n')
+}
 
 const fired = (): boolean => fs.existsSync(marker)
 
