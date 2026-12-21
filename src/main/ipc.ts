@@ -386,6 +386,7 @@ const handlers: Api = {
       if (result.canceled || !result.filePaths[0]) return null
       dir = result.filePaths[0]
     }
+    if (typeof dir !== 'string') throw new Error('To nie jest katalog.')
     return addProject(dir)
   },
   projectUpdate: async (id, patch) => updateProject(id, patch),

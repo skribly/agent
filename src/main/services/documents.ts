@@ -181,6 +181,7 @@ export function docsSearch(root: string, query: string): DocHit[] {
 }
 
 export function docsAsset(root: string, from: string, src: string): string | null {
+  if (typeof from !== 'string' || typeof src !== 'string') return null
   const link = resolveDocLink(from, src)
   if (link.kind !== 'file') return null
   const type = IMAGE_TYPES[link.path.split('.').pop()?.toLowerCase() ?? '']
