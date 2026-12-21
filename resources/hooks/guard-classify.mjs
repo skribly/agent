@@ -451,6 +451,7 @@ function substitutions(command) {
       const body = command.slice(i + 2, j - 1)
       if (/['"\\`]/.test(body)) unsure = true
       bodies.push(body)
+      i = j - 1
     } else if (command[i] === '`') {
       const end = command.indexOf('`', i + 1)
       if (end < 0) return { bodies, unsure: true }
