@@ -1,7 +1,8 @@
 /*
  * This test file verifies macOS updater archive selection and numeric version comparison.
  * It protects update checks and package selection for macOS releases, and runs the install script on throwaway
- * folders whose names carry shell syntax, which must stay names and never run.
+ * folders whose names carry shell syntax, which must stay names and never run. A download that fails (a wrong checksum, a
+ * body that breaks half way) leaves no folder with a part of the zip behind.
  */
 
 import { spawnSync } from 'node:child_process'
@@ -13,7 +14,9 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('electron', () => ({ app: {}, net: { fetch: vi.fn<(...args: unknown[]) => unknown>() } }))
 vi.mock('../src/main/env', () => ({ run: vi.fn<(...args: unknown[]) => unknown>() }))
 
-const { INSTALL_SCRIPT, installCommand, parseLatestMac, newer } = await import('../src/main/services/mac-updater')
+const electron = await import('electron')
+const { INSTALL_SCRIPT, download, installCommand, parseLatestMac, newer } =
+  await import('../src/main/services/mac-updater')
 
 const YML = `version: 1.0.9
 files:
@@ -83,5 +86,35 @@ describe('the install script after quit', () => {
     expect(fs.existsSync(marker)).toBe(false)
     expect(fs.existsSync(downloaded)).toBe(false)
     fs.rmSync(work, { recursive: true, force: true })
+  })
+})
+
+const leftovers = () => fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith('skribly-update-'))
+const respond = (body: BodyInit) =>
+  (electron.net.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce(new Response(body, { status: 200 }))
+
+describe('download', () => {
+  it('removes its folder when the checksum does not match', async () => {
+    const before = new Set(leftovers())
+    respond('not the update')
+    await expect(download({ version: '9.9.9', url: 'a.zip', sha512: 'AAA==' }, () => undefined)).rejects.toThrow(
+      'Suma kontrolna aktualizacji się nie zgadza'
+    )
+    expect(leftovers().filter((name) => !before.has(name))).toEqual([])
+  })
+
+  it('removes its folder when the body breaks half way, and reports the failure', async () => {
+    const before = new Set(leftovers())
+    const broken = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('part'))
+        controller.error(new Error('connection lost'))
+      }
+    })
+    respond(broken)
+    await expect(download({ version: '9.9.9', url: 'a.zip', sha512: 'AAA==' }, () => undefined)).rejects.toThrow(
+      'connection lost'
+    )
+    expect(leftovers().filter((name) => !before.has(name))).toEqual([])
   })
 })
