@@ -117,12 +117,29 @@ export function guard(id: NetworkId, target?: string | URL, meta?: NetworkCallMe
 }
 
 const MAX_HOPS = 5
+const FIRST_RESPONSE_MS = 60_000
+
+type Transport = (input: string | URL, init?: RequestInit) => Promise<Response>
+
+async function untilResponse(transport: Transport, input: string | URL, init?: RequestInit): Promise<Response> {
+  const own = new AbortController()
+  const timer = setTimeout(
+    () => own.abort(new DOMException('The server did not answer in time.', 'TimeoutError')),
+    FIRST_RESPONSE_MS
+  )
+  const signal = init?.signal ? AbortSignal.any([init.signal, own.signal]) : own.signal
+  try {
+    return await transport(input, { ...init, signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 export async function netFetch(
   id: NetworkId,
   input: string | URL,
   init?: RequestInit,
-  transport: (input: string | URL, init?: RequestInit) => Promise<Response> = (i, o) => fetch(i, o),
+  transport: Transport = (i, o) => fetch(i, o),
   meta?: NetworkCallMeta
 ): Promise<Response> {
   const bytesOut = meta?.bytesOut ?? bodyByteLength(init?.body)
@@ -131,10 +148,10 @@ export async function netFetch(
     throw new NetworkOffError()
   }
   const run = async (): Promise<Response> => {
-    if (!reader()) return transport(input, init)
+    if (!reader()) return untilResponse(transport, input, init)
     const follow = async (url: URL, hop: number): Promise<Response> => {
       if (hop > MAX_HOPS) throw new NetworkOffError()
-      const response = await transport(url, { ...init, redirect: 'manual' })
+      const response = await untilResponse(transport, url, { ...init, redirect: 'manual' })
       if (response.status < 300 || response.status >= 400) return response
       const location = response.headers.get('location')
       if (!location) return response
