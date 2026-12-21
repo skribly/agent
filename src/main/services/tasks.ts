@@ -58,6 +58,8 @@ export const slug = (text: string): string =>
     .split('-')
     .slice(0, 6)
     .join('-')
+    .slice(0, 80)
+    .replace(/-+$/, '')
 
 export function taskMarkdown(
   source: Task,

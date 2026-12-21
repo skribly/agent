@@ -126,6 +126,7 @@ export const slugRule = (name: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
+    .replace(/-+$/g, '')
 
 const rulesDir = (projectId: string) => path.join(getProject(projectId).path, '.cursor', 'rules')
 
