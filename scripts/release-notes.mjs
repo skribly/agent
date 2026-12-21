@@ -10,8 +10,9 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { FIXED, RELEASE_HOME } from './release.mjs'
+import { isEntry } from './lib/is-entry.mjs'
 
 const escape = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -95,7 +96,7 @@ export function releaseNotes(changelog, version) {
   return [changelogSection(changelog, version), '', link, '', ...INSTALL_NOTES].join('\n') + '\n'
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntry(import.meta.url)) {
   const version = process.argv[2]
   if (!version) {
     process.stderr.write('Usage: node scripts/release-notes.mjs <version>\n')

@@ -5,8 +5,9 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { FOLDER_USES, LOCAL_LISTENERS, NETWORK_CALLS, UNREACHED_BY_SWITCH } from '../src/shared/privacy.ts'
+import { isEntry } from './lib/is-entry.mjs'
 
 const ACCESS = {
   read: 'read only',
@@ -77,7 +78,7 @@ export function renderDoc(dict) {
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntry(import.meta.url)) {
   const root = path.resolve(here, '..')
   const dict = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/src/i18n/en.json'), 'utf8'))
   fs.writeFileSync(path.join(root, '.docs/reference/privacy.md'), renderDoc(dict))
