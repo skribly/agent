@@ -51,8 +51,11 @@ const present = (p: Prereq): boolean => {
   return Boolean(which('brew'))
 }
 
+const loginOf = (id: string) => (Object.hasOwn(LOGIN, id) ? LOGIN[id] : undefined)
+
 export function installPlan(id: string): InstallPlan {
-  const login = LOGIN[id]
+  if (typeof id !== 'string') throw new Error('Nieznane narzędzie.')
+  const login = loginOf(id)
   if (login) return { id, name: login.name, command: login.command, interactive: true }
   if (id.startsWith('update:')) {
     const agent = AGENTS.find((a) => a.id === (id.slice(7) as AgentId))
@@ -224,11 +227,12 @@ export function acpInstallPlan(id: string, confirmed?: string): InstallPlan {
 }
 
 export async function installTool(id: string, confirmed?: string): Promise<InstallStart> {
+  if (typeof id !== 'string') throw new Error('Nieznane narzędzie.')
   const plan = id.startsWith(ACP_INSTALL_PREFIX) ? acpInstallPlan(id, confirmed) : installPlan(id)
   if (!plan.command) return { kind: 'url', plan }
   guard('tool-install')
   if (plan.requires && !present(plan.requires)) return { kind: 'needs', plan, prerequisite: plan.requires }
-  const login = LOGIN[id]
+  const login = loginOf(id)
   if (login?.requires && !which(login.requires))
     return { kind: 'needs', plan, prerequisite: login.requires.replace('cursor-agent', 'cursor') }
   const term = await createTerminal({ kind: 'shell', cwd: os.homedir(), title: plan.name, hidden: true })
