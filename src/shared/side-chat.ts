@@ -7,6 +7,8 @@
  * knows what the question is about; nothing from the side chat is ever written into the main thread.
  */
 
+import { clipUnits } from './clip'
+
 export interface SideTurn {
   role: string
   text: string
@@ -26,16 +28,10 @@ export function sideContext(messages: SideTurn[]): string {
     .filter((m) => (m.role === 'user' || m.role === 'agent') && m.text.trim())
     .slice(-SIDE_TURNS)
     .map((m) => {
-      const text = m.text.length > SIDE_TURN_CHARS ? `${m.text.slice(0, SIDE_TURN_CHARS)}…` : m.text
+      const text = m.text.length > SIDE_TURN_CHARS ? `${clipUnits(m.text, SIDE_TURN_CHARS)}…` : m.text
       return `${m.role === 'user' ? 'Człowiek' : 'Agent'}: ${text}`
     })
     .join('\n\n')
-}
-
-function clipUnits(text: string, max: number): string {
-  const cut = text.slice(0, max)
-  const last = cut.charCodeAt(cut.length - 1)
-  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut
 }
 
 export function sideTitle(title: string): string {

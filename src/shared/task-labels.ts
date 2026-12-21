@@ -3,6 +3,8 @@
  * a tracker. Pure helpers: cleaning what is typed, the key of a task, and the filter of a list by one label.
  */
 
+import { clipUnits } from './clip'
+
 export const MAX_LABELS = 10
 export const MAX_LABEL_LENGTH = 24
 
@@ -15,7 +17,7 @@ export function cleanLabels(input: string | string[]): string[] {
   const seen = new Set<string>()
   const out: string[] = []
   for (const raw of list) {
-    const label = String(raw).replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL_LENGTH).trim()
+    const label = clipUnits(String(raw).replace(/\s+/g, ' ').trim(), MAX_LABEL_LENGTH).trim()
     const id = label.toLowerCase()
     if (!label || seen.has(id)) continue
     seen.add(id)
