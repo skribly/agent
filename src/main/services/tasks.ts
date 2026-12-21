@@ -35,13 +35,17 @@ import { agentNewsFor } from './task-news'
 import { projectProfileMarkdown, projectRulesMarkdown } from './project-rules'
 import { readTaskText, writeTaskText } from './task-state-file'
 
-export const safeKey = (key: string): string =>
-  key
-    .replace(/[^\w.-]+/g, '-')
-    .replace(/\.{2,}/g, '.')
-    .replace(/^[-.]+/, '')
-    .slice(0, 80)
-    .replace(/[-.]+$/, '') || 'zadanie'
+export const safeKey = (key: string): string => {
+  if (typeof key !== 'string') throw new Error('Niepoprawny klucz zadania.')
+  return (
+    key
+      .replace(/[^\w.-]+/g, '-')
+      .replace(/\.{2,}/g, '.')
+      .replace(/^[-.]+/, '')
+      .slice(0, 80)
+      .replace(/[-.]+$/, '') || 'zadanie'
+  )
+}
 
 export const slug = (text: string): string =>
   text
