@@ -85,7 +85,18 @@ export const listAccounts = (): TrackerAccount[] =>
     Object.assign({}, a, { kind: currentKind(a.kind), hasSecret: hasSecret(`tracker:${a.id}`) })
   )
 
+const optionalText = (value: unknown): boolean => value === undefined || value === null || typeof value === 'string'
+
+function validAccountInput(input: TrackerAccountInput): boolean {
+  if (!input || typeof input !== 'object' || typeof input.kind !== 'string') return false
+  if (!Object.hasOwn(CAPABILITIES, currentKind(input.kind))) return false
+  if (![input.id, input.name, input.url, input.user, input.secret].every(optionalText)) return false
+  const scope: unknown = input.scope
+  return scope === undefined || scope === null || (Array.isArray(scope) && scope.every((x) => typeof x === 'string'))
+}
+
 export async function saveAccount(input: TrackerAccountInput): Promise<TrackerAccount> {
+  if (!validAccountInput(input)) throw new Error('Niepoprawne konto trackera.')
   const all = readJson<TrackerAccount[]>('trackers', [])
   const id = input.id || randomUUID()
   const defaults: Record<string, string> = {
@@ -98,7 +109,7 @@ export async function saveAccount(input: TrackerAccountInput): Promise<TrackerAc
     id,
     kind: currentKind(input.kind),
     name: input.name || input.kind,
-    url: (input.url || defaults[input.kind] || '').replace(/\/+$/, ''),
+    url: (input.url || (Object.hasOwn(defaults, input.kind) ? defaults[input.kind] : '')).replace(/\/+$/, ''),
     user: input.user,
     hasSecret: false,
     ...(input.scope?.length
