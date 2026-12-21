@@ -1810,6 +1810,8 @@
   "Język interfejsu: jak system": "インターフェースの言語: システムに合わせる",
   "Dwanaście wbudowanych języków albo jak system. Zmiana działa od razu, także w menu i powiadomieniach. Więcej języków i własne tłumaczenia: Język i tłumaczenie.": "内蔵の12言語から選ぶか、システムに合わせます。変更はメニューや通知を含め、すぐに反映されます。その他の言語や独自の翻訳は「言語と翻訳」で設定します。",
   "Ścieżka poza katalogiem projektu.": "パスがプロジェクトのフォルダーの外にあります。",
+  "Niepoprawne dane serwera MCP.": "Invalid MCP server data.",
+  "Podaj najwyżej 10 szerokości.": "Give at most 10 widths.",
   "Niepoprawne dane klonowania.": "Invalid clone details.",
   "Niepoprawne ustawienia terminala.": "Invalid terminal settings.",
   "Niepoprawna lista zrzutów ekranu.": "Invalid screenshot list.",
