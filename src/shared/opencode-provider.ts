@@ -35,7 +35,15 @@ export function cleanModels(text: string | string[]): string[] {
   return [...new Set(list.map((m) => m.trim()).filter(Boolean))]
 }
 
+const textOrList = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  typeof value === 'string' ||
+  (Array.isArray(value) && value.every((m) => typeof m === 'string'))
+
 export function validateProvider(input: OpencodeProviderInput): OpencodeProviderInput {
+  if (typeof input !== 'object' || input === null || !textOrList(input.models))
+    throw new Error('Niepoprawne dane dostawcy.')
   const id = String(input.id || '').trim()
   const name = String(input.name || '').trim() || id
   const baseUrl = String(input.baseUrl || '')

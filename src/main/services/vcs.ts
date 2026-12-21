@@ -489,7 +489,28 @@ export async function vcsCliStatus(): Promise<VcsCliStatus> {
   return { gh, glab }
 }
 
-export async function vcsConnect(input: VcsAccountInput): Promise<VcsAccount> {
+const VCS_KINDS = new Set(['github', 'gitlab', 'bitbucket', 'gitea', 'azure'])
+const SOURCES = new Set(['token', 'gh', 'glab'])
+
+const optionalString = (x: unknown): boolean => x === undefined || typeof x === 'string'
+
+function checkedAccountInput(input: unknown): VcsAccountInput {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) throw new Error('Niepoprawne dane konta.')
+  const v = input as Record<string, unknown>
+  if (
+    typeof v.kind !== 'string' ||
+    !VCS_KINDS.has(v.kind) ||
+    !optionalString(v.url) ||
+    !optionalString(v.token) ||
+    !optionalString(v.username) ||
+    (v.source !== undefined && (typeof v.source !== 'string' || !SOURCES.has(v.source)))
+  )
+    throw new Error('Niepoprawne dane konta.')
+  return input as VcsAccountInput
+}
+
+export async function vcsConnect(raw: VcsAccountInput): Promise<VcsAccount> {
+  const input = checkedAccountInput(raw)
   const url = normalizeInstanceUrl(input.kind, input.url)
   if (!/^https?:\/\/[^/]+/.test(url))
     throw new Error(
