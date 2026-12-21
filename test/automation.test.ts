@@ -45,6 +45,8 @@ describe('automation levels', () => {
   })
 })
 
+const nested = (depth: number): string => '$('.repeat(depth) + 'git push' + ')'.repeat(depth)
+
 describe('classifyGitAction', () => {
   it('spends a bounded amount of work on a hostile command', () => {
     const started = Date.now()
@@ -56,6 +58,13 @@ describe('classifyGitAction', () => {
   it('stays fast and fails closed on a long chain of sudo', () => {
     const started = Date.now()
     expect(classifyGitAction('sudo '.repeat(40) + 'git push')).toContain('push')
+    expect(Date.now() - started).toBeLessThan(2000)
+  })
+
+  it('spends a bounded amount of work on nested command substitutions', () => {
+    const started = Date.now()
+    expect(classifyGitAction(nested(40))).toContain('push')
+    expect(classifyGitAction(nested(3)).toSorted()).toEqual(['push', 'unknown'])
     expect(Date.now() - started).toBeLessThan(2000)
   })
 
