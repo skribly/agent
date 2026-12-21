@@ -73,14 +73,21 @@ async function loadShipped(lang: string): Promise<void> {
 async function reload(): Promise<void> {
   const now = uiLanguage()
   await loadShipped(now)
-  if (uiLanguage() === now) listeners.forEach((l) => l())
+  if (uiLanguage() !== now) return
+  for (const listener of listeners) {
+    try {
+      listener()
+    } catch {
+      continue
+    }
+  }
 }
 
 export function uiLanguageChanged(): void {
   cached.clear()
-  void reload()
+  reload().catch(() => undefined)
 }
 
 export function initUiLanguage(): void {
-  void reload()
+  reload().catch(() => undefined)
 }
