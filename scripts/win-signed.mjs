@@ -62,7 +62,15 @@ export async function applySigned(signedDir, releaseDir) {
   return hashes
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isEntry() {
+  try {
+    return fs.realpathSync(process.argv[1] ?? '') === fs.realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntry()) {
   const [signedDir, releaseDir] = process.argv.slice(2)
   if (!signedDir || !releaseDir) {
     process.stderr.write('usage: node scripts/win-signed.mjs <signed dir> <release dir>\n')
