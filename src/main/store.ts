@@ -28,13 +28,21 @@ export const dataDir = (): string => {
 
 const cache = new Map<string, unknown>()
 
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
+
+function shaped<T>(parsed: unknown, fallback: T): T {
+  if (Array.isArray(fallback)) return Array.isArray(parsed) ? (parsed as T) : fallback
+  if (!isObject(fallback)) return { ...(fallback as object), ...(parsed as object) } as T
+  return isObject(parsed) ? ({ ...fallback, ...parsed } as T) : fallback
+}
+
 export function readJson<T>(name: string, fallback: T): T {
   if (cache.has(name)) return cache.get(name) as T
   const file = path.join(dataDir(), `${name}.json`)
   let value = fallback
   try {
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
-    value = Array.isArray(fallback) ? (parsed as T) : ({ ...(fallback as object), ...parsed } as T)
+    value = shaped(parsed, fallback)
   } catch {
     value = fallback
   }
