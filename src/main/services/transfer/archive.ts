@@ -527,19 +527,31 @@ function planTasks(env: TransferEnv, data: unknown): PlanItem[] {
     } catch {
       haveMeta = undefined
     }
+    let haveParsed: unknown
+    try {
+      haveParsed = haveMeta === undefined ? undefined : JSON.parse(haveMeta)
+    } catch {
+      haveParsed = undefined
+    }
     const write = (): void => {
       ensureDir(projectPath, parts)
       replaceFile(projectPath, [...parts, 'meta.json'], JSON.stringify(meta, null, 2))
       if (state) replaceFile(projectPath, [...parts, 'STATE.md'], state)
     }
     if (haveMeta === undefined) items.push({ change: { id, section: 'tasks', label, status: 'new' }, run: write })
-    else if (haveState === state && sameJson(JSON.parse(haveMeta), meta))
+    else if (haveState === state && haveParsed !== undefined && sameJson(haveParsed, meta))
       items.push({ change: { id, section: 'tasks', label, status: 'same' } })
     else
       items.push({
         change: { id, section: 'tasks', label, status: 'differs' },
         run: ({ backup }) => {
-          backup('tasks', { projectPath, key, meta: JSON.parse(haveMeta as string), state: haveState })
+          backup('tasks', {
+            projectPath,
+            key,
+            meta: haveParsed ?? null,
+            ...(haveParsed === undefined ? { metaText: haveMeta } : {}),
+            state: haveState
+          })
           write()
         }
       })
