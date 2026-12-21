@@ -227,6 +227,23 @@ describe('import', () => {
     expect(fs.readFileSync(path.join(proj, '.skribly', 'tasks', 'T-1', 'STATE.md'), 'utf8')).toBe('Etap: analiza\n')
   })
 
+  it('treats a task whose local meta.json cannot be read as different, and keeps its text in the backup', () => {
+    const { file, proj } = full()
+    const metaFile = path.join(proj, '.skribly', 'tasks', 'T-1', 'meta.json')
+    fs.writeFileSync(metaFile, '{"key": "T-1", "title": ')
+    const env = makeEnv(tmp('dst-data'))
+    env.write('projects', [{ id: 'p', name: 'timetable', path: proj, color: '#111', addedAt: 'x', config: {} }])
+    const id = `tasks:${proj}:T-1`
+    expect(previewArchive(env, file).changes.find((c) => c.id === id)?.status).toBe('differs')
+    const done = applyArchive(env, { file, take: [id], choices: { [id]: 'take' } })
+    expect(JSON.parse(fs.readFileSync(metaFile, 'utf8'))).toMatchObject({ key: 'T-1', title: 'First' })
+    const saved = fs.readdirSync(must(done.backup)).find((name) => name.startsWith('tasks-'))
+    const backup = JSON.parse(fs.readFileSync(path.join(must(done.backup), must(saved)), 'utf8')) as {
+      replaced: { meta: unknown; metaText: string }
+    }
+    expect(backup.replaced).toMatchObject({ meta: null, metaText: '{"key": "T-1", "title": ' })
+  })
+
   it('reports a broken section and refuses a newer version and a file that is not an archive', () => {
     const env = makeEnv(tmp('dst-data'))
     const manifest = {
