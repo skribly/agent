@@ -234,6 +234,8 @@ export async function marketSearch(query: string, category = 'Themes'): Promise<
 }
 
 export async function marketInstallTheme(ext: MarketExtension): Promise<ThemeInfo[]> {
+  if (!ext || typeof ext.download !== 'string' || typeof ext.id !== 'string')
+    throw new Error('Pobieranie tylko z open-vsx.org.')
   if (!ext.download.startsWith('https://open-vsx.org/')) throw new Error('Pobieranie tylko z open-vsx.org.')
   const response = await netFetch('theme-market', ext.download, { signal: AbortSignal.timeout(60_000) })
   if (!response.ok) throw new Error(`Pobieranie nie powiodło się: HTTP ${response.status}`)
