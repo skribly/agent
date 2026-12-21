@@ -8,6 +8,13 @@ import { cleanSuggestion } from './commit-context'
 
 export type { PrTextDraft }
 
+export function checkedPrText(value: unknown): PrTextDraft {
+  const draft = value as Partial<PrTextDraft> | null
+  if (!draft || typeof draft !== 'object' || typeof draft.title !== 'string' || typeof draft.body !== 'string')
+    throw new Error('Niepoprawny tekst pull requesta.')
+  return { title: draft.title, body: draft.body }
+}
+
 export function prPrompt(log: string, branch: string, base: string, draft: PrTextDraft): string {
   const draftBlock =
     draft.title.trim() || draft.body.trim()

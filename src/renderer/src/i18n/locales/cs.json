@@ -1810,6 +1810,7 @@
   "Język interfejsu: jak system": "Jazyk rozhraní: podle systému",
   "Dwanaście wbudowanych języków albo jak system. Zmiana działa od razu, także w menu i powiadomieniach. Więcej języków i własne tłumaczenia: Język i tłumaczenie.": "Dvanáct vestavěných jazyků nebo podle systému. Změna se projeví hned, i v nabídkách a oznámeních. Další jazyky a vlastní překlady: Jazyk a překlad.",
   "Ścieżka poza katalogiem projektu.": "Cesta je mimo složku projektu.",
+  "Niepoprawny tekst pull requesta.": "Invalid pull request text.",
   "Niepoprawne dane klonowania.": "Invalid clone details.",
   "Niepoprawne ustawienia terminala.": "Invalid terminal settings.",
   "Niepoprawna lista zrzutów ekranu.": "Invalid screenshot list.",

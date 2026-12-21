@@ -130,7 +130,10 @@ export async function ghPrLog(projectId: string): Promise<{ branch: string; base
   return { branch, base, log }
 }
 
+const optionalText = (value: unknown): boolean => value === undefined || value === null || typeof value === 'string'
+
 export async function ghPrCreate(projectId: string, title?: string, body?: string, draft?: boolean): Promise<PrResult> {
+  if (!optionalText(title) || !optionalText(body)) throw new Error('Niepoprawny tekst pull requesta.')
   const gh = which('gh')
   if (!gh) throw new Error('Brak GitHub CLI. Zainstaluj z https://cli.github.com, potem `gh auth login`.')
   guard('pull-requests')
