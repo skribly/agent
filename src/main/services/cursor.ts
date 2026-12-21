@@ -130,6 +130,7 @@ export const slugRule = (name: string) =>
 const rulesDir = (projectId: string) => path.join(getProject(projectId).path, '.cursor', 'rules')
 
 function safeFile(projectId: string, file: string): string[] {
+  if (typeof file !== 'string') throw new Error('Reguła musi leżeć w .cursor/rules i mieć rozszerzenie .mdc.')
   const root = getProject(projectId).path
   const dir = rulesDir(projectId)
   const full = path.resolve(root, file)
@@ -170,8 +171,10 @@ export function cursorRules(projectId: string): CursorRule[] {
 
 export function cursorRuleSave(projectId: string, input: CursorRuleInput): CursorRule {
   const root = getProject(projectId).path
+  if (!input || typeof input !== 'object') throw new Error('Podaj nazwę reguły (litery, cyfry, myślniki).')
   let file = input.file
   if (!file) {
+    if (typeof input.name !== 'string') throw new Error('Podaj nazwę reguły (litery, cyfry, myślniki).')
     const slug = slugRule(input.name)
     if (!slug) throw new Error('Podaj nazwę reguły (litery, cyfry, myślniki).')
     file = `.cursor/rules/${slug}.mdc`
