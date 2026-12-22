@@ -138,4 +138,23 @@ describe('privacy ledger (W3-A-T21)', () => {
     const json = JSON.parse(exportLedgerText('json', entries)) as Array<{ host: string }>
     expect(json[0]?.host).toBe('tracker.skribly.pl')
   })
+
+  it('writes a cell that starts like a formula as text in the CSV export', () => {
+    const csv = exportLedgerText('csv', [
+      {
+        id: 'x',
+        host: '=cmd',
+        blocked: false,
+        first: 0,
+        last: 0,
+        bytesOut: 1,
+        bytesIn: 2,
+        taskId: '@sum',
+        paneId: '-1+1'
+      }
+    ])
+    const row = csv.split('\n')[1] ?? ''
+    expect(row.startsWith("x,'=cmd,false,1,2,")).toBe(true)
+    expect(row.endsWith(",'@sum,'-1+1")).toBe(true)
+  })
 })
