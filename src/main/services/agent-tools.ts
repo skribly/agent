@@ -17,6 +17,7 @@ import { readJson, writeJson } from '../store'
 import { agentPath, agentSpec } from './agents'
 import { claudeProjectKey } from './native-sessions'
 import { listTerminals } from './pty'
+import { parseFrontMatter } from '../../shared/front-matter'
 
 const home = (): string => os.homedir()
 const claudeHome = (): string => process.env.CLAUDE_CONFIG_DIR || path.join(home(), '.claude')
@@ -113,15 +114,8 @@ const SKILL_DIRS: Partial<Record<AgentId, Array<(cwd: string) => string>>> = {
 const sharedSkills = [(cwd: string) => path.join(cwd, '.agents/skills')]
 
 export function frontMatterDescription(text: string): string | undefined {
-  const block = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1]
-  const value = block && /^description:\s*(.+)$/m.exec(block)?.[1]
-  return value
-    ? value
-        .trim()
-        .replace(/^["'>|-]+\s*/, '')
-        .replace(/["']$/, '')
-        .slice(0, 140)
-    : undefined
+  const value = parseFrontMatter(text)?.fields.description
+  return value ? value.slice(0, 140) : undefined
 }
 
 const headOf = (file: string): string => {

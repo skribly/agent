@@ -53,6 +53,7 @@ import {
   segmentOk,
   writeNew
 } from './contained'
+import { parseFrontMatter } from '../../shared/front-matter'
 
 export { AdditionError }
 
@@ -231,14 +232,7 @@ const isText = (buffer: Buffer): boolean => !buffer.subarray(0, 8000).includes(0
 const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex')
 
 function frontmatter(text: string): Record<string, string> {
-  const m = /^---\n([\s\S]*?)\n---/.exec(text.replace(/\r\n/g, '\n'))
-  const out: Record<string, string> = {}
-  if (!m) return out
-  for (const line of m[1].split('\n')) {
-    const kv = /^(\w[\w-]*):\s*(.*)$/.exec(line)
-    if (kv) out[kv[1]] = kv[2].replace(/^["']|["']$/g, '')
-  }
-  return out
+  return parseFrontMatter(text)?.fields ?? {}
 }
 
 export interface SkillFile {
