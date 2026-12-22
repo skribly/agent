@@ -711,7 +711,7 @@ export async function mcpAdd(opts: {
         throw new Error(`Codex ma już serwer ${spec.name}.`)
       fs.mkdirSync(path.dirname(file), { recursive: true })
       backupMcpFile(file, 'codex')
-      fs.writeFileSync(file, `${text.replace(/\s*$/, '')}${text.trim() ? '\n\n' : ''}${codexSection(spec)}`)
+      fs.writeFileSync(file, `${text.trimEnd()}${text.trim() ? '\n\n' : ''}${codexSection(spec)}`)
       done.push(`Codex: ${file}`)
       return
     }

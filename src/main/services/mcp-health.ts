@@ -710,7 +710,7 @@ export function mcpCopyApply(opts: McpCopyOpts): { file: string; backup?: string
     writeFile(to.file, data)
   } else {
     fs.mkdirSync(path.dirname(to.file), { recursive: true })
-    fs.writeFileSync(to.file, `${body.replace(/\s*$/, '')}${body.trim() ? '\n\n' : ''}${codexSection(spec)}`)
+    fs.writeFileSync(to.file, `${body.trimEnd()}${body.trim() ? '\n\n' : ''}${codexSection(spec)}`)
   }
   return { file: to.file, ...(backup ? { backup } : {}) }
 }
