@@ -117,4 +117,28 @@ describe('download', () => {
     )
     expect(leftovers().filter((name) => !before.has(name))).toEqual([])
   })
+
+  it('leaves no folder behind in 3000 downloads whose body breaks right after the first bytes', async () => {
+    const before = new Set(leftovers())
+    const failures: string[] = []
+    const attempt = async (left: number): Promise<void> => {
+      if (left === 0) return
+      respond(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('part'))
+            controller.error(new Error('connection lost'))
+          }
+        })
+      )
+      const error = await download({ version: '9.9.9', url: 'a.zip', sha512: 'AAA==' }, () => undefined).catch(
+        (e: unknown) => e
+      )
+      if (!(error instanceof Error) || error.message !== 'connection lost') failures.push(String(error))
+      return attempt(left - 1)
+    }
+    await attempt(3000)
+    expect(failures).toEqual([])
+    expect(leftovers().filter((name) => !before.has(name))).toEqual([])
+  })
 })

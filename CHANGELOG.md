@@ -74,6 +74,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The macOS update download waits for its file to close before it removes its folder after a broken download, so a failed download no longer leaves a folder behind or fails with ENOTEMPTY.
 - Trackers: saving an account that is not an object with a known tracker kind, or with fields of the wrong type, is refused with "Niepoprawne konto trackera." instead of being saved, and a kind such as "constructor" no longer reads an Object.prototype member as its default address.
 - Tool install: an install or plan request whose tool id is not a text is refused with "Nieznane narzędzie." instead of "id.startsWith is not a function", and an id such as "constructor" is an unknown tool instead of a login step with no command.
 - Pull requests: a stack merge or rebase whose list of numbers is not a list is refused with "Niepoprawny numer pull requesta." instead of "numbers.forEach is not a function", and a review body that is not a text counts as no body instead of failing with "body?.trim is not a function".
