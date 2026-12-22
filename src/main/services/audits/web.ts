@@ -9,7 +9,7 @@ import { createRequire } from 'node:module'
 import type { AuditFinding, AuditReport, Severity } from '@shared/types'
 import { guard, isLoopback, isNetworkOff, isNetworkSwitchOn, netFetch } from '../network'
 import { scoreFrom } from './rules'
-import { COLLECT_SEO, robotsDisallowsAll, seoFindings, type SeoData } from './seo'
+import { COLLECT_SEO, robotsDisallowsAll, robotsSitemap, seoFindings, sitemapUrlCount, type SeoData } from './seo'
 
 const requireCjs = createRequire(import.meta.url)
 let axeSource: string | undefined
@@ -136,10 +136,10 @@ export async function auditWeb(url: string, kind: 'wcag' | 'seo'): Promise<Audit
   data.robotsTxt = {
     status: robots.status,
     disallowAll: robotsDisallowsAll(robots.text),
-    sitemap: /^sitemap:\s*(\S+)/im.exec(robots.text)?.[1]
+    sitemap: robotsSitemap(robots.text, origin)
   }
   const sitemap = await fetchStatus(data.robotsTxt.sitemap || `${origin}/sitemap.xml`)
-  data.sitemap = { status: sitemap.status, urls: (sitemap.text.match(/<loc>/g) || []).length }
+  data.sitemap = { status: sitemap.status, urls: sitemapUrlCount(sitemap.text) }
   const checks = await Promise.all(
     data.internalLinks.map(async (u) => ({ url: u, status: (await fetchStatus(u)).status }))
   )
