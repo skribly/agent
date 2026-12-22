@@ -74,6 +74,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- A Markdown heading, a title with link openers and the fields of a decision record are read in one pass: 4 KB of blanks inside a heading took 21 s, 100 KB of blank lines before a field 25 s.
 - The text of task attachments (HTML and Word), the plain title of a document and the error text of a tracker page cut markup in one pass: 200 KB of unclosed openers or of spaces took 6 to 34 s before.
 - Trackers: saving an account that is not an object with a known tracker kind, or with fields of the wrong type, is refused with "Niepoprawne konto trackera." instead of being saved, and a kind such as "constructor" no longer reads an Object.prototype member as its default address.
 - Tool install: an install or plan request whose tool id is not a text is refused with "Nieznane narzędzie." instead of "id.startsWith is not a function", and an id such as "constructor" is an unknown tool instead of a login step with no command.
