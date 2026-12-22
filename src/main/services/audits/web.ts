@@ -9,7 +9,7 @@ import { createRequire } from 'node:module'
 import type { AuditFinding, AuditReport, Severity } from '@shared/types'
 import { guard, isLoopback, isNetworkOff, isNetworkSwitchOn, netFetch } from '../network'
 import { scoreFrom } from './rules'
-import { COLLECT_SEO, seoFindings, type SeoData } from './seo'
+import { COLLECT_SEO, robotsDisallowsAll, seoFindings, type SeoData } from './seo'
 
 const requireCjs = createRequire(import.meta.url)
 let axeSource: string | undefined
@@ -135,7 +135,7 @@ export async function auditWeb(url: string, kind: 'wcag' | 'seo'): Promise<Audit
   const robots = await fetchStatus(`${origin}/robots.txt`)
   data.robotsTxt = {
     status: robots.status,
-    disallowAll: /^user-agent:\s*\*\s*\n(?:.*\n)*?disallow:\s*\/\s*$/im.test(robots.text),
+    disallowAll: robotsDisallowsAll(robots.text),
     sitemap: /^sitemap:\s*(\S+)/im.exec(robots.text)?.[1]
   }
   const sitemap = await fetchStatus(data.robotsTxt.sitemap || `${origin}/sitemap.xml`)

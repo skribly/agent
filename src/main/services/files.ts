@@ -132,6 +132,8 @@ export function read(root: string, rel: string): { content: string; language: st
 }
 
 export function write(root: string, rel: string, content: string): void {
+  if (typeof content !== 'string') throw new Error('Niepoprawna zawartość pliku.')
+  if (typeof rel === 'string' && !rel.trim()) throw new Error('Niepoprawna ścieżka pliku.')
   const full = inside(root, rel)
   fs.mkdirSync(path.dirname(full), { recursive: true })
   fs.writeFileSync(full, content)

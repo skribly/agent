@@ -4,10 +4,13 @@
  * dangerous it prints an "ask" decision, so the person is asked. It also reads the automation levels that Skribly puts
  * in SKRIBLY_AUTOMATION (for example `commit=ask,push=never,merge=auto`): a git commit, push or merge, or `gh pr merge`,
  * is denied at "never" and asked at "ask"; a command that cannot be read safely (an unknown name, a git alias, too deep a nesting) is asked about once any level is set; a project without the variable gets no decision. For everything else it
- * prints nothing. Any error, a
+ * prints nothing. A command longer than 65536 characters is asked about without being classified (the patterns
+ * are not meant for such input and a synchronous scan cannot be interrupted by the timer). Any error, a
  * missing field or unreadable input ends with no output and exit code 0, which means "no decision", never "allow".
  */
 import { classifyCommand, classifyGitAction } from './guard-classify.mjs'
+
+const MAX_COMMAND_LENGTH = 65536
 
 const REASONS = {
   delete: 'deletes files',
@@ -46,6 +49,18 @@ process.stdin.on('end', () => {
     const input = JSON.parse(Buffer.concat(chunks).toString('utf8'))
     if (input.tool_name !== 'Bash') return
     const command = String(input.tool_input?.command ?? '')
+    if (command.length > MAX_COMMAND_LENGTH) {
+      process.stdout.write(
+        JSON.stringify({
+          hookSpecificOutput: {
+            hookEventName: 'PreToolUse',
+            permissionDecision: 'ask',
+            permissionDecisionReason: `Skribly guard: the command is longer than ${MAX_COMMAND_LENGTH} characters and cannot be checked in time, so it asks.`
+          }
+        })
+      )
+      return
+    }
     const levels = Object.fromEntries(
       String(process.env.SKRIBLY_AUTOMATION || '')
         .split(',')

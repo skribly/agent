@@ -677,7 +677,7 @@ export function removeCodexSection(text: string, name: string): string {
   return out.join('\n').replace(/\n{3,}/g, '\n\n')
 }
 
-const validName = (name: string) => /^[\w.-]{1,64}$/.test(name)
+const validName = (name: string) => typeof name === 'string' && /^[\w.-]{1,64}$/.test(name)
 
 export async function mcpAdd(opts: {
   agents: McpAgent[]
@@ -685,6 +685,15 @@ export async function mcpAdd(opts: {
   projectId?: string
   spec: McpSpec
 }): Promise<string[]> {
+  if (
+    !opts ||
+    typeof opts !== 'object' ||
+    !opts.spec ||
+    typeof opts.spec !== 'object' ||
+    !Array.isArray(opts.agents) ||
+    opts.agents.some((a) => typeof a !== 'string')
+  )
+    throw new Error('Niepoprawne dane serwera MCP.')
   if (!validName(opts.spec.name)) throw new Error('Nazwa serwera: litery, cyfry, kropka, myślnik lub podkreślenie.')
   if (opts.spec.transport === 'stdio' ? !opts.spec.command?.trim() : !/^https?:\/\//.test(opts.spec.url || ''))
     throw new Error(opts.spec.transport === 'stdio' ? 'Podaj polecenie serwera.' : 'Podaj adres http(s) serwera.')

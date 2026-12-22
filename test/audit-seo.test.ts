@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { seoFindings, type SeoData } from '../src/main/services/audits/seo'
+import { robotsDisallowsAll, seoFindings, type SeoData } from '../src/main/services/audits/seo'
 
 const good: SeoData = {
   url: 'https://skribly.example/',
@@ -165,5 +165,27 @@ describe('seoFindings', () => {
       'favicon'
     ])
     expect(new Set(findings.map((f) => f.id)).size).toBe(findings.length)
+  })
+})
+
+describe('robotsDisallowsAll', () => {
+  it('finds a disallow of the whole site after the rule for every robot', () => {
+    expect(robotsDisallowsAll('User-agent: *\nDisallow: /\n')).toBe(true)
+    expect(robotsDisallowsAll('user-agent:*\nAllow: /a\nDISALLOW:   /  \n')).toBe(true)
+    expect(robotsDisallowsAll('User-agent: *\r\nCrawl-delay: 1\r\nDisallow: /\r\n')).toBe(true)
+  })
+
+  it('does not report a site that only blocks a folder or has no rule for every robot', () => {
+    expect(robotsDisallowsAll('User-agent: *\nDisallow: /private\n')).toBe(false)
+    expect(robotsDisallowsAll('User-agent: bot\nDisallow: /\n')).toBe(false)
+    expect(robotsDisallowsAll('Disallow: /\n')).toBe(false)
+    expect(robotsDisallowsAll('')).toBe(false)
+  })
+
+  it('reads a robots.txt of 400 KB in well under a second', () => {
+    const started = Date.now()
+    expect(robotsDisallowsAll('User-agent: *\n'.repeat(30000))).toBe(false)
+    expect(robotsDisallowsAll('User-agent: *\n\n\n'.repeat(30000))).toBe(false)
+    expect(Date.now() - started).toBeLessThan(500)
   })
 })

@@ -1,7 +1,8 @@
 /*
  * Tests of the per-pane MCP flags (src/shared/session-mcp.ts): Claude Code gets one `--mcp-config` JSON string naming
- * `skribly mcp`, Codex gets two `-c` overrides of `mcp_servers.skribly`, every other agent gets nothing, a command
- * with spaces or quotes stays one valid value, and nothing asks for write tools.
+ * `skribly mcp`, Codex gets two `-c` overrides of `mcp_servers.skribly`, GitHub Copilot gets one
+ * `--additional-mcp-config` value (the W3-A-T19 snapshot of Copilot, which is not an mcpAdd agent), every other agent
+ * gets nothing, a command with spaces or quotes stays one valid value, and nothing asks for write tools.
  */
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
@@ -63,6 +64,14 @@ describe('session MCP flags', () => {
     const headless = readFileSync('src/main/services/headless.ts', 'utf8')
     expect(headless).toContain('withSessionMcp(')
     expect(headless).toContain('getSettings().experimental.sessionMcp === true')
+  })
+
+  it('matches the Copilot session MCP snapshot of the read-only defaults', () => {
+    expect(sessionMcpArgs('copilot')).toMatchInlineSnapshot(`
+      [
+        "--additional-mcp-config={"mcpServers":{"skribly":{"command":"skribly","args":["mcp"]}}}",
+      ]
+    `)
   })
 
   it('gives other agents nothing and never asks for write tools', () => {

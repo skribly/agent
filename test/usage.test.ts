@@ -7,7 +7,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { must } from './helpers/must'
 import { UsageIndex, claudeRoots, codexRoots } from '../src/main/services/usage'
 import {
@@ -431,9 +431,16 @@ describe('folders', () => {
 
   it('reports the folders it read and shows the home folder as ~', async () => {
     put(path.join(claudeDir, 'proj', 'a.jsonl'), [msg('a', '2026-11-11T08:00:00Z', usage(1, 1, 1, 1))])
+    const elsewhere = vi.spyOn(os, 'homedir').mockReturnValue(path.join(dir, 'another-home'))
     const r = await scan()
     expect(must(r.sources.find((s) => s.agent === 'claude')).folders).toEqual([claudeDir])
     expect(r.sources.find((s) => s.agent === 'codex')).toBeUndefined()
+    elsewhere.mockReturnValue(dir)
+    const inHome = await scan(new UsageIndex())
+    expect(must(inHome.sources.find((s) => s.agent === 'claude')).folders).toEqual([
+      path.join('~', 'claude', 'projects')
+    ])
+    elsewhere.mockRestore()
   })
 
   it('leaves out an agent whose folder does not exist, so the board says no data', async () => {

@@ -48,6 +48,9 @@ export function opencodeProvider(
   action: OpencodeProviderAction,
   input?: Partial<OpencodeProviderInput>
 ): OpencodeProviderState {
+  if (!['list', 'preview', 'apply', 'remove'].includes(action as string)) throw new Error('Niepoprawne dane dostawcy.')
+  if (action !== 'list' && (typeof input !== 'object' || input === null || Array.isArray(input)))
+    throw new Error('Niepoprawne dane dostawcy.')
   const file = agentFile('opencode', g)
   const text = readIfExists(file)
   const current = state(file, text)

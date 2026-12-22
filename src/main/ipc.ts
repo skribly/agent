@@ -213,7 +213,7 @@ import { updateCheck, updateInstall } from './services/updater'
 import { i18nCache, i18nClear, i18nOnline, i18nTranslate } from './services/i18n'
 import { deleteUserLanguage, exportLanguageFile, saveUserLanguage, userLanguages } from './services/user-languages'
 import { cleanSuggestion, collectCommitContext, commitPrompt } from './services/commit-context'
-import { parsePrSuggestion, prPrompt } from './services/pr-text'
+import { checkedPrText, parsePrSuggestion, prPrompt } from './services/pr-text'
 import { which, windowsCommand } from './env'
 import { openTarget } from './open-target'
 import {
@@ -322,6 +322,9 @@ import { docsAsset, docsIndex, docsRead, docsSearch, docsStamp } from './service
 
 const selectedRepo = new Map<string, string>()
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
 function reposOf(projectId: string) {
   const project = getProject(projectId)
   return allRepos(project.path, project.config.repos, project.name)
@@ -368,6 +371,7 @@ const handlers: Api = {
   agentPolicySetMachine: async (policy, projectId) =>
     writeMachinePolicy(policy, projectId ? getProject(projectId).path : undefined),
   settingsSet: async (patch) => {
+    if (!isPlainPatch(patch)) throw new Error('Niepoprawne ustawienia.')
     const next = setSettings(patch)
     if ('controlApi' in patch) await syncControl()
     if ('docker' in patch) docker.dockerSettingsChanged()
@@ -385,6 +389,7 @@ const handlers: Api = {
       if (result.canceled || !result.filePaths[0]) return null
       dir = result.filePaths[0]
     }
+    if (typeof dir !== 'string') throw new Error('To nie jest katalog.')
     return addProject(dir)
   },
   projectUpdate: async (id, patch) => updateProject(id, patch),
@@ -454,7 +459,10 @@ const handlers: Api = {
   termVisible: async (ids) => setVisiblePanes(Array.isArray(ids) ? ids.filter((i) => typeof i === 'string') : []),
   attentionList: async () => attentionSnapshot(),
   sessionParks: async () => listParks(),
-  sessionPark: async (id, patch) => setPark(id, patch),
+  sessionPark: async (id, patch) => {
+    if (typeof id !== 'string' || !id || id.length > 200 || !isRecord(patch)) throw new Error('Niepoprawne dane sesji.')
+    return setPark(id, patch)
+  },
   sessionSettleActions: async (id) => {
     const info = getTerminal(id)
     return info ? settleSessionWorktree(info.projectId, info.cwd) : { ran: false }
@@ -473,12 +481,18 @@ const handlers: Api = {
   termRead: async (id, lines) => readTerminal(id, lines),
   termRename: async (id, title) => renameTerminal(id, title),
   layoutGet: async () => readJson<unknown>('layout', null),
-  layoutSet: async (layout) => void writeJson('layout', layout),
+  layoutSet: async (layout) => {
+    if (!isRecord(layout)) throw new Error('Niepoprawny układ okna.')
+    writeJson('layout', layout)
+  },
   chatsGet: async () => readJson<unknown[]>('chats', []),
   chatStashList: async () => chatStashList(),
   chatStashSave: async (input) => chatStashSave(input),
   chatStashRemove: async (id) => chatStashRemove(id),
-  chatsSet: async (chats) => void writeJson('chats', chats),
+  chatsSet: async (chats) => {
+    if (!Array.isArray(chats)) throw new Error('Niepoprawna lista czatów.')
+    writeJson('chats', chats)
+  },
 
   worktreeList: async (projectId) => worktreeList(projectId),
   worktreeCreate: async (opts) => worktreeCreate(opts),
@@ -762,7 +776,7 @@ const handlers: Api = {
   fileRead: async (projectId, file) => files.read(cwdOf(projectId), file),
   fileWrite: async (projectId, file, content) => files.write(cwdOf(projectId), file, content),
   fileStat: async (projectId, file) => files.stat(cwdOf(projectId), file),
-  searchText: async (projectId, query, opts) => searchText(cwdOf(projectId), query, opts),
+  searchText: async (projectId, query, opts) => searchText(cwdOf(projectId), query, isRecord(opts) ? opts : {}),
 
   skillsState: async () => skillsState(),
   skillsSync: async () => skillsSync().finally(forgetPromptSkills),
@@ -983,7 +997,9 @@ const handlers: Api = {
   prViewDelete: async (projectId, id) => prViewDelete(projectId, id),
   ghPrCreate: async (projectId, title, body, draft) => ghPrCreate(projectId, title, body, draft),
   ghPrDraft: async (projectId) => ghPrDraft(projectId),
-  prRefine: async (projectId, agent, draft) => {
+  prRefine: async (projectId, agent, rawDraft) => {
+    const draft = checkedPrText(rawDraft)
+    if (typeof agent !== 'string') throw new Error('Nieznany agent.')
     const project = getProject(projectId)
     const { branch, base, log } = await ghPrLog(projectId)
     const prompt = prPrompt(log, branch, base, draft)
@@ -1076,7 +1092,10 @@ const handlers: Api = {
   },
   activity: async (force) => getActivity(force),
   activityConfig: async () => activityConfigState(),
-  activityConfigSet: async (patch) => activityConfigSet(patch),
+  activityConfigSet: async (patch) => {
+    if (!isPlainPatch(patch)) throw new Error('Niepoprawne ustawienia.')
+    return activityConfigSet(patch)
+  },
   pickFolder: async (title) => pickFolder(title),
   worktreeBoard: async () => worktreeBoard(listProjects(), listTerminals()),
   worktreeRemoveChecked: async ({ projectId, path: tree }) =>
@@ -1189,6 +1208,8 @@ function terminalCreateOpts<T>(opts: T): T {
     throw new Error('Niepoprawne ustawienia terminala.')
   return opts
 }
+
+const isPlainPatch = (patch: unknown): boolean => Boolean(patch) && typeof patch === 'object' && !Array.isArray(patch)
 
 function saveAttachment(name: string, base64: string): string {
   if (typeof name !== 'string') throw new Error('Niepoprawna nazwa pliku.')

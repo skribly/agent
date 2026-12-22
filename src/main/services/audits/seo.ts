@@ -35,6 +35,16 @@ export interface SeoData {
   brokenLinks: Array<{ url: string; status: number }>
 }
 
+export function robotsDisallowsAll(text: string): boolean {
+  let seen = false
+  for (const line of text.split('\n')) {
+    if (seen) {
+      if (/^disallow:\s*\/\s*$/i.test(line)) return true
+    } else seen = /^user-agent:\s*\*\s*$/i.test(line)
+  }
+  return false
+}
+
 export const COLLECT_SEO = `(() => {
   const q = (s) => document.querySelector(s);
   const meta = (n) => (q('meta[name="' + n + '"]') || q('meta[property="' + n + '"]'))?.getAttribute('content') || '';

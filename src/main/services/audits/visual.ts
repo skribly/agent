@@ -18,6 +18,7 @@ import { withPage } from './web'
 
 export const VISUAL_WIDTHS = [390, 900, 1440] as const
 export const MAX_PAGES = 20
+export const MAX_WIDTHS = 10
 export const MAX_HEIGHT = 8000
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -45,11 +46,21 @@ export function bitmapOf(png: Buffer): Bitmap {
 }
 
 function checkInput(input: VisualCheckInput): { urls: string[]; widths: number[] } {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    !Array.isArray(input.urls) ||
+    input.urls.some((url) => typeof url !== 'string')
+  )
+    throw new Error('Podaj od 1 do 20 adresów stron.')
+  if (input.widths !== undefined && !Array.isArray(input.widths))
+    throw new Error('Szerokość musi być liczbą całkowitą od 320 do 2560 px.')
   const urls = [...new Set(input.urls.map((url) => url.trim()).filter(Boolean))]
   if (urls.length === 0 || urls.length > MAX_PAGES) throw new Error('Podaj od 1 do 20 adresów stron.')
   if (urls.some((url) => !URL.canParse(url) || !/^https?:$/.test(new URL(url).protocol)))
     throw new Error('Adres strony musi zaczynać się od http:// albo https://.')
   const widths = [...new Set(input.widths ?? VISUAL_WIDTHS)]
+  if (widths.length > MAX_WIDTHS) throw new Error('Podaj najwyżej 10 szerokości.')
   if (widths.some((width) => !Number.isInteger(width) || width < 320 || width > 2560))
     throw new Error('Szerokość musi być liczbą całkowitą od 320 do 2560 px.')
   return { urls, widths }
@@ -85,6 +96,9 @@ export function visualShot(
   opts: { projectId: string; url: string; width: number; kind: VisualShotKind },
   store: VisualStore = defaultStore()
 ): string | undefined {
+  if (!opts || typeof opts !== 'object' || typeof opts.url !== 'string' || typeof opts.projectId !== 'string')
+    return undefined
+  if (!URL.canParse(opts.url) || !Number.isInteger(opts.width)) return undefined
   const png = store.read(opts.projectId, opts.url, opts.width, opts.kind)
   return png && `data:image/png;base64,${png.toString('base64')}`
 }

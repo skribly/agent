@@ -13,6 +13,8 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { downloadBase, newestTag, resolveFeed, type UpdateChannel } from '@shared/update-feed'
 import { run } from '../env'
 import { netFetch } from './network'
@@ -76,34 +78,38 @@ export async function fetchRelease(channel: UpdateChannel = 'stable'): Promise<M
 
 export async function download(release: MacRelease, progress: (pct: number) => void): Promise<string> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-update-'))
-  const zip = path.join(dir, 'update.zip')
-  const res = await asset(release.base ?? downloadBase(), release.url)
-  if (!res.ok || !res.body) throw new Error(`Pobieranie aktualizacji: HTTP ${res.status}.`)
-  const total = Number(res.headers.get('content-length')) || release.size || 0
-  const hash = createHash('sha512')
-  const out = fs.createWriteStream(zip)
-  let got = 0
-  const reader = res.body.getReader()
-  const pump = async (): Promise<void> => {
-    const { done, value } = await reader.read()
-    if (done) return
-    hash.update(value)
-    out.write(value)
-    got += value.length
-    if (total) progress(Math.round((got / total) * 100))
-    await pump()
+  try {
+    const zip = path.join(dir, 'update.zip')
+    const res = await asset(release.base ?? downloadBase(), release.url)
+    if (!res.ok || !res.body) throw new Error(`Pobieranie aktualizacji: HTTP ${res.status}.`)
+    const total = Number(res.headers.get('content-length')) || release.size || 0
+    const hash = createHash('sha512')
+    let got = 0
+    await pipeline(
+      Readable.fromWeb(res.body as never),
+      async function* (chunks: AsyncIterable<Buffer>) {
+        for await (const chunk of chunks) {
+          hash.update(chunk)
+          got += chunk.length
+          if (total) progress(Math.round((got / total) * 100))
+          yield chunk
+        }
+      },
+      fs.createWriteStream(zip)
+    )
+    if (hash.digest('base64') !== release.sha512)
+      throw new Error('Suma kontrolna aktualizacji się nie zgadza — pobieranie przerwane.')
+    const unpack = path.join(dir, 'app')
+    fs.mkdirSync(unpack)
+    const r = await run('/usr/bin/ditto', ['-x', '-k', zip, unpack], { timeout: 300_000 })
+    if (r.code !== 0) throw new Error(`Rozpakowanie aktualizacji: ${r.stderr.trim()}`)
+    const bundle = fs.readdirSync(unpack).find((n) => n.endsWith('.app'))
+    if (!bundle) throw new Error('W paczce aktualizacji nie ma aplikacji.')
+    return path.join(unpack, bundle)
+  } catch (error) {
+    fs.rmSync(dir, { recursive: true, force: true })
+    throw error
   }
-  await pump()
-  await new Promise<void>((resolve, reject) => out.end((e?: Error | null) => (e ? reject(e) : resolve())))
-  if (hash.digest('base64') !== release.sha512)
-    throw new Error('Suma kontrolna aktualizacji się nie zgadza — pobieranie przerwane.')
-  const unpack = path.join(dir, 'app')
-  fs.mkdirSync(unpack)
-  const r = await run('/usr/bin/ditto', ['-x', '-k', zip, unpack], { timeout: 300_000 })
-  if (r.code !== 0) throw new Error(`Rozpakowanie aktualizacji: ${r.stderr.trim()}`)
-  const bundle = fs.readdirSync(unpack).find((n) => n.endsWith('.app'))
-  if (!bundle) throw new Error('W paczce aktualizacji nie ma aplikacji.')
-  return path.join(unpack, bundle)
 }
 
 export const currentBundle = (): string => path.resolve(process.execPath, '..', '..', '..')

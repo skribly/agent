@@ -255,12 +255,17 @@ export function pipelineWithdraw(opts: { runId: string; stepId: string }): Pipel
 
 const saved = (): PipelineRun[] => readJson<PipelineRun[]>('runs', [])
 
-export const pipelineRuns = (): PipelineRun[] =>
-  [...runs.values(), ...saved().filter((r) => !runs.has(r.id))].slice(0, 30)
+export function pipelineRuns(): PipelineRun[] {
+  const stored = saved()
+  const known = new Set(stored.map((r) => r.id))
+  const unsaved = [...runs.values()].filter((r) => !known.has(r.id)).toReversed()
+  return [...unsaved, ...stored.map((r) => runs.get(r.id) ?? r)].slice(0, 30)
+}
 
 function persist(run: PipelineRun, save = true) {
   emit('pipeline:update', JSON.parse(JSON.stringify(run)))
   if (save) writeJson('runs', [run, ...saved().filter((r) => r.id !== run.id)].slice(0, 30))
+  if (save && run.status !== 'running' && !controllers.has(run.id)) runs.delete(run.id)
 }
 
 export function recoverPipelineRuns(now = new Date()): number {
