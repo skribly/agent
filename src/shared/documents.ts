@@ -8,6 +8,8 @@
  * process and the demo mode share this module.
  */
 
+import { stripTags } from './linear-text'
+
 export const MAX_DOC_BYTES = 2 * 1024 * 1024
 export const MAX_DOC_FILES = 800
 export const MAX_ASSET_BYTES = 5 * 1024 * 1024
@@ -113,11 +115,7 @@ function headings(text: string): Array<{ level: number; title: string; line: num
 }
 
 const plainTitle = (s: string) =>
-  s
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[`*_]/g, '')
-    .replace(/<[^>]*>/g, '')
-    .trim()
+  stripTags(s.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*_]/g, ''), '', true).trim()
 
 export const fileName = (path: string): string => path.split('/').pop() ?? path
 
