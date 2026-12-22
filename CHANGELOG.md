@@ -74,6 +74,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The SEO audit counts the entries of a sitemap in one pass: 200 KB of unclosed comment openers took 7 s and now take milliseconds.
 - The SEO audit finds the sitemap line of robots.txt behind a byte order mark or with a relative address, and counts sitemap entries without those in comments.
 - The web audit reads the groups of `robots.txt`: a `Disallow: /` under a named robot no longer reads as a block for every robot, and a file with a byte order mark, comments, indented lines or old Mac line endings is read too.
 - Trackers: saving an account that is not an object with a known tracker kind, or with fields of the wrong type, is refused with "Niepoprawne konto trackera." instead of being saved, and a kind such as "constructor" no longer reads an Object.prototype member as its default address.
