@@ -67,3 +67,25 @@ describe('frontMatterDescription', () => {
     expect(frontMatterDescription('\ufeff---\nname: x\ndescription: Runs tests\n---\n')).toBe('Runs tests')
   })
 })
+
+describe('parseFrontMatter edges', () => {
+  it('returns null for empty input, a lone fence and a block that never closes', () => {
+    for (const text of ['', '---', '---\n', '---\nname: a\n']) expect(parseFrontMatter(text)).toBeNull()
+  })
+
+  it('keeps unicode values and a value of 2 MB, and reads an empty block', () => {
+    expect(fields('---\ndescription: "日本語 😀 żółć"\n---\n')).toEqual({ description: '日本語 😀 żółć' })
+    expect(fields(`---\ndescription: ${'x'.repeat(2_000_000)}\n---\n`)?.description).toHaveLength(2_000_000)
+    expect(parseFrontMatter('---\n---\nbody')).toEqual({ fields: {}, body: 'body' })
+  })
+
+  it('stops reading after 2000 lines: a block that long is not front matter', () => {
+    expect(parseFrontMatter(`---\n${'k: v\n'.repeat(5000)}---\n`)).toBeNull()
+  })
+
+  it('does not let a key named like an Object.prototype property change the result', () => {
+    const result = parseFrontMatter('---\n__proto__: x\nconstructor: y\n---\n')
+    expect(result?.fields.constructor).toBe('y')
+    expect(Object.getPrototypeOf(result?.fields)).toBe(Object.prototype)
+  })
+})
