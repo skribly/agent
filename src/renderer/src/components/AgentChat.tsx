@@ -654,7 +654,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     const chunk = composerInsert.chunk
     const replace = composerInsert.replace === true
     clearComposerInsert()
-    setText((current) => (replace || !current.trim() ? chunk : `${current.replace(/\s+$/, '')}\n\n${chunk}`))
+    setText((current) => (replace || !current.trim() ? chunk : `${current.trimEnd()}\n\n${chunk}`))
   }
 
   const addFiles = (paths: string[]) =>

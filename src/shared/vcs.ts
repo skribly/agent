@@ -266,7 +266,7 @@ export interface RepoLink {
 const SAFE_PATH = /^[\w.~-]+(\/[\w.~-]+)+$/
 
 export function parseRepoLink(input: string): RepoLink {
-  const raw = input.trim().replace(/\s+$/, '')
+  const raw = input.trim()
   const invalid = new Error('To nie wygląda na adres repozytorium. Wklej link https, adres git@ albo właściciel/nazwa.')
   if (!raw || raw.startsWith('-') || /\s/.test(raw)) throw invalid
   const finish = (url: string, host: string, repoPath: string, branch?: string): RepoLink => {

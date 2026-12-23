@@ -7,7 +7,7 @@ export const MERGED_NEXT = 'zadanie scalone, można je zarchiwizować'
 
 const setField = (text: string, name: string, value: string): string => {
   const line = new RegExp(`^${name}:.*$`, 'mi')
-  return line.test(text) ? text.replace(line, `${name}: ${value}`) : `${text.replace(/\s*$/, '')}\n${name}: ${value}\n`
+  return line.test(text) ? text.replace(line, `${name}: ${value}`) : `${text.trimEnd()}\n${name}: ${value}\n`
 }
 
 export function markMerged(text: string): string {
