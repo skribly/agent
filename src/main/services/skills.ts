@@ -33,6 +33,7 @@ import { createTerminal, quote } from './pty'
 import { initCommand, initProject, projectSkills, switchSkills, trainPrompt, type SkillsCli } from './skills-cli'
 import { getSettings } from './settings'
 import { eachSequential } from '../sequential'
+import { parseFrontMatter } from '../../shared/front-matter'
 
 export const repoDir = skillsRepoDir
 
@@ -51,14 +52,7 @@ const installedFor = (projectPath: string, target: SkillTarget, name: string): b
   PROJECT_PATHS[target].some((p) => fs.existsSync(path.join(projectPath, p(name))))
 
 function frontmatter(text: string): Record<string, string> {
-  const m = /^---\n([\s\S]*?)\n---/.exec(text.replace(/\r\n/g, '\n'))
-  const out: Record<string, string> = {}
-  if (!m) return out
-  for (const line of m[1].split('\n')) {
-    const kv = /^(\w[\w-]*):\s*(.*)$/.exec(line)
-    if (kv) out[kv[1]] = kv[2].replace(/^["']|["']$/g, '')
-  }
-  return out
+  return parseFrontMatter(text)?.fields ?? {}
 }
 
 interface ManifestSkill {
