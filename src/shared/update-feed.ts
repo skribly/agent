@@ -65,7 +65,13 @@ export const newer = (a: string, b: string): boolean => compareVersions(a, b) > 
 
 export function newestTag(atom: string): string | undefined {
   const tags = [...atom.matchAll(/\/releases\/tag\/([^"'<>\s]+)/g)]
-    .map((m) => decodeURIComponent(m[1]))
+    .map((m) => {
+      try {
+        return decodeURIComponent(m[1])
+      } catch {
+        return ''
+      }
+    })
     .filter((tag) => VERSION.test(tag) && tag.startsWith('v'))
   return tags.reduce<string | undefined>((best, tag) => (!best || newer(tag, best) ? tag : best), undefined)
 }

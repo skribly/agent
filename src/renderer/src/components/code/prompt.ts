@@ -66,7 +66,7 @@ export function buildPrompt(p: PromptInput): string {
     ? `\`${p.path}\``
     : `\`${p.path}:${p.startLine === p.endLine ? p.startLine : `${p.startLine}-${p.endLine}`}\``
   const parts = [head, `Plik: ${ref}${p.wholeFile ? ' (cały plik)' : ''}`]
-  const code = p.code.replace(/\s+$/, '')
+  const code = p.code.trimEnd()
   const lines = code ? code.split('\n').length : 0
   const small = !p.wholeFile && lines <= MAX_INLINE_LINES && code.length <= MAX_INLINE_CHARS
   if (code && (small || p.dirty)) {

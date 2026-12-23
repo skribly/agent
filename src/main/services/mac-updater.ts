@@ -78,6 +78,7 @@ export async function fetchRelease(channel: UpdateChannel = 'stable'): Promise<M
 
 export async function download(release: MacRelease, progress: (pct: number) => void): Promise<string> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-update-'))
+  let out: fs.WriteStream | undefined
   try {
     const zip = path.join(dir, 'update.zip')
     const res = await asset(release.base ?? downloadBase(), release.url)
@@ -95,7 +96,7 @@ export async function download(release: MacRelease, progress: (pct: number) => v
           yield chunk
         }
       },
-      fs.createWriteStream(zip)
+      (out = fs.createWriteStream(zip))
     )
     if (hash.digest('base64') !== release.sha512)
       throw new Error('Suma kontrolna aktualizacji się nie zgadza — pobieranie przerwane.')
@@ -107,6 +108,8 @@ export async function download(release: MacRelease, progress: (pct: number) => v
     if (!bundle) throw new Error('W paczce aktualizacji nie ma aplikacji.')
     return path.join(unpack, bundle)
   } catch (error) {
+    const file = out
+    if (file && !file.closed) await new Promise<void>((resolve) => file.once('close', () => resolve()))
     fs.rmSync(dir, { recursive: true, force: true })
     throw error
   }

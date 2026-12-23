@@ -80,8 +80,9 @@ export function parseCodexEntry(source: string, name: string): McpEntry | undefi
       found ||= Boolean(m)
       continue
     }
-    const kv = /^\s*("[^"]+"|[\w.-]+)\s*=\s*(.+?)\s*$/.exec(line)
+    const kv = /^\s*("[^"]+"|[\w.-]+)\s*=\s*(\S[\s\S]*)$/.exec(line)
     if (!part || !kv) continue
+    kv[2] = kv[2].trimEnd()
     const key = kv[1].replace(/^"|"$/g, '')
     const values = tomlStrings(kv[2])
     if (part === 'env') env[key] = values[0] ?? ''
@@ -710,7 +711,7 @@ export function mcpCopyApply(opts: McpCopyOpts): { file: string; backup?: string
     writeFile(to.file, data)
   } else {
     fs.mkdirSync(path.dirname(to.file), { recursive: true })
-    fs.writeFileSync(to.file, `${body.replace(/\s*$/, '')}${body.trim() ? '\n\n' : ''}${codexSection(spec)}`)
+    fs.writeFileSync(to.file, `${body.trimEnd()}${body.trim() ? '\n\n' : ''}${codexSection(spec)}`)
   }
   return { file: to.file, ...(backup ? { backup } : {}) }
 }

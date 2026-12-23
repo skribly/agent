@@ -7,6 +7,7 @@
  */
 
 import type { NetworkId } from '@shared/privacy'
+import { stripTags } from '@shared/linear-text'
 import { guard, isNetworkOff, netFetch } from '../network'
 
 export class TrackerError extends Error {}
@@ -124,11 +125,7 @@ export function errorDetail(body: string): string {
     if (typeof j.error === 'string') parts.push(j.error)
     return parts.filter(Boolean).join('; ').slice(0, 300)
   } catch {
-    return body
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 200)
+    return stripTags(body, ' ').replace(/\s+/g, ' ').trim().slice(0, 200)
   }
 }
 

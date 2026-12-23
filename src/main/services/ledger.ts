@@ -8,6 +8,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { NetworkLedgerEntry } from '@shared/privacy'
+import { csvCell as sharedCsvCell } from '@shared/usage'
 import { writeFresh } from './task-files'
 
 export const LEDGER_RETENTION_DAYS = 90
@@ -137,11 +138,7 @@ export function readLedgerEntries(now = Date.now()): NetworkLedgerEntry[] {
 }
 
 function csvCell(value: string | number | boolean | undefined): string {
-  const text = value === undefined ? '' : String(value)
-  if (/[",\n\r]/.test(text)) {
-    return `"${text.replaceAll('"', '""')}"`
-  }
-  return text
+  return sharedCsvCell(value === undefined ? '' : typeof value === 'boolean' ? String(value) : value)
 }
 
 export function exportLedgerText(format: 'json' | 'csv', entries: readonly NetworkLedgerEntry[]): string {

@@ -36,13 +36,57 @@ export interface SeoData {
 }
 
 export function robotsDisallowsAll(text: string): boolean {
-  let seen = false
-  for (const line of text.split('\n')) {
-    if (seen) {
-      if (/^disallow:\s*\/\s*$/i.test(line)) return true
-    } else seen = /^user-agent:\s*\*\s*$/i.test(line)
+  let inStar = false
+  let afterRule = false
+  for (const raw of text.replace(/^\ufeff/, '').split(/\r\n|\r|\n/)) {
+    const line = raw.replace(/#.*$/, '').trim()
+    const colon = line.indexOf(':')
+    if (colon < 0) continue
+    const field = line.slice(0, colon).trim().toLowerCase()
+    const value = line.slice(colon + 1).trim()
+    if (field === 'user-agent') {
+      if (afterRule) inStar = false
+      afterRule = false
+      if (value === '*') inStar = true
+    } else {
+      afterRule = true
+      if (inStar && field === 'disallow' && value === '/') return true
+    }
   }
   return false
+}
+
+export function robotsSitemap(text: string, origin: string): string | undefined {
+  for (const raw of text.replace(/^\ufeff/, '').split(/\r\n|\r|\n/)) {
+    const line = raw.replace(/#.*$/, '').trim()
+    const colon = line.indexOf(':')
+    if (colon < 0 || line.slice(0, colon).trim().toLowerCase() !== 'sitemap') continue
+    try {
+      const url = new URL(line.slice(colon + 1).trim(), origin)
+      if (url.protocol === 'http:' || url.protocol === 'https:') return url.href
+    } catch {
+      continue
+    }
+  }
+  return undefined
+}
+
+function withoutSpans(text: string, open: string, close: string): string {
+  let out = ''
+  let from = 0
+  for (;;) {
+    const start = text.indexOf(open, from)
+    if (start < 0) return out + text.slice(from)
+    const end = text.indexOf(close, start + open.length)
+    out += text.slice(from, start)
+    if (end < 0) return out
+    from = end + close.length
+  }
+}
+
+export function sitemapUrlCount(xml: string): number {
+  const text = withoutSpans(withoutSpans(xml, '<!--', '-->'), '<![CDATA[', ']]>')
+  return (text.match(/<loc[\s>]/g) || []).length
 }
 
 export const COLLECT_SEO = `(() => {

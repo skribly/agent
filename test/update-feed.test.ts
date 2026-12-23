@@ -74,6 +74,13 @@ describe('versions', () => {
     expect(newestTag('<feed></feed>')).toBeUndefined()
   })
 
+  it('skips a tag with a broken percent escape instead of throwing', () => {
+    const atom = ['v1.2.0', 'v1.3.0%E0%A4%A', 'v1.1.0']
+      .map((t) => `<link rel="alternate" href="https://github.com/skribly/agent/releases/tag/${t}"/>`)
+      .join('\n')
+    expect(newestTag(atom)).toBe('v1.2.0')
+  })
+
   it('keeps one version line in package.json, above the last release of the old feed', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { version: string }
     const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8')) as { version: string }
