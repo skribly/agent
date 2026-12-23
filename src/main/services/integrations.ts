@@ -425,8 +425,16 @@ const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const sectionHeader = (name: string) =>
   new RegExp(`^\\s*\\[\\s*mcp_servers\\.(?:"${escapeRe(name)}"|${escapeRe(name)})\\s*\\]\\s*(#[^\\n]*)?$`)
 
+function withoutComment(raw: string): string {
+  const quote = Math.max(raw.lastIndexOf('"'), raw.lastIndexOf("'"))
+  for (let hash = raw.indexOf('#', quote + 1); hash > 0; hash = raw.indexOf('#', hash + 1)) {
+    if (raw[hash - 1].trim() === '') return raw.slice(0, hash).trimEnd()
+  }
+  return raw
+}
+
 function tomlValue(raw: string): string {
-  const value = raw.replace(/\s+#[^"']*$/, '')
+  const value = withoutComment(raw)
   const strings = [...value.matchAll(/"((?:[^"\\]|\\.)*)"|'([^']*)'/g)].map((m) => m[1] ?? m[2])
   if (value.startsWith('[')) return strings.join(' ')
   return /^["']/.test(value) ? (strings[0] ?? '') : value
@@ -465,8 +473,8 @@ export function parseCodexServers(text: string, file: string): McpServer[] {
       }
       continue
     }
-    const kv = /^\s*(\w+)\s*=\s*(.+?)\s*$/.exec(line)
-    if (current && !inSubtable && kv) current.values[kv[1]] = tomlValue(kv[2])
+    const kv = /^\s*(\w+)\s*=\s*(\S[\s\S]*)$/.exec(line)
+    if (current && !inSubtable && kv) current.values[kv[1]] = tomlValue(kv[2].trimEnd())
   }
   flush()
   return out

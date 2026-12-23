@@ -80,8 +80,9 @@ export function parseCodexEntry(source: string, name: string): McpEntry | undefi
       found ||= Boolean(m)
       continue
     }
-    const kv = /^\s*("[^"]+"|[\w.-]+)\s*=\s*(.+?)\s*$/.exec(line)
+    const kv = /^\s*("[^"]+"|[\w.-]+)\s*=\s*(\S[\s\S]*)$/.exec(line)
     if (!part || !kv) continue
+    kv[2] = kv[2].trimEnd()
     const key = kv[1].replace(/^"|"$/g, '')
     const values = tomlStrings(kv[2])
     if (part === 'env') env[key] = values[0] ?? ''

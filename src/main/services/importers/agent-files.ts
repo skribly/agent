@@ -130,8 +130,9 @@ function codexServers(text: string, from: string): Found[] {
       }
       continue
     }
-    const kv = /^\s*([\w-]+)\s*=\s*(.+?)\s*$/.exec(line)
+    const kv = /^\s*([\w-]+)\s*=\s*(\S[\s\S]*)$/.exec(line)
     if (!cur || !kv) continue
+    kv[2] = kv[2].trimEnd()
     if (sub === 'env') cur.env.push(kv[1])
     else if (!sub) {
       const strings = [...kv[2].matchAll(/"((?:[^"\\]|\\.)*)"|'([^']*)'/g)].map((x) => x[1] ?? x[2])
