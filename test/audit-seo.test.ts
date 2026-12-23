@@ -4,7 +4,13 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { robotsDisallowsAll, seoFindings, type SeoData } from '../src/main/services/audits/seo'
+import {
+  robotsDisallowsAll,
+  robotsSitemap,
+  seoFindings,
+  sitemapUrlCount,
+  type SeoData
+} from '../src/main/services/audits/seo'
 
 const good: SeoData = {
   url: 'https://skribly.example/',
@@ -187,5 +193,39 @@ describe('robotsDisallowsAll', () => {
     expect(robotsDisallowsAll('User-agent: *\n'.repeat(30000))).toBe(false)
     expect(robotsDisallowsAll('User-agent: *\n\n\n'.repeat(30000))).toBe(false)
     expect(Date.now() - started).toBeLessThan(500)
+  })
+})
+
+describe('robotsSitemap', () => {
+  it('finds the sitemap line behind a byte order mark and with line ends of any kind', () => {
+    expect(robotsSitemap('\ufeffSitemap: https://a.test/s.xml\r\nUser-agent: *\r\n', 'https://a.test')).toBe(
+      'https://a.test/s.xml'
+    )
+    expect(robotsSitemap('User-agent: *\rSITEMAP:https://a.test/m.xml\r', 'https://a.test')).toBe(
+      'https://a.test/m.xml'
+    )
+  })
+
+  it('resolves a relative address against the site and drops a trailing comment', () => {
+    expect(robotsSitemap('Sitemap: /sitemap_index.xml # main\n', 'https://a.test')).toBe(
+      'https://a.test/sitemap_index.xml'
+    )
+  })
+
+  it('ignores a commented line and an address that is not http or https', () => {
+    expect(
+      robotsSitemap('# Sitemap: https://a.test/old.xml\nSitemap: ftp://a.test/x.xml\n', 'https://a.test')
+    ).toBeUndefined()
+    expect(robotsSitemap('', 'https://a.test')).toBeUndefined()
+  })
+})
+
+describe('sitemapUrlCount', () => {
+  it('counts the entries and leaves out image addresses, comments and CDATA', () => {
+    const xml =
+      '<urlset><url><loc>https://a.test/1</loc><image:image><image:loc>https://a.test/i.png</image:loc></image:image></url>' +
+      '<url><loc >https://a.test/2</loc></url><!-- <url><loc>https://a.test/old</loc></url> --></urlset>'
+    expect(sitemapUrlCount(xml)).toBe(2)
+    expect(sitemapUrlCount('')).toBe(0)
   })
 })
