@@ -228,4 +228,11 @@ describe('sitemapUrlCount', () => {
     expect(sitemapUrlCount(xml)).toBe(2)
     expect(sitemapUrlCount('')).toBe(0)
   })
+
+  it('reads 200 KB of unclosed comments and CDATA openers in well under a second', () => {
+    const started = Date.now()
+    expect(sitemapUrlCount('<loc>a</loc>' + '<!--'.repeat(50000))).toBe(1)
+    expect(sitemapUrlCount('<![CDATA['.repeat(30000))).toBe(0)
+    expect(Date.now() - started).toBeLessThan(500)
+  })
 })

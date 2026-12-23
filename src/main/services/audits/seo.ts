@@ -71,8 +71,21 @@ export function robotsSitemap(text: string, origin: string): string | undefined 
   return undefined
 }
 
+function withoutSpans(text: string, open: string, close: string): string {
+  let out = ''
+  let from = 0
+  for (;;) {
+    const start = text.indexOf(open, from)
+    if (start < 0) return out + text.slice(from)
+    const end = text.indexOf(close, start + open.length)
+    out += text.slice(from, start)
+    if (end < 0) return out
+    from = end + close.length
+  }
+}
+
 export function sitemapUrlCount(xml: string): number {
-  const text = xml.replace(/<!--[\s\S]*?-->/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '')
+  const text = withoutSpans(withoutSpans(xml, '<!--', '-->'), '<![CDATA[', ']]>')
   return (text.match(/<loc[\s>]/g) || []).length
 }
 
