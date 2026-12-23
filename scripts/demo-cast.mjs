@@ -15,6 +15,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { isEntry } from './lib/is-entry.mjs'
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 export const CAST_COPY = path.join(root, 'src/renderer/src/lib/demo-cast.json')
@@ -43,7 +44,7 @@ export async function readCoreCast(dir) {
 
 export const readCopy = () => JSON.parse(fs.readFileSync(CAST_COPY, 'utf8'))
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntry(import.meta.url)) {
   const dir = coreDir()
   if (!fs.existsSync(castSourceOf(dir))) {
     process.stderr.write(`demo-cast: no ${CAST_SOURCE} in ${dir}; pass --core <dir> or set SKRIBLY_CORE\n`)

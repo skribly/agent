@@ -130,7 +130,10 @@ export async function ghPrLog(projectId: string): Promise<{ branch: string; base
   return { branch, base, log }
 }
 
+const optionalText = (value: unknown): boolean => value === undefined || value === null || typeof value === 'string'
+
 export async function ghPrCreate(projectId: string, title?: string, body?: string, draft?: boolean): Promise<PrResult> {
+  if (!optionalText(title) || !optionalText(body)) throw new Error('Niepoprawny tekst pull requesta.')
   const gh = which('gh')
   if (!gh) throw new Error('Brak GitHub CLI. Zainstaluj z https://cli.github.com, potem `gh auth login`.')
   guard('pull-requests')
@@ -265,7 +268,7 @@ export async function ghPrReview(projectId: string, number: number, kind: PrRevi
   guard('pull-requests')
   const flag = reviewFlag(kind)
   const args = ['pr', 'review', prNumber(number), flag]
-  const text = body?.trim()
+  const text = typeof body === 'string' ? body.trim() : ''
   if (text) args.push('--body', text)
   const r = await run(gh, args, { cwd: getProject(projectId).path, timeout: 30_000, env: GH_ENV })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się wysłać recenzji.')
@@ -369,6 +372,7 @@ export async function ghPrMergeStack(
   method: PrMergeMethod,
   base: string
 ): Promise<void> {
+  if (!Array.isArray(numbers)) throw new Error('Niepoprawny numer pull requesta.')
   if (!numbers.length) return
   numbers.forEach(prNumber)
   baseBranch(base)
@@ -386,6 +390,7 @@ export async function ghPrMergeStack(
 }
 
 export async function ghPrRebaseStack(projectId: string, numbers: number[]): Promise<void> {
+  if (!Array.isArray(numbers)) throw new Error('Niepoprawny numer pull requesta.')
   numbers.forEach(prNumber)
   const rebaseNext = async (i: number): Promise<void> => {
     const current = numbers[i]

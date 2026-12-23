@@ -8,6 +8,8 @@
  * models after the sessions) sends that one message with the chosen model, leaving the chat's own model unchanged.
  */
 
+import { clipUnits } from './clip'
+
 export type Mention =
   | { kind: 'session'; id: string; title: string }
   | { kind: 'pr'; number: number; title: string; url: string }
@@ -50,7 +52,7 @@ const turns = (messages: MentionTurn[]): string =>
     .filter((t) => (t.role === 'user' || t.role === 'agent') && t.text.trim())
     .slice(-MENTION_TURNS)
     .map((t) => {
-      const text = t.text.length > MENTION_TURN_CHARS ? `${t.text.slice(0, MENTION_TURN_CHARS)}…` : t.text
+      const text = t.text.length > MENTION_TURN_CHARS ? `${clipUnits(t.text, MENTION_TURN_CHARS)}…` : t.text
       return `${t.role === 'user' ? 'Człowiek' : 'Agent'}: ${text}`
     })
     .join('\n')

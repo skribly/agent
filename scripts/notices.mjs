@@ -19,7 +19,8 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isEntry } from './lib/is-entry.mjs'
 
 export const NOTICES_FILE = 'THIRD_PARTY_NOTICES.md'
 const SOURCE_DIRS = ['src', 'resources']
@@ -254,7 +255,7 @@ function main(argv) {
   process.stdout.write(`notices: ${NOTICES_FILE} written\n`)
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntry(import.meta.url)) {
   try {
     main(process.argv.slice(2))
   } catch (error) {

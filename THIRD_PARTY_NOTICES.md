@@ -12,13 +12,13 @@ The runtime dependencies that the installer copies into the app (`npm ls --omit=
 
 | Package | Version | Licence |
 | --- | --- | --- |
-| `@lydell/node-pty` | 1.2.0-beta.18 | MIT |
-| `@lydell/node-pty-darwin-arm64` | 1.2.0-beta.18 | MIT |
-| `@lydell/node-pty-darwin-x64` | 1.2.0-beta.18 | MIT |
-| `@lydell/node-pty-linux-arm64` | 1.2.0-beta.18 | MIT |
-| `@lydell/node-pty-linux-x64` | 1.2.0-beta.18 | MIT |
-| `@lydell/node-pty-win32-arm64` | 1.2.0-beta.18 | MIT |
-| `@lydell/node-pty-win32-x64` | 1.2.0-beta.18 | MIT |
+| `@lydell/node-pty` | 1.2.0-beta.19 | MIT |
+| `@lydell/node-pty-darwin-arm64` | 1.2.0-beta.19 | MIT |
+| `@lydell/node-pty-darwin-x64` | 1.2.0-beta.19 | MIT |
+| `@lydell/node-pty-linux-arm64` | 1.2.0-beta.19 | MIT |
+| `@lydell/node-pty-linux-x64` | 1.2.0-beta.19 | MIT |
+| `@lydell/node-pty-win32-arm64` | 1.2.0-beta.19 | MIT |
+| `@lydell/node-pty-win32-x64` | 1.2.0-beta.19 | MIT |
 | `@xterm/headless` | 6.0.0 | MIT |
 | `argparse` | 2.0.1 | Python-2.0 |
 | `axe-core` | 4.14.1 | MPL-2.0 |
@@ -123,9 +123,9 @@ The packages the source imports and the build bundles into the app code, with wh
 | `immer` | 11.2.9 | MIT |
 | `internmap` | 2.0.3 | ISC |
 | `linkifyjs` | 4.4.0 | MIT |
-| `lucide-react` | 1.90.0 | ISC |
+| `lucide-react` | 1.94.0 | ISC |
 | `marked` | 14.0.0 | MIT |
-| `marked` | 18.4.1 | MIT |
+| `marked` | 18.4.2 | MIT |
 | `monaco-editor` | 0.58.0 | MIT |
 | `orderedmap` | 2.1.1 | MIT |
 | `prosemirror-changeset` | 2.4.7 | MIT |
@@ -1049,7 +1049,7 @@ THIS SOFTWARE.
 
 ### ISC
 
-- lucide-react@1.90.0
+- lucide-react@1.94.0
 
 ````text
 ISC License
@@ -1121,13 +1121,13 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ### MIT
 
-- @lydell/node-pty-darwin-arm64@1.2.0-beta.18 (text of @lydell/node-pty)
-- @lydell/node-pty-darwin-x64@1.2.0-beta.18 (text of @lydell/node-pty)
-- @lydell/node-pty-linux-arm64@1.2.0-beta.18 (text of @lydell/node-pty)
-- @lydell/node-pty-linux-x64@1.2.0-beta.18 (text of @lydell/node-pty)
-- @lydell/node-pty-win32-arm64@1.2.0-beta.18 (text of @lydell/node-pty)
-- @lydell/node-pty-win32-x64@1.2.0-beta.18 (text of @lydell/node-pty)
-- @lydell/node-pty@1.2.0-beta.18
+- @lydell/node-pty-darwin-arm64@1.2.0-beta.19 (text of @lydell/node-pty)
+- @lydell/node-pty-darwin-x64@1.2.0-beta.19 (text of @lydell/node-pty)
+- @lydell/node-pty-linux-arm64@1.2.0-beta.19 (text of @lydell/node-pty)
+- @lydell/node-pty-linux-x64@1.2.0-beta.19 (text of @lydell/node-pty)
+- @lydell/node-pty-win32-arm64@1.2.0-beta.19 (text of @lydell/node-pty)
+- @lydell/node-pty-win32-x64@1.2.0-beta.19 (text of @lydell/node-pty)
+- @lydell/node-pty@1.2.0-beta.19
 
 ````text
 MIT License
@@ -2102,7 +2102,7 @@ terms above.
 ### MIT
 
 - marked@14.0.0
-- marked@18.4.1
+- marked@18.4.2
 
 ````text
 # License information

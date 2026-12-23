@@ -7,6 +7,8 @@
  * tasks and its last shell commands. The summary is built from what the chat already holds; no model writes it.
  */
 
+import { clipUnits } from './clip'
+
 export const HANDOFF_CHAR_LIMIT = 16_000
 
 export type HandoffMessage = { role: string; text: string }
@@ -65,7 +67,7 @@ const EDIT_TOOLS = new Set([
   'edit_file'
 ])
 const SHELL_TOOLS = new Set(['Bash', 'shell', 'run_shell_command'])
-const clip = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max)}…` : text)
+const clip = (text: string, max: number): string => (text.length > max ? `${clipUnits(text, max)}…` : text)
 
 export interface HandoffContext {
   goal?: { text: string; status: string }

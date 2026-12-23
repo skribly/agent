@@ -11,3 +11,4 @@ build
 .github/copilot-instructions.md
 THIRD_PARTY_NOTICES.md
 resources/cli/knowledge
+test/fixtures/tasks/

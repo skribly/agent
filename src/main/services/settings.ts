@@ -23,6 +23,7 @@ import { DEFAULT_EXPERIMENTAL, normalizeExperimental } from '@shared/settings-ex
 import { DEFAULT_PROMPTS, normalizePrompts } from '@shared/prompt-suggest'
 import { DEFAULT_PREFERENCES, normalizePreferences } from '@shared/preferences'
 import { DEFAULT_HISTORY_CONSENT, normalizeHistoryConsent } from '@shared/history-consent'
+import fs from 'node:fs'
 import path from 'node:path'
 import { LEGACY_THEME_PREFIX } from '../legacy'
 import { dataDir, readJson, writeJson } from '../store'
@@ -126,5 +127,21 @@ export function setSettings(patch: Partial<Settings>): Settings {
   return saved
 }
 
-registerNetworkSwitch(() => getSettings().networkOff === true)
+export function settingsUnreadable(): boolean {
+  let text: string
+  try {
+    text = fs.readFileSync(path.join(dataDir(), 'settings.json'), 'utf8')
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException)?.code
+    return code !== undefined && code !== 'ENOENT'
+  }
+  try {
+    JSON.parse(text)
+    return false
+  } catch {
+    return true
+  }
+}
+
+registerNetworkSwitch(() => getSettings().networkOff === true || settingsUnreadable())
 registerLedgerPath(() => path.join(dataDir(), 'network-ledger.jsonl'))

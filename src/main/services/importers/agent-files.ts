@@ -14,6 +14,7 @@ import { MASK, type SourceInfo, type SourceItem, type SourceResult } from '@shar
 import { OutsideHome, insideHome, listDir, readJsonFile, readText } from './files'
 import type { ExtensionDraft, Importer, ImporterContext } from './types'
 import { mt } from '../transfer/mt'
+import { parseFrontMatter } from '../../../shared/front-matter'
 
 const SOURCE = 'agent-files'
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
@@ -40,14 +41,7 @@ const AGENT_NAMES: Record<string, string> = {
 const nameOf = (raw: string): string => raw.replace(/\.[^.]+$/, '').slice(0, MAX_NAME)
 
 function frontMatter(text: string): { fields: Record<string, string>; body: string } {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text)
-  if (!m) return { fields: {}, body: text }
-  const fields: Record<string, string> = {}
-  for (const line of m[1].split(/\r?\n/)) {
-    const kv = /^([\w-]+):\s*(.*)$/.exec(line)
-    if (kv) fields[kv[1]] = kv[2].replace(/^["']|["']$/g, '').trim()
-  }
-  return { fields, body: text.slice(m[0].length) }
+  return parseFrontMatter(text) ?? { fields: {}, body: text }
 }
 
 function textItem(agent: string, kind: 'rule' | 'prompt', name: string, raw: string, from: string): Found {
@@ -136,8 +130,9 @@ function codexServers(text: string, from: string): Found[] {
       }
       continue
     }
-    const kv = /^\s*([\w-]+)\s*=\s*(.+?)\s*$/.exec(line)
+    const kv = /^\s*([\w-]+)\s*=\s*(\S[\s\S]*)$/.exec(line)
     if (!cur || !kv) continue
+    kv[2] = kv[2].trimEnd()
     if (sub === 'env') cur.env.push(kv[1])
     else if (!sub) {
       const strings = [...kv[2].matchAll(/"((?:[^"\\]|\\.)*)"|'([^']*)'/g)].map((x) => x[1] ?? x[2])

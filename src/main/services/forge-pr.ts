@@ -10,6 +10,7 @@ import { run } from '../env'
 import { ghInfo, ghPrAmend, ghPrCreate, ghPrCurrent, ghPrReady, ghPrView } from './github'
 import { glabInfo, glabMrAmend, glabMrCreate, glabMrCurrent, glabMrReady, glabMrView } from './gitlab'
 import { getProject } from './projects'
+import { checkedPrText } from './pr-text'
 
 export async function projectForge(projectId?: string): Promise<Forge | undefined> {
   if (!projectId) return
@@ -45,6 +46,7 @@ export async function forgePrCurrent(projectId: string): Promise<PrCurrent | nul
 }
 
 export async function forgePrAmend(projectId: string, text: { title: string; body: string }): Promise<void> {
+  checkedPrText(text)
   const forge = await projectForge(projectId)
   return forge === 'gitlab' ? glabMrAmend(projectId, text) : ghPrAmend(projectId, text)
 }

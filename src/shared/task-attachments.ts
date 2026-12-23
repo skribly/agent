@@ -4,6 +4,7 @@
  * share them.
  */
 import { strFromU8, unzipSync } from 'fflate'
+import { dropElements, stripComments, stripTags, trimLineEnds } from './linear-text'
 import type { TaskFile } from './types'
 
 export const ATTACHMENTS_HEADING = '## Załączniki'
@@ -77,17 +78,15 @@ export const decodeEntities = (text: string): string =>
 
 export function htmlToText(input: string): string {
   const html = input.length > TEXT_SOURCE_LIMIT ? input.slice(0, TEXT_SOURCE_LIMIT) : input
-  return decodeEntities(
-    html
-      .replace(/<(script|style|head)[\s\S]*?<\/\1\s*>/gi, '')
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<li[^>]*>/gi, '\n- ')
-      .replace(/<\/(p|div|h[1-6]|tr|ul|ol|table|section|article|pre|blockquote)\s*>/gi, '\n')
-      .replace(/<\/t[dh]\s*>/gi, '\t')
-      .replace(/<[^>]+>/g, '')
-  )
-    .replace(/[ \t]+\n/g, '\n')
+  const block = /^<\/(p|div|h[1-6]|tr|ul|ol|table|section|article|pre|blockquote)\s*>$/i
+  const text = stripTags(stripComments(dropElements(html, ['script', 'style', 'head'])), (tag) => {
+    if (/^<br\s*\/?>$/i.test(tag)) return '\n'
+    if (/^<li(?![A-Za-z0-9])/i.test(tag)) return '\n- '
+    if (block.test(tag)) return '\n'
+    if (/^<\/t[dh]\s*>$/i.test(tag)) return '\t'
+    return ''
+  })
+  return trimLineEnds(decodeEntities(text))
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
@@ -107,13 +106,11 @@ export function docxToText(bytes: Uint8Array): string {
   if (tooBig) throw new Error('Dokument Word jest za duży, żeby zrobić z niego tekst.')
   const xml = files['word/document.xml']
   if (!xml) throw new Error('To nie jest dokument Word.')
-  return decodeEntities(
-    strFromU8(xml)
-      .replace(/<w:tab\s*\/>/g, '\t')
-      .replace(/<w:(br|cr)\s*\/>/g, '\n')
-      .replace(/<\/w:p>/g, '\n')
-      .replace(/<[^>]+>/g, '')
-  )
+  const marked = strFromU8(xml)
+    .replace(/<w:tab\s*\/>/g, '\t')
+    .replace(/<w:(br|cr)\s*\/>/g, '\n')
+    .replace(/<\/w:p>/g, '\n')
+  return decodeEntities(stripTags(marked))
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }

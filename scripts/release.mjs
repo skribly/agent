@@ -17,7 +17,8 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isEntry } from './lib/is-entry.mjs'
 
 export const RELEASE_OWNER = 'skribly'
 export const RELEASE_REPO = 'agent'
@@ -174,7 +175,7 @@ function main(argv) {
   process.exitCode = 2
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntry(import.meta.url)) {
   try {
     main(process.argv.slice(2))
   } catch (error) {

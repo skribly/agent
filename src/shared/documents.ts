@@ -8,6 +8,8 @@
  * process and the demo mode share this module.
  */
 
+import { stripTags } from './linear-text'
+
 export const MAX_DOC_BYTES = 2 * 1024 * 1024
 export const MAX_DOC_FILES = 800
 export const MAX_ASSET_BYTES = 5 * 1024 * 1024
@@ -104,20 +106,46 @@ function headings(text: string): Array<{ level: number; title: string; line: num
       return
     }
     if (fence) return
-    const atx = /^ {0,3}(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$/.exec(raw)
-    if (atx) out.push({ level: atx[1].length, title: atx[2].trim(), line: i + 1 })
+    const atx = atxHeading(raw, 1)
+    if (atx) out.push({ level: atx.level, title: atx.title, line: i + 1 })
     else if (/^ {0,3}=+[ \t]*$/.test(raw) && lines[i - 1]?.trim() && !FENCE.test(lines[i - 1]))
       out.push({ level: 1, title: lines[i - 1].trim(), line: i })
   })
   return out
 }
 
-const plainTitle = (s: string) =>
-  s
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[`*_]/g, '')
-    .replace(/<[^>]*>/g, '')
-    .trim()
+const blank = (c: string): boolean => c === ' ' || c === '\t'
+
+function atxHeading(raw: string, from: number): { level: number; title: string } | null {
+  const m = /^ {0,3}(#{1,6})[ \t]+(\S[\s\S]*|[ \t])$/.exec(raw)
+  if (!m || m[1].length < from) return null
+  const text = m[2]
+  let end = text.length
+  while (end > 1 && blank(text[end - 1])) end -= 1
+  while (end > 1 && text[end - 1] === '#') end -= 1
+  while (end > 1 && blank(text[end - 1])) end -= 1
+  return { level: m[1].length, title: text.slice(0, end).trim() }
+}
+
+function withoutLinks(text: string): string {
+  let out = ''
+  let from = 0
+  let close = -1
+  for (let open = text.indexOf('[', from); open >= 0; open = text.indexOf('[', open + 1)) {
+    if (close < open) close = text.indexOf(']', open + 1)
+    if (close < 0) break
+    if (text[close + 1] !== '(') continue
+    const end = text.indexOf(')', close + 2)
+    if (end < 0) break
+    const start = open > from && text[open - 1] === '!' ? open - 1 : open
+    out += text.slice(from, start) + text.slice(open + 1, close)
+    from = end + 1
+    open = end
+  }
+  return out + text.slice(from)
+}
+
+const plainTitle = (s: string) => stripTags(withoutLinks(s).replace(/[`*_]/g, ''), '', true).trim()
 
 export const fileName = (path: string): string => path.split('/').pop() ?? path
 
@@ -132,8 +160,8 @@ export function docTitle(path: string, text: string): string {
 function sectionText(body: string, name: RegExp): string {
   const lines = body.split(/\r\n|\n|\r/)
   const at = lines.findIndex((l) => {
-    const m = /^ {0,3}#{2,6}[ \t]+(.+?)[ \t]*#*$/.exec(l)
-    return Boolean(m && name.test(m[1].trim()))
+    const m = atxHeading(l, 2)
+    return Boolean(m && name.test(m.title))
   })
   if (at < 0) return ''
   for (const l of lines.slice(at + 1)) {
@@ -145,8 +173,20 @@ function sectionText(body: string, name: RegExp): string {
 }
 
 const fieldLine = (body: string, name: string): string => {
-  const re = new RegExp(`^\\s*(?:[-*+]\\s+)?(?:\\*\\*)?${name}(?:\\*\\*)?\\s*:(?:\\*\\*)?\\s*(.+)$`, 'im')
-  return plainTitle(re.exec(body)?.[1] ?? '')
+  const re = new RegExp(`\\s*(?:[-*+]\\s+)?(?:\\*\\*)?${name}(?:\\*\\*)?\\s*:(?:\\*\\*)?\\s*(.+)$`, 'imy')
+  for (let start = 0; start <= body.length;) {
+    let at = start
+    while (at < body.length && /\s/.test(body[at]) && body[at] !== '\n') at += 1
+    if (at >= body.length || body[at] !== '\n') {
+      re.lastIndex = start
+      const hit = re.exec(body)
+      if (hit) return plainTitle(hit[1])
+    }
+    const next = body.indexOf('\n', start)
+    if (next < 0) break
+    start = next + 1
+  }
+  return ''
 }
 
 export function adrRecord(path: string, text: string): AdrRecord {

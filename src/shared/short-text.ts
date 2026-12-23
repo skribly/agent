@@ -9,6 +9,8 @@
  * Only the first question and the first answer of a chat, each cut short, are sent for a title.
  */
 
+import { clipUnits } from './clip'
+
 export interface ShortTextModel {
   url: string
   model: string
@@ -44,7 +46,8 @@ export function completionsUrl(m: ShortTextModel): string {
   return m.url.endsWith('/chat/completions') ? m.url : `${m.url}/chat/completions`
 }
 
-const cut = (text: string): string => (text.length > TITLE_INPUT_CHARS ? `${text.slice(0, TITLE_INPUT_CHARS)}…` : text)
+const cut = (text: string): string =>
+  text.length > TITLE_INPUT_CHARS ? `${clipUnits(text, TITLE_INPUT_CHARS)}…` : text
 
 export function titleRequest(m: ShortTextModel, question: string, answer: string): Record<string, unknown> {
   return {
