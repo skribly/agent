@@ -81,6 +81,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - The CSV export of the network ledger writes a cell that starts like a formula (=, +, -, @) as text, as the usage export does.
 - The update check skips a release tag with a broken percent escape instead of failing the whole check.
 - The macOS update download waits for its file to close before it removes its folder after a broken download, so a failed download no longer leaves a folder behind or fails with ENOTEMPTY.
+- A Markdown heading, a title with link openers and the fields of a decision record are read in one pass: 4 KB of blanks inside a heading took 21 s, 100 KB of blank lines before a field 25 s.
 - The text of task attachments (HTML and Word), the plain title of a document and the error text of a tracker page cut markup in one pass: 200 KB of unclosed openers or of spaces took 6 to 34 s before.
 - Trailing blanks of a repository link, a task text, a chat draft, a code selection and a config file are cut with `trimEnd`, not a pattern that rescans a long run of blanks (100 KB took 9 s).
 - A value of a Codex config file is read in one pass in the MCP list, the MCP health check and the agent files import: a long run of blanks inside a value took 40 s for 200 KB.
