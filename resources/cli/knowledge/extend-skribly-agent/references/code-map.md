@@ -272,6 +272,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `keep-sessions.ts`: Terminals that survive a restart.
 - `labels.ts`: Labels of a project: names with a colour that the person puts on a task, a TODO item or a pipeline.
 - `languages.ts`: The catalogue of interface languages: code (BCP 47, as the machine translator and Intl take it), native name and Polish name.
+- `large-attachment.ts`: Decides what happens to a pasted image that is too large to attach: when it has a local file path, the path goes into the draft instead of the image being refused.
 - `linear-text.ts`: Cuts markup out of text that does not come from us (tracker pages, attachments, Word files) in one pass.
 - `markdown-preview.ts`: Which files of the Code view open as a rendered Markdown preview: a .md or .markdown file opened from the file tree (a new tab, with no line to jump to).
 - `markdown-table.ts`: The Markdown tables of an agent's answer and the ways to copy one: the GFM pipe tables (a header row, a separator row of one or more dashes with optional colons, then the body rows) found outside code fences, as tab-separated text for a spreadsheet and as a plain HTML table for documents and mail.

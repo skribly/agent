@@ -62,6 +62,7 @@ import type { AgentCommand, AgentId, TerminalInfo } from '@shared/types'
 import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/compact'
 import { todosFromMessages } from '@shared/agent-todos'
 import { canSuggest } from '@shared/next-prompt'
+import { draftWithPath, tooLargeToAttach } from '@shared/large-attachment'
 import { attachPatch } from '@shared/scratch-chat'
 import { Select } from '@skribly/ui/forms'
 import {
@@ -729,6 +730,14 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     const image = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'))
     if (image) {
       e.preventDefault()
+      const localPath = tooLargeToAttach(image.size) ? window.skribly?.pathForFile(image) || '' : ''
+      if (localPath) {
+        setText((current) => draftWithPath(current, localPath))
+        useApp
+          .getState()
+          .toast('info', 'Obraz jest za duży, żeby go dołączyć (limit 25 MB). Do szkicu trafiła jego ścieżka.')
+        return
+      }
       void attempt(async () => {
         const buffer = new Uint8Array(await image.arrayBuffer())
         const binary = Array.from(buffer, (b) => String.fromCharCode(b)).join('')
