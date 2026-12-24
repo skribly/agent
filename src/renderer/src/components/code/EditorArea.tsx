@@ -21,6 +21,7 @@ import {
   ExternalLink,
   File,
   FileCode2,
+  GitCommitHorizontal,
   GitCompare,
   History,
   ListChecks,
@@ -37,6 +38,7 @@ import { formatShortcut } from '../../lib/shortcuts'
 import { isMarkdownFile } from '@shared/markdown-preview'
 import { htmlSandbox, isHtmlFile } from '@shared/html-preview'
 import { attempt } from '../../store/app'
+import { CommitDiffTab } from './CommitFiles'
 import { DiffReview } from './DiffReview'
 import { GitGraph } from '../GitGraph'
 import { Empty, Markdown, Spinner } from '../ui'
@@ -164,6 +166,18 @@ export function EditorArea({
     }
   }, [tab, projectId, patch])
 
+  useEffect(() => {
+    if (!tab || tab.kind !== 'commit' || tab.data) return
+    let alive = true
+    void attempt(async () => {
+      const d = await api.gitCommitDiff(projectId, tab.hash, tab.path, tab.from)
+      if (alive) patch(tab.id, { data: d })
+    })
+    return () => {
+      alive = false
+    }
+  }, [tab, projectId, patch])
+
   const activePath = tab?.kind === 'file' && tab.loaded ? tab.path : undefined
   useEffect(() => {
     if (!activePath) return
@@ -220,7 +234,8 @@ export function EditorArea({
   const names = useMemo(() => {
     const count = new Map<string, number>()
     for (const t of tabs)
-      if (t.kind === 'file' || t.kind === 'diff') count.set(baseName(t.path), (count.get(baseName(t.path)) || 0) + 1)
+      if (t.kind === 'file' || t.kind === 'diff' || t.kind === 'commit')
+        count.set(baseName(t.path), (count.get(baseName(t.path)) || 0) + 1)
     return count
   }, [tabs])
 
@@ -230,6 +245,7 @@ export function EditorArea({
     const name = baseName(t.path)
     const dir = t.path.slice(0, Math.max(0, t.path.lastIndexOf('/')))
     const hint = (names.get(name) || 0) > 1 ? dir.split('/').pop() || '' : ''
+    if (t.kind === 'commit') return { icon: <GitCommitHorizontal />, name: `${name} (${t.hash.slice(0, 7)})`, hint }
     return t.kind === 'diff'
       ? { icon: <GitCompare />, name: `${name} (${t.staged ? 'indeks' : 'zmiany'})`, hint }
       : { icon: <FileCode2 />, name, hint }
@@ -284,7 +300,7 @@ export function EditorArea({
         </div>
       )}
 
-      {tab && (tab.kind === 'file' || tab.kind === 'diff') && (
+      {tab && (tab.kind === 'file' || tab.kind === 'diff' || tab.kind === 'commit') && (
         <div className="crumbs-bar">
           <nav className="crumbs grow" aria-label="Ścieżka pliku">
             {crumbs(tab.path).map((c, i, all) => (
@@ -300,6 +316,11 @@ export function EditorArea({
                     {tab.kind === 'diff' && (
                       <span className="badge" style={{ marginInlineStart: 6 }}>
                         {tab.staged ? 'HEAD → indeks' : 'indeks → dysk'}
+                      </span>
+                    )}
+                    {tab.kind === 'commit' && (
+                      <span className="badge" style={{ marginInlineStart: 6 }}>
+                        {`commit ${tab.hash.slice(0, 7)}`}
                       </span>
                     )}
                   </span>
@@ -472,6 +493,11 @@ export function EditorArea({
                 <Spinner />
               </div>
             )}
+          </div>
+        )}
+        {tab?.kind === 'commit' && (
+          <div style={{ position: 'absolute', inset: 0, background: 'var(--bg)' }}>
+            <CommitDiffTab tab={tab} />
           </div>
         )}
         {tab?.kind === 'review' && (

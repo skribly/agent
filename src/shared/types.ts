@@ -100,6 +100,7 @@
  * pane); a click on a failure notification opens the Docker view on that container; a choice in the tray menu shows a
  * project in the Agents view or opens Settings.
  */
+import type { CommitDiff, CommitFiles } from './commit-files'
 import type { AcpPaneStart, AcpRegistryChoice, AcpTranscript } from './acp-pane'
 import type { AcpRegistryEntry } from './acp-registry'
 import type { IssueListState, RepoIssue } from './github-issues'
@@ -1487,6 +1488,8 @@ export interface Api {
   gitStage(projectId: string, files: string[], stage: boolean): Promise<void>
   gitDiscard(projectId: string, files: string[]): Promise<void>
   gitLog(projectId: string, limit?: number): Promise<GitCommit[]>
+  gitCommitFiles(projectId: string, hash: string): Promise<CommitFiles>
+  gitCommitDiff(projectId: string, hash: string, file: string, from?: string): Promise<CommitDiff>
   productionErrorRange(projectId: string, input: unknown): Promise<CommitRange>
   productionErrorStart(
     projectId: string,

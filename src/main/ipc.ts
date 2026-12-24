@@ -47,6 +47,7 @@ import { usageBoard, usageBoardExport } from './services/usage-board'
 import { costSummary, refreshEcbRates } from './services/cost'
 import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
+import { commitDiff, commitFiles } from './services/commit-diff'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
 import { HOOK_AGENTS } from '@shared/agent-hooks'
 import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
@@ -693,6 +694,8 @@ const handlers: Api = {
   },
   termChanges: async (id) => terminalChanges(id),
   gitDiff: async (projectId, file, staged) => git.diff(cwdOf(projectId), file, staged),
+  gitCommitFiles: async (projectId, hash) => commitFiles(cwdOf(projectId), hash),
+  gitCommitDiff: async (projectId, hash, file, from) => commitDiff(cwdOf(projectId), hash, file, from),
   gitStage: async (projectId, list, stage) => git.stage(cwdOf(projectId), list, stage),
   gitDiscard: async (projectId, list) => git.discard(cwdOf(projectId), list),
   reviewLoad: async (projectId, scope) => {

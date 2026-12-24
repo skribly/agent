@@ -50,6 +50,7 @@ One module per feature of the main process.
 - `cli-shim.ts`: Creates compatibility command line shims for installed Skribly command names.
 - `cli-update.ts`: Asks the public npm registry whether an installed agent's CLI has a newer version, then hands the UI the agent's own update command.
 - `commit-context.ts`: Builds the context for a commit message suggestion and cleans the answer.
+- `commit-diff.ts`: Reads what one commit of the local history changed: the list of its files and the two versions of one of them.
 - `commit-rules.ts`: Reads the commit rules a repository states for itself, so a commit message suggestion can follow them: the commit related parts of AGENTS.md, CLAUDE.md and CONTRIBUTING.md, a commitlint configuration and .gitmessage.
 - `commit.ts`: Prepares and applies Git commit proposals for project changes.
 - `concurrency-pools.ts`: Live slots for named concurrency pools.
@@ -255,6 +256,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `cli-update.ts`: How the app tells that a newer version of an agent's CLI exists, and which command updates it.
 - `clip.ts`: Cuts a text to a number of UTF-16 units without leaving half of a surrogate pair at its end: `slice` can cut an emoji in two, and the lone half is not a valid character (a model API refuses it, a file shows a replacement mark).
 - `closed-tabs.ts`: Pure helper for reopening a closed editor tab of the Code view: the list of closed tabs, newest last, at most MAX_CLOSED_TABS.
+- `commit-files.ts`: The files one commit changed, for the git history: the shape the interface shows and the parser of `git diff-tree --name-status -z`, where a rename or a copy carries two paths.
 - `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
 - `concurrency-pools.ts`: Pure helpers for named concurrency pools: each pool caps how many pipeline steps or runs work at once and lets the rest wait in order.
 - `cost.ts`: The cost estimate of token use: pure functions shared by the main process (tray, budgets), the renderer (board, chart, dashboard, toolbar, Settings) and the tests.
@@ -485,6 +487,7 @@ Components of the Code and changes view.
 - `AgentSend.tsx`: Builds the dialog for sending selected code or files to an agent session.
 - `BottomPanel.tsx`: Manages the project shell shown in the expandable bottom terminal panel.
 - `ChangesPanel.tsx`: Displays Git changes and actions for staging, committing, branching, and synchronizing.
+- `CommitFiles.tsx`: The files of the commit chosen in the git history.
 - `Confirm.tsx`: Renders a focused confirmation dialog for an action that needs explicit approval.
 - `DiffReview.tsx`: The diff of one file with the review notes beside it: write a note on a line or a range of lines, see every note of the review in one list, edit, remove or jump to one, and send them all to an agent.
 - `EditorArea.tsx`: Coordinates editor tabs, file loading, diffs, history, and agent actions.
