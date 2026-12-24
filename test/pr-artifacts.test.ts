@@ -12,6 +12,7 @@ const guard = vi.fn<(scope: string) => void>()
 
 vi.mock('../src/main/env', () => ({ run, which }))
 vi.mock('../src/main/services/network', () => ({ guard }))
+vi.mock('../src/main/services/gh-account', () => ({ ghRun: run }))
 vi.mock('../src/main/services/commit', () => ({ stripTrailers: (text: string) => text }))
 vi.mock('../src/main/services/projects', () => ({ getProject: () => ({ path: '/repo', config: {} }) }))
 

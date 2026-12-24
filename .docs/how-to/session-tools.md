@@ -23,6 +23,7 @@ same check-mark button. Settings → Sessions & control can set the mark for you
 
 Only an idle or ended agent session is settled. A session that works or asks, a pinned or snoozed one and a plain
 terminal are left alone. The `settle` command of `.skribly/actions.json` runs only when you settle a session by hand.
+
 ## Group sessions from several projects
 
 1. In the sidebar of the Agents view, point at a session and press **Session group**.
@@ -32,6 +33,7 @@ The session moves from its project to the group, above the projects. The header 
 the whole group, settle it (with the same trusted settle command as for one session), rename it or take it apart. Taking
 a group apart closes nothing: its sessions go back under their projects. A group ends with its last session, and it is
 kept in `session-park.json` too.
+
 ## Open a session in its own window
 
 Press **Open in its own window** in the header of a pane. The new window shows the terminal of that session (or its ACP

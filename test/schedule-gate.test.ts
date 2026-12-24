@@ -122,7 +122,7 @@ describe('the scheduler with a check script', () => {
         : { code: 1, stdout: '' }
     )
     await tick(() => Boolean(stored()?.lastRunAt))
-    expect(run.mock.calls[1]?.[2].env).toEqual({ SKRIBLY_NEW_ITEMS: '2 3' })
+    expect(run.mock.calls.find(([file]) => file === 'sh')?.[2].env).toEqual({ SKRIBLY_NEW_ITEMS: '2 3' })
     expect(createTerminal).not.toHaveBeenCalled()
     expect(stored()?.seenIds).toEqual(['2', '3', '1'])
   })

@@ -289,6 +289,7 @@ build of the app or a test report. It is under the pull request bar of the chang
 request in the pull requests panel. The list covers the 20 newest workflow runs of the last commit and is read through
 `gh` only when you press the button. Each row has the name, the workflow, the size and the day it expires; the
 download button opens it in the browser, where GitHub asks for your login. GitLab merge requests have no such list.
+
 ## Several GitHub accounts
 
 When `gh` is signed in to more than one account, the app picks one for each repository, so you do not have to run

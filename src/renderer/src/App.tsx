@@ -315,6 +315,7 @@ export function App() {
   useAppearance()
   useLanguage(settings?.language)
   const uiLanguage = useI18n((s) => s.lang)
+  const masked = settings?.maskPrivate === true
 
   useEffect(() => {
     const before = useApp.getState().view

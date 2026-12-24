@@ -24,6 +24,7 @@ import type { Settings, TerminalInfo } from '@shared/types'
 import { run, which } from '../env'
 import { eachSequential } from '../sequential'
 import { readJson, writeJson } from '../store'
+import { ghRun } from './gh-account'
 import { guard, isNetworkSwitchOn } from './network'
 import { getProject } from './projects'
 import { lastInputAt, listTerminals, terminalEvents } from './pty'
@@ -34,7 +35,6 @@ const FILE = 'session-activity'
 const CHECK_MS = 10 * 60_000
 const FIRST_MS = 60_000
 const SAVE_MS = 2000
-const GH_ENV = { GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', NO_COLOR: '1' }
 const BASES = new Set(['main', 'master', 'develop'])
 
 let activities: SessionActivities | undefined
@@ -98,10 +98,10 @@ async function mergedPull(t: TerminalInfo): Promise<string | undefined> {
   const head = await gitOut(t.cwd, ['rev-parse', 'HEAD'])
   if (!head || current()[t.id]?.merged === head) return undefined
   guard('pull-requests')
-  const r = await run(
+  const r = await ghRun(
     gh,
     ['pr', 'list', '--head', branch, '--state', 'all', '--limit', '10', '--json', 'state,headRefOid'],
-    { cwd: t.cwd, timeout: 20_000, env: GH_ENV }
+    { cwd: t.cwd, timeout: 20_000 }
   )
   if (r.code !== 0) return undefined
   let part = false

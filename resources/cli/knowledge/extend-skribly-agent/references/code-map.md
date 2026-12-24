@@ -18,8 +18,8 @@ Main process: window, tray, IPC, store and start-up.
 - `open-target.ts`: Checks a path before the app opens it in an editor or with the system default app (openInEditor).
 - `profile.ts`: Configures the Electron application profile and compatibility paths before startup.
 - `sequential.ts`: This module runs asynchronous work over a list strictly one item after another.
-- `shell.ts`: The shell that runs a command line a person wrote (the setup of a worktree, the check script of a schedule): the person's own shell, or `cmd.exe` on Windows.
 - `session-windows.ts`: Agent sessions opened in a window of their own, at most one window per session.
+- `shell.ts`: The shell that runs a command line a person wrote (the setup of a worktree, the check script of a schedule): the person's own shell, or `cmd.exe` on Windows.
 - `startup.ts`: The order of the app's start, apart from Electron so tests can drive it with fakes.
 - `store.ts`: This module provides the application data directory and JSON persistence helpers.
 - `tray-menu.ts`: The menu of the icon in the macOS menu bar (the system tray on Windows and Linux), as one pure function.
@@ -128,9 +128,8 @@ One module per feature of the main process.
 - `secrets-warning.ts`: The one warning shown on Linux when safeStorage has no password store and falls back to basic_text: tokens are then only obfuscated (or kept until the app closes), and the dialog says how to install a keyring.
 - `selftest.ts`: The hidden start flag `--self-test-secrets`: the release workflow runs it on each packaged app (scripts/release-smoke.mjs) to prove that the system password store works through the asynchronous safeStorage API.
 - `session-history.ts`: The session history: one list of the past sessions of the agents whose own session files the app can read (Claude Code, Codex, Copilot CLI), for every project, and the resume of one of them.
-- `session-park.ts`: Keeps the pin and snooze records of agent sessions in the main process.
-- `session-settle.ts`: Settles finished agent sessions by itself when Settings → Sessions & control asks for it: after a chosen number of days without activity (settleAfterDays) or once the pull request of the session's branch is merged (settleMerged).
 - `session-park.ts`: Keeps the pin, snooze, settled and group records of agent sessions in the main process.
+- `session-settle.ts`: Settles finished agent sessions by itself when Settings → Sessions & control asks for it: after a chosen number of days without activity (settleAfterDays) or once the pull request of the session's branch is merged (settleMerged).
 - `settings.ts`: This service defines application defaults and reads and writes user settings.
 - `short-text.ts`: Calls the optional OpenAI-compatible endpoint for short text, set in Settings → Agenci, to give a chat a title.
 - `skill-findings.ts`: Reads the findings files the agent-skills skills leave in a project: every `.skribly/findings/<skill>.json` of the project folder, at most 20 files of at most 256 KB each, parsed and checked by `sanitizeFindings`.
@@ -247,8 +246,8 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `authors.ts`: The five authors of Skribly Agent, in the order the project shows them everywhere: the About and authors section of Settings, the authors table of README.md and AUTHORS.md (test/authors.test.ts keeps both files in step with this list).
 - `automation.ts`: Automation levels of a project: for each of commit, push and merge the person picks "ask first" (the default), "do it without asking" or "never".
 - `brand.ts`: The product colour of the Skribly Agent mark: the light, the dark and the high contrast value.
-- `browser-tabs.ts`: Pure helpers for the tabs of the browser view: a copy of a tab placed right after it, with a new id.
 - `browser-search.ts`: What the address field of the browser view opens: an address as it is, a local host over http, a domain over https, and any other text as a search in the engine chosen in Settings.
+- `browser-tabs.ts`: Pure helpers for the tabs of the browser view: a copy of a tab placed right after it, with a new id.
 - `chat-activity.ts`: The quiet view and the tool log of a chat, as pure functions shared by the renderer and the tests.
 - `chat-fork.ts`: Pure helpers for forking a chat from a chosen message: a new session keeps the earlier turns, including that message, and the original chat is unchanged.
 - `chat-fresh.ts`: A fresh agent context inside the same chat thread, as pure helpers shared by the renderer and the tests.
@@ -258,8 +257,8 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `chat-queue.ts`: Pure helpers for the queue of a chat: moving a waiting message up or down, and taking one out to send it now.
 - `chat-quote.ts`: Pure helpers for quoting a span of an agent answer in the next prompt.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
-- `chat-secrets.ts`: Secrets of a chat message.
 - `chat-scroll.ts`: When a chat thread follows its end.
+- `chat-secrets.ts`: Secrets of a chat message.
 - `chat-stash.ts`: Pure helpers for the chat composer stash: a short list of half-written prompts and their attachments, capped so the file in the app data folder stays small.
 - `chat-steer.ts`: Pure helpers for steering a follow-up into a running turn: inject when the agent process accepts it, otherwise keep the message on the existing chat queue.
 - `chat-turns.ts`: Where a jump to the previous or next message of the person lands in a chat thread.
@@ -318,8 +317,8 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `plugin-permissions.ts`: The permission checks of the extension API (.docs/adr/0002-plugin-api.md): what a plugin asks for is compared with what it declared in its manifest, and anything not declared is refused.
 - `plugin-profiles.ts`: Extension profiles: a named set of plugins for a project or a team, each kept with the wish it was built from, so the set can be picked by a workspace, moved to another machine as one file and rebuilt by a coding agent after an update of the app.
 - `plugin-sdk.ts`: The SDK side of the extension API, version 1 (.docs/adr/0002-plugin-api.md): what a plugin's entry file exports and what it gets from the app.
-- `pr-issues.ts`: Pure helper that finds the issues a pull request closes or mentions, from its title and description.
 - `pr-artifacts.ts`: Reads the answers of the GitHub Actions API about the build artifacts of a pull request: where the pull request lives, the workflow runs of its last commit and the files each run left.
+- `pr-issues.ts`: Pure helper that finds the issues a pull request closes or mentions, from its title and description.
 - `pr-watch.ts`: Pure helpers for watching a pull request from a session: parse a number or URL, fingerprint a snapshot, and stop on merge, close, or a quiet streak.
 - `preferences.ts`: The person's choices about how the Agent looks and behaves that used to be fixed in the code: the accent colour, density and font of the interface, the sidebar, the panel layout, which agent events notify, the keyboard shortcuts, a default model per agent, date and number formats, the tray and the view shown at start.
 - `prices.ts`: The dated price table behind the cost estimates: data, not code.
@@ -334,8 +333,8 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `prompt-text.ts`: Cleans text that came from a project's files before it goes into an agent's terminal as a prompt.
 - `pull-request.ts`: Pure helpers for GitHub pull requests as GitHub CLI returns them: a list item, a detail, a short summary of status checks, and the saved-view filters of the pull requests panel.
 - `quiet.ts`: Rules of quiet notifications, shared by the main process, the settings screen and the tests.
-- `recent-sessions.ts`: Keeps the sessions in the order they were used, for Ctrl+Tab between recently used sessions.
 - `recent-searches.ts`: Pure helpers for the recent searches of the session history: the last searches, newest first, without repeats that differ only in case or spaces, at most MAX_RECENT_SEARCHES.
+- `recent-sessions.ts`: Keeps the sessions in the order they were used, for Ctrl+Tab between recently used sessions.
 - `recent-work.ts`: The pure rules of the "Recent work" card: which agent sessions belong to which task, which day counts as the last working day, and whether to offer the last session or a fresh one from the state file.
 - `remote-view.ts`: The pages of the remote view: a phone or a browser on the same local network opens a link with a secret token and follows the chat threads and terminal panes of this computer, and sends a message to a chat thread with a plain form while control from the phone is on.
 - `resources.ts`: The model of the Resources view and the parsers of the operating systems' own tools, shared by the main process, the demo and the tests.
@@ -541,7 +540,7 @@ Renderer helpers, the IPC proxy and the demo API.
 
 - `accessibility.ts`: Applies accessibility settings, page scaling, guest zoom, and reduced-motion behavior.
 - `api.ts`: Provides the typed renderer API over the Electron preload bridge or demo mock.
-- `appearance.ts`: The look every window of the app shares: the theme, the accessibility settings and the number and date formats from Settings, kept up to date when the settings or the system change.
+- `appearance.ts`: The look every window of the app shares: the theme, the accessibility settings, the number and date formats and the hiding of private data from Settings, kept up to date when the settings or the system change.
 - `chat-scroll.ts`: Keeps a chat thread at its end while messages arrive, by the rules of @shared/chat-scroll.
 - `chat-turns.ts`: Alt+PageUp and Alt+PageDown move a chat thread to the previous or next message of the person.
 - `cost.ts`: The cost settings of the interface in one hook: the price table in force (the shipped one with the user's overrides, rebuilt only when they change), the rate of the chosen currency, whether cost is on for a place, and the functions that price a usage row and format an amount in the interface language.
@@ -551,7 +550,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `fit.ts`: Keeps the app's own floating boxes inside the window: the overlays that do not come from the kit (whose React Aria popovers flip and shift on their own), such as the label menu opened at the pointer, the session peek beside the sidebar and the menus that open above a composer.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
 - `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
-- `mark-seen.ts`: Marks a finished or unseen session as looked at while its pane is on screen and the window has the focus.
+- `mark-seen.ts`: Marks a finished or unseen session as looked at while its pane is on screen and the window has the focus, unless the person marked it as unseen and has not opened it anew (unread.ts).
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions.
 - `mask.ts`: Hides secrets, account details and pairing codes in the window while the person shares or records the screen (setting maskPrivate).
 - `mock-cast.ts`: The shared demo cast of Skribly as the demo mode uses it: the people, projects and labels of demo-cast.json, the Agent's copy of core's cast (scripts/demo-cast.mjs writes it, test/demo-cast.test.ts compares it with core).

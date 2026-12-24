@@ -10,14 +10,14 @@ import {
   type ArtifactRun,
   type PrArtifact
 } from '@shared/pr-artifacts'
-import { run, which } from '../env'
+import { which } from '../env'
 import { eachSequential } from '../sequential'
+import { ghRun } from './gh-account'
 import { prNumber } from './github'
 import { guard } from './network'
 import { getProject } from './projects'
 
 const MAX_RUNS = 20
-const ENV = { GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', NO_COLOR: '1' }
 
 export async function prArtifacts(projectId: string, number: number): Promise<PrArtifact[]> {
   const n = prNumber(number)
@@ -26,7 +26,7 @@ export async function prArtifacts(projectId: string, number: number): Promise<Pr
   guard('pull-requests')
   const cwd = getProject(projectId).path
   const read = async (args: string[]): Promise<unknown> => {
-    const r = await run(gh, args, { cwd, timeout: 30_000, env: ENV })
+    const r = await ghRun(gh, args, { cwd, timeout: 30_000 })
     if (r.code !== 0) throw new Error(r.stderr.trim() || 'Nie udało się wczytać artefaktów.')
     try {
       return JSON.parse(r.stdout) as unknown
