@@ -205,6 +205,19 @@ export function StageModelSettings() {
           label="Kompaktuj sam"
         />
       </div>
+      <div className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
+        <span className="grow">
+          <span className="small">Nie usypiaj komputera, gdy agenci pracują</span>
+          <span className="tiny muted" style={{ display: 'block' }}>
+            Dopóki któraś sesja pracuje, komputer nie przechodzi w uśpienie. Ekran może się wyłączyć.
+          </span>
+        </span>
+        <Switch
+          on={settings.keepAwake}
+          onChange={(keepAwake) => void attempt(() => saveSettings({ keepAwake }))}
+          label="Nie usypiaj komputera, gdy agenci pracują"
+        />
+      </div>
       <div className="col" style={{ gap: 8 }}>
         <div>
           <div className="small">Pule równoległości</div>

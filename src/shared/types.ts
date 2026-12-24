@@ -1212,6 +1212,7 @@ export interface Settings extends Preferences {
   startQueueLimit: number
   compactAt: number
   autoCompact: boolean
+  keepAwake: boolean
   concurrencyPools: ConcurrencyPool[]
   cost: CostSettings
   experimental: ExperimentalSettings

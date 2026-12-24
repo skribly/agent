@@ -19,6 +19,14 @@ import { runHeadless } from './headless'
 import type { SteerReason } from '@shared/chat-steer'
 
 const running = new Map<string, AbortController>()
+const runningListeners = new Set<() => void>()
+const runningChanged = (): void => runningListeners.forEach((listener) => listener())
+
+export function onChatRunningChange(listener: () => void): void {
+  runningListeners.add(listener)
+}
+
+export const runningChats = (): number => running.size
 const live = new Map<string, { write?: (text: string) => boolean }>()
 
 const withoutSecrets = (event: ChatEvent, env: Record<string, string>): ChatEvent => {
@@ -60,6 +68,7 @@ export async function chatSend(opts: {
   running.get(opts.chatId)?.abort()
   const controller = new AbortController()
   running.set(opts.chatId, controller)
+  runningChanged()
   live.set(opts.chatId, {})
   try {
     const env = opts.secrets?.length ? await chatSecretEnv(opts.secrets) : undefined
@@ -90,6 +99,7 @@ export async function chatSend(opts: {
     if (running.get(opts.chatId) === controller) {
       running.delete(opts.chatId)
       live.delete(opts.chatId)
+      runningChanged()
     }
   }
 }
@@ -98,4 +108,5 @@ export function chatStop(chatId: string): void {
   running.get(chatId)?.abort()
   running.delete(chatId)
   live.delete(chatId)
+  runningChanged()
 }
