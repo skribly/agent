@@ -38,6 +38,8 @@
 import {
   Archive,
   ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
   BookMarked,
   BookmarkPlus,
   Clock,
@@ -268,6 +270,8 @@ const loadQuiet = (): boolean => {
 
 export function ChatThread({ chat }: { chat: Chat }) {
   const unqueue = useChats((s) => s.unqueue)
+  const moveQueued = useChats((s) => s.moveQueued)
+  const sendQueuedNow = useChats((s) => s.sendQueuedNow)
   const end = useRef<HTMLDivElement>(null)
   const quoteInto = useChats((s) => s.quoteInto)
   const chats = useChats((s) => s.chats)
@@ -375,6 +379,40 @@ export function ChatThread({ chat }: { chat: Chat }) {
         <div key={`queued-${i}`} className="bubble queued">
           <div className="row tiny muted" style={{ gap: 4 }}>
             <Clock size={12} aria-hidden /> <span className="grow">{q.hint || 'Czeka na koniec odpowiedzi'}</span>
+            <IconButton
+              label="Przesuń wyżej w kolejce"
+              size="sm"
+              isDisabled={i === 0}
+              onPress={() => moveQueued(chat.id, i, -1)}
+            >
+              <ArrowUp />
+            </IconButton>
+            <IconButton
+              label="Przesuń niżej w kolejce"
+              size="sm"
+              isDisabled={i === (chat.queue?.length ?? 0) - 1}
+              onPress={() => moveQueued(chat.id, i, 1)}
+            >
+              <ArrowDown />
+            </IconButton>
+            <IconButton
+              label="Wyślij teraz"
+              size="sm"
+              onPress={() =>
+                void sendQueuedNow(chat.id, i).then((ok) => {
+                  if (!ok)
+                    useApp
+                      .getState()
+                      .toast(
+                        'info',
+                        'Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.'
+                      )
+                  return ok
+                })
+              }
+            >
+              <Send />
+            </IconButton>
             <IconButton label="Usuń z kolejki" size="sm" onPress={() => unqueue(chat.id, i)}>
               <X />
             </IconButton>
