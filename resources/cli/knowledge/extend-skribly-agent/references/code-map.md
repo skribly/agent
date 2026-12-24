@@ -306,6 +306,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `plugin-permissions.ts`: The permission checks of the extension API (.docs/adr/0002-plugin-api.md): what a plugin asks for is compared with what it declared in its manifest, and anything not declared is refused.
 - `plugin-profiles.ts`: Extension profiles: a named set of plugins for a project or a team, each kept with the wish it was built from, so the set can be picked by a workspace, moved to another machine as one file and rebuilt by a coding agent after an update of the app.
 - `plugin-sdk.ts`: The SDK side of the extension API, version 1 (.docs/adr/0002-plugin-api.md): what a plugin's entry file exports and what it gets from the app.
+- `pr-issues.ts`: Pure helper that finds the issues a pull request closes or mentions, from its title and description.
 - `pr-watch.ts`: Pure helpers for watching a pull request from a session: parse a number or URL, fingerprint a snapshot, and stop on merge, close, or a quiet streak.
 - `preferences.ts`: The person's choices about how the Agent looks and behaves that used to be fixed in the code: the accent colour, density and font of the interface, the sidebar, the panel layout, which agent events notify, the keyboard shortcuts, a default model per agent, date and number formats, the tray and the view shown at start.
 - `prices.ts`: The dated price table behind the cost estimates: data, not code.
