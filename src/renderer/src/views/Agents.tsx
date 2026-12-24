@@ -34,6 +34,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  RefreshCw,
   Rows2,
   Send,
   Server,
@@ -85,7 +86,7 @@ import { markOnboarding } from '../components/Onboarding'
 import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '../components/Install'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
-import { useChats, type Chat } from '../store/chats'
+import { regenerateTitle, useChats, type Chat } from '../store/chats'
 import { pruneRecent, stepRecent, touchRecent } from '@shared/recent-sessions'
 import { leaves, useLayout, type Dir, type Node, type PaneRef, type TabLayout } from '../store/layout'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
@@ -847,6 +848,7 @@ function TermPane({
 function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose: () => void }) {
   const focus = useLayout((s) => s.focus)
   const zoom = useLayout((s) => s.zoom)
+  const settings = useApp((s) => s.settings)
   return (
     <div
       className={`agent-pane ${tab.focused === chat.id ? 'focused' : ''} ${chat.busy ? 's-working' : ''}`}
@@ -863,6 +865,20 @@ function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose:
           }}
         />
         <span className="title ellipsis">{chat.title}</span>
+        {settings?.shortText && chat.messages.some((m) => m.role === 'user') ? (
+          <IconButton
+            label="Utwórz tytuł ponownie"
+            size="sm"
+            onPress={() =>
+              void regenerateTitle(chat.id).then((ok) => {
+                if (!ok) useApp.getState().toast('info', tr('Nie udało się utworzyć tytułu.'))
+                return undefined
+              })
+            }
+          >
+            <RefreshCw />
+          </IconButton>
+        ) : null}
         <span className="badge">
           <MessageSquare /> czat
         </span>
