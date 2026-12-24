@@ -9,6 +9,8 @@
  * - Choosing a session reopens it in its own folder with the agent's resume command, built in the main process
  *   from fixed parts and a checked id. An agent without a resume command, or a session whose agent has none,
  *   offers a new session in that folder instead; a folder that is gone says so and offers nothing.
+ * - A search is remembered when a session found with it is opened. The last searches show under the search box while it
+ *   is empty, so one of them can be picked again, and they can be cleared. They stay in localStorage on this computer.
  * - Nothing runs on its own: the list is read when the window opens and when the person presses refresh.
  * - "Otwórz w" chooses a terminal pane or an in-app chat. A chat keeps the session id, so the next message continues
  *   that session through the agent's headless resume; its title is the agent and a short id, not the first line.
@@ -18,6 +20,7 @@ import { FolderOpen, GitBranch, History, RefreshCw, Search } from 'lucide-react'
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react'
 import type { HistoryResult, HistorySession } from '@shared/types'
 import { HISTORY_AGENTS, filterSessions, sumTokens } from '@shared/history'
+import { readRecentSearches, rememberSearch } from '@shared/recent-searches'
 import { canOpenInChat, importNote, importTitle, readTarget, type HistoryTarget } from '@shared/history-import'
 import { useChats } from '../store/chats'
 import { tr } from '../i18n/current'
@@ -29,6 +32,22 @@ import { Button } from '@skribly/ui/actions'
 import { Segmented } from '@skribly/ui/navigation'
 
 const TARGET_KEY = 'skribly.history.target'
+const RECENT_KEY = 'skribly.history.recentSearches'
+
+const loadRecent = (): string[] => {
+  try {
+    return readRecentSearches(localStorage.getItem(RECENT_KEY))
+  } catch {
+    return []
+  }
+}
+
+const saveRecent = (list: string[]): void => {
+  try {
+    if (list.length) localStorage.setItem(RECENT_KEY, JSON.stringify(list))
+    else localStorage.removeItem(RECENT_KEY)
+  } catch {}
+}
 
 const stamp = (t: number): string => {
   try {
@@ -69,6 +88,15 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
   const [failed, setFailed] = useState(false)
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
+  const [recent, setRecent] = useState<string[]>(loadRecent)
+  const remember = () => {
+    if (!query.trim()) return
+    setRecent((list) => {
+      const next = rememberSearch(list, query)
+      saveRecent(next)
+      return next
+    })
+  }
   const [agent, setAgent] = useState('all')
   const [scope, setScope] = useState<'project' | 'all'>(current ? 'project' : 'all')
   const [active, setActive] = useState(0)
@@ -126,6 +154,7 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
 
   const open = (s: HistorySession | undefined) => {
     if (!s || busy || !s.exists) return
+    remember()
     if (target === 'chat' && canOpenInChat(s)) {
       const chats = useChats.getState()
       const id = chats.open({
@@ -265,6 +294,37 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
           <RefreshCw /> Odśwież
         </Button>
       </div>
+
+      {recent.length && !query.trim() ? (
+        <div className="row wrap" style={{ gap: 6, marginTop: 8 }} role="group" aria-label="Ostatnie wyszukiwania">
+          <span className="muted" style={{ fontSize: 11.5 }}>
+            Ostatnie wyszukiwania:
+          </span>
+          {recent.map((item) => (
+            <Button
+              key={item}
+              size="sm"
+              variant="outline"
+              onPress={() => {
+                setQuery(item)
+                setActive(0)
+              }}
+            >
+              {item}
+            </Button>
+          ))}
+          <Button
+            size="sm"
+            variant="ghost"
+            onPress={() => {
+              setRecent([])
+              saveRecent([])
+            }}
+          >
+            Wyczyść ostatnie wyszukiwania
+          </Button>
+        </div>
+      ) : null}
 
       <div className="muted" style={{ fontSize: 11.5, margin: '8px 0' }} aria-live="polite">
         {loading
