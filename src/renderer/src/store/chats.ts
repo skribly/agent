@@ -37,6 +37,7 @@ import { parseChatGoal, withGoal, type ChatGoal } from '@shared/chat-goal'
 import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@shared/chat-rewind'
 import { forkMessages, forkTitle } from '@shared/chat-fork'
 import { decideSteer, steerQueueHint } from '@shared/chat-steer'
+import { moveQueued, takeQueuedAt, withQueuedFiles } from '@shared/chat-queue'
 import { FRESH_TEXT, isFresh, sinceFresh, startFresh } from '@shared/chat-fresh'
 
 export interface ChatMessage {
@@ -105,6 +106,8 @@ interface ChatState {
   patch: (id: string, patch: Partial<Chat>) => void
   stop: (id: string) => void
   unqueue: (id: string, index: number) => void
+  moveQueued: (id: string, index: number, delta: -1 | 1) => void
+  sendQueuedNow: (id: string, index: number) => Promise<boolean>
   close: (id: string) => void
   composerInsert?: { chatId: string; chunk: string; at: number; replace?: boolean }
   quoteInto: (chatId: string, span: string) => void
@@ -241,6 +244,34 @@ export const useChats = create<ChatState>((set, get) => ({
     }))
   },
   unqueue: (id, index) => update(id, (c) => ({ ...c, queue: c.queue?.filter((_, i) => i !== index) })),
+  moveQueued: (id, index, delta) =>
+    update(id, (c) => {
+      if (!c.queue) return c
+      const queue = moveQueued(c.queue, index, delta)
+      return queue === c.queue ? c : { ...c, queue }
+    }),
+  sendQueuedNow: async (id, index) => {
+    const chat = get().chats.find((c) => c.id === id)
+    const item = chat?.queue?.[index]
+    if (!chat || !item) return false
+    if (!chat.busy) {
+      update(id, (c) => {
+        const rest = takeQueuedAt(c.queue || [], index).rest
+        return { ...c, queue: rest.length ? rest : undefined }
+      })
+      await get().send(id, item.text, item.files)
+      return true
+    }
+    const result = await api.chatSteer(id, withQueuedFiles(item.text, item.files)).catch(() => ({ ok: false }))
+    if (!result.ok) return false
+    update(id, (c) => {
+      const at = c.queue?.indexOf(item) ?? -1
+      if (at < 0) return c
+      const rest = takeQueuedAt(c.queue || [], at).rest
+      return { ...c, queue: rest.length ? rest : undefined }
+    })
+    return true
+  },
   close: (id) => {
     void api.chatStop(id)
     set({ chats: get().chats.filter((c) => c.id !== id) })
