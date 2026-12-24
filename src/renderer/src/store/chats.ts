@@ -20,7 +20,8 @@
  * the messages after the last marker (src/shared/chat-fresh.ts). A side chat is a separate docked chat that keeps a
  * small read-only context of the main thread (src/shared/side-chat.ts) and sends it with its first message; the main
  * thread never sees the side chat. With a short-text model set in the settings, a chat gets a title once, after its
- * first answer (src/shared/short-text.ts).
+ * first answer (src/shared/short-text.ts). The names of the secrets attached to a chat are saved with it, never a value
+ * (src/shared/chat-secrets.ts); every message tells the agent which ones it can use.
  */
 
 import { parseSide, sideContext, sideNote, sidePrompt, sideTitle, type SideOf } from '@shared/side-chat'
@@ -37,6 +38,7 @@ import { quoteBlock } from '@shared/chat-quote'
 import { parseChatGoal, withGoal, type ChatGoal } from '@shared/chat-goal'
 import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@shared/chat-rewind'
 import { forkMessages, forkTitle } from '@shared/chat-fork'
+import { parseSecretNames, withSecretNote } from '@shared/chat-secrets'
 import { decideSteer, steerQueueHint } from '@shared/chat-steer'
 import { moveQueued, takeQueuedAt, withQueuedFiles } from '@shared/chat-queue'
 import { FRESH_TEXT, isFresh, sinceFresh, startFresh } from '@shared/chat-fresh'
@@ -80,6 +82,7 @@ export interface Chat {
   side?: SideOf
   scratch?: boolean
   titled?: boolean
+  secrets?: string[]
 }
 
 export interface ChatStats {
@@ -162,7 +165,8 @@ export const useChats = create<ChatState>((set, get) => ({
       : label
     const head = parseHead(await api.gitHead(chat.cwd).catch(() => undefined))
     const replay = chat.rewound === true || chat.forked === true
-    const prompt = withGoal(`${text.trim() || 'Przeczytaj załączone pliki.'}${extra?.context || ''}`, chat.goal)
+    const body = `${text.trim() || 'Przeczytaj załączone pliki.'}${extra?.context || ''}`
+    const prompt = withGoal(withSecretNote(body, chat.secrets), chat.goal)
     const outgoing = chat.handoffFrom
       ? handoffPrompt({
           from: agentLabel(chat.handoffFrom),
@@ -193,7 +197,8 @@ export const useChats = create<ChatState>((set, get) => ({
       permissionMode: resolvePermissionMode(chat),
       model: extra?.model || chat.model,
       effort: chat.effort,
-      files
+      files,
+      ...(chat.secrets?.length ? { secrets: chat.secrets } : {})
     })
   },
   switchAgent: (id, agent) => {
@@ -403,6 +408,7 @@ export const restoreChats = (saved: Chat[]): Chat[] =>
         const issue = parseIssueLink(c.issue)
         if (issue) next.issue = issue
         else delete next.issue
+        next.secrets = parseSecretNames(c.secrets)
         const side = parseSide(c.side)
         if (side) next.side = side
         else delete next.side

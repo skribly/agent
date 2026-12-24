@@ -42,6 +42,27 @@ kept in `session-park.json` too.
 Drafts live in `chat-stash.json` in the app data folder, at most 100. Nothing in them reaches a model until you restore
 a draft and send it. An empty draft cannot be stashed.
 
+## Give a chat a secret
+
+An API key in a message ends up in the agent's history and in the saved chat. The composer keeps it out:
+
+1. Paste text with a key in it. The key turns into a chip such as `$VAULT_GITHUB`, and only that name stays in the text.
+2. Press the chip to check the masked value and change the name, then **Store and attach**. **Leave it in the text**
+   puts the key back when it was not a secret. Sending or stashing the draft stores new chips by itself.
+3. The key button in the composer toolbar adds a secret by hand, attaches one stored earlier, or deletes it.
+
+The value goes to the password store of the system and stays out of the window after that. Every message of the chat
+starts the agent with its attached secrets as environment variables, so it can run
+`GITHUB_TOKEN=$VAULT_GITHUB gh release list`. A value the agent repeats in its answer is shown as the name. Press **×** on
+a chip to stop giving that secret to the chat.
+
+- Every name starts with `VAULT_`, so a secret never replaces a variable the agent reads for itself.
+- An agent with the variable can still use the value in any command it runs. Give a chat only what the task needs.
+- A terminal session is a running program, so it does not get new variables; the chips are in the chat composer only.
+- Codex can be set to leave names with `KEY`, `SECRET` or `TOKEN` out of the commands it runs
+  (`shell_environment_policy` in its configuration). Choose a name without these words there.
+- Only keys in a shape of a known service, or a line such as `SOME_API_KEY=value`, are recognised.
+
 ## Rewind to a message
 
 On one of your messages in a chat, choose **Rewind to this message**. That prompt returns to the composer and the later

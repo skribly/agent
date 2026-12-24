@@ -54,6 +54,7 @@ export interface HeadlessOptions {
   timeoutMs?: number
   onEvent?: (event: ChatEvent) => void
   signal?: AbortSignal
+  env?: Record<string, string>
 }
 
 export function withOptions(
@@ -230,7 +231,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
   return new Promise((resolve, reject) => {
     const child = spawn(command.file, command.args, {
       cwd: opts.cwd,
-      env: { ...process.env, ...trackerVars, NO_COLOR: '1', FORCE_COLOR: '0' },
+      env: { ...process.env, ...trackerVars, ...opts.env, NO_COLOR: '1', FORCE_COLOR: '0' },
       windowsHide: true,
       windowsVerbatimArguments: command.windowsVerbatimArguments
     })

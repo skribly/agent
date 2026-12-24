@@ -1373,7 +1373,11 @@ export interface Api {
     model?: string
     effort?: string
     files?: string[]
+    secrets?: string[]
   }): Promise<void>
+  chatSecrets(): Promise<string[]>
+  chatSecretSave(name: string, value: string): Promise<string[]>
+  chatSecretRemove(name: string): Promise<string[]>
   agentToolbox(agent: AgentId, cwd: string, force?: boolean): Promise<AgentToolbox>
   termStats(id: string): Promise<SessionStats>
   termSend(id: string, text: string): Promise<void>
