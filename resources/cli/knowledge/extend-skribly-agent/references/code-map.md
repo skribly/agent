@@ -258,8 +258,10 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `chat-quote.ts`: Pure helpers for quoting a span of an agent answer in the next prompt.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
 - `chat-secrets.ts`: Secrets of a chat message.
+- `chat-scroll.ts`: When a chat thread follows its end.
 - `chat-stash.ts`: Pure helpers for the chat composer stash: a short list of half-written prompts and their attachments, capped so the file in the app data folder stays small.
 - `chat-steer.ts`: Pure helpers for steering a follow-up into a running turn: inject when the agent process accepts it, otherwise keep the message on the existing chat queue.
+- `chat-turns.ts`: Where a jump to the previous or next message of the person lands in a chat thread.
 - `cli-update.ts`: How the app tells that a newer version of an agent's CLI exists, and which command updates it.
 - `clip.ts`: Cuts a text to a number of UTF-16 units without leaving half of a surrogate pair at its end: `slice` can cut an emoji in two, and the lone half is not a valid character (a model API refuses it, a file shows a replacement mark).
 - `closed-tabs.ts`: Pure helper for reopening a closed editor tab of the Code view: the list of closed tabs, newest last, at most MAX_CLOSED_TABS.
@@ -538,6 +540,8 @@ Renderer helpers, the IPC proxy and the demo API.
 - `accessibility.ts`: Applies accessibility settings, page scaling, guest zoom, and reduced-motion behavior.
 - `api.ts`: Provides the typed renderer API over the Electron preload bridge or demo mock.
 - `appearance.ts`: The look every window of the app shares: the theme, the accessibility settings and the number and date formats from Settings, kept up to date when the settings or the system change.
+- `chat-scroll.ts`: Keeps a chat thread at its end while messages arrive, by the rules of @shared/chat-scroll.
+- `chat-turns.ts`: Alt+PageUp and Alt+PageDown move a chat thread to the previous or next message of the person.
 - `cost.ts`: The cost settings of the interface in one hook: the price table in force (the shipped one with the user's overrides, rebuilt only when they change), the rate of the chosen currency, whether cost is on for a place, and the functions that price a usage row and format an amount in the interface language.
 - `deep-link-open.ts`: Opens what an "Open in Skribly Agent" link names: the Tasks view of the project that holds the task, with a short notice, or the Tasks view with a notice that the task is not in any project yet.
 - `doc-render.tsx`: Renders a project's Markdown document for the Documents view as React elements, read only.

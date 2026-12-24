@@ -33,7 +33,8 @@
  * a project; the next message then carries the earlier turns into the project folder. Typing `@` lists the other chat
  * sessions and `#` the open pull requests; a pick becomes a chip, and on send the chips add a short context block to
  * the prompt (src/shared/chat-mentions.ts). The arrow keys move through the list, Enter or Tab picks, and Escape drops
- * the trigger. An API key in a paste becomes a chip and only its name stays in the text (ChatSecrets.tsx).
+ * the trigger. An API key in a paste becomes a chip and only its name stays in the text (ChatSecrets.tsx). The thread
+ * follows its end only while the person is there (lib/chat-scroll.ts).
  */
 import {
   Archive,
@@ -83,8 +84,10 @@ import type { PrWatch } from '@shared/pr-watch'
 import { GuestProposals, GuestShareButton } from './GuestShare'
 import { api, on } from '../lib/api'
 import { tr } from '../i18n'
+import { useFollowEnd } from '../lib/chat-scroll'
 import { fitAbove } from '../lib/fit'
 import { formatShortcut } from '../lib/shortcuts'
+import { useTurnJump } from '../lib/chat-turns'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
 import { otherChatUsesTree, userTurns } from '@shared/chat-rewind'
@@ -306,9 +309,8 @@ export function ChatThread({ chat }: { chat: Chat }) {
       }
       return !was
     })
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
-  }, [chat.messages, chat.queue])
+  useFollowEnd(end, chat)
+  const place = useTurnJump(end)
   useEffect(() => {
     const onUp = () => {
       const root = end.current?.parentElement
@@ -362,7 +364,7 @@ export function ChatThread({ chat }: { chat: Chat }) {
   }
 
   return (
-    <div className="chat">
+    <section className="chat" aria-label="Rozmowa" tabIndex={0}>
       {log.length ? (
         <div className="toolbar-row chat-activity">
           <Button size="sm" variant="ghost" onPress={() => toggleQuiet()}>
@@ -461,8 +463,11 @@ export function ChatThread({ chat }: { chat: Chat }) {
           pokazuje polecenia.
         </p>
       )}
+      <output className="sr-only" data-no-i18n>
+        {place}
+      </output>
       <div ref={end} />
-    </div>
+    </section>
   )
 }
 

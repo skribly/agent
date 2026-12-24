@@ -22,6 +22,8 @@ const MAC: Record<string, string> = {
   esc: 'Esc',
   tab: '⇥',
   backspace: '⌫',
+  pageup: '⇞',
+  pagedown: '⇟',
   space: 'Space'
 }
 const PC: Record<string, string> = {
@@ -36,6 +38,8 @@ const PC: Record<string, string> = {
   esc: 'Esc',
   tab: 'Tab',
   backspace: 'Backspace',
+  pageup: 'PageUp',
+  pagedown: 'PageDown',
   space: 'Space'
 }
 const ORDER = ['ctrl', 'alt', 'option', 'shift', 'mod', 'cmd', 'meta']
