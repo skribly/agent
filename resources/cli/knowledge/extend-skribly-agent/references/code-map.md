@@ -276,6 +276,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `markdown-preview.ts`: Which files of the Code view open as a rendered Markdown preview: a .md or .markdown file opened from the file tree (a new tab, with no line to jump to).
 - `markdown-table.ts`: The Markdown tables of an agent's answer and the ways to copy one: the GFM pipe tables (a header row, a separator row of one or more dashes with optional colons, then the body rows) found outside code fences, as tab-separated text for a spreadsheet and as a plain HTML table for documents and mail.
 - `merge-request.ts`: The address of the "new merge request" page of a forge, for GitHub and GitLab alike.
+- `missing-folder.ts`: Decides whether a pane starts without its working folder: a local folder that was given but no longer exists, so the pane falls back to the home folder.
 - `next-prompt.ts`: Suggests the next message of a chat session, on request: the last turns go to a one-shot, read-only agent that answers with a single message the person might send next.
 - `opencode-provider.ts`: An OpenAI-compatible provider for OpenCode: the checks of what the person types and the provider entry that goes into OpenCode's own configuration.
 - `own-method.ts`: Looks up a method by name in a fixed table of handlers: the IPC handlers of src/main/ipc.ts and the control API methods of src/main/services/control.ts.

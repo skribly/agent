@@ -796,6 +796,14 @@ function TermPane({
             wznowiony
           </span>
         )}
+        {t.cwdMissing && (
+          <span
+            className="badge warn"
+            title="Folder roboczy tego panelu już nie istnieje, więc panel wystartował w folderze domowym."
+          >
+            brak folderu
+          </span>
+        )}
         {!t.worktree && project && (
           <span className="badge ellipsis" style={{ maxWidth: 140 }}>
             {project.name}
