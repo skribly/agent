@@ -17,6 +17,7 @@ import {
   Cloud,
   Contrast,
   Download,
+  EyeOff,
   FolderPlus,
   GitBranch,
   Link2,
@@ -57,6 +58,7 @@ import {
 } from '@shared/preferences'
 import { setFormats } from './lib/format'
 import { applyAccessibility } from './lib/accessibility'
+import { setMask } from './lib/mask'
 import { applyTheme, builtinTheme } from './lib/theme'
 import { NAV } from './nav'
 import { attempt, useApp, type ViewId } from './store/app'
@@ -315,6 +317,8 @@ export function App() {
   const dockSize = drag && drag.base === savedDock ? drag.width : savedDock
   useLanguage(settings?.language)
   const uiLanguage = useI18n((s) => s.lang)
+  const masked = settings?.maskPrivate === true
+  useEffect(() => setMask(masked), [masked])
 
   useEffect(() => {
     const before = useApp.getState().view
@@ -509,6 +513,20 @@ export function App() {
       <span className="spacer" />
       <TitleLimits />
       <div className="title-actions" data-tour="title-actions">
+        {masked && (
+          <Tooltip content="Dane prywatne są ukryte. Kliknij, żeby je pokazać">
+            <ToggleButton
+              variant="ghost"
+              size="sm"
+              className="title-btn"
+              isSelected
+              onChange={() => void attempt(() => state.saveSettings({ maskPrivate: false }))}
+              aria-label="Ukrywanie danych prywatnych"
+            >
+              <EyeOff />
+            </ToggleButton>
+          </Tooltip>
+        )}
         <Tooltip content={`Panel agenta (${formatShortcut(shortcuts.dock)})`}>
           <ToggleButton
             variant="ghost"

@@ -86,6 +86,7 @@ import { PolicySettings } from '../components/PolicySettings'
 import { CostSettings } from '../components/CostSettings'
 import { TransferSettings } from '../components/TransferSettings'
 import { api, isMac, platform } from '../lib/api'
+import { reloadNames } from '../lib/mask'
 import { UPDATE_TEXT } from '../lib/update-text'
 import { AboutSettings } from '../components/AboutSettings'
 import { NAV, NAV_BOTTOM } from '../nav'
@@ -710,6 +711,7 @@ function Trackers() {
           onClose={() => setEditing(undefined)}
           onSaved={(saved) => {
             setEditing(undefined)
+            void reloadNames()
             useApp.getState().toast('ok', `Zapisano tracker „${saved.name}”.`)
             void load().then(() => (saved.hasSecret ? test(saved.id) : undefined))
           }}

@@ -1185,6 +1185,7 @@ export interface Settings extends Preferences {
   autoUpdate: boolean
   updateChannel: UpdateChannel
   networkOff: boolean
+  maskPrivate: boolean
   historyConsent: HistoryConsent
   historyTranscript: boolean
   shortText?: ShortTextModel

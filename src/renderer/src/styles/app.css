@@ -73,6 +73,15 @@ body {
 ::selection {
   background: var(--sk-selected);
 }
+::highlight(private) {
+  background-color: #767676;
+  color: transparent;
+  text-decoration: none;
+}
+[data-mask] [data-private],
+[data-private-text] {
+  -webkit-text-security: disc;
+}
 @layer base {
   a {
     color: var(--accent);

@@ -294,6 +294,7 @@ const DEFAULT_SETTINGS: Settings = {
   autoUpdate: true,
   updateChannel: 'stable',
   networkOff: false,
+  maskPrivate: false,
   historyConsent: {},
   historyTranscript: false,
   trackerWatch: true,

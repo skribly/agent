@@ -32,6 +32,7 @@ import type { ActivityConfig, ActivityConfigState, VcsAccount, VcsCliStatus, Vcs
 import { normalizeInstanceUrl, tokenPageUrl, VCS_LABELS } from '@shared/vcs'
 import { api, isMac, on } from '../lib/api'
 import { ago, plural } from '../lib/format'
+import { reloadNames } from '../lib/mask'
 import { attempt, useApp } from '../store/app'
 import { runInstall } from './Install'
 import { Empty, focusOnMount, Modal, RefInput, Spinner, Switch } from './ui'
@@ -716,6 +717,7 @@ export function VcsSettings() {
             setConnecting(false)
             useApp.getState().toast('ok', `Połączono: ${VCS_LABELS[a.kind]} (${a.login}).`)
             void load()
+            void reloadNames()
             void api.activity(true).catch(() => undefined)
           }}
         />

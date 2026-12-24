@@ -77,6 +77,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { key: 'cdpPort', label: 'Port', section: 'browser' },
   { key: 'docker', label: 'Monitorowanie kontenerów', section: 'docker' },
   { key: 'agentGuard', label: 'Włącz strażnika', section: 'guard' },
+  { key: 'maskPrivate', label: 'Ukryj dane prywatne na czas udostępniania ekranu', section: 'privacy' },
   { key: 'networkOff', label: 'Bez połączeń sieciowych aplikacji', section: 'privacy' },
   { key: 'systemCertificates', label: 'Zaufaj magazynowi certyfikatów systemu', section: 'privacy' },
   { key: 'autoUpdate', label: 'Aktualizuj automatycznie', section: 'updates' },
