@@ -10,6 +10,20 @@ context, see when a usage limit resets, watch a pull request, and the limits you
   tomorrow morning** or **For good**. The same menu clears a snooze.
 - Pins and snoozes are kept in `session-park.json` in the app data folder and survive a restart.
 
+## Settle a session automatically
+
+A settled session leaves the attention inbox and the "waiting for you" list for good, until you open it again with the
+same check-mark button. Settings → Sessions & control can set the mark for you; both settings are off by default:
+
+- **Settle sessions without activity** (`settleAfterDays`: never, 1, 3, 7, 14 or 30 days). Activity is an agent's turn, a
+  question or text you type. Opening a settled session again starts the count anew.
+- **Settle sessions after the pull request is merged** (`settleMerged`). The app asks `gh` about the branch checked out in
+  the session's folder every ten minutes, only while a window is visible and network calls are allowed. A base branch,
+  an open pull request of the same branch and commits that are not part of the merged pull request never count.
+
+Only an idle or ended agent session is settled. A session that works or asks, a pinned or snoozed one and a plain
+terminal are left alone. The `settle` command of `.skribly/actions.json` runs only when you settle a session by hand.
+
 ## Stash a draft
 
 1. With text or attachments in the chat composer, press **Stash draft** in the composer toolbar or `⌘S` (`Ctrl+S`).

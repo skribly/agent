@@ -99,6 +99,7 @@ import { searchSettings, SETTINGS_INDEX, type SettingEntry } from '../lib/settin
 import { tr } from '../i18n/current'
 import { plural } from '../lib/format'
 import { validModelName } from '@shared/preferences'
+import { SETTLE_DAYS } from '@shared/session-settle'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { Checkbox, Input, SearchField, Select } from '@skribly/ui/forms'
@@ -1436,6 +1437,31 @@ function Control({ settings }: { settings: Settings }) {
             on={settings.keepSessions}
             onChange={(keepSessions) => save({ keepSessions })}
             label="Agenci działają dalej po restarcie"
+          />
+        </Option>
+        <Option
+          title="Załatwiaj sesje bez aktywności"
+          text="Bezczynna sesja agenta bez żadnej tury i bez wpisywania przez tyle dni dostaje znak „Załatwiona”. Otworzysz ją ponownie tym samym przyciskiem. Przypięte i odłożone sesje zostają."
+        >
+          <Choice
+            label="Załatwiaj sesje bez aktywności"
+            className="choice-narrow"
+            value={String(settings.settleAfterDays)}
+            onChange={(value) => save({ settleAfterDays: Number(value) })}
+            options={SETTLE_DAYS.map((n) => ({
+              value: String(n),
+              label: n ? `${n} ${tr(n === 1 ? 'dzień' : 'dni')}` : tr('Nigdy')
+            }))}
+          />
+        </Option>
+        <Option
+          title="Załatwiaj sesje po scaleniu pull requesta"
+          text="Gdy pull request gałęzi z katalogu sesji zostanie scalony, bezczynna sesja dostaje znak „Załatwiona”. Aplikacja pyta gh co 10 minut, tylko przy widocznym oknie."
+        >
+          <Switch
+            on={settings.settleMerged}
+            onChange={(settleMerged) => save({ settleMerged })}
+            label="Załatwiaj sesje po scaleniu pull requesta"
           />
         </Option>
         <Option

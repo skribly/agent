@@ -300,6 +300,8 @@ const DEFAULT_SETTINGS: Settings = {
   systemCertificates: true,
   restoreSessions: true,
   keepSessions: false,
+  settleAfterDays: 0,
+  settleMerged: false,
   worktreesDir: `${HOME}/Projekty/.worktrees`,
   machines: [{ id: 'm1', label: 'serwer-ci', host: 'deploy@ci.example.com' }],
   controlApi: true,

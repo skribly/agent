@@ -15,6 +15,7 @@ import { DEFAULT_QUIET, normalizeQuiet } from '@shared/quiet'
 import { parsePools } from '@shared/concurrency-pools'
 import { queueLimit } from '@shared/start-queue'
 import { DEFAULT_COMPACT_AT, normalizeCompactAt } from '@shared/compact'
+import { normalizeSettleDays } from '@shared/session-settle'
 import { normalizeStageModels } from '@shared/task-stages'
 import { isThemeChoice } from '@shared/themes'
 import type { Settings } from '@shared/types'
@@ -54,6 +55,8 @@ export const DEFAULT_SETTINGS: Settings = {
   systemCertificates: true,
   restoreSessions: true,
   keepSessions: false,
+  settleAfterDays: 0,
+  settleMerged: false,
   worktreesDir: '',
   machines: [],
   controlApi: true,
@@ -88,6 +91,8 @@ const normalized = (settings: Settings): Settings => ({
   startQueueLimit: queueLimit(settings.startQueueLimit),
   compactAt: normalizeCompactAt(settings.compactAt),
   autoCompact: settings.autoCompact === true,
+  settleAfterDays: normalizeSettleDays(settings.settleAfterDays),
+  settleMerged: settings.settleMerged === true,
   concurrencyPools: parsePools(settings.concurrencyPools),
   cost: normalizeCost(settings.cost),
   experimental: normalizeExperimental(settings.experimental),
