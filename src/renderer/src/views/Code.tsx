@@ -30,7 +30,8 @@ import { ChangesPanel } from '../components/code/ChangesPanel'
 import { PullRequestsPanel } from '../components/code/PullRequestsPanel'
 import { Confirm, type ConfirmSpec } from '../components/code/Confirm'
 import { EditorArea, saveFileTab } from '../components/code/EditorArea'
-import { FileTree } from '../components/code/FileTree'
+import { FileTree, type TreeMenuItem } from '../components/code/FileTree'
+import { absolutePath } from '@shared/file-paths'
 import { flattenTree } from '../components/code/fuzzy'
 import { disposeModel, getEditor } from '../components/code/models'
 import { QuickOpen } from '../components/code/QuickOpen'
@@ -39,7 +40,7 @@ import { useNotes } from '../components/code/notes'
 import { diffTabId, useCode } from '../components/code/store'
 import { Empty } from '../components/ui'
 import { Segmented } from '@skribly/ui/navigation'
-import { api, isMac } from '../lib/api'
+import { api, isDemo, isMac } from '../lib/api'
 import { formatShortcut } from '../lib/shortcuts'
 import { ago } from '../lib/format'
 import { attempt, useApp } from '../store/app'
@@ -47,6 +48,8 @@ import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 
 type Side = 'files' | 'search' | 'changes' | 'history' | 'pulls'
+
+const copyText = (text: string): void => void navigator.clipboard.writeText(text).catch(() => undefined)
 
 export default function Code() {
   const { projectId, projects } = useApp()
@@ -393,6 +396,15 @@ export default function Code() {
                 active={activeTab?.kind === 'file' ? activeTab.path : undefined}
                 onOpen={(p) => openFile(p)}
                 toggle={toggleDir}
+                menuItems={(node): TreeMenuItem[] => {
+                  const full = absolutePath(project?.path ?? '', node.path)
+                  return [
+                    ...(!node.dir ? [{ label: 'Otwórz', run: () => openFile(node.path) }] : []),
+                    { label: 'Kopiuj ścieżkę', run: () => copyText(node.path) },
+                    { label: 'Kopiuj pełną ścieżkę', run: () => copyText(full) },
+                    ...(isDemo ? [] : [{ label: 'Pokaż w folderze', run: () => void api.revealPath(full) }])
+                  ]
+                }}
               />
             </div>
           )}
