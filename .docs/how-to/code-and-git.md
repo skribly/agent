@@ -107,6 +107,14 @@ scope: **Uncommitted** (the working tree and the index against `HEAD`, new files
 
 The notes are the same ones the single-file diff writes, so both views show one list.
 
+## See what a commit changed
+
+Open **History** in the side panel and choose a commit in the graph. Under its subject, hash, author and parents the
+panel lists the files it changed (`A` added, `M` modified, `D` deleted, `R` renamed). Click a file to open its diff in a
+read-only tab. A commit is compared with its first parent, so a merge shows what it brought into its branch; the first
+commit of a repository is compared with nothing. Everything is read from the local repository, nothing is fetched. A
+list longer than 500 files is cut, with the number of the rest under it.
+
 ## Commit
 
 **How to do it:**

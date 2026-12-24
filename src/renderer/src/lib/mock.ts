@@ -30,6 +30,7 @@
 
 import { fetchJsonWith, googleUrl, isLangCode, normalizeKey, translateTexts } from '@shared/i18n'
 import { guardAnswer, parseApproval } from '@shared/approval'
+import type { CommitFile } from '@shared/commit-files'
 import type { AcpTranscript } from '@shared/acp-pane'
 import { checkTranslation, hasErrors } from '@shared/i18n-check'
 import { paneChanges } from '@shared/pane-changes'
@@ -4054,6 +4055,13 @@ function originalOf(project: Project, path: string): string {
   return lines.filter((line, i) => !(line.trim() && i % 7 === 4)).join('\n')
 }
 
+function commitFilesOf(projectId: string, hash: string): CommitFile[] {
+  const at = repoOf(projectId).log.findIndex((c) => c.hash === hash)
+  const all = filesOf(getProject(projectId))
+  const picked = new Set([0, 1, 2].map((i) => all[(Math.max(at, 0) * 3 + i * 5) % all.length]))
+  return [...picked].map((path, i) => ({ path, kind: i === 1 ? 'added' : 'modified' }))
+}
+
 function buildTree(paths: string[], kinds: Map<string, string>): FileNode[] {
   const top: FileNode[] = []
   const dirs = new Map<string, FileNode>()
@@ -7850,6 +7858,20 @@ export const mockApi: Api = {
   async gitLog(projectId, limit = 300) {
     await tick(80, 200)
     return clone(repoOf(projectId).log.slice(0, limit))
+  },
+  async gitCommitFiles(projectId, hash) {
+    await tick()
+    return { files: commitFilesOf(projectId, hash), more: 0 }
+  },
+  async gitCommitDiff(projectId, hash, path) {
+    const project = getProject(projectId)
+    await tick()
+    const added = commitFilesOf(projectId, hash).some((f) => f.path === path && f.kind === 'added')
+    return {
+      original: added ? '' : originalOf(project, path),
+      modified: contentOf(project, path),
+      language: languageOf(path)
+    }
   },
   async gitBranches(projectId) {
     await tick()

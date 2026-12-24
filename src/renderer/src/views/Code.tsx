@@ -27,6 +27,7 @@ import type { FileNode, GitCommit, GitFile, GitStatus, SearchMatch } from '@shar
 import { AgentSend } from '../components/code/AgentSend'
 import { BottomPanel } from '../components/code/BottomPanel'
 import { ChangesPanel } from '../components/code/ChangesPanel'
+import { CommitFiles } from '../components/code/CommitFiles'
 import { PullRequestsPanel } from '../components/code/PullRequestsPanel'
 import { Confirm, type ConfirmSpec } from '../components/code/Confirm'
 import { EditorArea, saveFileTab } from '../components/code/EditorArea'
@@ -439,6 +440,7 @@ export default function Code() {
                   <div className="small muted">
                     Rodzice: {selectedCommit.parents.map((p) => p.slice(0, 8)).join(', ') || '—'}
                   </div>
+                  {projectId && <CommitFiles projectId={projectId} hash={selectedCommit.hash} />}
                 </div>
               ) : (
                 <p className="muted small">
