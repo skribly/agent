@@ -40,6 +40,7 @@ import {
 import type { ProjectActions, SettleRun } from '@shared/project-actions'
 import { emit } from '../bus'
 import { eachSequential } from '../sequential'
+import { shellOf } from '../shell'
 import { run } from '../env'
 import { readJson, writeJson } from '../store'
 import { excludeLocally, git, status } from './git'
@@ -250,11 +251,6 @@ function copyLocalFiles(project: Project, dir: string): number {
   }
   return copied
 }
-
-const shellOf = (command: string): [string, string[]] =>
-  process.platform === 'win32'
-    ? ['cmd.exe', ['/d', '/s', '/c', command]]
-    : [process.env.SHELL || '/bin/sh', ['-c', command]]
 
 export async function prepareWorktree(project: Project, dir: string, wait: boolean): Promise<SetupResult> {
   copyLocalFiles(project, dir)

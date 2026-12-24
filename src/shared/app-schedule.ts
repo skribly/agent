@@ -1,7 +1,9 @@
 /*
  * Pure helpers for schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or
  * pull request appears. The light rule is enforced by the main-process service: a schedule only fires while a window
- * is open. This file only parses definitions and decides whether a clock trigger is due, so it is easy to test.
+ * is open. A schedule may carry a gate: a command of the person that runs first and says with its exit code whether
+ * there is work (0), nothing to do (1) or that it broke (anything else); its last answer is kept in `lastGate`. This
+ * file only parses definitions, reads that answer and decides whether a clock trigger is due, so it is easy to test.
  */
 import { isStageId, type TaskStageId } from './task-stages'
 
@@ -13,6 +15,15 @@ export type ScheduleActionKind = (typeof SCHEDULE_ACTIONS)[number]
 
 export const MAX_SCHEDULES = 30
 export const MAX_SCHEDULE_NAME = 80
+export const MAX_GATE = 500
+
+export const GATE_RESULTS = ['work', 'idle', 'failed'] as const
+export type GateResult = (typeof GATE_RESULTS)[number]
+
+export interface GateAnswer {
+  at: string
+  result: GateResult
+}
 
 export interface ScheduleTriggerAt {
   kind: 'at'
@@ -47,6 +58,8 @@ export interface AppSchedule {
   enabled: boolean
   trigger: ScheduleTrigger
   action: ScheduleAction
+  gate?: string
+  lastGate?: GateAnswer
   lastRunAt?: string
   seenIds?: string[]
 }
@@ -120,6 +133,20 @@ export function parseAction(input: unknown): ScheduleAction | undefined {
   return action
 }
 
+export function gateResult(code: number, timedOut: boolean): GateResult {
+  if (timedOut) return 'failed'
+  if (code === 0) return 'work'
+  return code === 1 ? 'idle' : 'failed'
+}
+
+function parseGateAnswer(input: unknown): GateAnswer | undefined {
+  if (!input || typeof input !== 'object') return
+  const row = input as { at?: unknown; result?: unknown }
+  const at = parseIso(row.at)
+  const result = GATE_RESULTS.find((item) => item === row.result)
+  return at && result ? { at, result } : undefined
+}
+
 export function parseSchedule(input: unknown): AppSchedule | undefined {
   if (!input || typeof input !== 'object') return
   const row = input as {
@@ -128,6 +155,8 @@ export function parseSchedule(input: unknown): AppSchedule | undefined {
     enabled?: unknown
     trigger?: unknown
     action?: unknown
+    gate?: unknown
+    lastGate?: unknown
     lastRunAt?: unknown
     seenIds?: unknown
   }
@@ -139,6 +168,10 @@ export function parseSchedule(input: unknown): AppSchedule | undefined {
   const name = typeof row.name === 'string' ? row.name.trim().replace(/\s+/g, ' ').slice(0, MAX_SCHEDULE_NAME) : ''
   const schedule: AppSchedule = { id, enabled: row.enabled !== false, trigger, action }
   if (name) schedule.name = name
+  const gate = typeof row.gate === 'string' ? row.gate.trim().slice(0, MAX_GATE) : ''
+  if (gate) schedule.gate = gate
+  const lastGate = gate ? parseGateAnswer(row.lastGate) : undefined
+  if (lastGate) schedule.lastGate = lastGate
   const lastRunAt = parseIso(row.lastRunAt)
   if (lastRunAt) schedule.lastRunAt = lastRunAt
   if (Array.isArray(row.seenIds)) {
