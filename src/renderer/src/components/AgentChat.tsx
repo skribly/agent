@@ -81,6 +81,7 @@ import { api, on } from '../lib/api'
 import { tr } from '../i18n'
 import { useFollowEnd } from '../lib/chat-scroll'
 import { fitAbove } from '../lib/fit'
+import { useTurnJump } from '../lib/chat-turns'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
 import { otherChatUsesTree, userTurns } from '@shared/chat-rewind'
@@ -289,6 +290,7 @@ export function ChatThread({ chat }: { chat: Chat }) {
       return !was
     })
   useFollowEnd(end, chat)
+  const place = useTurnJump(end)
   useEffect(() => {
     const onUp = () => {
       const root = end.current?.parentElement
@@ -387,6 +389,9 @@ export function ChatThread({ chat }: { chat: Chat }) {
           pokazuje polecenia.
         </p>
       )}
+      <output className="sr-only" data-no-i18n>
+        {place}
+      </output>
       <div ref={end} />
     </section>
   )

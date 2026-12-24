@@ -380,11 +380,15 @@ Chat is an agent run headless: each message is a separate invocation with the se
 the agent remembers the conversation, and no process runs between messages. The pane shows text, tool calls (▸) and
 errors.
 
-| Key           | Action              |
-| ------------- | ------------------- |
-| `Enter`       | send                |
-| `Shift+Enter` | new line            |
-| **Stop**      | interrupt the reply |
+| Key                         | Action                                                   |
+| --------------------------- | -------------------------------------------------------- |
+| `Enter`                     | send                                                     |
+| `Shift+Enter`               | new line                                                 |
+| `Alt+PageUp` `Alt+PageDown` | scroll to your previous or next message, then to the end |
+| **Stop**                    | interrupt the reply                                      |
+
+The thread follows a running answer while you are at its end. Scroll up, or jump to an earlier message, and it stays where
+you read until you come back to the end or send a message.
 
 | Agent        | Invocation                                          | "can modify files"              | read-only                |
 | ------------ | --------------------------------------------------- | ------------------------------- | ------------------------ |
