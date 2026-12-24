@@ -244,6 +244,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
 - `chat-quote.ts`: Pure helpers for quoting a span of an agent answer in the next prompt.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
+- `chat-scroll.ts`: When a chat thread follows its end.
 - `chat-stash.ts`: Pure helpers for the chat composer stash: a short list of half-written prompts and their attachments, capped so the file in the app data folder stays small.
 - `chat-steer.ts`: Pure helpers for steering a follow-up into a running turn: inject when the agent process accepts it, otherwise keep the message on the existing chat queue.
 - `cli-update.ts`: How the app tells that a newer version of an agent's CLI exists, and which command updates it.
@@ -499,6 +500,7 @@ Renderer helpers, the IPC proxy and the demo API.
 
 - `accessibility.ts`: Applies accessibility settings, page scaling, guest zoom, and reduced-motion behavior.
 - `api.ts`: Provides the typed renderer API over the Electron preload bridge or demo mock.
+- `chat-scroll.ts`: Keeps a chat thread at its end while messages arrive, by the rules of @shared/chat-scroll.
 - `cost.ts`: The cost settings of the interface in one hook: the price table in force (the shipped one with the user's overrides, rebuilt only when they change), the rate of the chosen currency, whether cost is on for a place, and the functions that price a usage row and format an amount in the interface language.
 - `deep-link-open.ts`: Opens what an "Open in Skribly Agent" link names: the Tasks view of the project that holds the task, with a short notice, or the Tasks view with a notice that the task is not in any project yet.
 - `doc-render.tsx`: Renders a project's Markdown document for the Documents view as React elements, read only.

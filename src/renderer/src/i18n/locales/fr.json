@@ -1715,6 +1715,7 @@
   "Link do sesji pojawi się w terminalu.": "Le lien de la session apparaîtra dans le terminal.",
   "Panel agenta ({0})": "Panneau de l'agent ({0})",
   "Napisz pierwszą wiadomość. Rozmowa jest wznawiana z sesji agenta, więc pamięta poprzednie odpowiedzi. Znak / pokazuje polecenia.": "Écrivez votre premier message. La conversation reprend depuis la session de l'agent, il se souvient donc des réponses précédentes. Tapez / pour voir les commandes.",
+  "Rozmowa": "Conversation",
   "{0} · Remote": "{0} · Remote",
   "Sesja Remote Control działa w widoku Agenci.": "La session Remote Control s'exécute dans la vue Agents.",
   "Nie ma jeszcze rozmów.": "Aucune conversation pour l'instant.",

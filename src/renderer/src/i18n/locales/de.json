@@ -1715,6 +1715,7 @@
   "Link do sesji pojawi się w terminalu.": "Der Sitzungslink erscheint im Terminal.",
   "Panel agenta ({0})": "Agent-Bereich ({0})",
   "Napisz pierwszą wiadomość. Rozmowa jest wznawiana z sesji agenta, więc pamięta poprzednie odpowiedzi. Znak / pokazuje polecenia.": "Schreibe deine erste Nachricht. Das Gespräch wird aus der Sitzung des Agents fortgesetzt und kennt daher frühere Antworten. Mit / siehst du die Befehle.",
+  "Rozmowa": "Unterhaltung",
   "{0} · Remote": "{0} · Remote",
   "Sesja Remote Control działa w widoku Agenci.": "Die Remote-Control-Sitzung läuft in der Ansicht Agents.",
   "Nie ma jeszcze rozmów.": "Noch keine Gespräche.",

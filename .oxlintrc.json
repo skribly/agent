@@ -56,6 +56,7 @@
     },
     {
       "files": [
+        "src/renderer/src/components/AgentChat.tsx",
         "src/renderer/src/components/UsageBoard.tsx",
         "src/renderer/src/components/code/BottomPanel.tsx",
         "src/renderer/src/components/code/EditorArea.tsx",
