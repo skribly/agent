@@ -386,6 +386,15 @@ function triggerLabel(schedule: AppSchedule): string {
   return tr('Gdy pojawi się nowy pull request')
 }
 
+function gateLabel(schedule: AppSchedule): string {
+  const last = schedule.lastGate
+  if (!last) return tr('Skrypt sprawdzający jeszcze nie działał')
+  const when = new Date(last.at).toLocaleString()
+  if (last.result === 'work') return `${tr('Skrypt znalazł pracę')}: ${when}`
+  if (last.result === 'idle') return `${tr('Skrypt nie znalazł pracy')}: ${when}`
+  return `${tr('Skrypt nie zadziałał')}: ${when}`
+}
+
 function SchedulePanel({ projectId, pipelines }: { projectId?: string; pipelines: Pipeline[] }): React.JSX.Element {
   const [list, setList] = useState<AppSchedule[]>([])
   const [open, setOpen] = useState(false)
@@ -398,6 +407,7 @@ function SchedulePanel({ projectId, pipelines }: { projectId?: string; pipelines
   const [goal, setGoal] = useState('')
   const [agent, setAgent] = useState<AgentId>('claude')
   const [prompt, setPrompt] = useState('')
+  const [gate, setGate] = useState('')
   const [taskKey, setTaskKey] = useState('')
   const [stage, setStage] = useState<Exclude<(typeof TASK_STAGES)[number]['id'], 'start'>>('review')
 
@@ -419,6 +429,7 @@ function SchedulePanel({ projectId, pipelines }: { projectId?: string; pipelines
       await api.scheduleSave({
         name,
         enabled: true,
+        gate,
         trigger:
           trigger === 'at'
             ? { kind: 'at', at: at ? new Date(at).toISOString() : '' }
@@ -436,6 +447,7 @@ function SchedulePanel({ projectId, pipelines }: { projectId?: string; pipelines
       setName('')
       setGoal('')
       setPrompt('')
+      setGate('')
       setTaskKey('')
       reload()
     })
@@ -528,6 +540,17 @@ function SchedulePanel({ projectId, pipelines }: { projectId?: string; pipelines
               />
             </>
           ) : null}
+          <Input
+            aria-label="Skrypt sprawdzający"
+            aria-describedby="schedule-gate-hint"
+            placeholder="Skrypt sprawdzający, np. ./scripts/has-work.sh (opcjonalnie)"
+            value={gate}
+            onChange={(e) => setGate(e.target.value)}
+          />
+          <p id="schedule-gate-hint" className="tiny muted" style={{ margin: 0 }}>
+            Działa przed startem, w folderze projektu. Kod wyjścia 0: jest praca, agent rusza. Kod 1: nie ma pracy, nic
+            nie rusza i nie zużywa tokenów.
+          </p>
           <Button size="sm" onPress={() => save()}>
             Zapisz harmonogram
           </Button>
@@ -538,6 +561,11 @@ function SchedulePanel({ projectId, pipelines }: { projectId?: string; pipelines
           <div className="grow">
             <div className="ellipsis">{item.name || triggerLabel(item)}</div>
             <div className="meta">{item.name ? triggerLabel(item) : item.action.kind}</div>
+            {item.gate ? (
+              <div className="tiny muted" title={item.gate}>
+                {gateLabel(item)}
+              </div>
+            ) : null}
           </div>
           <Button
             size="sm"

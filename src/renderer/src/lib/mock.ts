@@ -130,6 +130,7 @@ import { version as APP_VERSION } from '../../../../package.json'
 import type { PrWatch } from '@shared/pr-watch'
 import { allRepos, findRepo } from '@shared/project-repos'
 import { isProblem, makeAlert } from '@shared/docker'
+import { parseSchedule, type AppSchedule } from '@shared/app-schedule'
 import { BOARD_PERIODS, DEFAULT_PERIOD, buildCoverage, lastDays, localDay, zoneName } from '@shared/usage'
 import { DEFAULT_COST, addCost, effectivePrices, emptyCost, normalizeCost, requestUsd, rowCost } from '@shared/cost'
 import { createVcsMockApi } from './mock-vcs'
@@ -5512,6 +5513,7 @@ function initialRuns(): PipelineRun[] {
 const liveRuns = new Map<string, PipelineRun>()
 const stoppedRuns = new Set<string>()
 let runHistory: PipelineRun[] | undefined
+let demoSchedules: AppSchedule[] = []
 const history = (): PipelineRun[] => (runHistory ??= initialRuns())
 
 function publishRun(run: PipelineRun): void {
@@ -8373,13 +8375,17 @@ export const mockApi: Api = {
     throw new Error('To pytanie już nie czeka na odpowiedź.')
   },
   async scheduleList() {
-    return []
+    return demoSchedules
   },
-  async scheduleSave() {
-    throw new Error('Niepoprawny harmonogram.')
+  async scheduleSave(input) {
+    const schedule = parseSchedule(Object.assign({ id: crypto.randomUUID() }, input))
+    if (!schedule) throw new Error('Niepoprawny harmonogram.')
+    demoSchedules = [...demoSchedules.filter((item) => item.id !== schedule.id), schedule]
+    return schedule
   },
-  async scheduleRemove() {
-    return []
+  async scheduleRemove(id) {
+    demoSchedules = demoSchedules.filter((item) => item.id !== id)
+    return demoSchedules
   },
 
   async pluginsCatalog(_projectId, force) {

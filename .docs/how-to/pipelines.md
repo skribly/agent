@@ -85,6 +85,26 @@ directory).
 
 4. **Save**. On the graph, every step of stage N connects to every step of stage N+1.
 
+## Schedules
+
+**Schedule** in the Pipelines view starts a pipeline, an agent or a stage of a task once, every day at an hour, or when a
+new issue or pull request appears. It works only while a window of the app is open.
+
+A schedule can name a **check script**: one command that runs first, in the project folder, so a run without work starts
+no agent and spends no tokens. Its exit code decides:
+
+| Exit code     | What happens                                                |
+| ------------- | ----------------------------------------------------------- |
+| `0`           | there is work: the pipeline, agent or stage starts          |
+| `1`           | no work: nothing starts, the next run asks again            |
+| anything else | the script broke: nothing starts and a notification says so |
+
+- `git diff --quiet`, `grep -q` and `test` already answer this way. For example
+  `test -n "$(git log --since=yesterday --oneline)"` starts a daily review only when there were commits.
+- The script has a minute; after that it counts as broken. The row of the schedule shows its last answer.
+- For a new issue or pull request the variable `SKRIBLY_NEW_ITEMS` holds the new numbers, separated by spaces.
+- The command runs in your shell (`cmd.exe` on Windows) with your permissions, like one you type in a terminal.
+
 ## Arranging the graph
 
 Steps start in columns by stage. You can arrange them yourself:

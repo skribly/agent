@@ -18,6 +18,7 @@ Main process: window, tray, IPC, store and start-up.
 - `open-target.ts`: Checks a path before the app opens it in an editor or with the system default app (openInEditor).
 - `profile.ts`: Configures the Electron application profile and compatibility paths before startup.
 - `sequential.ts`: This module runs asynchronous work over a list strictly one item after another.
+- `shell.ts`: The shell that runs a command line a person wrote (the setup of a worktree, the check script of a schedule): the person's own shell, or `cmd.exe` on Windows.
 - `startup.ts`: The order of the app's start, apart from Electron so tests can drive it with fakes.
 - `store.ts`: This module provides the application data directory and JSON persistence helpers.
 - `tray-menu.ts`: The menu of the icon in the macOS menu bar (the system tray on Windows and Linux), as one pure function.

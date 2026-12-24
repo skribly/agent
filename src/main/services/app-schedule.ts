@@ -5,14 +5,18 @@
  * `schedules.json` in the data folder. An event schedule first records the issues or pull requests that exist (its
  * baseline, also when there are none) and fires on one that appears later; a tick whose list could not be read (no
  * `gh`, the network switch, a failed or unreadable answer) changes nothing, so a later answer is not taken for news.
- * A tick saves only what it changed (the last run and the seen ids) into the list as it is when the tick ends, so a
+ * A schedule with a gate runs that command in the project folder before it fires and starts nothing unless the command
+ * exits with 0, so a run without work spends no tokens. An idle or broken gate uses up the run, so it is asked again at
+ * the next one and not on every tick; the numbers of new issues or pull requests are in `SKRIBLY_NEW_ITEMS`.
+ * A tick saves only what it changed (the last run, the seen ids and the answer of the gate) into the list as it is when the tick ends, so a
  * schedule saved or removed while an action ran is neither lost nor brought back.
  */
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow, Notification, powerMonitor } from 'electron'
 import type { AgentId, AppSchedule, Task } from '@shared/types'
-import { isClockDue, parseSchedule, parseSchedules } from '@shared/app-schedule'
+import { gateResult, isClockDue, parseSchedule, parseSchedules } from '@shared/app-schedule'
 import { run, which } from '../env'
+import { shellOf } from '../shell'
 import { emit } from '../bus'
 import { readJson, writeJson } from '../store'
 import { isNetworkSwitchOn, guard } from './network'
@@ -25,6 +29,7 @@ import { mt } from './ui-language'
 
 const FILE = 'schedules'
 const POLL_MS = 30_000
+const GATE_LIMIT_MS = 60_000
 const GH_ENV = { GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', NO_COLOR: '1' }
 
 let timer: ReturnType<typeof setInterval> | undefined
@@ -134,13 +139,32 @@ async function fire(schedule: AppSchedule): Promise<void> {
   await runTaskStage({ projectId: project.id, task, agent: agent as AgentId, stage })
 }
 
+async function passesGate(schedule: AppSchedule, items: string[] = []): Promise<boolean> {
+  if (!schedule.gate) return true
+  const [file, args] = shellOf(schedule.gate)
+  const started = Date.now()
+  const { code } = await run(file, args, {
+    cwd: getProject(schedule.action.projectId).path,
+    timeout: GATE_LIMIT_MS,
+    env: { SKRIBLY_NEW_ITEMS: items.join(' ') }
+  })
+  const result = gateResult(code, Date.now() - started >= GATE_LIMIT_MS)
+  schedule.lastGate = { at: new Date().toISOString(), result }
+  if (result === 'failed')
+    notify(mt('Harmonogram'), `${schedule.name || schedule.gate}: ${mt('skrypt sprawdzający nie zadziałał')}`)
+  return result === 'work' && Boolean(load().find((item) => item.id === schedule.id)?.enabled)
+}
+
+type Ticked = Pick<AppSchedule, 'lastRunAt' | 'seenIds' | 'lastGate'>
+
 function mergeTick(before: AppSchedule[], after: AppSchedule[]): AppSchedule[] {
-  const ticked = new Map<string, Pick<AppSchedule, 'lastRunAt' | 'seenIds'>>()
+  const ticked = new Map<string, Ticked>()
   for (const [index, schedule] of after.entries()) {
     const old = before[index]
-    const changes: Pick<AppSchedule, 'lastRunAt' | 'seenIds'> = {}
+    const changes: Ticked = {}
     if (schedule.lastRunAt !== old?.lastRunAt) changes.lastRunAt = schedule.lastRunAt
     if (schedule.seenIds !== old?.seenIds) changes.seenIds = schedule.seenIds
+    if (schedule.lastGate !== old?.lastGate) changes.lastGate = schedule.lastGate
     if (Object.keys(changes).length) ticked.set(schedule.id, changes)
   }
   return load().map((schedule) => {
@@ -172,16 +196,23 @@ async function runDue(): Promise<void> {
             const seen = new Set(schedule.seenIds)
             const fresh = items.filter((item) => !seen.has(item.id))
             if (!fresh.length) return
-            await fire(schedule)
+            const go = await passesGate(
+              schedule,
+              fresh.map((item) => item.id)
+            )
+            if (go) await fire(schedule)
             schedule.lastRunAt = stamp
             schedule.seenIds = [...fresh.map((item) => item.id), ...seen].slice(0, 50)
+            if (!go) return
             notify(mt('Harmonogram'), schedule.name || fresh[0]?.title || mt('Nowe zgłoszenie albo pull request'))
             emit('schedule:run', schedule)
             return
           }
           if (!isClockDue(schedule, now)) return
-          await fire(schedule)
+          const go = await passesGate(schedule)
+          if (go) await fire(schedule)
           schedule.lastRunAt = stamp
+          if (!go) return
           notify(mt('Harmonogram'), schedule.name || mt('Uruchomiono zaplanowaną pracę.'))
           emit('schedule:run', schedule)
         } catch (error) {
