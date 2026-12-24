@@ -22,7 +22,8 @@ another, and the session survives a restart.
 - **+** opens the new-tab menu. You can have several previews, but only one tab per agent (a URL from claude.ai,
   chatgpt.com, openai.com, cursor.com or gemini.google.com always opens in the tab of its profile).
 - Tabs and their URLs are remembered between launches. The middle mouse button closes a tab.
-- Address field: `localhost:3000` → `http://`, `example.com` → `https://`, any other text → DuckDuckGo search.
+- Address field: `localhost:3000` → `http://`, `example.com` → `https://`, any other text → a search in
+  the engine chosen in **Settings → Editor and notifications → Search engine of the browser view** (DuckDuckGo at first).
 - Sign-in windows (Google, Apple, Microsoft, OpenAI, Anthropic, Cursor, GitHub) open in a small app window with the
   same profile. Any other link from a new window opens in the system browser.
 - The preview has no access to Node.js or the app (no preload, `contextIsolation`, no `nodeIntegration`).

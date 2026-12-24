@@ -634,7 +634,7 @@ export const UNREACHED_BY_SWITCH = [
   {
     id: 'browser-pane',
     title: 'Podgląd przeglądarki',
-    text: 'Strony, które otwierasz w podglądzie, ładuje sama przeglądarka, jak w każdej innej. Tekst, który nie jest adresem, trafia do wyszukiwarki DuckDuckGo.'
+    text: 'Strony, które otwierasz w podglądzie, ładuje sama przeglądarka, jak w każdej innej. Tekst, który nie jest adresem, trafia do wyszukiwarki wybranej w Ustawieniach (na początku DuckDuckGo).'
   },
   {
     id: 'external-links',
