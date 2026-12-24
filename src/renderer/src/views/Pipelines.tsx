@@ -41,6 +41,21 @@ import { parseQuestion, type WaitingPipelineQuestion } from '@shared/pipeline-qu
 import { groupByLabel, matchesLabel, pipelineItemKey } from '@shared/labels'
 import { filterRuns, parseSubject, parseTags, subjectLabel, type RunSubjectKind } from '@shared/run-links'
 import type { AppSchedule, ScheduleActionKind, ScheduleTriggerKind } from '@shared/app-schedule'
+import { scheduleExamples, type ScheduleExample } from '@shared/schedule-examples'
+
+const EXAMPLE_TEXT: Record<string, string> = {
+  'Poranne podsumowanie zmian': 'Poranne podsumowanie zmian',
+  'Podsumuj zmiany w tym projekcie z ostatniego dnia i wypisz, co wymaga mojej uwagi.':
+    'Podsumuj zmiany w tym projekcie z ostatniego dnia i wypisz, co wymaga mojej uwagi.',
+  'Przegląd nowego pull requesta': 'Przegląd nowego pull requesta',
+  'Przejrzyj nowy pull request: znajdź błędy, braki w testach i ryzyka. Nie zmieniaj kodu.':
+    'Przejrzyj nowy pull request: znajdź błędy, braki w testach i ryzyka. Nie zmieniaj kodu.',
+  'Wstępna analiza nowego zgłoszenia': 'Wstępna analiza nowego zgłoszenia',
+  'Przeanalizuj nowe zgłoszenie: odtwórz problem, jeśli się da, i zaproponuj przyczynę oraz plan naprawy.':
+    'Przeanalizuj nowe zgłoszenie: odtwórz problem, jeśli się da, i zaproponuj przyczynę oraz plan naprawy.',
+  'Nocny potok': 'Nocny potok'
+}
+const exampleText = (text: string): string => tr(EXAMPLE_TEXT[text] ?? text)
 import { TASK_STAGES } from '@shared/task-stages'
 import {
   ItemLabels,
@@ -413,6 +428,17 @@ function SchedulePanel({ projectId, pipelines }: { projectId?: string; pipelines
     return on('schedule:list', setList)
   }, [reload])
 
+  const useExample = (example: ScheduleExample) => {
+    setName(exampleText(example.name))
+    setTrigger(example.trigger)
+    if (example.time) setTime(example.time)
+    setAction(example.action)
+    setPrompt(example.prompt ? exampleText(example.prompt) : '')
+    setGoal(example.goal ? exampleText(example.goal) : '')
+    if (example.action === 'pipeline' && !pipelineId && pipelines[0]) setPipelineId(pipelines[0].id)
+    setOpen(true)
+  }
+
   const save = () =>
     void attempt(async () => {
       if (!projectId) throw new Error('Wybierz projekt.')
@@ -451,6 +477,20 @@ function SchedulePanel({ projectId, pipelines }: { projectId?: string; pipelines
       <p className="tiny muted" style={{ margin: '0 0 8px' }}>
         Start tylko przy otwartym oknie aplikacji. Bez webhooków.
       </p>
+      {!open && !list.length ? (
+        <fieldset
+          className="col"
+          style={{ gap: 4, marginBottom: 8, border: 0, padding: 0, margin: 0 }}
+          aria-label="Przykłady harmonogramów"
+        >
+          <span className="tiny muted">Zacznij od przykładu:</span>
+          {scheduleExamples(pipelines.length > 0).map((example) => (
+            <Button key={example.id} size="sm" variant="outline" onPress={() => useExample(example)}>
+              {exampleText(example.name)}
+            </Button>
+          ))}
+        </fieldset>
+      ) : null}
       {open ? (
         <div className="card flat col" style={{ gap: 6, marginBottom: 8 }}>
           <Input placeholder="Nazwa (opcjonalnie)" value={name} onChange={(e) => setName(e.target.value)} />
