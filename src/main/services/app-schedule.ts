@@ -19,6 +19,7 @@ import { run, which } from '../env'
 import { shellOf } from '../shell'
 import { emit } from '../bus'
 import { readJson, writeJson } from '../store'
+import { ghRun } from './gh-account'
 import { isNetworkSwitchOn, guard } from './network'
 import { getProject } from './projects'
 import { pipelineRun, pipelinesList } from './pipelines'
@@ -30,7 +31,6 @@ import { mt } from './ui-language'
 const FILE = 'schedules'
 const POLL_MS = 30_000
 const GATE_LIMIT_MS = 60_000
-const GH_ENV = { GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', NO_COLOR: '1' }
 
 let timer: ReturnType<typeof setInterval> | undefined
 let locked = false
@@ -87,7 +87,7 @@ async function listNew(
     kind === 'issue'
       ? ['issue', 'list', '--limit', '20', '--json', 'number,title']
       : ['pr', 'list', '--limit', '20', '--json', 'number,title']
-  const result = await run(gh, args, { cwd: getProject(projectId).path, timeout: 20_000, env: GH_ENV })
+  const result = await ghRun(gh, args, { cwd: getProject(projectId).path, timeout: 20_000 })
   if (result.code !== 0) return undefined
   let rows: Array<{ number?: number; title?: string }>
   try {

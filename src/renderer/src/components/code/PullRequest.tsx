@@ -397,7 +397,7 @@ export function PullRequest({ projectId, status, pushed }: { projectId: string; 
         <GitPullRequest size={14} />{' '}
         <span className="grow small muted ellipsis">
           {tr('Gałąź wypchnięta')}
-          {base ? ` — PR do ${base}` : ''}.
+          {base ? ` — PR do ${base}` : ''}.{gh.account ? ` ${tr(`Konto GitHub: ${gh.account}`)}.` : ''}
         </span>
         {!formOpen ? (
           <Tooltip

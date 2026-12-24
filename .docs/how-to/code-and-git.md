@@ -289,6 +289,14 @@ build of the app or a test report. It is under the pull request bar of the chang
 request in the pull requests panel. The list covers the 20 newest workflow runs of the last commit and is read through
 `gh` only when you press the button. Each row has the name, the workflow, the size and the day it expires; the
 download button opens it in the browser, where GitHub asks for your login. GitLab merge requests have no such list.
+## Several GitHub accounts
+
+When `gh` is signed in to more than one account, the app picks one for each repository, so you do not have to run
+`gh auth switch`. It takes the account named like the owner of `origin`, then the active account if it can push there,
+then another one that can push, and at last one that can only read. The pull requests panel and the bar for a new pull
+request name the account. The choice covers the pull requests, issues and event schedules of a project; it is kept in
+memory for five minutes, does not change the active account of `gh` and does not touch your git identity. If you set
+`GH_TOKEN` yourself, or `gh` is too old to list its accounts as JSON, `gh` decides as before.
 
 ## Review tour for a pull request
 
