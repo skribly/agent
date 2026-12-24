@@ -1833,6 +1833,34 @@ kbd {
 .hover-only {
   opacity: 0;
 }
+.ag-row:not(:hover, :focus-within) .hover-only {
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  border-width: 0;
+  overflow: hidden;
+}
+.ag-row.settled .state,
+.ag-row:hover .state {
+  font-size: 0;
+}
+.ws-fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ws-head .hover-only:focus-within,
+.ag-row:focus-within .hover-only,
+.ag-row:hover .hover-only,
 .ws-head:hover .hover-only,
 .ws-row:hover .hover-only {
   opacity: 1;

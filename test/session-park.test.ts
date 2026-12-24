@@ -6,6 +6,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   compactPark,
+  groupName,
+  sessionGroups,
   hideSnoozed,
   hourFromNow,
   isAway,
@@ -90,6 +92,30 @@ describe('session park', () => {
     const order = sortByParkThen([{ id: 'a' }, { id: 'b' }], settled, now, () => 0).map((s) => s.id)
     expect(order).toEqual(['b', 'a'])
     expect(patchPark(settled, 'a', { settledAt: null })).toEqual({})
+  })
+
+  it('keeps a clean group name and drops an empty one', () => {
+    expect(patchPark({}, 'a', { group: '  Release\n 1.3 ' })).toEqual({ a: { group: 'Release 1.3' } })
+    expect(patchPark({ a: { group: 'x', pinned: true } }, 'a', { group: null })).toEqual({ a: { pinned: true } })
+    expect(patchPark({ a: { group: 'x' } }, 'a', { group: '  ' })).toEqual({})
+    expect(sanitizeParks({ a: { group: 5 }, b: { group: 'y' } })).toEqual({ b: { group: 'y' } })
+    expect(groupName('n'.repeat(90))).toHaveLength(60)
+  })
+
+  it('joins sessions by group: pinned groups first, settled ones last', () => {
+    const items = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id }))
+    const parks = {
+      a: { group: 'Done', settledAt: now },
+      b: { group: 'Later' },
+      c: { group: 'Top', pinned: true },
+      d: { group: 'Later', pinned: true }
+    }
+    const groups = sessionGroups(items, parks)
+    expect(groups.map((g) => [g.name, g.items.map((i) => i.id), g.pinned, g.settled])).toEqual([
+      ['Top', ['c'], true, false],
+      ['Later', ['b', 'd'], false, false],
+      ['Done', ['a'], false, true]
+    ])
   })
 
   it('drops a settled time that is not a positive number', () => {

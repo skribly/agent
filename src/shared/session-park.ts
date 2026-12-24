@@ -5,6 +5,8 @@
  * "waiting for you" until a time (milliseconds since the epoch) or for good, and is sorted last in the full list so
  * parked work leaves the sessions that need the person. A settled session is finished work: it leaves the same lists
  * as a snoozed one, but for good and with its own mark, until the person reopens it; a snooze comes back by itself.
+ * A session can also belong to one named group. The name is part of its record, so a group is simply every session with
+ * that name, whatever project it works in: it needs no list of its own and ends with its last session.
  * Stored records that are not well formed are dropped, so a damaged file cannot break the lists. An empty record is removed. Nothing here reads the clock except the helpers
  * that take `now` as an argument.
  */
@@ -15,6 +17,14 @@ export interface SessionPark {
   pinned?: boolean
   snoozeUntil?: SnoozeUntil
   settledAt?: number
+  group?: string
+}
+
+export interface SessionGroup<T> {
+  name: string
+  items: T[]
+  pinned: boolean
+  settled: boolean
 }
 
 export type SessionParks = Record<string, SessionPark>
@@ -23,7 +33,13 @@ export interface SessionParkPatch {
   pinned?: boolean
   snoozeUntil?: SnoozeUntil | null
   settledAt?: number | null
+  group?: string | null
 }
+
+const GROUP_NAME_MAX = 60
+
+export const groupName = (value: unknown): string | undefined =>
+  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, GROUP_NAME_MAX).trim() || undefined : undefined
 
 export const isPinned = (park: SessionPark | undefined): boolean => Boolean(park?.pinned)
 
@@ -66,6 +82,23 @@ export function sortByParkThen<T extends { id: string }>(
   return [...list].toSorted((a, b) => compareParked(a, b, parks, now) || tie(a, b))
 }
 
+export function sessionGroups<T extends { id: string }>(items: readonly T[], parks: SessionParks): SessionGroup<T>[] {
+  const byName = new Map<string, T[]>()
+  for (const item of items) {
+    const name = parks[item.id]?.group
+    if (name) byName.set(name, [...(byName.get(name) ?? []), item])
+  }
+  return Array.from(byName, ([name, list]) => ({
+    name,
+    items: list,
+    pinned: list.every((item) => isPinned(parks[item.id])),
+    settled: list.every((item) => isSettled(parks[item.id]))
+  })).toSorted(
+    (a, b) =>
+      Number(a.settled) - Number(b.settled) || Number(b.pinned) - Number(a.pinned) || a.name.localeCompare(b.name)
+  )
+}
+
 export function compactPark(park: SessionPark): SessionPark | undefined {
   const next: SessionPark = {}
   if (park.pinned) next.pinned = true
@@ -73,7 +106,9 @@ export function compactPark(park: SessionPark): SessionPark | undefined {
   else if (typeof park.snoozeUntil === 'number' && Number.isFinite(park.snoozeUntil))
     next.snoozeUntil = park.snoozeUntil
   if (validTime(park.settledAt)) next.settledAt = park.settledAt
-  return next.pinned || next.snoozeUntil !== undefined || next.settledAt !== undefined ? next : undefined
+  const group = groupName(park.group)
+  if (group) next.group = group
+  return Object.keys(next).length ? next : undefined
 }
 
 export function patchPark(parks: SessionParks, id: string, patch: SessionParkPatch): SessionParks {
@@ -85,6 +120,8 @@ export function patchPark(parks: SessionParks, id: string, patch: SessionParkPat
   else if (patch.snoozeUntil !== undefined) merged.snoozeUntil = patch.snoozeUntil
   if (patch.settledAt === null) delete merged.settledAt
   else if (patch.settledAt !== undefined) merged.settledAt = patch.settledAt
+  if (patch.group === null) delete merged.group
+  else if (patch.group !== undefined) merged.group = patch.group
   const next = compactPark(merged)
   const out = { ...parks }
   if (next) out[id] = next
@@ -106,7 +143,8 @@ export function sanitizeParks(raw: unknown): SessionParks {
           : typeof rec.snoozeUntil === 'number' && Number.isFinite(rec.snoozeUntil)
             ? rec.snoozeUntil
             : undefined,
-      settledAt: validTime(rec.settledAt) ? rec.settledAt : undefined
+      settledAt: validTime(rec.settledAt) ? rec.settledAt : undefined,
+      group: groupName(rec.group)
     })
     if (park) out[id] = park
   }
