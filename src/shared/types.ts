@@ -310,6 +310,7 @@ export interface TerminalInfo {
   worktree?: string
   machine?: string
   restored?: boolean
+  cwdMissing?: boolean
   seen: boolean
   hidden?: boolean
   limit?: UsageLimit

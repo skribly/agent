@@ -24,6 +24,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { IPty } from '@lydell/node-pty'
+import { workingFolderMissing } from '@shared/missing-folder'
 import { parseUsageLimit, sameLimit } from '@shared/usage-limit'
 import {
   approvalBody,
@@ -575,7 +576,8 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     file = wsl.file
     args = wsl.args
     cwd = os.homedir()
-  } else if (!fs.existsSync(cwd)) {
+  } else if (workingFolderMissing(opts.cwd, false, (folder) => fs.existsSync(folder))) {
+    info.cwdMissing = true
     cwd = os.homedir()
   }
   let kept = false
@@ -894,7 +896,7 @@ export async function restoreSessions(): Promise<number> {
         return
       }
       const machine = s.machine && machines.some((m) => m.id === s.machine) ? s.machine : undefined
-      const cwd = machine || fs.existsSync(s.cwd) ? s.cwd : os.homedir()
+      const cwd = s.cwd
       const agentKind: SessionKind | undefined = s.kind !== 'shell' ? s.kind : s.agent
       const builtin = agentKind ? builtinAgent(agentKind) : undefined
       const canResume = Boolean(

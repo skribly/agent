@@ -4598,6 +4598,8 @@
   "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Кожна сесія Claude Code, Codex і GitHub Copilot CLI, запущена із застосунку, хай то панель, чат чи конвеєр, отримує сервер Skribly MCP (skribly mcp, лише читання) через власні прапорці, без зміни файлів конфігурації агентів. Прапорці не перевірялися на встановлених агентах.",
   "Raportuj sesje agenta do Skribly Trackera": "Повідомляти про сесії агента в Skribly Tracker",
   "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "Типово вимкнено. Коли ввімкнено, зміни стану панелей агента, запущених для завдання, і передача зі STATE.md надходять до сесії агента завдання в Skribly Tracker.",
+  "brak folderu": "немає папки",
+  "Folder roboczy tego panelu już nie istnieje, więc panel wystartował w folderze domowym.": "Робоча папка цієї панелі більше не існує, тому панель запущено в домашній папці.",
   "Przesuń wyżej w kolejce": "Перемістити вище в черзі",
   "Przesuń niżej w kolejce": "Перемістити нижче в черзі",
   "Wyślij teraz": "Надіслати зараз",
