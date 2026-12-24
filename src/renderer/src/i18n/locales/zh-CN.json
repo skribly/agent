@@ -4597,5 +4597,8 @@
   "Agenci ACP i instalacja po potwierdzeniu": "ACP 智能体与确认后安装",
   "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "从应用启动的每个 Claude Code、Codex 和 GitHub Copilot CLI 会话（无论是面板、聊天还是流水线）都会通过各自的标志获得 Skribly MCP 服务器（skribly mcp，只读），而不会更改智能体的配置文件。这些标志尚未在已安装的智能体上试用。",
   "Raportuj sesje agenta do Skribly Trackera": "向 Skribly Tracker 报告智能体会话",
-  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "默认关闭。开启后，为任务启动的智能体面板的状态变化以及 STATE.md 的交接会发送到 Skribly Tracker 中该任务的智能体会话。"
+  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "默认关闭。开启后，为任务启动的智能体面板的状态变化以及 STATE.md 的交接会发送到 Skribly Tracker 中该任务的智能体会话。",
+  "Ostatnie wyszukiwania": "最近搜索",
+  "Ostatnie wyszukiwania:": "最近搜索：",
+  "Wyczyść ostatnie wyszukiwania": "清除最近搜索"
 }
