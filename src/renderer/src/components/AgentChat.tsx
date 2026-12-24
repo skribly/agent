@@ -309,7 +309,8 @@ export function ChatThread({ chat }: { chat: Chat }) {
       }
       return !was
     })
-  useFollowEnd(end, chat)
+  const atLastMessage = useApp((s) => s.settings?.chatOpensAt === 'last-message')
+  useFollowEnd(end, chat, atLastMessage)
   const place = useTurnJump(end)
   useEffect(() => {
     const onUp = () => {

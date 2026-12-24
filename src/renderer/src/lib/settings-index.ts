@@ -35,6 +35,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { key: 'panels.split', label: 'Nowy panel staje', section: 'layout' },
   { key: 'panels.dockAtStart', label: 'Panel agenta na start', section: 'layout' },
   { key: 'panels.dockWidth', label: 'Szerokość panelu agenta', section: 'layout' },
+  { key: 'chatOpensAt', label: 'Czat otwiera się', section: 'layout' },
   { key: 'shortcuts.palette', label: 'Paleta poleceń', section: 'layout' },
   { key: 'shortcuts.dock', label: 'Panel agenta', section: 'layout' },
   { key: 'shortcuts.inbox', label: 'Skrzynka uwagi', section: 'layout' },
