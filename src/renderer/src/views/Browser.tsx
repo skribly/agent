@@ -17,6 +17,7 @@ import {
   Bug,
   Camera,
   Copy,
+  CopyPlus,
   Laptop,
   Monitor,
   Plus,
@@ -33,6 +34,7 @@ import { Modal } from '../components/ui'
 import { tr } from '../i18n/current'
 import { Segmented } from '@skribly/ui/navigation'
 import { keepGuestUnzoomed } from '../lib/accessibility'
+import { duplicateTab } from '@shared/browser-tabs'
 import { api, isDemo } from '../lib/api'
 import { attempt, useApp } from '../store/app'
 import type { WebviewElement } from '../webview'
@@ -250,6 +252,12 @@ export default function Browser() {
     setTabs(rest)
     if (id === activeId) setActiveId(rest[rest.length - 1].id)
   }
+  const duplicate = (id: string) => {
+    const result = duplicateTab(tabs, id, `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`)
+    if (!result.copy) return
+    setTabs(result.tabs)
+    setActiveId(result.copy.id)
+  }
   const go = (raw: string) => {
     const url = normalize(raw)
     const kind = kindOf(url)
@@ -404,6 +412,9 @@ export default function Browser() {
           }}
         >
           <Bug />
+        </IconButton>
+        <IconButton label="Duplikuj kartę" size="sm" onPress={() => duplicate(active.id)}>
+          <CopyPlus />
         </IconButton>
         <IconButton label="Zrzut ekranu dla agenta" size="sm" onPress={() => void shot()}>
           <Camera />

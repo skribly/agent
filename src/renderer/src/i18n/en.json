@@ -4623,6 +4623,7 @@
   "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Every Claude Code, Codex and GitHub Copilot CLI session started from the app, whether a pane, a chat or a pipeline, gets the Skribly MCP server (skribly mcp, read-only) through its own flags, without changing the agents' configuration files. The flags have not been tried against installed agents.",
   "Raportuj sesje agenta do Skribly Trackera": "Report agent sessions to Skribly Tracker",
   "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "Off by default. When on, state changes of agent panes started for a task and the hand-off from STATE.md go to the agent session of the task in Skribly Tracker.",
+  "Duplikuj kartę": "Duplicate tab",
   "Szukaj w terminalu": "Search in the terminal",
   "brak wyników": "no results",
   "Poprzednie wystąpienie": "Previous match",
