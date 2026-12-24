@@ -5,13 +5,15 @@
  * a live session reported are remembered because that list is the most accurate.
  * Session statistics also sum the token use of the session per model (each message once, the line with the most
  * output wins) so the toolbar can show its estimated cost; a transcript longer than the tail read is marked partial.
- * The last TodoWrite in the transcript is the agent's own task list, shown beside the subagents and the context.
+ * The last TodoWrite in the transcript is the agent's own task list, shown beside the subagents and the context. Each
+ * subagent call is also listed with its task, kind and state (src/shared/subagents.ts).
  */
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { AgentCommand, AgentId, AgentModel, AgentToolbox, SessionStats, UsageRow } from '@shared/types'
 import { todosFromTool } from '@shared/agent-todos'
+import { endSubagent, isSubagentTool, startSubagent, subagentCall, type SubagentRun } from '@shared/subagents'
 import { run } from '../env'
 import { readJson, writeJson } from '../store'
 import { agentPath, agentSpec } from './agents'
@@ -276,19 +278,18 @@ export async function agentToolbox(agent: AgentId, cwd: string, force = false): 
   }
 }
 
-const SUBAGENT_TOOLS = new Set(['Task', 'Agent'])
-export const isSubagentTool = (name: string): boolean => SUBAGENT_TOOLS.has(name)
-
 interface TranscriptBlock {
   type?: string
   name: string
   id: string
   tool_use_id: string
+  is_error?: boolean
   input?: unknown
 }
 
 interface TranscriptEntry {
   type?: string
+  timestamp?: string
   message?: {
     id?: string
     model?: string
@@ -308,6 +309,7 @@ const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(
 export function parseTranscript(text: string): SessionStats {
   const started = new Set<string>()
   const finished = new Set<string>()
+  let runs: SubagentRun[] = []
   const stats: SessionStats = { subagents: 0, subagentsRunning: 0 }
   const messages = new Map<string, UsageRow>()
   let n = 0
@@ -321,6 +323,7 @@ export function parseTranscript(text: string): SessionStats {
     }
     const message = entry?.message
     if (!message || !Array.isArray(message.content)) continue
+    const at = Date.parse(entry?.timestamp ?? '') || undefined
     if (entry?.type === 'assistant') {
       if (message.model && !String(message.model).startsWith('<')) stats.model = message.model
       if (message.usage) {
@@ -345,7 +348,10 @@ export function parseTranscript(text: string): SessionStats {
         }
       }
       for (const block of message.content) {
-        if (block.type === 'tool_use' && isSubagentTool(block.name)) started.add(block.id)
+        if (block.type === 'tool_use' && isSubagentTool(block.name)) {
+          started.add(block.id)
+          runs = startSubagent(runs, { id: block.id, ...subagentCall(block.input), at })
+        }
         if (block.type === 'tool_use') {
           const todos = todosFromTool(block.name, block.input)
           if (todos) stats.todos = todos
@@ -354,10 +360,14 @@ export function parseTranscript(text: string): SessionStats {
     }
     if (entry?.type === 'user')
       for (const block of message.content)
-        if (block.type === 'tool_result' && started.has(block.tool_use_id)) finished.add(block.tool_use_id)
+        if (block.type === 'tool_result' && started.has(block.tool_use_id)) {
+          finished.add(block.tool_use_id)
+          runs = endSubagent(runs, block.tool_use_id, { failed: block.is_error === true, at })
+        }
   }
   stats.subagents = started.size
   stats.subagentsRunning = started.size - finished.size
+  if (runs.length) stats.subagentList = runs
   if (messages.size) stats.usage = [...messages.values()]
   return stats
 }

@@ -7026,6 +7026,23 @@ export const mockApi: Api = {
     return {
       subagents: 2,
       subagentsRunning: 1,
+      subagentList: [
+        {
+          id: 'demo-sub-1',
+          title: 'Check the tests of the payments module',
+          kind: 'Explore',
+          state: 'done' as const,
+          startedAt: Date.now() - 300_000,
+          endedAt: Date.now() - 212_000
+        },
+        {
+          id: 'demo-sub-2',
+          title: 'Find the callers of the old API',
+          kind: 'general-purpose',
+          state: 'working' as const,
+          startedAt: Date.now() - 95_000
+        }
+      ],
       model: 'claude-opus-5-5',
       contextTokens: 48200,
       usage: [

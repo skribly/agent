@@ -1193,7 +1193,11 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       )}
       <div className="stats-row">
         <SessionClock since={chat.startedAt} />
-        <SubagentStat count={stats?.subagents || 0} />
+        <SubagentStat
+          count={stats?.subagents || 0}
+          running={stats?.subagentList?.filter((s) => s.state === 'working').length}
+          list={stats?.subagentList}
+        />
         <TaskListStat todos={stats?.todos ?? todosFromMessages(chat.messages)} />
         <ContextStat tokens={stats?.tokens} window={stats?.contextWindow} />
         {stats?.cost !== undefined && cost.shown && (

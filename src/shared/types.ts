@@ -144,6 +144,7 @@ import type { PermissionMode } from './permission-mode'
 import type { FindingsRead } from './skill-findings'
 import type { UsageLimit } from './usage-limit'
 import type { AgentTodo } from './agent-todos'
+import type { SubagentCall, SubagentRun } from './subagents'
 import type { AgentCliUpdate } from './cli-update'
 import type { PrMergeMethod, PrReviewKind, PrSavedView, PullRequestDetail, PullRequestSummary } from './pull-request'
 import type { ReviewGuide } from './review-guide'
@@ -1245,6 +1246,7 @@ export interface AgentToolbox {
 export interface SessionStats {
   subagents: number
   subagentsRunning: number
+  subagentList?: SubagentRun[]
   model?: string
   contextTokens?: number
   usage?: UsageRow[]
@@ -1254,7 +1256,8 @@ export interface SessionStats {
 
 export type ChatEvent =
   | { t: 'text'; text: string }
-  | { t: 'tool'; name: string; detail: string }
+  | { t: 'tool'; name: string; detail: string; id?: string; subagent?: SubagentCall }
+  | { t: 'tool-end'; id: string; failed: boolean }
   | { t: 'done'; sessionId?: string; cost?: number; tokens?: number; contextWindow?: number }
   | { t: 'init'; model?: string; sessionId?: string; commands?: string[]; plugins?: number }
   | { t: 'error'; message: string }

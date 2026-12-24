@@ -97,23 +97,39 @@ describe('session events', () => {
     const text = [
       {
         type: 'assistant',
+        timestamp: '2026-12-24T10:00:00.000Z',
         message: {
           model: 'claude-opus-5-5',
           usage: { input_tokens: 5, cache_read_input_tokens: 95 },
           content: [
-            { type: 'tool_use', id: 'a', name: 'Agent' },
+            { type: 'tool_use', id: 'a', name: 'Agent', input: { description: 'Find uses', subagent_type: 'Explore' } },
             { type: 'tool_use', id: 'b', name: 'Task' },
             { type: 'tool_use', id: 'c', name: 'Bash' }
           ]
         }
       },
-      { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'a' }] } }
+      {
+        type: 'user',
+        timestamp: '2026-12-24T10:01:00.000Z',
+        message: { content: [{ type: 'tool_result', tool_use_id: 'a' }] }
+      }
     ]
       .map((l) => JSON.stringify(l))
       .join('\n')
     expect(parseTranscript(text)).toEqual({
       subagents: 2,
       subagentsRunning: 1,
+      subagentList: [
+        {
+          id: 'a',
+          title: 'Find uses',
+          kind: 'Explore',
+          state: 'done',
+          startedAt: Date.parse('2026-12-24T10:00:00.000Z'),
+          endedAt: Date.parse('2026-12-24T10:01:00.000Z')
+        },
+        { id: 'b', title: 'Subagent', state: 'working', startedAt: Date.parse('2026-12-24T10:00:00.000Z') }
+      ],
       model: 'claude-opus-5-5',
       contextTokens: 100,
       usage: [{ agent: 'claude', model: 'claude-opus-5-5', input: 5, output: 0, cacheWrite: 0, cacheRead: 95 }]
