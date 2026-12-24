@@ -66,6 +66,7 @@ import { HerdrPanel } from '../components/HerdrPanel'
 import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
 import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
 import { SessionGroupMenu, SessionGroups } from '../components/SessionGroups'
+import { canMarkUnread, isUnread, releaseUnread, setUnread } from '../lib/unread'
 import { isAway, isSettled, sortByParkThen } from '@shared/session-park'
 import { ApprovalBar } from '../components/ApprovalBar'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
@@ -672,6 +673,7 @@ const KEYS: Array<[string, string]> = [
   [`${PREFIX}, b`, 'pokaż / ukryj pasek obszarów'],
   [`${PREFIX}, o`, 'podgląd wszystkich agentów'],
   [`${PREFIX}, i`, 'skrzynka: sesje, które czekają na Ciebie'],
+  [`${PREFIX}, u`, 'oznacz sesję jako nieobejrzaną albo obejrzaną'],
   [`${PREFIX}, j`, 'następny agent, który na Ciebie czeka'],
   [`${PREFIX}, d`, 'następny panel, który czeka na decyzję'],
   [`${PREFIX}, h`, 'historia sesji i wznowienie'],
@@ -724,7 +726,7 @@ function TermPane({
     <div
       className={`agent-pane s-${t.status} ${focused ? 'focused' : ''} ${selected ? 'selected' : ''}`}
       role="presentation"
-      onMouseDown={() => focus(tab.id, t.id)}
+      onMouseDown={() => (releaseUnread(t.id), focus(tab.id, t.id))}
     >
       <div className="agent-head">
         <Checkbox
@@ -1185,6 +1187,7 @@ export default function Agents() {
       window.removeEventListener('blur', finish)
     }
   }, [])
+  const focusedTerm = tab?.focused ? termById.get(tab.focused) : undefined
   const prefixRef = useRef(false)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -1230,6 +1233,7 @@ export default function Agents() {
       else if (k === 'o') setOverview(true)
       else if (k === 'j') jumpToWaiting()
       else if (k === 'd') jumpToDecision()
+      else if (k === 'u' && canMarkUnread(focusedTerm)) setUnread(focusedTerm.id, !isUnread(focusedTerm.id))
       else if (k === 'i') set({ inboxOpen: !useApp.getState().inboxOpen })
       else if (k === 'h') set({ historyOpen: true })
       else if (k === '?') setKeys(true)

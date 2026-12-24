@@ -7,6 +7,9 @@
  * the same lists for good, with its own badge, until the person reopens it from the same menu. When the session works
  * in a linked worktree of a project whose `.skribly/actions.json` settle command is trusted, settling also runs that
  * command there and says how it went. parkSessions and settleSession are shared with the groups (SessionGroups.tsx).
+ * A session of an agent that is not working can also be marked as unseen from the snooze menu, so it comes back to the
+ * attention inbox; while it is unseen the same item marks it as seen. Its click stays in the menu, because a click on
+ * the row opens the session, which counts as seeing it.
  */
 import { CheckCheck, Clock, Pin, PinOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -21,6 +24,7 @@ import {
 import { api } from '../lib/api'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
+import { canMarkUnread, setUnread } from '../lib/unread'
 import { IconButton } from '@skribly/ui/actions'
 import { Popover } from './AgentToolbar'
 
@@ -50,6 +54,8 @@ export async function settleSession(id: string): Promise<void> {
 export function SessionParkControls({ id }: { id: string }) {
   const parks = useApp((s) => s.parks)
   const now = useNow()
+  const markable = useApp((s) => canMarkUnread(s.terminals.find((t) => t.id === id)))
+  const unread = useApp((s) => s.attention.some((a) => a.id === id && !a.seen))
   const park = parks[id]
   const pinned = isPinned(park)
   const snoozed = isSnoozed(park, now)
@@ -79,6 +85,15 @@ export function SessionParkControls({ id }: { id: string }) {
       <Popover label="Odłóż sesję" width={220} active={snoozed} button={<Clock size={13} />}>
         {(close) => (
           <>
+            {markable && (
+              <button
+                type="button"
+                className="tb-item"
+                onClick={(e) => (e.stopPropagation(), setUnread(id, !unread), close())}
+              >
+                {unread ? 'Oznacz sesję jako obejrzaną' : 'Oznacz sesję jako nieobejrzaną'}
+              </button>
+            )}
             <button
               type="button"
               className="tb-item"

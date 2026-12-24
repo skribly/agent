@@ -13,6 +13,7 @@ import {
   sanitizeMarks,
   seenMark,
   snapshotOf,
+  unseenMark,
   type AttentionMark,
   type AttentionMarks
 } from '../src/shared/attention'
@@ -27,6 +28,24 @@ const mark = (reason: AttentionMark['reason'], since: number, seen = false, line
   since,
   seen,
   line
+})
+
+describe('unseenMark', () => {
+  it('keeps the reason, the time and the line of a seen mark', () => {
+    const seen = { reason: 'blocked', since: 5, line: 'Proceed?', seen: true } as const
+    expect(unseenMark(seen, 90, 'x')).toEqual({ ...seen, seen: false })
+    const unseen = { ...seen, seen: false }
+    expect(unseenMark(unseen, 90, 'x')).toBe(unseen)
+  })
+
+  it('makes a result out of a session without a mark', () => {
+    expect(unseenMark(undefined, 90, 'y'.repeat(500))).toEqual({
+      reason: 'done',
+      since: 90,
+      line: 'y'.repeat(160),
+      seen: false
+    })
+  })
 })
 
 describe('nextMark', () => {
@@ -222,6 +241,22 @@ describe('the service', () => {
     ])
     svc.seenAttention('t2')
     expect(svc.attentionSnapshot().count).toBe(1)
+  })
+
+  it('puts a seen session back and announces it once', async () => {
+    const svc = await load()
+    svc.recordAttention('t1', at(10, 'done', { line: 'Finished' }))
+    svc.seenAttention('t1')
+    expect(svc.attentionSnapshot().entries).toEqual([])
+    emitted.length = 0
+    svc.unseenAttention('t1', 'other line')
+    svc.unseenAttention('t1', 'other line')
+    expect(emitted.map((e) => e.count)).toEqual([1])
+    expect(svc.attentionSnapshot().entries[0]).toMatchObject({ id: 't1', reason: 'done', since: 10, line: 'Finished' })
+    svc.recordAttention('t1', at(20, 'idle'))
+    expect(svc.attentionSnapshot().count).toBe(1)
+    svc.recordAttention('t1', at(30, 'working'))
+    expect(svc.attentionSnapshot().count).toBe(0)
   })
 
   it('does not lose the marks when the panes are closed while the app quits', async () => {

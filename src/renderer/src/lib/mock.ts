@@ -46,7 +46,15 @@ import {
   type OpencodeProviderInfo,
   type OpencodeProviderInput
 } from '@shared/opencode-provider'
-import { meaningLine, nextMark, seenMark, snapshotOf, type AttentionMark, type AttentionMarks } from '@shared/attention'
+import {
+  meaningLine,
+  nextMark,
+  seenMark,
+  snapshotOf,
+  unseenMark,
+  type AttentionMark,
+  type AttentionMarks
+} from '@shared/attention'
 import { hideSnoozed, patchPark, type SessionParks } from '@shared/session-park'
 import { DEFAULT_ACCESSIBILITY, migrateSettings, normalizeAccessibility } from '@shared/accessibility'
 import { sanitizeNote, sortNotes, type DiffNote } from '@shared/diff-notes'
@@ -7189,6 +7197,13 @@ export const mockApi: Api = {
       sim.info.seen = true
       emitLocal('term:status', clone(sim.info))
     }
+  },
+  async termUnseen(id) {
+    const sim = sims.get(id)
+    if (!sim || sim.info.kind === 'shell' || sim.info.status === 'working' || sim.info.status === 'starting') return
+    sim.info.seen = false
+    setMark(id, unseenMark(marks[id], Date.now(), meaningLine(screenLines(sim.buffer).slice(-30))))
+    emitLocal('term:status', clone(sim.info))
   },
   async termExplain(id) {
     await tick()

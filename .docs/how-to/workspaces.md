@@ -111,6 +111,7 @@ pane. They don't work while a dialog or the palette is open.
 | `Ctrl+B` `w`               | next workspace                                                         |
 | `Ctrl+B` `b`               | show / hide the workspace sidebar                                      |
 | `Ctrl+B` `i`               | open / close the attention inbox                                       |
+| `Ctrl+B` `u`               | mark the active session as unseen, or as seen again                    |
 | `Ctrl+B` `d`               | focus the next pane that waits for a decision (only when you press it) |
 | `Ctrl+B` `?`               | shortcut cheat sheet                                                   |
 | `Ctrl+B` `Ctrl+B`          | cancels the prefix                                                     |
@@ -240,6 +241,12 @@ below the unseen ones, marked "seen, still waiting". The seen state is kept per 
 `attention.json` in the data folder, so a result you never looked at is still listed after a restart. The list uses the
 same state detection as the pane headers and updates from its events; it does not poll. Sessions in Herdr are not in it:
 their states are read only while the Herdr panel is open.
+
+To come back to a session later, mark it as unseen again: **Mark the session as unseen** in the clock menu
+beside the session, or `Ctrl+B u` for the active pane. It returns to the inbox and to the counts with its earlier line, or with the
+last line on its screen when it had none, and it raises no notification. A pane on screen stays unseen until you leave it
+and open it again, or click in it. The same item and keys mark it as seen. A session whose agent is working has nothing
+to come back to, so it cannot be marked, and the mark clears when the agent works again.
 
 #### Pin, snooze and settle
 
