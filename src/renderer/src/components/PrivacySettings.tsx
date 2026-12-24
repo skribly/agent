@@ -161,6 +161,21 @@ export function PrivacySettings({ settings }: { settings: Settings }) {
       <div className="card" style={{ padding: '4px 16px', marginBottom: 14 }} data-tour="privacy-network">
         <div className="setting">
           <div className="text">
+            <strong>Ukryj dane prywatne na czas udostępniania ekranu</strong>
+            <span>
+              Zasłania w oknie klucze, tokeny, adresy e-mail, nazwy Twoich kont, kody logowania i linki zdalnego
+              podglądu, także w terminalach. Aplikacja nie wykrywa sama, że ekran jest nagrywany, więc włącz to przed
+              udostępnieniem. Nie działa w podglądzie stron ani na obrazach.
+            </span>
+          </div>
+          <Switch
+            on={settings.maskPrivate}
+            onChange={(maskPrivate) => void attempt(() => saveSettings({ maskPrivate }))}
+            label="Ukryj dane prywatne na czas udostępniania ekranu"
+          />
+        </div>
+        <div className="setting">
+          <div className="text">
             <strong>Bez połączeń sieciowych aplikacji</strong>
             <span>
               Gdy włączone, aplikacja nie wysyła żadnych zapytań do sieci: każde z poniższych połączeń kończy się

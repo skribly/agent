@@ -14,6 +14,8 @@
  * setting was already changed.
  */
 
+import { SEARCH_ENGINES, type SearchEngine } from './browser-search'
+
 export const ACCENTS = ['theme', 'blue', 'green', 'violet', 'teal', 'magenta'] as const
 export type Accent = (typeof ACCENTS)[number]
 export const DENSITIES = ['compact', 'comfortable'] as const
@@ -22,6 +24,8 @@ export const UI_FONTS = ['kit', 'system'] as const
 export type UiFont = (typeof UI_FONTS)[number]
 export const SIDEBAR_WIDTHS = ['narrow', 'normal', 'wide'] as const
 export type SidebarWidth = (typeof SIDEBAR_WIDTHS)[number]
+export const CHAT_OPENS = ['end', 'last-message'] as const
+export type ChatOpens = (typeof CHAT_OPENS)[number]
 export const DATE_ORDERS = ['auto', 'dmy', 'mdy', 'iso'] as const
 export type DateOrder = (typeof DATE_ORDERS)[number]
 export const TIME_CYCLES = ['auto', 'h23', 'h12'] as const
@@ -81,6 +85,8 @@ export interface Preferences {
   formats: FormatPrefs
   tray: TrayPrefs
   startupView: string
+  searchEngine: SearchEngine
+  chatOpensAt: ChatOpens
 }
 
 export type PreferenceKey = keyof Preferences
@@ -100,7 +106,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   defaultModels: {},
   formats: { date: 'auto', time: 'auto', number: 'auto' },
   tray: { show: true, closeToTray: false },
-  startupView: 'home'
+  startupView: 'home',
+  searchEngine: 'duckduckgo',
+  chatOpensAt: 'end'
 }
 
 export const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES) as PreferenceKey[]
@@ -250,7 +258,10 @@ export function normalizePreferences(value: unknown): Preferences {
       number: oneOf(NUMBER_STYLES, formats.number, d.formats.number)
     },
     tray: { show: bool(tray.show, d.tray.show), closeToTray: bool(tray.closeToTray, d.tray.closeToTray) },
-    startupView: typeof raw.startupView === 'string' && /^[a-z]{2,20}$/.test(raw.startupView) ? raw.startupView : 'home'
+    startupView:
+      typeof raw.startupView === 'string' && /^[a-z]{2,20}$/.test(raw.startupView) ? raw.startupView : 'home',
+    searchEngine: oneOf(SEARCH_ENGINES, raw.searchEngine, d.searchEngine),
+    chatOpensAt: oneOf(CHAT_OPENS, raw.chatOpensAt, d.chatOpensAt)
   }
 }
 

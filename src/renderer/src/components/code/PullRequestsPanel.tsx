@@ -9,6 +9,7 @@ import { ArrowLeft, ExternalLink, GitPullRequest, RefreshCw } from 'lucide-react
 import { useState } from 'react'
 import type { GhInfo } from '@shared/types'
 import type { ReviewGuide } from '@shared/review-guide'
+import { linkedIssues } from '@shared/pr-issues'
 import { tourText, type TourStop } from '@shared/review-tour'
 import type { AgentId } from '@shared/types'
 import type {
@@ -23,6 +24,7 @@ import { api } from '../../lib/api'
 import { useApp } from '../../store/app'
 import { tr } from '../../i18n'
 import { Choice, Empty, Spinner } from '../ui'
+import { PrArtifacts } from './PrArtifacts'
 import { InstallButton } from '../Install'
 import { Button, IconButton } from '@skribly/ui/actions'
 
@@ -374,6 +376,25 @@ export function PullRequestsPanel({ projectId }: { projectId: string }) {
             ) : (
               <p className="small muted">{tr('Brak opisu.')}</p>
             )}
+            {linkedIssues(detail.title, detail.body, detail.url).length ? (
+              <div className="col" style={{ gap: 2 }}>
+                <strong className="small">{tr('Powiązane zgłoszenia')}</strong>
+                <ul className="col" style={{ gap: 2, paddingLeft: 18, margin: 0 }}>
+                  {linkedIssues(detail.title, detail.body, detail.url).map((issue) => (
+                    <li key={`${issue.repo ?? ''}#${issue.number}`} className="small">
+                      {issue.url ? (
+                        <button type="button" className="link" onClick={() => void api.openExternal(issue.url ?? '')}>
+                          {issue.repo ? `${issue.repo}#${issue.number}` : `#${issue.number}`}
+                        </button>
+                      ) : (
+                        <span>{issue.repo ? `${issue.repo}#${issue.number}` : `#${issue.number}`}</span>
+                      )}{' '}
+                      <span className="muted">{issue.closes ? tr('zamyka') : tr('wspomina')}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <strong className="small">{tr('Pliki')}</strong>
             <ul className="col" style={{ gap: 4, paddingLeft: 18, margin: 0 }}>
               {detail.files.map((f) => (
@@ -385,6 +406,8 @@ export function PullRequestsPanel({ projectId }: { projectId: string }) {
                 </li>
               ))}
             </ul>
+
+            <PrArtifacts projectId={projectId} number={open} />
 
             <div className="card col" style={{ gap: 8, padding: 10 }}>
               <div className="row" style={{ gap: 8 }}>
@@ -669,6 +692,11 @@ export function PullRequestsPanel({ projectId }: { projectId: string }) {
           <RefreshCw />
         </IconButton>
       </div>
+      {gh.account && (
+        <p className="tiny muted ellipsis" style={{ padding: '0 12px 8px', margin: 0 }}>
+          {tr(`Konto GitHub: ${gh.account}`)}
+        </p>
+      )}
       {snap.views && snap.views.length > 0 && (
         <div className="row wrap" style={{ padding: '0 12px 8px', gap: 8 }}>
           <Choice

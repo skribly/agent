@@ -11,13 +11,13 @@
  * history menu next to the project's own chats, so one started without a project can be attached once a project is
  * open. After a confirmation, the scratch folders no chat uses any more can be removed.
  */
-import { Check, ChevronDown, History, PanelRightClose, Plus, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, History, PanelRightClose, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import type { AgentId } from '@shared/types'
 import { DEFAULT_PREFERENCES, DOCK_WIDTH } from '@shared/preferences'
 import { scratchTitle } from '@shared/scratch-chat'
 import { attempt, useApp } from '../store/app'
-import { useChats, type Chat } from '../store/chats'
+import { regenerateTitle, useChats, type Chat } from '../store/chats'
 import { ChatApproval, ChatComposer, ChatThread } from './AgentChat'
 import { Popover } from './AgentToolbar'
 import { InstallButton } from './Install'
@@ -77,6 +77,7 @@ export function AgentMenu({
 
 function HistoryMenu({ chats, current, onPick }: { chats: Chat[]; current?: string; onPick: (id: string) => void }) {
   const close = useChats((s) => s.close)
+  const settings = useApp((s) => s.settings)
   return (
     <Popover label="Rozmowy w tym projekcie" width={280} button={<History size={14} />}>
       {(hide) =>
@@ -89,6 +90,22 @@ function HistoryMenu({ chats, current, onPick }: { chats: Chat[]; current?: stri
                   <span className="grow ellipsis">{c.title}</span>
                   {c.scratch && <span className="tiny muted">bez projektu</span>}
                 </button>
+                {settings?.shortText && c.messages.some((m) => m.role === 'user') ? (
+                  <button
+                    type="button"
+                    className="tb-icon"
+                    onClick={() =>
+                      void regenerateTitle(c.id).then((ok) => {
+                        if (!ok) useApp.getState().toast('info', tr('Nie udało się utworzyć tytułu.'))
+                        return undefined
+                      })
+                    }
+                    aria-label={`Utwórz tytuł ponownie: ${c.title}`}
+                    title="Utwórz tytuł ponownie"
+                  >
+                    <RefreshCw size={12} />
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="tb-icon"

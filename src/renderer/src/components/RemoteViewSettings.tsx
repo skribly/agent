@@ -82,7 +82,7 @@ export function RemoteViewSettings() {
           info.urls.map((url) => (
             <div key={url} className="setting">
               <div className="text">
-                <code className="small" style={{ wordBreak: 'break-all' }}>
+                <code className="small" data-private style={{ wordBreak: 'break-all' }}>
                   {url}
                 </code>
               </div>

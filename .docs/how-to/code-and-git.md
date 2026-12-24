@@ -107,6 +107,14 @@ scope: **Uncommitted** (the working tree and the index against `HEAD`, new files
 
 The notes are the same ones the single-file diff writes, so both views show one list.
 
+## See what a commit changed
+
+Open **History** in the side panel and choose a commit in the graph. Under its subject, hash, author and parents the
+panel lists the files it changed (`A` added, `M` modified, `D` deleted, `R` renamed). Click a file to open its diff in a
+read-only tab. A commit is compared with its first parent, so a merge shows what it brought into its branch; the first
+commit of a repository is compared with nothing. Everything is read from the local repository, nothing is fetched. A
+list longer than 500 files is cut, with the number of the rest under it.
+
 ## Commit
 
 **How to do it:**
@@ -273,6 +281,23 @@ The **History** tab draws a graph of the last 300 commits from all branches, loc
 | Commit language                                          | commit suggestion                                                              |
 | Dev URL                                                  | preview browser and WCAG/SEO audits                                            |
 | Checks                                                   | records the project's conventions (lint, types, tests) for preview and editing |
+
+## Build artifacts of a pull request
+
+**Pokaż artefakty** (Show artifacts) lists the files that the GitHub Actions workflows of a pull request left, such as a
+build of the app or a test report. It is under the pull request bar of the changes panel and in the details of a pull
+request in the pull requests panel. The list covers the 20 newest workflow runs of the last commit and is read through
+`gh` only when you press the button. Each row has the name, the workflow, the size and the day it expires; the
+download button opens it in the browser, where GitHub asks for your login. GitLab merge requests have no such list.
+
+## Several GitHub accounts
+
+When `gh` is signed in to more than one account, the app picks one for each repository, so you do not have to run
+`gh auth switch`. It takes the account named like the owner of `origin`, then the active account if it can push there,
+then another one that can push, and at last one that can only read. The pull requests panel and the bar for a new pull
+request name the account. The choice covers the pull requests, issues and event schedules of a project; it is kept in
+memory for five minutes, does not change the active account of `gh` and does not touch your git identity. If you set
+`GH_TOKEN` yourself, or `gh` is too old to list its accounts as JSON, `gh` decides as before.
 
 ## Review tour for a pull request
 

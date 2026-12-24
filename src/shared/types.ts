@@ -100,6 +100,7 @@
  * pane); a click on a failure notification opens the Docker view on that container; a choice in the tray menu shows a
  * project in the Agents view or opens Settings.
  */
+import type { CommitDiff, CommitFiles } from './commit-files'
 import type { AcpPaneStart, AcpRegistryChoice, AcpTranscript } from './acp-pane'
 import type { AcpRegistryEntry } from './acp-registry'
 import type { IssueListState, RepoIssue } from './github-issues'
@@ -144,7 +145,9 @@ import type { PermissionMode } from './permission-mode'
 import type { FindingsRead } from './skill-findings'
 import type { UsageLimit } from './usage-limit'
 import type { AgentTodo } from './agent-todos'
+import type { SubagentCall, SubagentRun } from './subagents'
 import type { AgentCliUpdate } from './cli-update'
+import type { PrArtifact } from './pr-artifacts'
 import type { PrMergeMethod, PrReviewKind, PrSavedView, PullRequestDetail, PullRequestSummary } from './pull-request'
 import type { ReviewGuide } from './review-guide'
 import type { TourStop } from './review-tour'
@@ -201,7 +204,7 @@ import type { RecentWork, ResumeWhere } from './recent-work'
 import type { OpencodeProviderAction, OpencodeProviderInput, OpencodeProviderState } from './opencode-provider'
 import type { TaskLabels } from './task-labels'
 import type { ProjectLabels } from './labels'
-import type { PaneChanges } from './pane-changes'
+import type { PaneChanges, PaneDiff } from './pane-changes'
 import type { WslSetting } from './wsl'
 import type { UpdateChannel } from './update-feed'
 import type { ExperimentalSettings } from './settings-experimental'
@@ -310,6 +313,7 @@ export interface TerminalInfo {
   worktree?: string
   machine?: string
   restored?: boolean
+  cwdMissing?: boolean
   seen: boolean
   hidden?: boolean
   limit?: UsageLimit
@@ -1131,6 +1135,7 @@ export interface GhInfo {
   installed: boolean
   authenticated: boolean
   user?: string
+  account?: string
   remote?: boolean
   origin?: string
   install: string
@@ -1183,8 +1188,10 @@ export interface Settings extends Preferences {
   cdpPort: number
   defaultAgent: AgentId
   autoUpdate: boolean
+  autoUpdateAgents: boolean
   updateChannel: UpdateChannel
   networkOff: boolean
+  maskPrivate: boolean
   historyConsent: HistoryConsent
   historyTranscript: boolean
   shortText?: ShortTextModel
@@ -1192,6 +1199,8 @@ export interface Settings extends Preferences {
   systemCertificates: boolean
   restoreSessions: boolean
   keepSessions: boolean
+  settleAfterDays: number
+  settleMerged: boolean
   worktreesDir: string
   machines: Machine[]
   controlApi: boolean
@@ -1203,6 +1212,7 @@ export interface Settings extends Preferences {
   startQueueLimit: number
   compactAt: number
   autoCompact: boolean
+  keepAwake: boolean
   concurrencyPools: ConcurrencyPool[]
   cost: CostSettings
   experimental: ExperimentalSettings
@@ -1245,6 +1255,7 @@ export interface AgentToolbox {
 export interface SessionStats {
   subagents: number
   subagentsRunning: number
+  subagentList?: SubagentRun[]
   model?: string
   contextTokens?: number
   usage?: UsageRow[]
@@ -1254,7 +1265,8 @@ export interface SessionStats {
 
 export type ChatEvent =
   | { t: 'text'; text: string }
-  | { t: 'tool'; name: string; detail: string }
+  | { t: 'tool'; name: string; detail: string; id?: string; subagent?: SubagentCall }
+  | { t: 'tool-end'; id: string; failed: boolean }
   | { t: 'done'; sessionId?: string; cost?: number; tokens?: number; contextWindow?: number }
   | { t: 'init'; model?: string; sessionId?: string; commands?: string[]; plugins?: number }
   | { t: 'error'; message: string }
@@ -1319,10 +1331,13 @@ export interface Api {
   termPreviews(): Promise<TerminalPreview[]>
   termBroadcast(ids: string[], text: string): Promise<void>
   termSeen(id: string): Promise<void>
+  termUnseen(id: string): Promise<void>
   termApproval(id: string): Promise<Approval | undefined>
   termApprove(id: string, fingerprint: string, kind: ApprovalKind): Promise<ApprovalResult>
   termVisible(ids: string[]): Promise<void>
   attentionList(): Promise<AttentionSnapshot>
+  sessionWindows(): Promise<string[]>
+  sessionWindow(id: string, open: boolean): Promise<void>
   sessionParks(): Promise<SessionParks>
   sessionPark(id: string, patch: SessionParkPatch): Promise<SessionParks>
   sessionSettleActions(id: string): Promise<SettleRun>
@@ -1365,10 +1380,15 @@ export interface Api {
     model?: string
     effort?: string
     files?: string[]
+    secrets?: string[]
   }): Promise<void>
+  chatSecrets(): Promise<string[]>
+  chatSecretSave(name: string, value: string): Promise<string[]>
+  chatSecretRemove(name: string): Promise<string[]>
   agentToolbox(agent: AgentId, cwd: string, force?: boolean): Promise<AgentToolbox>
   termStats(id: string): Promise<SessionStats>
   termSend(id: string, text: string): Promise<void>
+  termLimitResume(id: string, on: boolean): Promise<void>
   pickFiles(title?: string): Promise<string[]>
   expandAttachments(paths: string[]): Promise<ExpandedAttachments>
   attachmentSave(name: string, base64: string): Promise<string>
@@ -1467,6 +1487,7 @@ export interface Api {
 
   gitStatus(projectId: string): Promise<GitStatus>
   termChanges(id: string): Promise<PaneChanges>
+  termDiff(id: string, file: string): Promise<PaneDiff>
   gitDiff(
     projectId: string,
     file: string,
@@ -1481,6 +1502,8 @@ export interface Api {
   gitStage(projectId: string, files: string[], stage: boolean): Promise<void>
   gitDiscard(projectId: string, files: string[]): Promise<void>
   gitLog(projectId: string, limit?: number): Promise<GitCommit[]>
+  gitCommitFiles(projectId: string, hash: string): Promise<CommitFiles>
+  gitCommitDiff(projectId: string, hash: string, file: string, from?: string): Promise<CommitDiff>
   productionErrorRange(projectId: string, input: unknown): Promise<CommitRange>
   productionErrorStart(
     projectId: string,
@@ -1674,6 +1697,7 @@ export interface Api {
   ghPrView(projectId: string): Promise<string | null>
   ghPrList(projectId: string): Promise<PullRequestSummary[]>
   ghPrGet(projectId: string, number: number): Promise<PullRequestDetail>
+  prArtifacts(projectId: string, number: number): Promise<PrArtifact[]>
   ghPrReview(projectId: string, number: number, kind: PrReviewKind, body?: string): Promise<void>
   ghPrMerge(
     projectId: string,
@@ -1782,6 +1806,7 @@ export interface Events {
   'term:attention': { id: string; status: 'blocked' | 'done' }
   'attention:update': AttentionSnapshot
   'park:update': SessionParks
+  'session:windows': string[]
   'chat:event': { chatId: string; event: ChatEvent }
   'pipeline:update': PipelineRun
   'update:state': UpdateState
@@ -1789,6 +1814,7 @@ export interface Events {
   'notify:inbox': Record<string, never>
   'theme:system': { dark: boolean }
   'settings:changed': Settings
+  'agent-cli:updated': { id: AgentId; name: string; ok: boolean; version: string }
   'install:done': { id: string; terminalId: string; ok: boolean; code: number }
   'design:download': DesignDownload
   'docker:alert': DockerAlert

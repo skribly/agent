@@ -23,6 +23,7 @@ const run = vi.fn<() => Promise<{ code: number; stdout: string; stderr: string }
 vi.mock('../src/main/env', () => ({ run, which: () => '/usr/bin/gh' }))
 vi.mock('../src/main/bus', () => ({ emit: () => undefined }))
 vi.mock('../src/main/services/network', () => ({ isNetworkSwitchOn: () => false, guard: () => undefined }))
+vi.mock('../src/main/services/gh-account', () => ({ ghRun: () => run() }))
 vi.mock('../src/main/services/projects', () => ({ getProject: (id: string) => ({ id, path: '/tmp/p' }) }))
 vi.mock('../src/main/services/pipelines', () => ({
   pipelineRun: vi.fn<() => Promise<void>>(),

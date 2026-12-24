@@ -8,6 +8,7 @@
  * Other views (for example Open Claude Design) ask for an address through the store, often before this view is
  * mounted. The request is a one-shot command from outside the view, so an effect turns it into tab state and clears
  * it; that is the one effect here allowed to set state, and the lint rule is switched off for that line only.
+ * Text in the address field that is not an address goes to the search engine chosen in Settings.
  * A screenshot for an agent can be marked with a pen, arrows and boxes before it is saved to .skribly/shots.
  */
 
@@ -17,6 +18,7 @@ import {
   Bug,
   Camera,
   Copy,
+  CopyPlus,
   Laptop,
   Monitor,
   Plus,
@@ -28,11 +30,14 @@ import {
   X
 } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { browserAddress } from '@shared/browser-search'
+import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import { ImageAnnotate } from '../components/ImageAnnotate'
 import { Modal } from '../components/ui'
 import { tr } from '../i18n/current'
 import { Segmented } from '@skribly/ui/navigation'
 import { keepGuestUnzoomed } from '../lib/accessibility'
+import { duplicateTab } from '@shared/browser-tabs'
 import { api, isDemo } from '../lib/api'
 import { attempt, useApp } from '../store/app'
 import type { WebviewElement } from '../webview'
@@ -107,15 +112,6 @@ const DEVICES = [
 ] as const
 type Device = (typeof DEVICES)[number]['value']
 
-const normalize = (raw: string): string => {
-  const v = raw.trim()
-  if (!v) return 'about:blank'
-  if (/^[a-z]+:\/\//i.test(v) || v.startsWith('about:')) return v
-  if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(v)) return `http://${v}`
-  if (/^[\w-]+(\.[\w-]+)+(:\d+)?(\/|$)/.test(v)) return `https://${v}`
-  return `https://duckduckgo.com/?q=${encodeURIComponent(v)}`
-}
-
 const load = (): Tab[] => {
   try {
     const saved = JSON.parse(localStorage.getItem('skribly.browser.tabs') || '[]') as Tab[]
@@ -168,7 +164,7 @@ const POPUPS = { allowpopups: 'true' } as object
 const webviewOf = (id?: string) => (id ? (document.getElementById(`wv-${id}`) as WebviewElement | null) : null)
 
 export default function Browser() {
-  const { projects, projectId, info, browserOpen, set } = useApp()
+  const { projects, projectId, info, browserOpen, settings, set } = useApp()
   const project = projects.find((p) => p.id === projectId)
   const [tabs, setTabs] = useState<Tab[]>(() => {
     const saved = load()
@@ -250,8 +246,14 @@ export default function Browser() {
     setTabs(rest)
     if (id === activeId) setActiveId(rest[rest.length - 1].id)
   }
+  const duplicate = (id: string) => {
+    const result = duplicateTab(tabs, id, `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`)
+    if (!result.copy) return
+    setTabs(result.tabs)
+    setActiveId(result.copy.id)
+  }
   const go = (raw: string) => {
-    const url = normalize(raw)
+    const url = browserAddress(raw, settings?.searchEngine ?? DEFAULT_PREFERENCES.searchEngine)
     const kind = kindOf(url)
     if (kind !== active.kind && kind !== 'preview') return open(url, kind)
     updateTab(active.id, { url })
@@ -404,6 +406,9 @@ export default function Browser() {
           }}
         >
           <Bug />
+        </IconButton>
+        <IconButton label="Duplikuj kartę" size="sm" onPress={() => duplicate(active.id)}>
+          <CopyPlus />
         </IconButton>
         <IconButton label="Zrzut ekranu dla agenta" size="sm" onPress={() => void shot()}>
           <Camera />

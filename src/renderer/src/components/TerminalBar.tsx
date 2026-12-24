@@ -10,13 +10,14 @@
  * option and ends the session. So the bar holds its input back then. When the project has skills on that this agent
  * lacks, the bar offers to install them (SkillsOffer). A Compact button shows on an idle session whose context passed
  * the threshold of Settings → Agents, and a badge says when the agent stopped on a usage limit and when it resets
- * (src/shared/usage-limit.ts).
+ * (src/shared/usage-limit.ts). Beside the badge one button asks the app to continue the session after the reset, or takes
+ * that wish back; when the reset time is not known or has passed, it continues the session at once.
  */
 import { RefreshCw, Slash } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { AgentCommand, AgentId, SessionStats, TerminalInfo } from '@shared/types'
 import { offerCompact } from '@shared/compact'
-import type { UsageLimit } from '@shared/usage-limit'
+import { RESUME_TEXT, type UsageLimit } from '@shared/usage-limit'
 import { api } from '../lib/api'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
@@ -87,12 +88,42 @@ function CommandsPopover({ commands, onRun }: { commands: AgentCommand[]; onRun:
   )
 }
 
-function LimitBadge({ limit }: { limit: UsageLimit }) {
+function LimitBadge({ id, limit, onContinue }: { id: string; limit: UsageLimit; onContinue: () => void }) {
+  const { until, armed } = limit
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!until || until <= now) return
+    const timer = setTimeout(() => setNow(Date.now()), until - now + 1000)
+    return () => clearTimeout(timer)
+  }, [until, now])
+  const waiting = until !== undefined && until > now
   const resets = limit.at ? dateTime(new Date(limit.at)) : limit.resets
+  const arm = (on: boolean) => void attempt(() => api.termLimitResume(id, on))
   return (
-    <span className="badge warn" aria-live="polite">
-      {resets ? `Limit użycia wyczerpany, odnowi się ${resets}` : 'Agent wyczerpał limit użycia'}
-    </span>
+    <>
+      <span className="badge warn" aria-live="polite">
+        {armed && until
+          ? `Sesja ruszy dalej po odnowieniu limitu: ${dateTime(new Date(until))}`
+          : resets
+            ? `Limit użycia wyczerpany, odnowi się ${resets}`
+            : 'Agent wyczerpał limit użycia'}
+      </span>
+      {armed ? (
+        <Button variant="ghost" size="sm" onPress={() => arm(false)}>
+          Nie wznawiaj
+        </Button>
+      ) : waiting ? (
+        <Tooltip content="Minutę po odnowieniu limitu aplikacja napisze agentowi, żeby pracował dalej. Aplikacja musi być włączona. Jeśli w tym czasie coś wpiszesz w panelu, nic nie wyśle.">
+          <Button variant="outline" size="sm" onPress={() => arm(true)}>
+            Wznów po odnowieniu
+          </Button>
+        </Tooltip>
+      ) : (
+        <Button variant="outline" size="sm" onPress={onContinue}>
+          Wznów teraz
+        </Button>
+      )}
+    </>
   )
 }
 
@@ -174,7 +205,7 @@ export function TerminalBar({ t }: { t: TerminalInfo }) {
       {toolbox?.remoteControl && <RemoteButton onClick={() => void remote()} />}
       {t.projectId && <SkillsOffer projectId={t.projectId} agent={agent} />}
       <span className="grow" />
-      {t.limit && <LimitBadge limit={t.limit} />}
+      {t.limit && <LimitBadge id={t.id} limit={t.limit} onContinue={() => send(RESUME_TEXT)} />}
       {compact && (
         <Tooltip content="Kontekst tej sesji jest duży. Kompaktowanie streszcza rozmowę i zwalnia miejsce (/compact).">
           <Button variant="outline" size="sm" onPress={() => send('/compact')}>
@@ -182,7 +213,7 @@ export function TerminalBar({ t }: { t: TerminalInfo }) {
           </Button>
         </Tooltip>
       )}
-      <SubagentStat count={stats.subagents} running={stats.subagentsRunning} />
+      <SubagentStat count={stats.subagents} running={stats.subagentsRunning} list={stats.subagentList} />
       <TaskListStat todos={stats.todos} />
       <ContextStat tokens={stats.contextTokens} />
       <SessionCost usage={stats.usage} partial={stats.usagePartial} tools={cost} />

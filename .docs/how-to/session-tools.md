@@ -10,6 +10,40 @@ context, see when a usage limit resets, watch a pull request, and the limits you
   tomorrow morning** or **For good**. The same menu clears a snooze.
 - Pins and snoozes are kept in `session-park.json` in the app data folder and survive a restart.
 
+## Settle a session automatically
+
+A settled session leaves the attention inbox and the "waiting for you" list for good, until you open it again with the
+same check-mark button. Settings → Sessions & control can set the mark for you; both settings are off by default:
+
+- **Settle sessions without activity** (`settleAfterDays`: never, 1, 3, 7, 14 or 30 days). Activity is an agent's turn, a
+  question or text you type. Opening a settled session again starts the count anew.
+- **Settle sessions after the pull request is merged** (`settleMerged`). The app asks `gh` about the branch checked out in
+  the session's folder every ten minutes, only while a window is visible and network calls are allowed. A base branch,
+  an open pull request of the same branch and commits that are not part of the merged pull request never count.
+
+Only an idle or ended agent session is settled. A session that works or asks, a pinned or snoozed one and a plain
+terminal are left alone. The `settle` command of `.skribly/actions.json` runs only when you settle a session by hand.
+
+## Group sessions from several projects
+
+1. In the sidebar of the Agents view, point at a session and press **Session group**.
+2. Type a name under **New group** and press Enter, or pick a group you already have.
+
+The session moves from its project to the group, above the projects. The header of a group folds it, and its buttons pin
+the whole group, settle it (with the same trusted settle command as for one session), rename it or take it apart. Taking
+a group apart closes nothing: its sessions go back under their projects. A group ends with its last session, and it is
+kept in `session-park.json` too.
+
+## Open a session in its own window
+
+Press **Open in its own window** in the header of a pane. The new window shows the terminal of that session (or its ACP
+conversation), the approval bar and the toolbar, and beside them the files its folder changed. Press a file to see its
+diff against the last commit, and **Back to the session** to return.
+
+The main window shows a note in place of the pane, with **Show the window** and **Bring it back here**. Closing the window
+does the same as bringing it back; the session keeps running. Closing the main window closes the session windows too, and
+they do not open again after a restart. Chats of the agent panel cannot be opened this way.
+
 ## Stash a draft
 
 1. With text or attachments in the chat composer, press **Stash draft** in the composer toolbar or `⌘S` (`Ctrl+S`).
@@ -18,6 +52,27 @@ context, see when a usage limit resets, watch a pull request, and the limits you
 
 Drafts live in `chat-stash.json` in the app data folder, at most 100. Nothing in them reaches a model until you restore
 a draft and send it. An empty draft cannot be stashed.
+
+## Give a chat a secret
+
+An API key in a message ends up in the agent's history and in the saved chat. The composer keeps it out:
+
+1. Paste text with a key in it. The key turns into a chip such as `$VAULT_GITHUB`, and only that name stays in the text.
+2. Press the chip to check the masked value and change the name, then **Store and attach**. **Leave it in the text**
+   puts the key back when it was not a secret. Sending or stashing the draft stores new chips by itself.
+3. The key button in the composer toolbar adds a secret by hand, attaches one stored earlier, or deletes it.
+
+The value goes to the password store of the system and stays out of the window after that. Every message of the chat
+starts the agent with its attached secrets as environment variables, so it can run
+`GITHUB_TOKEN=$VAULT_GITHUB gh release list`. A value the agent repeats in its answer is shown as the name. Press **×** on
+a chip to stop giving that secret to the chat.
+
+- Every name starts with `VAULT_`, so a secret never replaces a variable the agent reads for itself.
+- An agent with the variable can still use the value in any command it runs. Give a chat only what the task needs.
+- A terminal session is a running program, so it does not get new variables; the chips are in the chat composer only.
+- Codex can be set to leave names with `KEY`, `SECRET` or `TOKEN` out of the commands it runs
+  (`shell_environment_policy` in its configuration). Choose a name without these words there.
+- Only keys in a shape of a known service, or a line such as `SOME_API_KEY=value`, are recognised.
 
 ## Rewind to a message
 
@@ -45,6 +100,12 @@ then are lost, so commit or stash anything you want to keep first.
 
 When Claude Code or Codex stops on a usage limit, the bar of its terminal session shows a badge with the reset time read
 from the bottom of the screen. The badge goes away once the agent works again.
+
+Beside the badge, **Continue after the reset** makes the app type `Continue where you left off.` into the session one
+minute after the reset time; the badge then shows that moment, and **Do not continue** takes the wish back. The app has
+to stay open: the wish is not kept after a restart. Nothing is typed when the session asks a question, has moved on, or
+you typed anything in the pane in the meantime. When the reset time cannot be read from the screen, or has passed, the
+button reads **Continue now**.
 
 ## Watch a pull request
 

@@ -40,6 +40,7 @@ import nodePath from 'node:path'
 import { agentToolbox, terminalStats } from './services/agent-tools'
 import { expandAttachments } from './services/attach-folder'
 import { chatSend, chatSteer, chatSteerState, chatStop } from './services/chat'
+import { chatSecretRemove, chatSecrets, chatSecretSave } from './services/chat-secrets'
 import { chatStashList, chatStashRemove, chatStashSave } from './services/chat-stash'
 import { installHook, propose } from './services/commit'
 import { dashboard } from './services/dashboard'
@@ -47,6 +48,7 @@ import { usageBoard, usageBoardExport } from './services/usage-board'
 import { costSummary, refreshEcbRates } from './services/cost'
 import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
+import { commitDiff, commitFiles } from './services/commit-diff'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
 import { HOOK_AGENTS } from '@shared/agent-hooks'
 import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
@@ -81,7 +83,10 @@ import {
 } from './services/pipelines'
 import { addProject, detectConfig, getProject, listProjects, removeProject, updateProject } from './services/projects'
 import { attentionSnapshot } from './services/attention'
+import { limitResume } from './services/limit-resume'
 import { listParks, setPark } from './services/session-park'
+import { sessionReopened } from './services/session-settle'
+import { closeSessionWindow, openSessionWindow, sessionWindows } from './session-windows'
 import { setVisiblePanes } from './services/notices'
 import {
   broadcast,
@@ -95,6 +100,7 @@ import {
   approveTerminal,
   currentApproval,
   markSeen,
+  markUnseen,
   readTerminal,
   renameTerminal,
   resizeTerminal,
@@ -174,7 +180,7 @@ import { removeTaskDraft, saveTaskDraft, taskDrafts } from './services/task-draf
 import { dismissRecentWork, recentWork, rememberWhere, restoreRecentWork } from './services/recent-work'
 import { setTaskLabels, taskLabels } from './services/task-labels'
 import { opencodeProvider } from './services/opencode-provider'
-import { terminalChanges } from './services/pane-changes'
+import { terminalChanges, terminalDiff } from './services/pane-changes'
 import { syncMergedTasks } from './services/task-merged'
 import { taskLifecycle } from './services/task-lifecycle'
 import {
@@ -273,6 +279,7 @@ import {
   ghIssueList,
   ghIssueView
 } from './services/github'
+import { prArtifacts } from './services/pr-artifacts'
 import { prViewDelete, prViewSave, prViewSelect, prViews } from './services/pr-views'
 import { reviewGuide } from './services/review-guide'
 import { parseTour, tourPrompt } from '@shared/review-tour'
@@ -445,6 +452,7 @@ const handlers: Api = {
     )
   },
   termSeen: async (id) => (isAcpPaneId(id) ? markAcpSeen(id) : markSeen(id)),
+  termUnseen: async (id) => markUnseen(id),
   termApproval: async (id) => currentApproval(id),
   termApprove: async (id, fingerprint, kind) =>
     kind === 'yes' || kind === 'always' || kind === 'no'
@@ -458,9 +466,16 @@ const handlers: Api = {
   acpPrompt: async (id, text) => acpPrompt(String(id), String(text ?? '')),
   termVisible: async (ids) => setVisiblePanes(Array.isArray(ids) ? ids.filter((i) => typeof i === 'string') : []),
   attentionList: async () => attentionSnapshot(),
+  sessionWindows: async () => sessionWindows(),
+  sessionWindow: async (id, open) => {
+    if (!open) closeSessionWindow(String(id))
+    else if (getTerminal(String(id))) openSessionWindow(String(id))
+    else throw new Error('Terminal został zamknięty.')
+  },
   sessionParks: async () => listParks(),
   sessionPark: async (id, patch) => {
     if (typeof id !== 'string' || !id || id.length > 200 || !isRecord(patch)) throw new Error('Niepoprawne dane sesji.')
+    if (patch.settledAt === null) sessionReopened(id)
     return setPark(id, patch)
   },
   sessionSettleActions: async (id) => {
@@ -518,6 +533,9 @@ const handlers: Api = {
     if (!opts || typeof opts !== 'object') throw new Error('Brak rozmowy.')
     void chatSend(opts)
   },
+  chatSecrets: async () => chatSecrets(),
+  chatSecretSave: async (name, value) => chatSecretSave(name, value),
+  chatSecretRemove: async (name) => chatSecretRemove(name),
   chatStop: async (id) => chatStop(id),
   chatNextPrompt: async (opts) => {
     if (!opts || typeof opts.cwd !== 'string' || !Array.isArray(opts.messages)) throw new Error('Brak rozmowy.')
@@ -568,6 +586,7 @@ const handlers: Api = {
   chatSteer: async (id, text) => chatSteer(typeof id === 'string' ? id : '', typeof text === 'string' ? text : ''),
   agentToolbox: async (agent, cwd, force) => agentToolbox(agent, cwd, force),
   termStats: async (id) => terminalStats(id),
+  termLimitResume: async (id, on) => limitResume(String(id), on === true),
   termSend: async (id, text) => (isAcpPaneId(id) ? acpPrompt(id, text) : sendText(id, text)),
   pickFiles: async (title) => pickFiles(title),
   expandAttachments: async (paths) => expandAttachments(paths),
@@ -690,7 +709,10 @@ const handlers: Api = {
     return repoState(projectId)
   },
   termChanges: async (id) => terminalChanges(id),
+  termDiff: async (id, file) => terminalDiff(String(id), String(file)),
   gitDiff: async (projectId, file, staged) => git.diff(cwdOf(projectId), file, staged),
+  gitCommitFiles: async (projectId, hash) => commitFiles(cwdOf(projectId), hash),
+  gitCommitDiff: async (projectId, hash, file, from) => commitDiff(cwdOf(projectId), hash, file, from),
   gitStage: async (projectId, list, stage) => git.stage(cwdOf(projectId), list, stage),
   gitDiscard: async (projectId, list) => git.discard(cwdOf(projectId), list),
   reviewLoad: async (projectId, scope) => {
@@ -967,6 +989,7 @@ const handlers: Api = {
   ghPrView: async (projectId) => ghPrView(projectId),
   ghPrList: async (projectId) => ghPrList(projectId),
   ghPrGet: async (projectId, number) => ghPrGet(projectId, number),
+  prArtifacts: async (projectId, number) => prArtifacts(projectId, number),
   ghPrReview: async (projectId, number, kind, body) => ghPrReview(projectId, number, kind, body),
   ghPrMerge: async (projectId, number, method, deleteBranch) => ghPrMerge(projectId, number, method, deleteBranch),
   ghPrCheckout: async (projectId, number) => ghPrCheckout(projectId, number),

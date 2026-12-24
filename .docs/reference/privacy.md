@@ -16,7 +16,7 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Agents started in the background.** The commit suggestion, pipelines and tasks from the MCP tools start the same agents without a pane. Their network traffic is the agent's, not the app's.
 - **MCP servers and npx.** The claude mcp and npx commands started from the MCP server configuration make their own network traffic. That is the traffic of those programs, not of the app.
 - **Terminals and SSH.** The shell, commands and SSH connections in panes work as in an ordinary terminal.
-- **Browser preview.** The pages you open in the preview are loaded by the browser itself, as in any other. Text that is not an address goes to the DuckDuckGo search engine.
+- **Browser preview.** The pages you open in the preview are loaded by the browser itself, as in any other. Text that is not an address goes to the search engine chosen in Settings (DuckDuckGo at first).
 - **Links.** A link opens in the system browser only after you click it.
 - **Window snapshot.** Paperclip, Window… lists the windows open on the desktop and saves a snapshot of the chosen window in the app's data folder, as an attachment of the draft. Nothing is captured until you open that list, and the snapshot leaves this computer only when you send the draft. On macOS the system asks for the Screen Recording permission. The text shown in the snapshot is read on this computer by the system text recognition (Vision on macOS, Windows.Media.Ocr on Windows, tesseract on Linux if installed) and saved next to the snapshot as a text file, which is added to the draft too.
 
@@ -124,11 +124,11 @@ Every network call of the app goes through one small module, `src/main/services/
 ### Pull requests and merge requests through gh and glab (`pull-requests`)
 
 - **To:** github.com (through the GitHub CLI) or a GitLab server (through the GitLab CLI)
-- **What:** Runs GitHub CLI: checks the login, lists open and recently merged pull requests, reads one, sends a review, merges, turns auto-merge on or off, reverts a merge, changes the base, rebases, merges or rebases a stack, checks out a branch and creates a pull request for the current branch. It uses the login that gh already has; the app does not pass a token. Improving the title and body with an agent, on request, goes straight to the chosen agent, like improving a commit message. When there is no origin yet, it creates a remote repository on GitHub after a confirmation and sets it as origin. In a project whose origin is on GitLab it runs GitLab CLI instead: checks the login, looks for an open merge request on the current branch and creates one, with the login that glab already has. A pull request or merge request can be opened as a draft; for an open one it changes the title and description and marks a draft ready for review. A review tour, on request, reads the pull request diff through gh and passes it to the chosen agent without permission to edit.
-- **When:** When you open the changes or the pull request list of a project whose origin is on GitHub, and after you click create, open, review, check out, merge, auto-merge, revert, change the base, rebase or merge a stack of pull requests.
+- **What:** Runs GitHub CLI: checks the login, lists open and recently merged pull requests, reads one, sends a review, merges, turns auto-merge on or off, reverts a merge, changes the base, rebases, merges or rebases a stack, checks out a branch and creates a pull request for the current branch. It uses the login that gh already has; the app does not pass a token to anyone else. When gh has several accounts, it checks which one can reach the repository and gives that account's token only to the gh process. Improving the title and body with an agent, on request, goes straight to the chosen agent, like improving a commit message. When there is no origin yet, it creates a remote repository on GitHub after a confirmation and sets it as origin. In a project whose origin is on GitLab it runs GitLab CLI instead: checks the login, looks for an open merge request on the current branch and creates one, with the login that glab already has. A pull request or merge request can be opened as a draft; for an open one it changes the title and description and marks a draft ready for review. A review tour, on request, reads the pull request diff through gh and passes it to the chosen agent without permission to edit. On request it lists the build artifacts of a pull request: name, size and expiry date.
+- **When:** When you open the changes or the pull request list of a project whose origin is on GitHub, and after you click create, open, review, check out, merge, auto-merge, revert, change the base, rebase or merge a stack of pull requests. With settling after a merge switched on, also every 10 minutes while a window is visible. It reads the artifacts only after you click their button.
 - **Why:** So you can browse, review, merge, revert, stack and create pull requests straight from the Code view.
 - **Carries a token:** no
-- **Code:** `src/main/services/github.ts`, `src/main/services/gitlab.ts`
+- **Code:** `src/main/services/github.ts`, `src/main/services/gitlab.ts`, `src/main/services/session-settle.ts`, `src/main/services/pr-artifacts.ts`, `src/main/services/gh-account.ts`
 
 ### gh and glab login (`cli-login`)
 
@@ -188,16 +188,16 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **To:** whatever the command contains: brew, winget, npm, curl and others
 - **What:** Runs, in a hidden terminal, the install command the window showed (for example brew install gh or npm install -g). The command downloads from the network, not the app.
-- **When:** Only when you click to install, log in, or update an agent CLI.
+- **When:** Only when you click to install, log in, or update an agent CLI. When automatic CLI updates are switched on, the update command also runs by itself, in the background.
 - **Why:** To install or update an agent or a tool without retyping the command.
 - **Carries a token:** no
-- **Code:** `src/main/services/install.ts`
+- **Code:** `src/main/services/install.ts`, `src/main/services/cli-auto-update.ts`
 
 ### Agent CLI updates (`agent-cli`)
 
 - **To:** registry.npmjs.org
 - **What:** Asks the public npm registry whether an installed agent CLI (the package from the install command) has a newer version. It sends no token and no project data.
-- **When:** When you open agent settings or the new-session window, at most every few hours, and only when the CLI was installed with npm.
+- **When:** When you open agent settings or the new-session window, at most every few hours, and only when the CLI was installed with npm. With automatic CLI updates switched on, also in the background while a window is visible.
 - **Why:** To show that a newer version is available and to offer the agent’s update command.
 - **Carries a token:** no
 - **Code:** `src/main/services/cli-update.ts`

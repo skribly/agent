@@ -237,6 +237,22 @@ export function LayoutSettings({ settings }: { settings: Settings }) {
             }
           />
         </PrefRow>
+        <PrefRow
+          title="Czat otwiera się"
+          text="Na Twojej ostatniej wiadomości długą odpowiedź czytasz od początku."
+          setting="chatOpensAt"
+        >
+          <Segmented
+            label="Czat otwiera się"
+            size="sm"
+            value={settings.chatOpensAt}
+            onChange={(chatOpensAt) => save({ chatOpensAt })}
+            options={[
+              { value: 'end', label: 'Na końcu' },
+              { value: 'last-message', label: 'Na ostatniej wiadomości' }
+            ]}
+          />
+        </PrefRow>
       </div>
       <h3 style={{ margin: '22px 0 8px' }}>Skróty klawiszowe</h3>
       <p className="small muted" style={{ marginBottom: 8 }}>

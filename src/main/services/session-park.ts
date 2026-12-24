@@ -1,7 +1,7 @@
 /*
- * Keeps the pin and snooze records of agent sessions in the main process.
+ * Keeps the pin, snooze, settled and group records of agent sessions in the main process.
  *
- * The records are stored in session-park.json so a pin or a snooze survives a restart. Every change is sent once as
+ * The records are stored in session-park.json so they survive a restart. Every change is sent once as
  * the park:update event. Closing a session on purpose forgets its record; records of sessions that no longer exist
  * are dropped after a restart. Nothing here polls.
  */

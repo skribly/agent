@@ -17,6 +17,7 @@ import {
   Cloud,
   Contrast,
   Download,
+  EyeOff,
   FolderPlus,
   GitBranch,
   Link2,
@@ -28,8 +29,6 @@ import {
   Sun
 } from 'lucide-react'
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
-import { forcedTheme } from '@shared/accessibility'
-import { isBuiltinThemeId, resolveTheme } from '@shared/themes'
 import { AgentDock, dockWidth } from './components/AgentDock'
 import { AppSidebar } from './components/AppSidebar'
 import { AttentionAnnouncer } from './components/AttentionInbox'
@@ -55,13 +54,14 @@ import {
   matchesShortcut,
   startView
 } from '@shared/preferences'
-import { setFormats } from './lib/format'
-import { applyAccessibility } from './lib/accessibility'
-import { applyTheme, builtinTheme } from './lib/theme'
+import { useAppearance } from './lib/appearance'
 import { NAV } from './nav'
 import { attempt, useApp, type ViewId } from './store/app'
 import { useLayout } from './store/layout'
 import { isPaneVisible, visiblePaneIds } from './lib/visible-panes'
+import { nextWaitingSession } from '@shared/next-waiting'
+import { isAway } from '@shared/session-park'
+import { byUrgency } from './components/AgentOverview'
 import { Home } from './views/Home'
 import { tr } from './i18n/current'
 import { useI18n, useLanguage } from './i18n'
@@ -308,13 +308,14 @@ const toggleDock = () => {
 
 export function App() {
   const state = useApp()
-  const { view, settings, systemDark, systemContrast, systemReducedMotion, set, dockOpen, cloneOpen, labelsOpen } =
-    state
+  const { view, settings, set, dockOpen, cloneOpen, labelsOpen } = state
   const [drag, setDrag] = useState<{ base: number; width: number }>()
   const savedDock = settings?.panels.dockWidth ?? dockWidth()
   const dockSize = drag && drag.base === savedDock ? drag.width : savedDock
+  useAppearance()
   useLanguage(settings?.language)
   const uiLanguage = useI18n((s) => s.lang)
+  const masked = settings?.maskPrivate === true
 
   useEffect(() => {
     const before = useApp.getState().view
@@ -341,6 +342,10 @@ export function App() {
         .sessionParks()
         .then((parks) => set({ parks }))
         .catch(() => undefined)
+      void api
+        .sessionWindows()
+        .then((sessionWindows) => set({ sessionWindows }))
+        .catch(() => undefined)
       await Promise.all([
         useApp.getState().refreshTerminals(),
         useApp.getState().refreshAgents(),
@@ -359,8 +364,8 @@ export function App() {
         set({ terminals: list.some((x) => x.id === t.id) ? list.map((x) => (x.id === t.id ? t : x)) : [...list, t] })
       }),
       on('term:attention', ({ id, status }) => {
-        const { terminals } = useApp.getState()
-        const visible = isPaneVisible(id)
+        const { terminals, sessionWindows } = useApp.getState()
+        const visible = isPaneVisible(id) || sessionWindows.includes(id)
         if (visible) return
         const t = terminals.find((x) => x.id === id)
         if (t && !t.hidden && useApp.getState().settings?.notifyEvents.toasts !== false)
@@ -373,6 +378,7 @@ export function App() {
       }),
       on('attention:update', (a) => set({ attention: a.entries, attentionCount: a.count })),
       on('park:update', (parks) => set({ parks })),
+      on('session:windows', (sessionWindows) => set({ sessionWindows })),
       on('update:state', (u) => set({ update: u })),
       on('worktree:setup', (r) =>
         useApp
@@ -384,8 +390,6 @@ export function App() {
       ),
       on('notify:inbox', () => set({ view: 'agents', inboxOpen: true })),
       on('notify:click', (p) => set({ view: 'agents', focusTerminal: p.terminalId })),
-      on('theme:system', (p) => set({ systemDark: p.dark })),
-      on('settings:changed', (p) => set({ settings: p })),
       on('deeplink:task', (p) => openDeepLink(p)),
       on('tray:open', (p) => {
         if (p.projectId && useApp.getState().projects.some((x) => x.id === p.projectId)) {
@@ -404,49 +408,11 @@ export function App() {
     }
     report()
     const unsubs = [useApp.subscribe(report), useLayout.subscribe(report)]
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const onMedia = () => set({ systemDark: media.matches })
-    media.addEventListener('change', onMedia)
-    const contrastMedia = window.matchMedia('(prefers-contrast: more)')
-    const onContrastMedia = () => set({ systemContrast: contrastMedia.matches })
-    contrastMedia.addEventListener('change', onContrastMedia)
-    const motionMedia = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const onMotionMedia = () => set({ systemReducedMotion: motionMedia.matches })
-    motionMedia.addEventListener('change', onMotionMedia)
     return () => {
       offs.forEach((o) => o())
       unsubs.forEach((o) => o())
-      media.removeEventListener('change', onMedia)
-      contrastMedia.removeEventListener('change', onContrastMedia)
-      motionMedia.removeEventListener('change', onMotionMedia)
     }
   }, [set])
-
-  useEffect(() => {
-    if (!settings) return
-    const forced = forcedTheme(settings.accessibility)
-    const resolved = forced || resolveTheme(settings.theme, systemDark, systemContrast)
-    const chosen = resolved === 'light' ? settings.lightTheme : settings.darkTheme
-    const imported = settings.customThemes && !forced && !isBuiltinThemeId(chosen) ? chosen : undefined
-    void (imported ? api.themeLoad(imported).catch(() => undefined) : Promise.resolve(undefined)).then((theme) => {
-      applyTheme(resolved, settings.fontSize, theme, {
-        accent: settings.accent,
-        density: settings.density,
-        uiFont: settings.uiFont,
-        sidebarWidth: settings.sidebar.width
-      })
-      set({ theme: theme || builtinTheme(resolved) })
-      return theme
-    })
-  }, [settings, systemDark, systemContrast, set])
-
-  useEffect(() => {
-    if (settings) applyAccessibility(settings.accessibility, systemReducedMotion)
-  }, [settings, systemReducedMotion])
-
-  useEffect(() => {
-    if (settings) setFormats(settings.formats)
-  }, [settings])
 
   useEffect(() => useApp.subscribe((s, before) => s.view !== before.view && rememberView(s.view)), [])
 
@@ -473,6 +439,18 @@ export function App() {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
+  }, [set])
+
+  useEffect(() => {
+    const next = (e: Event) => {
+      const from = (e as CustomEvent<{ from?: string }>).detail?.from
+      const { terminals, parks } = useApp.getState()
+      const id = nextWaitingSession(byUrgency(terminals), (x) => isAway(parks[x], Date.now()), from)
+      if (!id) return useApp.getState().toast('info', 'Żadna inna sesja nie czeka na Ciebie.')
+      set({ view: 'agents', inboxOpen: false, focusTerminal: id })
+    }
+    window.addEventListener('skribly:next-waiting', next)
+    return () => window.removeEventListener('skribly:next-waiting', next)
   }, [set])
 
   const mainRef = useRef<HTMLElement>(null)
@@ -509,6 +487,20 @@ export function App() {
       <span className="spacer" />
       <TitleLimits />
       <div className="title-actions" data-tour="title-actions">
+        {masked && (
+          <Tooltip content="Dane prywatne są ukryte. Kliknij, żeby je pokazać">
+            <ToggleButton
+              variant="ghost"
+              size="sm"
+              className="title-btn"
+              isSelected
+              onChange={() => void attempt(() => state.saveSettings({ maskPrivate: false }))}
+              aria-label="Ukrywanie danych prywatnych"
+            >
+              <EyeOff />
+            </ToggleButton>
+          </Tooltip>
+        )}
         <Tooltip content={`Panel agenta (${formatShortcut(shortcuts.dock)})`}>
           <ToggleButton
             variant="ghost"

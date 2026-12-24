@@ -20,7 +20,8 @@
  * the messages after the last marker (src/shared/chat-fresh.ts). A side chat is a separate docked chat that keeps a
  * small read-only context of the main thread (src/shared/side-chat.ts) and sends it with its first message; the main
  * thread never sees the side chat. With a short-text model set in the settings, a chat gets a title once, after its
- * first answer (src/shared/short-text.ts).
+ * first answer (src/shared/short-text.ts). The names of the secrets attached to a chat are saved with it, never a value
+ * (src/shared/chat-secrets.ts); every message tells the agent which ones it can use.
  */
 
 import { parseSide, sideContext, sideNote, sidePrompt, sideTitle, type SideOf } from '@shared/side-chat'
@@ -30,13 +31,16 @@ import { allowsEdits, resolvePermissionMode, type PermissionMode } from '@shared
 import type { AgentId } from '@shared/types'
 import { agentLabel, handoffPrompt, hasTranscript } from '@shared/session-handoff'
 import { todosFromTool, type AgentTodo } from '@shared/agent-todos'
+import { endSubagent, isSubagentTool, startSubagent, stopSubagents, type SubagentRun } from '@shared/subagents'
 import { parseIssueLink, type IssueLink } from '@shared/github-issues'
 import { api, on } from '../lib/api'
 import { quoteBlock } from '@shared/chat-quote'
 import { parseChatGoal, withGoal, type ChatGoal } from '@shared/chat-goal'
 import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@shared/chat-rewind'
 import { forkMessages, forkTitle } from '@shared/chat-fork'
+import { parseSecretNames, withSecretNote } from '@shared/chat-secrets'
 import { decideSteer, steerQueueHint } from '@shared/chat-steer'
+import { moveQueued, takeQueuedAt, withQueuedFiles } from '@shared/chat-queue'
 import { FRESH_TEXT, isFresh, sinceFresh, startFresh } from '@shared/chat-fresh'
 
 export interface ChatMessage {
@@ -78,11 +82,13 @@ export interface Chat {
   side?: SideOf
   scratch?: boolean
   titled?: boolean
+  secrets?: string[]
 }
 
 export interface ChatStats {
   model?: string
   subagents: number
+  subagentList?: SubagentRun[]
   cost?: number
   tokens?: number
   contextWindow?: number
@@ -105,6 +111,8 @@ interface ChatState {
   patch: (id: string, patch: Partial<Chat>) => void
   stop: (id: string) => void
   unqueue: (id: string, index: number) => void
+  moveQueued: (id: string, index: number, delta: -1 | 1) => void
+  sendQueuedNow: (id: string, index: number) => Promise<boolean>
   close: (id: string) => void
   composerInsert?: { chatId: string; chunk: string; at: number; replace?: boolean }
   quoteInto: (chatId: string, span: string) => void
@@ -157,7 +165,8 @@ export const useChats = create<ChatState>((set, get) => ({
       : label
     const head = parseHead(await api.gitHead(chat.cwd).catch(() => undefined))
     const replay = chat.rewound === true || chat.forked === true
-    const prompt = withGoal(`${text.trim() || 'Przeczytaj załączone pliki.'}${extra?.context || ''}`, chat.goal)
+    const body = `${text.trim() || 'Przeczytaj załączone pliki.'}${extra?.context || ''}`
+    const prompt = withGoal(withSecretNote(body, chat.secrets), chat.goal)
     const outgoing = chat.handoffFrom
       ? handoffPrompt({
           from: agentLabel(chat.handoffFrom),
@@ -188,7 +197,8 @@ export const useChats = create<ChatState>((set, get) => ({
       permissionMode: resolvePermissionMode(chat),
       model: extra?.model || chat.model,
       effort: chat.effort,
-      files
+      files,
+      ...(chat.secrets?.length ? { secrets: chat.secrets } : {})
     })
   },
   switchAgent: (id, agent) => {
@@ -237,10 +247,39 @@ export const useChats = create<ChatState>((set, get) => ({
       ...c,
       busy: false,
       queue: undefined,
+      stats: withStoppedSubagents(c.stats),
       messages: c.messages.filter((m) => m.role !== 'agent' || m.text.trim())
     }))
   },
   unqueue: (id, index) => update(id, (c) => ({ ...c, queue: c.queue?.filter((_, i) => i !== index) })),
+  moveQueued: (id, index, delta) =>
+    update(id, (c) => {
+      if (!c.queue) return c
+      const queue = moveQueued(c.queue, index, delta)
+      return queue === c.queue ? c : { ...c, queue }
+    }),
+  sendQueuedNow: async (id, index) => {
+    const chat = get().chats.find((c) => c.id === id)
+    const item = chat?.queue?.[index]
+    if (!chat || !item) return false
+    if (!chat.busy) {
+      update(id, (c) => {
+        const rest = takeQueuedAt(c.queue || [], index).rest
+        return { ...c, queue: rest.length ? rest : undefined }
+      })
+      await get().send(id, item.text, item.files)
+      return true
+    }
+    const result = await api.chatSteer(id, withQueuedFiles(item.text, item.files)).catch(() => ({ ok: false }))
+    if (!result.ok) return false
+    update(id, (c) => {
+      const at = c.queue?.indexOf(item) ?? -1
+      if (at < 0) return c
+      const rest = takeQueuedAt(c.queue || [], at).rest
+      return { ...c, queue: rest.length ? rest : undefined }
+    })
+    return true
+  },
   close: (id) => {
     void api.chatStop(id)
     set({ chats: get().chats.filter((c) => c.id !== id) })
@@ -320,7 +359,9 @@ export const useChats = create<ChatState>((set, get) => ({
 }))
 
 const KEEP_MESSAGES = 200
-const SUBAGENT_TOOLS = new Set(['Task', 'Agent'])
+
+const withStoppedSubagents = (stats?: ChatStats): ChatStats | undefined =>
+  stats?.subagentList ? { ...stats, subagentList: stopSubagents(stats.subagentList) } : stats
 
 function restoreMessage(m: ChatMessage): ChatMessage | undefined {
   if (!m || !m.text) return undefined
@@ -355,6 +396,7 @@ export const restoreChats = (saved: Chat[]): Chat[] =>
         const next: Chat = Object.assign({}, c)
         next.busy = false
         delete next.queue
+        if (c.stats) next.stats = withStoppedSubagents(c.stats)
         next.permissionMode = permissionMode
         next.allowEdits = allowsEdits(permissionMode)
         next.messages = c.messages.map((m) => restoreMessage(m)).filter((m): m is ChatMessage => !!m)
@@ -366,6 +408,7 @@ export const restoreChats = (saved: Chat[]): Chat[] =>
         const issue = parseIssueLink(c.issue)
         if (issue) next.issue = issue
         else delete next.issue
+        next.secrets = parseSecretNames(c.secrets)
         const side = parseSide(c.side)
         if (side) next.side = side
         else delete next.side
@@ -412,9 +455,18 @@ on('chat:event', ({ chatId, event }) => {
       messages.push({ role: 'agent', text: '' })
       const todos = todosFromTool(event.name, event.detail)
       const stats = todos !== undefined ? { subagents: 0, ...c.stats, todos } : c.stats
-      if (SUBAGENT_TOOLS.has(event.name))
-        return { ...c, messages, stats: { ...stats, subagents: (stats?.subagents || 0) + 1 } }
+      if (isSubagentTool(event.name)) {
+        const subagentList =
+          event.id && event.subagent
+            ? startSubagent(stats?.subagentList ?? [], { id: event.id, ...event.subagent, at: Date.now() })
+            : stats?.subagentList
+        return { ...c, messages, stats: { ...stats, subagents: (stats?.subagents || 0) + 1, subagentList } }
+      }
       if (todos !== undefined) return { ...c, messages, stats }
+    } else if (event.t === 'tool-end') {
+      if (!c.stats?.subagentList?.some((s) => s.id === event.id)) return c
+      const subagentList = endSubagent(c.stats.subagentList, event.id, { failed: event.failed, at: Date.now() })
+      return { ...c, stats: { ...c.stats, subagentList } }
     } else if (event.t === 'error') messages.push({ role: 'error', text: event.message })
     else if (event.t === 'init')
       return {
@@ -425,7 +477,7 @@ on('chat:event', ({ chatId, event }) => {
     else if (event.t === 'done') {
       const stats = {
         subagents: 0,
-        ...c.stats,
+        ...withStoppedSubagents(c.stats),
         cost: event.cost === undefined ? c.stats?.cost : (c.stats?.cost || 0) + event.cost,
         tokens: event.tokens ?? c.stats?.tokens,
         contextWindow: event.contextWindow ?? c.stats?.contextWindow
@@ -446,6 +498,18 @@ on('chat:event', ({ chatId, event }) => {
   if (next) void useChats.getState().send(chatId, next.text, next.files)
   if (event.t === 'done') autoTitle(chatId)
 })
+
+export async function regenerateTitle(chatId: string): Promise<boolean> {
+  const chat = useChats.getState().chats.find((c) => c.id === chatId)
+  if (!chat) return false
+  const question = chat.messages.find((m) => m.role === 'user')?.text || ''
+  const answer = chat.messages.find((m) => m.role === 'agent' && m.text.trim())?.text || ''
+  if (!question && !answer) return false
+  const title = await api.chatTitle(question, answer)
+  if (!title) return false
+  useChats.getState().patch(chatId, { title, titled: true })
+  return true
+}
 
 function autoTitle(chatId: string): void {
   const chat = useChats.getState().chats.find((c) => c.id === chatId)

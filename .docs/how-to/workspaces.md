@@ -111,6 +111,7 @@ pane. They don't work while a dialog or the palette is open.
 | `Ctrl+B` `w`               | next workspace                                                         |
 | `Ctrl+B` `b`               | show / hide the workspace sidebar                                      |
 | `Ctrl+B` `i`               | open / close the attention inbox                                       |
+| `Ctrl+B` `u`               | mark the active session as unseen, or as seen again                    |
 | `Ctrl+B` `d`               | focus the next pane that waits for a decision (only when you press it) |
 | `Ctrl+B` `?`               | shortcut cheat sheet                                                   |
 | `Ctrl+B` `Ctrl+B`          | cancels the prefix                                                     |
@@ -240,6 +241,12 @@ below the unseen ones, marked "seen, still waiting". The seen state is kept per 
 `attention.json` in the data folder, so a result you never looked at is still listed after a restart. The list uses the
 same state detection as the pane headers and updates from its events; it does not poll. Sessions in Herdr are not in it:
 their states are read only while the Herdr panel is open.
+
+To come back to a session later, mark it as unseen again: **Mark the session as unseen** in the clock menu
+beside the session, or `Ctrl+B u` for the active pane. It returns to the inbox and to the counts with its earlier line, or with the
+last line on its screen when it had none, and it raises no notification. A pane on screen stays unseen until you leave it
+and open it again, or click in it. The same item and keys mark it as seen. A session whose agent is working has nothing
+to come back to, so it cannot be marked, and the mark clears when the agent works again.
 
 #### Pin, snooze and settle
 
@@ -380,11 +387,15 @@ Chat is an agent run headless: each message is a separate invocation with the se
 the agent remembers the conversation, and no process runs between messages. The pane shows text, tool calls (▸) and
 errors.
 
-| Key           | Action              |
-| ------------- | ------------------- |
-| `Enter`       | send                |
-| `Shift+Enter` | new line            |
-| **Stop**      | interrupt the reply |
+| Key                         | Action                                                   |
+| --------------------------- | -------------------------------------------------------- |
+| `Enter`                     | send                                                     |
+| `Shift+Enter`               | new line                                                 |
+| `Alt+PageUp` `Alt+PageDown` | scroll to your previous or next message, then to the end |
+| **Stop**                    | interrupt the reply                                      |
+
+The thread follows a running answer while you are at its end. Scroll up, or jump to an earlier message, and it stays where
+you read until you come back to the end or send a message.
 
 | Agent        | Invocation                                          | "can modify files"              | read-only                |
 | ------------ | --------------------------------------------------- | ------------------------------- | ------------------------ |
@@ -399,8 +410,23 @@ errors.
 Amp, Droid, Qwen Code, Goose and Crush also have a headless mode (the flags are in `src/main/services/agents.ts`).
 Kimi CLI works in the terminal only.
 
+**Find in a chat.** `Ctrl+F` (`⌘F`) with the focus in a chat pane or in the agent panel opens a find bar over the thread.
+It marks every match and counts them; `Enter` and `Shift+Enter` or the arrows go to the next and the previous one, and
+`Esc` closes it. It searches what the thread shows, so tool steps folded by **Hide the agent's work** are not included.
+The search covers the open chat only; the [session history](session-history.md) searches older sessions.
+
+The thread follows a running answer while you are at its end. Once you scroll up or step to an earlier match, it stays
+there until you come back to the end or send a message.
+
 Claude, Codex and Cursor report a session ID, so subsequent messages continue it (`--resume`, `exec resume`).
 The same headless mode powers [pipelines](pipelines.md) and the **Agent** button for commits.
+
+### Open a chat at your last message
+
+A chat opens at its end. To read a long answer from its start instead, set **Settings → Layout and shortcuts → A chat
+opens** to **At the last message**: opening a chat then puts your last message at the top of the thread. When that message
+and its answer fit the view, the thread is at its end as before. A running answer is followed only while you are at the
+end of the thread, so it does not pull you away from the place where you read.
 
 ### Side chat
 

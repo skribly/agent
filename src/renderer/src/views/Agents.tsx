@@ -34,12 +34,14 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  RefreshCw,
   Rows2,
   Send,
   Server,
   SquareTerminal,
   Trash2,
-  X
+  X,
+  AppWindow
 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { nextWaiting } from '@shared/approval'
@@ -64,7 +66,9 @@ import { PermissionModeSelect } from '../components/PermissionModePicker'
 import { HerdrPanel } from '../components/HerdrPanel'
 import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
 import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
-import { isAway, sortByParkThen } from '@shared/session-park'
+import { SessionGroupMenu, SessionGroups } from '../components/SessionGroups'
+import { canMarkUnread, isUnread, releaseUnread, setUnread } from '../lib/unread'
+import { isAway, isSettled, sortByParkThen } from '@shared/session-park'
 import { ApprovalBar } from '../components/ApprovalBar'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
@@ -72,6 +76,8 @@ import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
 import { TerminalView } from '../components/TerminalView'
 import { PaneChanges } from '../components/PaneChanges'
+import { STATUS_LABEL, StateChip } from '../components/StateChip'
+import { useMarkSeen } from '../lib/mark-seen'
 import { AGENT_NAMES, AgentAvatar, Empty, Modal, RefInput, Spinner } from '../components/ui'
 import { Segmented } from '@skribly/ui/navigation'
 import { api, isMac } from '../lib/api'
@@ -80,20 +86,13 @@ import { markOnboarding } from '../components/Onboarding'
 import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '../components/Install'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
-import { useChats, type Chat } from '../store/chats'
+import { regenerateTitle, useChats, type Chat } from '../store/chats'
+import { pruneRecent, stepRecent, touchRecent } from '@shared/recent-sessions'
 import { leaves, useLayout, type Dir, type Node, type PaneRef, type TabLayout } from '../store/layout'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { Checkbox, Input, Select } from '@skribly/ui/forms'
 
-export const STATUS_LABEL: Record<TerminalStatus, string> = {
-  starting: 'startuje',
-  working: 'pracuje',
-  blocked: 'czeka na decyzję',
-  done: 'skończył',
-  idle: 'gotowy',
-  exited: 'zakończony'
-}
 const focusOnMount = (el: HTMLElement | null) => {
   el?.focus()
 }
@@ -118,14 +117,6 @@ function useWorkspaces(projects: Project[], worktrees: Record<string, Worktree[]
     }
     return { roots, of }
   }, [projects, worktrees])
-}
-
-function StateChip({ status }: { status: TerminalStatus }) {
-  return (
-    <span className={`state s-${status}`}>
-      <span className={`status-dot ${status}`} /> {STATUS_LABEL[status]}
-    </span>
-  )
 }
 
 interface Placement {
@@ -683,6 +674,7 @@ const KEYS: Array<[string, string]> = [
   [`${PREFIX}, b`, 'pokaż / ukryj pasek obszarów'],
   [`${PREFIX}, o`, 'podgląd wszystkich agentów'],
   [`${PREFIX}, i`, 'skrzynka: sesje, które czekają na Ciebie'],
+  [`${PREFIX}, u`, 'oznacz sesję jako nieobejrzaną albo obejrzaną'],
   [`${PREFIX}, j`, 'następny agent, który na Ciebie czeka'],
   [`${PREFIX}, d`, 'następny panel, który czeka na decyzję'],
   [`${PREFIX}, h`, 'historia sesji i wznowienie'],
@@ -728,21 +720,14 @@ function TermPane({
   const focused = tab.focused === t.id
   const kind = kindOf(t)
 
-  const unseen = useApp((s) => s.attention.some((a) => a.id === t.id && !a.seen))
-  useEffect(() => {
-    if (!visible || (t.status !== 'done' && !unseen)) return
-    const mark = () => document.hasFocus() && void api.termSeen(t.id)
-    mark()
-    window.addEventListener('focus', mark)
-    return () => window.removeEventListener('focus', mark)
-  }, [visible, t.status, t.id, unseen])
+  useMarkSeen(t, visible)
 
   const project = projects.find((p) => p.id === t.projectId)
   return (
     <div
       className={`agent-pane s-${t.status} ${focused ? 'focused' : ''} ${selected ? 'selected' : ''}`}
       role="presentation"
-      onMouseDown={() => focus(tab.id, t.id)}
+      onMouseDown={() => (releaseUnread(t.id), focus(tab.id, t.id))}
     >
       <div className="agent-head">
         <Checkbox
@@ -796,6 +781,14 @@ function TermPane({
             wznowiony
           </span>
         )}
+        {t.cwdMissing && (
+          <span
+            className="badge warn"
+            title="Folder roboczy tego panelu już nie istnieje, więc panel wystartował w folderze domowym."
+          >
+            brak folderu
+          </span>
+        )}
         {!t.worktree && project && (
           <span className="badge ellipsis" style={{ maxWidth: 140 }}>
             {project.name}
@@ -816,6 +809,13 @@ function TermPane({
           onPress={() => setShowChanges((v) => !v)}
         >
           <FileDiff />
+        </IconButton>
+        <IconButton
+          label="Otwórz w osobnym oknie"
+          size="sm"
+          onPress={() => void attempt(() => api.sessionWindow(t.id, true))}
+        >
+          <AppWindow />
         </IconButton>
         <IconButton label="Nowa sesja w prawo" size="sm" onPress={() => onSplit('row')}>
           <Columns2 />
@@ -848,6 +848,7 @@ function TermPane({
 function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose: () => void }) {
   const focus = useLayout((s) => s.focus)
   const zoom = useLayout((s) => s.zoom)
+  const settings = useApp((s) => s.settings)
   return (
     <div
       className={`agent-pane ${tab.focused === chat.id ? 'focused' : ''} ${chat.busy ? 's-working' : ''}`}
@@ -864,6 +865,20 @@ function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose:
           }}
         />
         <span className="title ellipsis">{chat.title}</span>
+        {settings?.shortText && chat.messages.some((m) => m.role === 'user') ? (
+          <IconButton
+            label="Utwórz tytuł ponownie"
+            size="sm"
+            onPress={() =>
+              void regenerateTitle(chat.id).then((ok) => {
+                if (!ok) useApp.getState().toast('info', tr('Nie udało się utworzyć tytułu.'))
+                return undefined
+              })
+            }
+          >
+            <RefreshCw />
+          </IconButton>
+        ) : null}
         <span className="badge">
           <MessageSquare /> czat
         </span>
@@ -953,7 +968,8 @@ export default function Agents() {
     inboxOpen,
     historyOpen,
     attentionCount,
-    parks
+    parks,
+    sessionWindows
   } = useApp()
   const terminals = useMemo(() => allTerminals.filter((t) => !t.hidden), [allTerminals])
   const now = useNow()
@@ -1134,6 +1150,60 @@ export default function Agents() {
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-pane="${next.id}"] textarea`)?.focus())
   }
 
+  const recentRef = useRef<string[]>([])
+  const recentAt = useRef(-1)
+  const cycling = useRef(false)
+  const focusedId = tab?.focused
+  useEffect(() => {
+    if (cycling.current || !focusedId) return
+    recentRef.current = touchRecent(recentRef.current, focusedId)
+  }, [focusedId])
+  useEffect(() => {
+    const alive = () => {
+      const ids = new Set(useLayout.getState().tabs.flatMap((t) => leaves(t.root).map((p) => p.id)))
+      return (id: string) => ids.has(id)
+    }
+    const show = (id: string) => {
+      const where = useLayout.getState().locate(id)
+      if (!where) return
+      useLayout.getState().activate(where.workspace, where.id)
+      useLayout.getState().focus(where.id, id)
+      setTimeout(() => document.querySelector<HTMLElement>(`[data-pane="${id}"] textarea`)?.focus(), 60)
+    }
+    const finish = () => {
+      if (!cycling.current) return
+      cycling.current = false
+      const id = recentRef.current[recentAt.current]
+      recentAt.current = -1
+      if (id) recentRef.current = touchRecent(recentRef.current, id)
+    }
+    const down = (e: KeyboardEvent) => {
+      if (e.key === 'Control' && cycling.current) return
+      if (e.key !== 'Tab' || !e.ctrlKey || e.metaKey || e.altKey) return
+      if (document.querySelector('.overlay')) return
+      const list = pruneRecent(recentRef.current, alive())
+      recentRef.current = list
+      const next = stepRecent(list, cycling.current ? recentAt.current : -1, e.shiftKey ? -1 : 1)
+      if (next < 0) return
+      e.preventDefault()
+      e.stopPropagation()
+      cycling.current = true
+      recentAt.current = next
+      show(list[next])
+    }
+    const up = (e: KeyboardEvent) => {
+      if (e.key === 'Control') finish()
+    }
+    window.addEventListener('keydown', down, true)
+    window.addEventListener('keyup', up, true)
+    window.addEventListener('blur', finish)
+    return () => {
+      window.removeEventListener('keydown', down, true)
+      window.removeEventListener('keyup', up, true)
+      window.removeEventListener('blur', finish)
+    }
+  }, [])
+  const focusedTerm = tab?.focused ? termById.get(tab.focused) : undefined
   const prefixRef = useRef(false)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -1179,6 +1249,7 @@ export default function Agents() {
       else if (k === 'o') setOverview(true)
       else if (k === 'j') jumpToWaiting()
       else if (k === 'd') jumpToDecision()
+      else if (k === 'u' && canMarkUnread(focusedTerm)) setUnread(focusedTerm.id, !isUnread(focusedTerm.id))
       else if (k === 'i') set({ inboxOpen: !useApp.getState().inboxOpen })
       else if (k === 'h') set({ historyOpen: true })
       else if (k === '?') setKeys(true)
@@ -1213,6 +1284,21 @@ export default function Agents() {
           <Spinner />
         </div>
       )
+    if (sessionWindows.includes(t.id))
+      return (
+        <div className="pane-slot empty" data-pane={p.id}>
+          <Empty icon={<AppWindow />} title={`${t.title}: w osobnym oknie`}>
+            <div className="row">
+              <Button size="sm" onPress={() => void attempt(() => api.sessionWindow(t.id, true))}>
+                Pokaż okno
+              </Button>
+              <Button size="sm" variant="ghost" onPress={() => void attempt(() => api.sessionWindow(t.id, false))}>
+                Przywróć tutaj
+              </Button>
+            </div>
+          </Empty>
+        </div>
+      )
     return (
       <div className="pane-slot" data-pane={p.id}>
         <TermPane
@@ -1231,25 +1317,30 @@ export default function Agents() {
     )
   }
 
-  const sessionsIn = (key: string) =>
-    sortByParkThen(
-      [
-        ...terminals
-          .filter((t) => of(t.cwd) === key)
-          .map((t) => ({ id: t.id, label: t.name ? `@${t.name}` : t.title, kind: kindOf(t), status: t.status })),
-        ...chats
-          .filter((c) => !c.dock && of(c.cwd) === key)
-          .map((c) => ({
-            id: c.id,
-            label: c.title,
-            kind: c.agent as SessionKind,
-            status: (c.busy ? 'working' : 'idle') as TerminalStatus
-          }))
-      ],
-      parks,
-      now,
-      () => 0
-    )
+  const rows = sortByParkThen(
+    [
+      ...terminals.map((t) => ({
+        id: t.id,
+        label: t.name ? `@${t.name}` : t.title,
+        kind: kindOf(t),
+        status: t.status,
+        ws: of(t.cwd)
+      })),
+      ...chats
+        .filter((c) => !c.dock)
+        .map((c) => ({
+          id: c.id,
+          label: c.title,
+          kind: c.agent as SessionKind,
+          status: (c.busy ? 'working' : 'idle') as TerminalStatus,
+          ws: of(c.cwd)
+        }))
+    ],
+    parks,
+    now,
+    () => 0
+  )
+  const sessionsIn = (key: string) => rows.filter((row) => row.ws === key && !parks[row.id]?.group)
   const groups = projects.map((p) => ({
     project: p,
     items: [
@@ -1263,6 +1354,30 @@ export default function Agents() {
     if (!layout.tabs.some((t) => t.workspace === key)) layout.addTab(key)
   }
   const attention = terminals.filter((t) => isWaiting(t, parks, now)).length
+
+  const agRow = (i: (typeof rows)[number], place?: string) => (
+    <div
+      key={i.id}
+      className={`ag-row ${tab?.focused === i.id && workspace === i.ws ? 'active' : ''} ${isSettled(parks[i.id]) ? 'settled' : ''}`}
+      role="presentation"
+      onClick={() => jump(i.id)}
+      onMouseEnter={(e) =>
+        termById.has(i.id) && setPeek({ id: i.id, top: e.currentTarget.getBoundingClientRect().top })
+      }
+      onMouseLeave={() => setPeek(undefined)}
+    >
+      <AgentAvatar id={i.kind} size={16} />
+      <span className="grow ellipsis" title={place}>
+        {i.label}
+      </span>
+      <SnoozeBadge id={i.id} />
+      <SessionGroupMenu id={i.id} onMove={() => setPeek(undefined)} />
+      <SessionParkControls id={i.id} />
+      <span className={`state s-${i.status}`}>
+        <span className={`status-dot ${i.status}`} /> {STATUS_LABEL[i.status]}
+      </span>
+    </div>
+  )
 
   const wsRow = (key: string, label: React.ReactNode, wt?: Worktree, project?: Project) => {
     const items = sessionsIn(key)
@@ -1302,26 +1417,7 @@ export default function Agents() {
             </IconButton>
           )}
         </div>
-        {items.map((i) => (
-          <div
-            key={i.id}
-            className={`ag-row ${tab?.focused === i.id && workspace === key ? 'active' : ''}`}
-            role="presentation"
-            onClick={() => jump(i.id)}
-            onMouseEnter={(e) =>
-              termById.has(i.id) && setPeek({ id: i.id, top: e.currentTarget.getBoundingClientRect().top })
-            }
-            onMouseLeave={() => setPeek(undefined)}
-          >
-            <AgentAvatar id={i.kind} size={16} />
-            <span className="grow ellipsis">{i.label}</span>
-            <SnoozeBadge id={i.id} />
-            <SessionParkControls id={i.id} />
-            <span className={`state s-${i.status}`}>
-              <span className={`status-dot ${i.status}`} /> {STATUS_LABEL[i.status]}
-            </span>
-          </div>
-        ))}
+        {items.map((i) => agRow(i))}
       </div>
     )
   }
@@ -1350,6 +1446,9 @@ export default function Agents() {
               </IconButton>
             </div>
             <div style={{ padding: '6px 6px 12px' }}>
+              <SessionGroups rows={rows} stateOf={(list) => roll(list.map((i) => i.status))}>
+                {(i) => agRow(i, i.ws)}
+              </SessionGroups>
               {groups.map(({ project, items }) => {
                 const open = !collapsed.has(project.id)
                 const state = roll(items.flatMap((i) => sessionsIn(i.key).map((s) => s.status)))

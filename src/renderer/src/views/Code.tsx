@@ -27,10 +27,12 @@ import type { FileNode, GitCommit, GitFile, GitStatus, SearchMatch } from '@shar
 import { AgentSend } from '../components/code/AgentSend'
 import { BottomPanel } from '../components/code/BottomPanel'
 import { ChangesPanel } from '../components/code/ChangesPanel'
+import { CommitFiles } from '../components/code/CommitFiles'
 import { PullRequestsPanel } from '../components/code/PullRequestsPanel'
 import { Confirm, type ConfirmSpec } from '../components/code/Confirm'
 import { EditorArea, saveFileTab } from '../components/code/EditorArea'
-import { FileTree } from '../components/code/FileTree'
+import { FileTree, type TreeMenuItem } from '../components/code/FileTree'
+import { absolutePath } from '@shared/file-paths'
 import { flattenTree } from '../components/code/fuzzy'
 import { disposeModel, getEditor } from '../components/code/models'
 import { QuickOpen } from '../components/code/QuickOpen'
@@ -39,7 +41,7 @@ import { useNotes } from '../components/code/notes'
 import { diffTabId, useCode } from '../components/code/store'
 import { Empty } from '../components/ui'
 import { Segmented } from '@skribly/ui/navigation'
-import { api, isMac } from '../lib/api'
+import { api, isDemo, isMac } from '../lib/api'
 import { formatShortcut } from '../lib/shortcuts'
 import { ago } from '../lib/format'
 import { attempt, useApp } from '../store/app'
@@ -47,6 +49,8 @@ import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 
 type Side = 'files' | 'search' | 'changes' | 'history' | 'pulls'
+
+const copyText = (text: string): void => void navigator.clipboard.writeText(text).catch(() => undefined)
 
 export default function Code() {
   const { projectId, projects } = useApp()
@@ -226,7 +230,7 @@ export default function Code() {
         return (stop(), useCode.getState().set({ panelOpen: !useCode.getState().panelOpen }))
       if (inTerm && !isMac) return
       if (cmd && !e.shiftKey && !e.altKey && k === 'p') return (stop(), setQuick(true))
-      if (cmd && e.shiftKey && !e.altKey && (k === 'f' || e.code === 'KeyF'))
+      if (cmd && e.shiftKey && !e.altKey && (k === 'f' || e.code === 'KeyF') && !inTerm)
         return (stop(), setSide('search'), setSearchNonce((n) => n + 1))
       const { tabs: openTabs, active: activeId } = useCode.getState()
       const tab = openTabs.find((t) => t.id === activeId)
@@ -239,6 +243,7 @@ export default function Code() {
         return (stop(), void attempt(() => saveFileTab(projectId, tab.path)))
       if (cmd && !e.shiftKey && !e.altKey && k === 'w' && tab && target && area.current?.contains(target))
         return (stop(), closeTab(tab.id))
+      if (cmd && e.shiftKey && !e.altKey && k === 't' && !inTerm) return (stop(), useCode.getState().reopenClosed())
     }
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
@@ -393,6 +398,15 @@ export default function Code() {
                 active={activeTab?.kind === 'file' ? activeTab.path : undefined}
                 onOpen={(p) => openFile(p)}
                 toggle={toggleDir}
+                menuItems={(node): TreeMenuItem[] => {
+                  const full = absolutePath(project?.path ?? '', node.path)
+                  return [
+                    ...(!node.dir ? [{ label: 'Otwórz', run: () => openFile(node.path) }] : []),
+                    { label: 'Kopiuj ścieżkę', run: () => copyText(node.path) },
+                    { label: 'Kopiuj pełną ścieżkę', run: () => copyText(full) },
+                    ...(isDemo ? [] : [{ label: 'Pokaż w folderze', run: () => void api.revealPath(full) }])
+                  ]
+                }}
               />
             </div>
           )}
@@ -439,6 +453,7 @@ export default function Code() {
                   <div className="small muted">
                     Rodzice: {selectedCommit.parents.map((p) => p.slice(0, 8)).join(', ') || '—'}
                   </div>
+                  {projectId && <CommitFiles projectId={projectId} hash={selectedCommit.hash} />}
                 </div>
               ) : (
                 <p className="muted small">

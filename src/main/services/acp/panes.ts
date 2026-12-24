@@ -16,6 +16,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { emit } from '../../bus'
+import { terminalEvents } from '../pty'
 import { which, windowsCommand } from '../../env'
 import { fingerprint } from '@shared/hash'
 import type { Approval, ApprovalKind, ApprovalOption, ApprovalResult } from '@shared/approval'
@@ -91,6 +92,7 @@ export async function acpRegistryChoices(refresh = false): Promise<AcpRegistryCh
 
 function publish(pane: Pane): void {
   emit('term:status', { ...pane.info })
+  terminalEvents.emit('status', { ...pane.info })
 }
 
 function setStatus(pane: Pane, status: TerminalStatus): void {

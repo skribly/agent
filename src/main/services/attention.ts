@@ -5,7 +5,8 @@
  * @shared/attention and stored in attention.json, so the seen and unseen state survives a restart. Every change is sent
  * once as the attention:update event and to the listeners that show the count in the dock and the tray. Nothing here
  * polls and nothing detects state on its own.
- * A status change moves the mark, or removes it when the session works again; seeing a session marks it seen;
+ * A status change moves the mark, or removes it when the session works again; seeing a session marks it seen, and the
+ * person can mark it unseen again;
  * closing a session on purpose forgets it; marks of sessions that no longer exist are dropped after a restart; at
  * quit the marks are written and closing the panes afterwards does not clear them; the stored count is announced once
  * the window and the tray exist.
@@ -19,6 +20,7 @@ import {
   sanitizeMarks,
   seenMark,
   snapshotOf,
+  unseenMark,
   type AttentionMark,
   type AttentionMarks,
   type AttentionSnapshot,
@@ -85,6 +87,13 @@ export function seenAttention(id: string): void {
   if (frozen) return
   const prev = current()[id]
   const next = seenMark(prev)
+  if (next !== prev) store(id, next)
+}
+
+export function unseenAttention(id: string, line: string): void {
+  if (frozen) return
+  const prev = current()[id]
+  const next = unseenMark(prev, Date.now(), line)
   if (next !== prev) store(id, next)
 }
 

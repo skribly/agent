@@ -5,17 +5,35 @@
  * conversation and no process is kept alive between messages. A follow-up can be steered into a running turn only when
  * that process accepts it; otherwise the chat queue waits until the turn ends. A stopped or replaced call says nothing more: the error
  * and the end its killed process reports would otherwise close the next turn of the same chat and send its queue early.
+ * The secrets of the chat go into the environment of the call, and a value the agent repeats is replaced with its name,
+ * so it does not land in the saved conversation.
  */
+import { hideSecrets } from '@shared/chat-secrets'
 import type { PermissionMode } from '@shared/permission-mode'
-import type { AgentId } from '@shared/types'
+import type { AgentId, ChatEvent } from '@shared/types'
 import { emit } from '../bus'
 import path from 'node:path'
 import { rememberCommands } from './agent-tools'
+import { chatSecretEnv } from './chat-secrets'
 import { runHeadless } from './headless'
 import type { SteerReason } from '@shared/chat-steer'
 
 const running = new Map<string, AbortController>()
+const runningListeners = new Set<() => void>()
+const runningChanged = (): void => runningListeners.forEach((listener) => listener())
+
+export function onChatRunningChange(listener: () => void): void {
+  runningListeners.add(listener)
+}
+
+export const runningChats = (): number => running.size
 const live = new Map<string, { write?: (text: string) => boolean }>()
+
+const withoutSecrets = (event: ChatEvent, env: Record<string, string>): ChatEvent => {
+  if (event.t === 'text') return { ...event, text: hideSecrets(event.text, env) }
+  if (event.t === 'tool') return { ...event, detail: hideSecrets(event.detail, env) }
+  return event.t === 'error' ? { ...event, message: hideSecrets(event.message, env) } : event
+}
 
 export function chatSteerState(chatId: string): { busy: boolean; injectable: boolean } {
   const current = live.get(chatId)
@@ -45,12 +63,16 @@ export async function chatSend(opts: {
   model?: string
   effort?: string
   files?: string[]
+  secrets?: string[]
 }): Promise<void> {
   running.get(opts.chatId)?.abort()
   const controller = new AbortController()
   running.set(opts.chatId, controller)
+  runningChanged()
   live.set(opts.chatId, {})
   try {
+    const env = opts.secrets?.length ? await chatSecretEnv(opts.secrets) : undefined
+    if (controller.signal.aborted) return
     await runHeadless({
       agent: opts.agent,
       cwd: opts.cwd,
@@ -62,10 +84,11 @@ export async function chatSend(opts: {
       effort: opts.effort,
       addDirs: [...new Set((opts.files || []).map((f) => path.dirname(f)))],
       signal: controller.signal,
+      env,
       onEvent: (event) => {
         if (controller.signal.aborted) return
         if (event.t === 'init' && event.commands) rememberCommands(opts.agent, opts.cwd, event.commands)
-        emit('chat:event', { chatId: opts.chatId, event })
+        emit('chat:event', { chatId: opts.chatId, event: env ? withoutSecrets(event, env) : event })
       }
     })
   } catch (error) {
@@ -76,6 +99,7 @@ export async function chatSend(opts: {
     if (running.get(opts.chatId) === controller) {
       running.delete(opts.chatId)
       live.delete(opts.chatId)
+      runningChanged()
     }
   }
 }
@@ -84,4 +108,5 @@ export function chatStop(chatId: string): void {
   running.get(chatId)?.abort()
   running.delete(chatId)
   live.delete(chatId)
+  runningChanged()
 }

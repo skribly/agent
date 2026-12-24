@@ -16,7 +16,7 @@
  * sandboxed preview under the message, with scripts off until they are allowed. A half-written prompt and its
  * attachments can be stashed in the app data folder and restored later; Ctrl or Cmd+S stashes when the composer
  * has content, or restores the latest stash when it is empty. A large paste becomes a text file unless you hold
- * Shift, so the prompt stays short. A selected span of an agent answer can be quoted into the next prompt. A
+ * Shift, so the prompt stays short. A selected span of an agent answer can be quoted into the next prompt, with the button or with Ctrl/Cmd+Shift+Q; a selection made with the keyboard (Shift and the arrow keys) also shows the button. A
  * message can rewind later turns and put that prompt back in the composer; the worktree can be restored to the
  * checkpoint from before that message when no other chat uses the same folder. A message can also open a new
  * session that keeps the turns up to that point and leaves the original chat unchanged. A linked GitHub issue is
@@ -33,11 +33,14 @@
  * a project; the next message then carries the earlier turns into the project folder. Typing `@` lists the other chat
  * sessions and `#` the open pull requests; a pick becomes a chip, and on send the chips add a short context block to
  * the prompt (src/shared/chat-mentions.ts). The arrow keys move through the list, Enter or Tab picks, and Escape drops
- * the trigger.
+ * the trigger. An API key in a paste becomes a chip and only its name stays in the text (ChatSecrets.tsx). The thread
+ * follows its end only while the person is there (lib/chat-scroll.ts).
  */
 import {
   Archive,
   ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
   BookMarked,
   BookmarkPlus,
   Clock,
@@ -62,6 +65,8 @@ import type { AgentCommand, AgentId, TerminalInfo } from '@shared/types'
 import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/compact'
 import { todosFromMessages } from '@shared/agent-todos'
 import { canSuggest } from '@shared/next-prompt'
+import { promptHistory, stepPromptHistory } from '@shared/prompt-history'
+import { draftWithPath, tooLargeToAttach } from '@shared/large-attachment'
 import { attachPatch } from '@shared/scratch-chat'
 import { Select } from '@skribly/ui/forms'
 import {
@@ -76,10 +81,14 @@ import {
 } from '@shared/chat-mentions'
 import type { PullRequestSummary } from '@shared/pull-request'
 import type { PrWatch } from '@shared/pr-watch'
+import { ChatFind } from './ChatFind'
 import { GuestProposals, GuestShareButton } from './GuestShare'
 import { api, on } from '../lib/api'
 import { tr } from '../i18n'
+import { useFollowEnd } from '../lib/chat-scroll'
 import { fitAbove } from '../lib/fit'
+import { formatShortcut } from '../lib/shortcuts'
+import { useTurnJump } from '../lib/chat-turns'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
 import { otherChatUsesTree, userTurns } from '@shared/chat-rewind'
@@ -113,6 +122,7 @@ import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { ApprovalBar } from './ApprovalBar'
 import { ShipSession } from './ShipSession'
+import { useChatSecrets } from './ChatSecrets'
 
 const parseSlash = (text: string): string | undefined => /^\/([^\s]*)$/.exec(text)?.[1]
 
@@ -256,6 +266,17 @@ const MessageRow = memo(function MessageRow({
   )
 })
 
+function selectedAnswerSpan(root: HTMLElement | null | undefined): string | undefined {
+  const sel = window.getSelection()
+  const raw = sel?.toString() ?? ''
+  if (!root || !sel || sel.isCollapsed || !raw.trim()) return undefined
+  const anchor = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement
+  const focus = sel.focusNode instanceof Element ? sel.focusNode : sel.focusNode?.parentElement
+  const bubble = anchor?.closest('.bubble.agent')
+  if (!bubble || !root.contains(bubble) || !focus || !bubble.contains(focus)) return undefined
+  return raw
+}
+
 const QUIET_KEY = 'skribly.chat.quiet'
 const loadQuiet = (): boolean => {
   try {
@@ -267,6 +288,8 @@ const loadQuiet = (): boolean => {
 
 export function ChatThread({ chat }: { chat: Chat }) {
   const unqueue = useChats((s) => s.unqueue)
+  const moveQueued = useChats((s) => s.moveQueued)
+  const sendQueuedNow = useChats((s) => s.sendQueuedNow)
   const end = useRef<HTMLDivElement>(null)
   const quoteInto = useChats((s) => s.quoteInto)
   const chats = useChats((s) => s.chats)
@@ -287,9 +310,9 @@ export function ChatThread({ chat }: { chat: Chat }) {
       }
       return !was
     })
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
-  }, [chat.messages, chat.queue])
+  const atLastMessage = useApp((s) => s.settings?.chatOpensAt === 'last-message')
+  useFollowEnd(end, chat, atLastMessage)
+  const place = useTurnJump(end)
   useEffect(() => {
     const onUp = () => {
       const root = end.current?.parentElement
@@ -302,9 +325,26 @@ export function ChatThread({ chat }: { chat: Chat }) {
       if (!bubble || !root.contains(bubble) || !focus || !bubble.contains(focus)) return setSpan(undefined)
       setSpan(raw)
     }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) return onUp()
+      if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.key.toLowerCase() !== 'q') return
+      const root = end.current?.parentElement
+      const selected = selectedAnswerSpan(root)
+      if (!selected) return
+      e.preventDefault()
+      quoteInto(chat.id, selected)
+      setSpan(undefined)
+      window.getSelection()?.removeAllRanges()
+    }
     document.addEventListener('mouseup', onUp)
-    return () => document.removeEventListener('mouseup', onUp)
-  }, [])
+    document.addEventListener('keyup', onKey)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mouseup', onUp)
+      document.removeEventListener('keyup', onKey)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [chat.id, quoteInto])
 
   const turns = useMemo(() => userTurns(chat.messages), [chat.messages])
   const sharedTree = otherChatUsesTree(chats, chat.id, chat.cwd)
@@ -326,7 +366,8 @@ export function ChatThread({ chat }: { chat: Chat }) {
   }
 
   return (
-    <div className="chat">
+    <section className="chat" aria-label="Rozmowa" tabIndex={0}>
+      <ChatFind end={end} />
       {log.length ? (
         <div className="toolbar-row chat-activity">
           <Button size="sm" variant="ghost" onPress={() => toggleQuiet()}>
@@ -367,6 +408,9 @@ export function ChatThread({ chat }: { chat: Chat }) {
             }}
           >
             Cytuj zaznaczenie
+            <kbd className="tiny muted" aria-hidden="true">
+              {formatShortcut('mod+shift+q')}
+            </kbd>
           </Button>
         </div>
       ) : null}
@@ -374,6 +418,40 @@ export function ChatThread({ chat }: { chat: Chat }) {
         <div key={`queued-${i}`} className="bubble queued">
           <div className="row tiny muted" style={{ gap: 4 }}>
             <Clock size={12} aria-hidden /> <span className="grow">{q.hint || 'Czeka na koniec odpowiedzi'}</span>
+            <IconButton
+              label="Przesuń wyżej w kolejce"
+              size="sm"
+              isDisabled={i === 0}
+              onPress={() => moveQueued(chat.id, i, -1)}
+            >
+              <ArrowUp />
+            </IconButton>
+            <IconButton
+              label="Przesuń niżej w kolejce"
+              size="sm"
+              isDisabled={i === (chat.queue?.length ?? 0) - 1}
+              onPress={() => moveQueued(chat.id, i, 1)}
+            >
+              <ArrowDown />
+            </IconButton>
+            <IconButton
+              label="Wyślij teraz"
+              size="sm"
+              onPress={() =>
+                void sendQueuedNow(chat.id, i).then((ok) => {
+                  if (!ok)
+                    useApp
+                      .getState()
+                      .toast(
+                        'info',
+                        'Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.'
+                      )
+                  return ok
+                })
+              }
+            >
+              <Send />
+            </IconButton>
             <IconButton label="Usuń z kolejki" size="sm" onPress={() => unqueue(chat.id, i)}>
               <X />
             </IconButton>
@@ -388,8 +466,11 @@ export function ChatThread({ chat }: { chat: Chat }) {
           pokazuje polecenia.
         </p>
       )}
+      <output className="sr-only" data-no-i18n>
+        {place}
+      </output>
       <div ref={end} />
-    </div>
+    </section>
   )
 }
 
@@ -494,11 +575,14 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const compactAt = useApp((s) => s.settings?.compactAt ?? 0)
   const [text, setText] = useState('')
   const [files, setFiles] = useState<string[]>([])
+  const [historyAt, setHistoryAt] = useState<number | null>(null)
+  const historyDraft = useRef('')
   const [active, setActive] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [remote, setRemote] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
   const shiftHeld = useRef(false)
+  const sending = useRef(false)
   const query = parseSlash(text)
   const commands = useMemo(() => toolbox?.commands || [], [toolbox])
   const matches = useMemo(
@@ -520,6 +604,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const [stashOpen, setStashOpen] = useState(false)
   const [goalEdit, setGoalEdit] = useState(false)
   const [goalDraft, setGoalDraft] = useState(chat.goal?.text || '')
+  const secrets = useChatSecrets(chat, setText)
   const hasDraft = Boolean(text.trim() || files.length)
   const agents = useApp((s) => s.agents)
   const defaultAgent = useApp((s) => s.settings?.defaultAgent)
@@ -676,6 +761,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const stashDraft = () => {
     if (!hasDraft) return
     void attempt(async () => {
+      await secrets.keep()
       await api.chatStashSave({ text, files, chatId: chat.id })
       setText('')
       setFiles([])
@@ -692,31 +778,41 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const newConversation = () =>
     patch(chat.id, { sessionId: undefined, messages: [], stats: undefined, startedAt: undefined, goal: undefined })
 
-  const submit = () => {
+  const submit = (thenNext: unknown = false) => {
     const value = text.trim()
-    if (!value && !files.length) return
+    if (sending.current || (!value && !files.length)) return
     if (chat.busy && (value === '/clear' || value === '/new' || /^\/model\s/.test(value))) return
     if (value === '/clear' || value === '/new') return (newConversation(), setText(''))
     const model = /^\/model\s+(\S+)$/.exec(value)?.[1]
     if (model) return (patch(chat.id, { model }), setText(''))
+    if (thenNext === true) window.dispatchEvent(new CustomEvent('skribly:next-waiting', { detail: { from: chat.id } }))
     const sessions = Object.fromEntries(
       allChats.filter((c) => mentions.some((m) => m.kind === 'session' && m.id === c.id)).map((c) => [c.id, c.messages])
     )
-    void send(
-      chat.id,
-      value,
-      files,
-      mentions.length
-        ? {
-            context: mentionContext(mentions, sessions),
-            note: mentions.map(mentionLabel).join(' '),
-            model: mentionModel(mentions)
-          }
-        : undefined
-    )
-    setText('')
-    setFiles([])
-    setMentions([])
+    sending.current = true
+    void attempt(async () => {
+      try {
+        await secrets.keep()
+      } finally {
+        sending.current = false
+      }
+      setText('')
+      setHistoryAt(null)
+      setFiles([])
+      setMentions([])
+      await send(
+        chat.id,
+        value,
+        files,
+        mentions.length
+          ? {
+              context: mentionContext(mentions, sessions),
+              note: mentions.map(mentionLabel).join(' '),
+              model: mentionModel(mentions)
+            }
+          : undefined
+      )
+    })
   }
 
   const pick = (c: AgentCommand) => {
@@ -725,10 +821,18 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     input.current?.focus()
   }
 
-  const paste = (e: React.ClipboardEvent) => {
+  const paste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const image = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'))
     if (image) {
       e.preventDefault()
+      const localPath = tooLargeToAttach(image.size) ? window.skribly?.pathForFile(image) || '' : ''
+      if (localPath) {
+        setText((current) => draftWithPath(current, localPath))
+        useApp
+          .getState()
+          .toast('info', 'Obraz jest za duży, żeby go dołączyć (limit 25 MB). Do szkicu trafiła jego ścieżka.')
+        return
+      }
       void attempt(async () => {
         const buffer = new Uint8Array(await image.arrayBuffer())
         const binary = Array.from(buffer, (b) => String.fromCharCode(b)).join('')
@@ -736,9 +840,17 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       })
       return
     }
-    const pasted = e.clipboardData.getData('text/plain')
-    if (!shouldPasteAsFile(pasted, shiftHeld.current)) return
+    const raw = e.clipboardData.getData('text/plain')
+    const pasted = secrets.take(raw)
+    const asFile = shouldPasteAsFile(pasted, shiftHeld.current)
+    if (!asFile && pasted === raw) return
     e.preventDefault()
+    if (!asFile) {
+      const field = e.currentTarget
+      field.setRangeText(pasted, field.selectionStart, field.selectionEnd, 'end')
+      setText(field.value)
+      return
+    }
     void attempt(async () => {
       addFiles([await api.attachmentSave(pasteFileName(), textToBase64(pasted))])
     }, 'Duży wklejony tekst trafił do pliku. Żeby wkleić go w pole, użyj Shift+wklej.')
@@ -872,6 +984,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </div>
         )
       })()}
+      {secrets.chips}
       <GuestProposals chatId={chat.id} />
       {shownIdea && (
         <div className="toolbar-row chat-idea" style={{ padding: '0 2px' }}>
@@ -902,11 +1015,44 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         rows={2}
         placeholder={`Wiadomość do ${AGENT_NAMES[chat.agent]}… (/ polecenia, Shift+Enter nowa linia)`}
         {...suggest.inputProps}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value)
+          setHistoryAt(null)
+        }}
         onPaste={paste}
         onKeyDown={(e) => {
-          if (suggest.onKeyDown(e)) return
-          if (mentionKeyDown(e)) return
+          if (historyAt === null && suggest.onKeyDown(e)) return
+          if (historyAt === null && mentionKeyDown(e)) return
+          if (
+            (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+            !e.shiftKey &&
+            !e.altKey &&
+            !e.metaKey &&
+            !e.ctrlKey &&
+            (historyAt !== null || !text)
+          ) {
+            const history = promptHistory(chat.messages, chat.queue)
+            if (historyAt === null) historyDraft.current = text
+            const step = stepPromptHistory(
+              history,
+              historyAt,
+              e.key === 'ArrowUp' ? 'up' : 'down',
+              historyDraft.current
+            )
+            if (step) {
+              e.preventDefault()
+              setHistoryAt(step.at)
+              setText(step.text)
+              requestAnimationFrame(() => input.current?.setSelectionRange(step.text.length, step.text.length))
+              return
+            }
+          }
+          if (e.key === 'Escape' && historyAt !== null) {
+            e.preventDefault()
+            setHistoryAt(null)
+            setText(historyDraft.current)
+            return
+          }
           if (oldMenu && matches.length) {
             if (e.key === 'ArrowDown') return (e.preventDefault(), setActive((i) => (i + 1) % matches.length))
             if (e.key === 'ArrowUp')
@@ -922,12 +1068,13 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           }
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
-            submit()
+            submit((e.metaKey || e.ctrlKey) && !e.altKey)
           }
         }}
       />
       <div className="toolbar-row">
         <AttachButton onFiles={addFiles} />
+        {secrets.button}
         <Tooltip content="Nowy kontekst agenta w tym samym wątku">
           <IconButton
             label="Nowy kontekst"
@@ -1193,7 +1340,11 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       )}
       <div className="stats-row">
         <SessionClock since={chat.startedAt} />
-        <SubagentStat count={stats?.subagents || 0} />
+        <SubagentStat
+          count={stats?.subagents || 0}
+          running={stats?.subagentList?.filter((s) => s.state === 'working').length}
+          list={stats?.subagentList}
+        />
         <TaskListStat todos={stats?.todos ?? todosFromMessages(chat.messages)} />
         <ContextStat tokens={stats?.tokens} window={stats?.contextWindow} />
         {stats?.cost !== undefined && cost.shown && (

@@ -6,7 +6,8 @@
  * with), the others plain text. A line of plain text that happens to be valid JSON ("null", "42") stays text. Agent formats
  * differ and change, so lines are read defensively. Codex sends a command twice (item.started and item.completed), shown
  * once, at the start. Tracker accounts from the settings are offered to the agent's skills, preferring the one assigned to
- * the project the agent works in. A TodoWrite payload is kept whole so the session bar can read the agent's task list.
+ * the project the agent works in. A TodoWrite payload is kept whole so the session bar can read the agent's task list. A
+ * subagent call carries its task and kind, and every tool result gives a tool-end event, so the bar can list subagents.
  * On Windows an agent installed by npm (a `.cmd` shim) is started as node with the shim's script (windowsCommand in
  * env.ts), so a prompt with `&`, `|` or line breaks reaches it whole; another batch file runs through an escaped cmd.exe
  * line, which refuses a prompt with a line break. For Claude Code and Codex that prompt is then sent through standard
@@ -21,6 +22,7 @@ import { allowsEdits, resolvePermissionMode } from '@shared/permission-mode'
 import { effectivePolicy } from './agent-policy'
 import type { AgentId, ChatEvent } from '@shared/types'
 import { TODO_TOOL_NAMES } from '@shared/agent-todos'
+import { isSubagentTool, subagentCall } from '@shared/subagents'
 import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
 import { listProjects } from './projects'
@@ -52,6 +54,7 @@ export interface HeadlessOptions {
   timeoutMs?: number
   onEvent?: (event: ChatEvent) => void
   signal?: AbortSignal
+  env?: Record<string, string>
 }
 
 export function withOptions(
@@ -92,6 +95,9 @@ const toolDetail = (name: string, input: unknown): string => {
 interface StreamBlock {
   type?: string
   text?: string
+  id?: string
+  tool_use_id?: string
+  is_error?: boolean
   name: string
   input?: { command?: string; file_path?: string; pattern?: string }
 }
@@ -147,9 +153,16 @@ export function parseLine(line: string): ChatEvent[] {
         out.push({
           t: 'tool',
           name: block.name,
-          detail: toolDetail(block.name, block.input)
+          detail: toolDetail(block.name, block.input),
+          ...(block.id && isSubagentTool(block.name) ? { id: block.id, subagent: subagentCall(block.input) } : {})
         })
     }
+    return out
+  }
+  if (obj.type === 'user' && typeof obj.message === 'object' && Array.isArray(obj.message?.content)) {
+    for (const block of obj.message.content)
+      if (block?.type === 'tool_result' && block.tool_use_id)
+        out.push({ t: 'tool-end', id: block.tool_use_id, failed: block.is_error === true })
     return out
   }
   if (obj.type === 'tool_call' && obj.subtype === 'started') {
@@ -194,6 +207,12 @@ export function parseLine(line: string): ChatEvent[] {
   return out
 }
 
+const active = new Map<AgentId, number>()
+
+export const headlessRuns = (agent: AgentId): number => active.get(agent) ?? 0
+
+const countRun = (agent: AgentId, by: 1 | -1): void => void active.set(agent, headlessRuns(agent) + by)
+
 export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult> {
   const spec = agentSpec(opts.agent)
   const file = agentPath(opts.agent)
@@ -212,7 +231,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
   return new Promise((resolve, reject) => {
     const child = spawn(command.file, command.args, {
       cwd: opts.cwd,
-      env: { ...process.env, ...trackerVars, NO_COLOR: '1', FORCE_COLOR: '0' },
+      env: { ...process.env, ...trackerVars, ...opts.env, NO_COLOR: '1', FORCE_COLOR: '0' },
       windowsHide: true,
       windowsVerbatimArguments: command.windowsVerbatimArguments
     })
@@ -257,6 +276,10 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       clearTimeout(timer)
       dropAbort()
       reject(err)
+    })
+    child.once('spawn', () => {
+      countRun(opts.agent, 1)
+      child.once('close', () => countRun(opts.agent, -1))
     })
     child.on('close', (code) => {
       clearTimeout(timer)
