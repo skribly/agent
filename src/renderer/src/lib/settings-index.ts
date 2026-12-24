@@ -56,6 +56,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { key: 'cost.limits', label: 'Limity abonamentu w górnym pasku', section: 'cost' },
   { key: 'restoreSessions', label: 'Odtwarzaj sesje po restarcie', section: 'control' },
   { key: 'keepSessions', label: 'Agenci działają dalej po restarcie', section: 'control' },
+  { key: 'settleAfterDays', label: 'Załatwiaj sesje bez aktywności', section: 'control' },
+  { key: 'settleMerged', label: 'Załatwiaj sesje po scaleniu pull requesta', section: 'control' },
   { key: 'worktreesDir', label: 'Katalog worktree', section: 'control' },
   { key: 'machines', label: 'Maszyny SSH', section: 'control' },
   { key: 'controlApi', label: 'Lokalne API sterowania', section: 'control' },

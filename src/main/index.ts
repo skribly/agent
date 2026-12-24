@@ -49,6 +49,7 @@ import { initUpdater, updateCheck } from './services/updater'
 import { watchTray } from './services/tray-state'
 import { watchTurns } from './services/turn-snapshots'
 import { watchAutoCompact } from './services/auto-compact'
+import { watchSessionSettle } from './services/session-settle'
 import { recoverPipelineRuns } from './services/pipelines'
 import { secureAppSession, secureMainWindow, secureSession } from './window-security'
 import { startDockerWatcher, stopDockerWatcher } from './services/docker'
@@ -282,6 +283,7 @@ function startApp(): void {
     watchTray(refreshTray, true)
     watchTurns()
     watchAutoCompact()
+    watchSessionSettle()
     recoverPipelineRuns()
     onAttention((snapshot) => showBadge(snapshot.count))
     announceAttention()

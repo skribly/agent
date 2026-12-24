@@ -1192,6 +1192,8 @@ export interface Settings extends Preferences {
   systemCertificates: boolean
   restoreSessions: boolean
   keepSessions: boolean
+  settleAfterDays: number
+  settleMerged: boolean
   worktreesDir: string
   machines: Machine[]
   controlApi: boolean
