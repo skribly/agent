@@ -103,3 +103,30 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 
 - [x] **README features.** Name the session, chat and pull request features from this round in the README once they are on `develop`. The 1.1.0 features are listed; the features of this round still need their lines.
 - [x] **A how-to page for the session tools.** Pin and snooze, stash, rewind, goals, compaction, the usage-limit badge, pull request watching, pools and the policy in one page of `.docs/how-to`, and the same on docs.skribly.pl. The `.docs/how-to` page is in, and docs.skribly.pl has it since skribly/docs#78 was merged on 2026-12-06.
+
+### Ideas from T3 Code (December 2026 review)
+
+Ideas from the December 2026 commits of T3 Code (https://t3.codes/, MIT) that the Agent does not have yet.
+
+- [ ] **Pasted API keys as chips, and a secret from the composer.** When a pasted draft holds something that looks like an API key, show it as a chip that can be reviewed and stored securely instead of leaving the key in the text, and let a person add a secret to a message from the composer.
+- [ ] **Resume after a usage-limit reset.** When an agent stops on a usage limit, offer to continue the session after the reset time instead of only showing the badge with the reset time.
+- [ ] **Settle a session automatically.** Settle a finished session after a chosen number of days without activity, or when its pull request is merged.
+- [ ] **Mask secrets while the screen is shared.** Hide API keys, account details and pairing codes in the window while it is shared or recorded.
+- [ ] **Warn when a session's working folder is missing.** When the folder of a session no longer exists, say so instead of starting the pane in the home folder without a word.
+- [ ] **Notify only when a session needs a person.** Desktop notifications skip turns that only finished and fire when a session waits for an approval, an answer or another decision.
+- [ ] **Reorder the chat queue and send now.** Queued messages can be moved up or down, and one of them can be sent into the running turn now; today a queued message can only be removed.
+- [ ] **Recall earlier prompts with the up arrow.** In an empty composer, Up and Down step through the prompts sent earlier.
+- [ ] **Send and go to the next session that waits.** A shortcut sends the message and opens the next session that waits for a person.
+- [ ] **Session groups across projects.** Group related sessions from different projects under a name, and pin, settle or fold a whole group together.
+- [ ] **A file too large to attach inserts its path.** When an attachment is over the size limit, put the local file path into the draft instead of refusing the file.
+- [ ] **Text in an image annotation.** Besides the pen, arrows and boxes, write a short text on an image before it is sent.
+- [ ] **Search in a terminal.** Find text in the scrollback of a terminal pane and step through the matches.
+- [ ] **A subagent panel with a list.** List the subagents of a session with their state, not only their count.
+- [ ] **Ctrl+Tab between recently used sessions.** Switch to the previous session and step through the recently used ones, like recent windows.
+- [ ] **Update agent CLIs automatically.** An optional setting installs a newer version of an agent's CLI; today the Agent shows the new version and updates only after a confirmation.
+- [ ] **A session in its own window.** Open one session, with its files, diff or terminal, in a separate window.
+- [ ] **Gate scripts for scheduled tasks.** A scheduled run first runs a small script and starts the agent only when the script says there is work, so an idle run spends no tokens.
+- [ ] **Choose the GitHub account of a repository.** To verify: when `gh` is signed in to several accounts, use the one that belongs to the repository.
+- [ ] **Expand a skill into the prompt with a colon.** To verify: typing `:` in the composer inserts the text of a local skill.
+- [ ] **Artifacts of a pull request.** To verify: show the build artifacts of a pull request beside its changes.
+- [ ] **Install and sign in to agents from the welcome screen.** To verify: the welcome screen offers to install a missing agent CLI and to sign in to it; the ACP Registry page in Settings is a separate task.
