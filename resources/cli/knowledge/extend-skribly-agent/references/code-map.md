@@ -301,6 +301,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `project-actions.ts`: Reads the checked-in project actions: a `.skribly/actions.json` file in the repository that names the command which prepares a new worktree (`setup`) and the one that tidies it when a task's worktree is released (`settle`).
 - `project-profile.ts`: The project profile of `.skribly/project.json` as the Agent reads it, in place of the old "adapt" step that had an agent rewrite the installed skills.
 - `project-repos.ts`: Pure helpers for a project that spans several repositories: the main folder plus extra repos, a picker key, and grouping of changes by repository.
+- `prompt-history.ts`: Recalls the prompts a person sent earlier in a chat with the up and down arrows in an empty composer.
 - `prompt-suggest.ts`: Prompt suggestions for the composer of an agent: the saved prompt library, the skills read from the agent-skills CLI, and the ranking that turns what the person typed into a short list.
 - `prompt-text.ts`: Cleans text that came from a project's files before it goes into an agent's terminal as a prompt.
 - `pull-request.ts`: Pure helpers for GitHub pull requests as GitHub CLI returns them: a list item, a detail, a short summary of status checks, and the saved-view filters of the pull requests panel.

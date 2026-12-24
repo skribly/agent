@@ -62,6 +62,7 @@ import type { AgentCommand, AgentId, TerminalInfo } from '@shared/types'
 import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/compact'
 import { todosFromMessages } from '@shared/agent-todos'
 import { canSuggest } from '@shared/next-prompt'
+import { promptHistory, stepPromptHistory } from '@shared/prompt-history'
 import { attachPatch } from '@shared/scratch-chat'
 import { Select } from '@skribly/ui/forms'
 import {
@@ -494,6 +495,8 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const compactAt = useApp((s) => s.settings?.compactAt ?? 0)
   const [text, setText] = useState('')
   const [files, setFiles] = useState<string[]>([])
+  const [historyAt, setHistoryAt] = useState<number | null>(null)
+  const historyDraft = useRef('')
   const [active, setActive] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [remote, setRemote] = useState(false)
@@ -715,6 +718,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         : undefined
     )
     setText('')
+    setHistoryAt(null)
     setFiles([])
     setMentions([])
   }
@@ -902,11 +906,44 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         rows={2}
         placeholder={`Wiadomość do ${AGENT_NAMES[chat.agent]}… (/ polecenia, Shift+Enter nowa linia)`}
         {...suggest.inputProps}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value)
+          setHistoryAt(null)
+        }}
         onPaste={paste}
         onKeyDown={(e) => {
-          if (suggest.onKeyDown(e)) return
-          if (mentionKeyDown(e)) return
+          if (historyAt === null && suggest.onKeyDown(e)) return
+          if (historyAt === null && mentionKeyDown(e)) return
+          if (
+            (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+            !e.shiftKey &&
+            !e.altKey &&
+            !e.metaKey &&
+            !e.ctrlKey &&
+            (historyAt !== null || !text)
+          ) {
+            const history = promptHistory(chat.messages, chat.queue)
+            if (historyAt === null) historyDraft.current = text
+            const step = stepPromptHistory(
+              history,
+              historyAt,
+              e.key === 'ArrowUp' ? 'up' : 'down',
+              historyDraft.current
+            )
+            if (step) {
+              e.preventDefault()
+              setHistoryAt(step.at)
+              setText(step.text)
+              requestAnimationFrame(() => input.current?.setSelectionRange(step.text.length, step.text.length))
+              return
+            }
+          }
+          if (e.key === 'Escape' && historyAt !== null) {
+            e.preventDefault()
+            setHistoryAt(null)
+            setText(historyDraft.current)
+            return
+          }
           if (oldMenu && matches.length) {
             if (e.key === 'ArrowDown') return (e.preventDefault(), setActive((i) => (i + 1) % matches.length))
             if (e.key === 'ArrowUp')
