@@ -81,6 +81,7 @@ import { PromptLibrary } from '../components/PromptSuggest'
 import { PermissionModeSelect } from '../components/PermissionModePicker'
 import { VcsSettings } from '../components/VcsSettings'
 import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '../components/Install'
+import { LOGIN_AGENTS } from '../lib/first-agent'
 import { PrivacySettings } from '../components/PrivacySettings'
 import { PolicySettings } from '../components/PolicySettings'
 import { CostSettings } from '../components/CostSettings'
@@ -825,9 +826,7 @@ function Agents() {
                   <div className="tiny muted ellipsis grow" style={{ fontFamily: 'var(--mono)' }} title={a.path}>
                     {a.path || a.command}
                   </div>
-                  {['claude', 'codex', 'cursor', 'gemini'].includes(a.id) && (
-                    <InstallButton tool={`login:${a.id}`} primary={false} small />
-                  )}
+                  {LOGIN_AGENTS.includes(a.id) && <InstallButton tool={`login:${a.id}`} primary={false} small />}
                 </div>
               ) : (
                 <div className="col" style={{ gap: 6 }}>
