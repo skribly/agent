@@ -40,6 +40,7 @@ import nodePath from 'node:path'
 import { agentToolbox, terminalStats } from './services/agent-tools'
 import { expandAttachments } from './services/attach-folder'
 import { chatSend, chatSteer, chatSteerState, chatStop } from './services/chat'
+import { chatSecretRemove, chatSecrets, chatSecretSave } from './services/chat-secrets'
 import { chatStashList, chatStashRemove, chatStashSave } from './services/chat-stash'
 import { installHook, propose } from './services/commit'
 import { dashboard } from './services/dashboard'
@@ -518,6 +519,9 @@ const handlers: Api = {
     if (!opts || typeof opts !== 'object') throw new Error('Brak rozmowy.')
     void chatSend(opts)
   },
+  chatSecrets: async () => chatSecrets(),
+  chatSecretSave: async (name, value) => chatSecretSave(name, value),
+  chatSecretRemove: async (name) => chatSecretRemove(name),
   chatStop: async (id) => chatStop(id),
   chatNextPrompt: async (opts) => {
     if (!opts || typeof opts.cwd !== 'string' || !Array.isArray(opts.messages)) throw new Error('Brak rozmowy.')

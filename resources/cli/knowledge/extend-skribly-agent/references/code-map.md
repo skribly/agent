@@ -44,6 +44,7 @@ One module per feature of the main process.
 - `attach-folder.ts`: Turns a mixed list of files and folders into the files that can be attached to a message.
 - `attention.ts`: Keeps the attention inbox of the main process: one small mark per agent session that needs the person.
 - `auto-compact.ts`: Compacts a large Claude Code session by itself when Settings → Agents → "Kompaktuj sam" (autoCompact) is on.
+- `chat-secrets.ts`: The secrets a person stores from the chat composer.
 - `chat-stash.ts`: Stores half-written chat drafts (text and attachment paths) in the app data folder.
 - `chat.ts`: Maintains chat messages and command state for agent sessions.
 - `cli-shim.ts`: Creates compatibility command line shims for installed Skribly command names.
@@ -244,6 +245,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
 - `chat-quote.ts`: Pure helpers for quoting a span of an agent answer in the next prompt.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
+- `chat-secrets.ts`: Secrets of a chat message.
 - `chat-stash.ts`: Pure helpers for the chat composer stash: a short list of half-written prompts and their attachments, capped so the file in the app data folder stays small.
 - `chat-steer.ts`: Pure helpers for steering a follow-up into a running turn: inject when the agent process accepts it, otherwise keep the message on the existing chat queue.
 - `cli-update.ts`: How the app tells that a newer version of an agent's CLI exists, and which command updates it.
@@ -313,6 +315,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `review.ts`: The review page of the code view, without the screen: the shape of one changed file with its hunks, the parser that turns the text of `git diff` into those hunks, the fingerprint of a file's diff, the reviewed marks that go with it and the order the "next unreviewed file" key walks in.
 - `run-links.ts`: Pure helpers for linking a pipeline run to a subject (a task, a pull request or a session) and to tags, so the run can be found from them.
 - `scratch-chat.ts`: Scratch chats: a thread that is not tied to a project, run in an empty folder under the app data folder, that can be attached to a project later.
+- `secret-text.ts`: Finds API keys and tokens in a text by the shape their services give them, and masks a value for display.
 - `session-handoff.ts`: Builds the prompt that hands a chat from one agent to another without starting a new thread.
 - `session-mcp.ts`: One MCP entry for every agent pane the app starts (behind the experimental switch `experimental.sessionMcp`): the flags that hand the Skribly MCP server (`skribly mcp`, on the PATH of every pane through the app's shim) to one pane's agent, without writing any of the agent's own configuration files.
 - `session-park.ts`: Pure rules for pinning and snoozing agent sessions, shared by the main process, the renderer and tests.
@@ -394,6 +397,7 @@ Shared React components.
 - `ApprovalBar.tsx`: The bar under a pane whose agent waits for a decision: the question, the subagent name when the screen names one, the command or file it is about, and a button for each choice the screen offers (yes, yes and do not ask again, no), labelled with the agent's own words.
 - `AttentionInbox.tsx`: The attention inbox of the Agents view and the live region that announces its count.
 - `CardGrid.tsx`: This component lays out a collection of cards as a grid, or as the kit's swipe row in a narrow window.
+- `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a paste becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
 - `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
 - `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.

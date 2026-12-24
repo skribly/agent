@@ -5512,6 +5512,7 @@ function initialRuns(): PipelineRun[] {
 const liveRuns = new Map<string, PipelineRun>()
 const stoppedRuns = new Set<string>()
 let runHistory: PipelineRun[] | undefined
+let demoSecrets: string[] = []
 const history = (): PipelineRun[] => (runHistory ??= initialRuns())
 
 function publishRun(run: PipelineRun): void {
@@ -7293,6 +7294,17 @@ export const mockApi: Api = {
       sessionId: opts.sessionId || sessionId(),
       cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined
     })
+  },
+  async chatSecrets() {
+    return demoSecrets
+  },
+  async chatSecretSave(name) {
+    demoSecrets = [...new Set([...demoSecrets, name])].toSorted()
+    return demoSecrets
+  },
+  async chatSecretRemove(name) {
+    demoSecrets = demoSecrets.filter((item) => item !== name)
+    return demoSecrets
   },
   async scratchClean() {
     await tick()

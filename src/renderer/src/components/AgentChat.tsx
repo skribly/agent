@@ -33,7 +33,7 @@
  * a project; the next message then carries the earlier turns into the project folder. Typing `@` lists the other chat
  * sessions and `#` the open pull requests; a pick becomes a chip, and on send the chips add a short context block to
  * the prompt (src/shared/chat-mentions.ts). The arrow keys move through the list, Enter or Tab picks, and Escape drops
- * the trigger.
+ * the trigger. An API key in a paste becomes a chip and only its name stays in the text (ChatSecrets.tsx).
  */
 import {
   Archive,
@@ -113,6 +113,7 @@ import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { ApprovalBar } from './ApprovalBar'
 import { ShipSession } from './ShipSession'
+import { useChatSecrets } from './ChatSecrets'
 
 const parseSlash = (text: string): string | undefined => /^\/([^\s]*)$/.exec(text)?.[1]
 
@@ -499,6 +500,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const [remote, setRemote] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
   const shiftHeld = useRef(false)
+  const sending = useRef(false)
   const query = parseSlash(text)
   const commands = useMemo(() => toolbox?.commands || [], [toolbox])
   const matches = useMemo(
@@ -520,6 +522,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const [stashOpen, setStashOpen] = useState(false)
   const [goalEdit, setGoalEdit] = useState(false)
   const [goalDraft, setGoalDraft] = useState(chat.goal?.text || '')
+  const secrets = useChatSecrets(chat, setText)
   const hasDraft = Boolean(text.trim() || files.length)
   const agents = useApp((s) => s.agents)
   const defaultAgent = useApp((s) => s.settings?.defaultAgent)
@@ -676,6 +679,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const stashDraft = () => {
     if (!hasDraft) return
     void attempt(async () => {
+      await secrets.keep()
       await api.chatStashSave({ text, files, chatId: chat.id })
       setText('')
       setFiles([])
@@ -694,7 +698,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
 
   const submit = () => {
     const value = text.trim()
-    if (!value && !files.length) return
+    if (sending.current || (!value && !files.length)) return
     if (chat.busy && (value === '/clear' || value === '/new' || /^\/model\s/.test(value))) return
     if (value === '/clear' || value === '/new') return (newConversation(), setText(''))
     const model = /^\/model\s+(\S+)$/.exec(value)?.[1]
@@ -702,21 +706,29 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     const sessions = Object.fromEntries(
       allChats.filter((c) => mentions.some((m) => m.kind === 'session' && m.id === c.id)).map((c) => [c.id, c.messages])
     )
-    void send(
-      chat.id,
-      value,
-      files,
-      mentions.length
-        ? {
-            context: mentionContext(mentions, sessions),
-            note: mentions.map(mentionLabel).join(' '),
-            model: mentionModel(mentions)
-          }
-        : undefined
-    )
-    setText('')
-    setFiles([])
-    setMentions([])
+    sending.current = true
+    void attempt(async () => {
+      try {
+        await secrets.keep()
+      } finally {
+        sending.current = false
+      }
+      setText('')
+      setFiles([])
+      setMentions([])
+      await send(
+        chat.id,
+        value,
+        files,
+        mentions.length
+          ? {
+              context: mentionContext(mentions, sessions),
+              note: mentions.map(mentionLabel).join(' '),
+              model: mentionModel(mentions)
+            }
+          : undefined
+      )
+    })
   }
 
   const pick = (c: AgentCommand) => {
@@ -725,7 +737,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     input.current?.focus()
   }
 
-  const paste = (e: React.ClipboardEvent) => {
+  const paste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const image = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'))
     if (image) {
       e.preventDefault()
@@ -736,9 +748,17 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       })
       return
     }
-    const pasted = e.clipboardData.getData('text/plain')
-    if (!shouldPasteAsFile(pasted, shiftHeld.current)) return
+    const raw = e.clipboardData.getData('text/plain')
+    const pasted = secrets.take(raw)
+    const asFile = shouldPasteAsFile(pasted, shiftHeld.current)
+    if (!asFile && pasted === raw) return
     e.preventDefault()
+    if (!asFile) {
+      const field = e.currentTarget
+      field.setRangeText(pasted, field.selectionStart, field.selectionEnd, 'end')
+      setText(field.value)
+      return
+    }
     void attempt(async () => {
       addFiles([await api.attachmentSave(pasteFileName(), textToBase64(pasted))])
     }, 'Duży wklejony tekst trafił do pliku. Żeby wkleić go w pole, użyj Shift+wklej.')
@@ -872,6 +892,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </div>
         )
       })()}
+      {secrets.chips}
       <GuestProposals chatId={chat.id} />
       {shownIdea && (
         <div className="toolbar-row chat-idea" style={{ padding: '0 2px' }}>
@@ -928,6 +949,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       />
       <div className="toolbar-row">
         <AttachButton onFiles={addFiles} />
+        {secrets.button}
         <Tooltip content="Nowy kontekst agenta w tym samym wątku">
           <IconButton
             label="Nowy kontekst"

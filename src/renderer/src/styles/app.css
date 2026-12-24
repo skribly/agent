@@ -4408,6 +4408,28 @@ html.sk-a11y-font body {
   background: var(--hover);
 }
 
+.chat-secrets {
+  gap: 4px;
+  margin: 0;
+  padding: 0 2px;
+  list-style: none;
+}
+
+.chat-secret button.ellipsis {
+  min-height: 24px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.chat-mention.chat-secret {
+  max-width: 44ch;
+}
+
 .chat-mention {
   display: inline-flex;
   align-items: center;
