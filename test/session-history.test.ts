@@ -22,7 +22,7 @@ import {
 } from '../src/main/services/session-history'
 import { UsageIndex } from '../src/main/services/usage'
 import { agentSpec } from '../src/main/services/agents'
-import { cleanTitle, filterSessions, isSessionId } from '@shared/history'
+import { cleanTitle, filterSessions, isSessionId, queryTerms } from '@shared/history'
 
 const NOW = Date.parse('2026-11-11T12:00:00Z')
 const A = '11111111-1111-4111-8111-111111111111'
@@ -255,5 +255,36 @@ describe('text helpers', () => {
     expect(filterSessions(sessions, { ...all, agent: 'codex' }).map((s) => s.id)).toEqual([B])
     expect(filterSessions(sessions, { ...all, project: work }).map((s) => s.id)).toEqual([A])
     expect(filterSessions(sessions, { ...all, query: 'nothing here' })).toEqual([])
+  })
+
+  it('finds only the words together and in order when the query is in double quotes', () => {
+    put(claudeFile(A), claudeLines(work))
+    put(
+      codexFile(B),
+      [
+        { type: 'session_meta', payload: { id: B, cwd: home } },
+        { type: 'event_msg', payload: { type: 'user_message', message: 'Retry sync' } }
+      ],
+      NOW - 100
+    )
+    const { sessions } = listSessions({ roots, now: NOW, projects: [{ name: 'App', path: work }] })
+    const all = { query: '', agent: 'all' as const, project: '' }
+    expect(filterSessions(sessions, { ...all, query: 'test login' }).map((s) => s.id)).toEqual([A])
+    expect(filterSessions(sessions, { ...all, query: '"login test"' }).map((s) => s.id)).toEqual([A])
+    expect(filterSessions(sessions, { ...all, query: '"test login"' })).toEqual([])
+    expect(filterSessions(sessions, { ...all, query: '"LOGIN TEST"' }).map((s) => s.id)).toEqual([A])
+    expect(filterSessions(sessions, { ...all, query: '"login test" codex' })).toEqual([])
+  })
+})
+
+describe('queryTerms', () => {
+  it('separates phrases from words', () => {
+    expect(queryTerms('Fix "Login  Test" codex')).toEqual({ words: ['fix', 'codex'], phrases: ['login test'] })
+    expect(queryTerms('"a" "b c"')).toEqual({ words: [], phrases: ['a', 'b c'] })
+  })
+
+  it('ignores an opening quote without a closing one and empty quotes', () => {
+    expect(queryTerms('"login te')).toEqual({ words: ['login', 'te'], phrases: [] })
+    expect(queryTerms('"" login')).toEqual({ words: ['login'], phrases: [] })
   })
 })
