@@ -74,6 +74,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { key: 'formats.date', label: 'Format daty', section: 'general' },
   { key: 'formats.time', label: 'Format godziny', section: 'general' },
   { key: 'formats.number', label: 'Format liczb', section: 'general' },
+  { key: 'searchEngine', label: 'Wyszukiwarka w przeglądarce aplikacji', section: 'general' },
   { key: 'skillsRepoUrl', label: 'Repozytorium skilli', section: 'skills' },
   { key: 'shareBrowserWithAgents', label: 'Udostępnij przeglądarkę agentom', section: 'browser' },
   { key: 'cdpPort', label: 'Port', section: 'browser' },

@@ -95,6 +95,7 @@ import { repoNameFromPath, type ProjectRepo } from '@shared/project-repos'
 import { LanguageSelect } from '../i18n/LanguagePicker'
 import { LanguageSettings } from '../components/LanguageSettings'
 import { LayoutSettings } from '../components/LayoutSettings'
+import { engineName, SEARCH_ENGINES } from '@shared/browser-search'
 import { PrefRow, PrefSelect, ResetSetting } from '../components/PrefRow'
 import { searchSettings, SETTINGS_INDEX, type SettingEntry } from '../lib/settings-index'
 import { tr } from '../i18n/current'
@@ -1786,6 +1787,13 @@ function General({ settings }: { settings: Settings }) {
             label="Zamknięte okno zostawia aplikację w zasobniku"
           />
         </PrefRow>
+        <PrefSelect
+          label="Wyszukiwarka w przeglądarce aplikacji"
+          setting="searchEngine"
+          value={settings.searchEngine}
+          items={SEARCH_ENGINES.map((id) => ({ id, label: engineName(id) }))}
+          onChange={(searchEngine) => save({ searchEngine })}
+        />
         <PrefSelect
           label="Format daty"
           setting="formats"
