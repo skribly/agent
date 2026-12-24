@@ -5,7 +5,8 @@
  * First steps on the dashboard: a starter list whose state comes from real data (projects, trackers,
  * detected agents, skills in the project, sessions), not from ticking. It is hidden for good once closed. A
  * step that cannot be read from data (for example a used Ctrl+B prefix) is remembered. Works without
- * localStorage.
+ * localStorage. While no agent is found, its step installs one with a button; when one is found and no agent has been
+ * started yet, it offers to sign in. Both open the same terminal window as Settings → Agents.
  */
 import {
   Bot,
@@ -21,10 +22,13 @@ import {
   X,
   type LucideIcon
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../lib/api'
 import { PREFIX } from '../lib/shortcuts'
+import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
+import { agentOffers } from '../lib/first-agent'
+import { InstallButton } from './Install'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 
@@ -61,6 +65,7 @@ interface Step {
   done: boolean
   action: string
   run: () => void
+  extra?: ReactNode
 }
 
 export function Onboarding() {
@@ -104,6 +109,20 @@ export function Onboarding() {
     window.dispatchEvent(new CustomEvent('skribly:settings-section', { detail: section }))
   }
   const firstAgent = agents.find((a) => a.installed)
+  const offers = agentOffers(agents, startedAgent)
+  const agentButtons = offers.length > 0 && (
+    <div className="row wrap" style={{ gap: 6, marginTop: 6 }}>
+      {offers.map((a) => (
+        <InstallButton
+          key={a.id}
+          tool={a.tool}
+          label={a.login ? tr(`Zaloguj: ${a.name}`) : tr(`Zainstaluj ${a.name}`)}
+          primary={false}
+          small
+        />
+      ))}
+    </div>
+  )
 
   const steps: Step[] = [
     {
@@ -156,7 +175,8 @@ export function Onboarding() {
           } finally {
             setBusy('')
           }
-        })
+        }),
+      extra: agentButtons
     },
     {
       id: 'skills',
@@ -238,6 +258,7 @@ export function Onboarding() {
             <div className="grow" style={{ minWidth: 0 }}>
               <div className="title">{s.title}</div>
               <div className="small muted clamp-2">{s.text}</div>
+              {s.extra}
             </div>
             <Button
               variant={s.done ? 'ghost' : 'primary'}

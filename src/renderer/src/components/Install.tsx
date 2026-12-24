@@ -222,7 +222,7 @@ export function InstallHost() {
   return (
     <Modal
       wide
-      title={login ? name : `Instalacja: ${name}`}
+      title={login ? name : tr(`Instalacja: ${name}`)}
       onClose={job.state === 'running' ? () => set({ minimized: true }) : close}
       footer={
         <>
@@ -264,7 +264,7 @@ export function InstallHost() {
               (plan?.interactive || login
                 ? 'Trwa — jeśli terminal o coś pyta (hasło, logowanie w przeglądarce), odpowiedz w nim poniżej.'
                 : 'Instaluję… możesz zwinąć to okno, powiadomię Cię o końcu.')}
-            {job.state === 'ok' && (login ? 'Gotowe.' : `${name} zainstalowany. Agenci zostali wykryci ponownie.`)}
+            {job.state === 'ok' && (login ? 'Gotowe.' : tr(`${name} zainstalowany. Agenci zostali wykryci ponownie.`))}
             {job.state === 'failed' && (job.error || `Polecenie zakończyło się kodem ${job.code}. Log jest poniżej.`)}
             {job.state === 'url' &&
               `${name} instaluje się instalatorem producenta — otworzyłem stronę pobierania. Po instalacji wróć i kliknij „Wykryj ponownie”.`}
