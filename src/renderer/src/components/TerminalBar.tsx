@@ -182,7 +182,7 @@ export function TerminalBar({ t }: { t: TerminalInfo }) {
           </Button>
         </Tooltip>
       )}
-      <SubagentStat count={stats.subagents} running={stats.subagentsRunning} />
+      <SubagentStat count={stats.subagents} running={stats.subagentsRunning} list={stats.subagentList} />
       <TaskListStat todos={stats.todos} />
       <ContextStat tokens={stats.contextTokens} />
       <SessionCost usage={stats.usage} partial={stats.usagePartial} tools={cost} />

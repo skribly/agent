@@ -30,6 +30,7 @@ import { allowsEdits, resolvePermissionMode, type PermissionMode } from '@shared
 import type { AgentId } from '@shared/types'
 import { agentLabel, handoffPrompt, hasTranscript } from '@shared/session-handoff'
 import { todosFromTool, type AgentTodo } from '@shared/agent-todos'
+import { endSubagent, isSubagentTool, startSubagent, stopSubagents, type SubagentRun } from '@shared/subagents'
 import { parseIssueLink, type IssueLink } from '@shared/github-issues'
 import { api, on } from '../lib/api'
 import { quoteBlock } from '@shared/chat-quote'
@@ -84,6 +85,7 @@ export interface Chat {
 export interface ChatStats {
   model?: string
   subagents: number
+  subagentList?: SubagentRun[]
   cost?: number
   tokens?: number
   contextWindow?: number
@@ -240,6 +242,7 @@ export const useChats = create<ChatState>((set, get) => ({
       ...c,
       busy: false,
       queue: undefined,
+      stats: withStoppedSubagents(c.stats),
       messages: c.messages.filter((m) => m.role !== 'agent' || m.text.trim())
     }))
   },
@@ -351,7 +354,9 @@ export const useChats = create<ChatState>((set, get) => ({
 }))
 
 const KEEP_MESSAGES = 200
-const SUBAGENT_TOOLS = new Set(['Task', 'Agent'])
+
+const withStoppedSubagents = (stats?: ChatStats): ChatStats | undefined =>
+  stats?.subagentList ? { ...stats, subagentList: stopSubagents(stats.subagentList) } : stats
 
 function restoreMessage(m: ChatMessage): ChatMessage | undefined {
   if (!m || !m.text) return undefined
@@ -386,6 +391,7 @@ export const restoreChats = (saved: Chat[]): Chat[] =>
         const next: Chat = Object.assign({}, c)
         next.busy = false
         delete next.queue
+        if (c.stats) next.stats = withStoppedSubagents(c.stats)
         next.permissionMode = permissionMode
         next.allowEdits = allowsEdits(permissionMode)
         next.messages = c.messages.map((m) => restoreMessage(m)).filter((m): m is ChatMessage => !!m)
@@ -443,9 +449,18 @@ on('chat:event', ({ chatId, event }) => {
       messages.push({ role: 'agent', text: '' })
       const todos = todosFromTool(event.name, event.detail)
       const stats = todos !== undefined ? { subagents: 0, ...c.stats, todos } : c.stats
-      if (SUBAGENT_TOOLS.has(event.name))
-        return { ...c, messages, stats: { ...stats, subagents: (stats?.subagents || 0) + 1 } }
+      if (isSubagentTool(event.name)) {
+        const subagentList =
+          event.id && event.subagent
+            ? startSubagent(stats?.subagentList ?? [], { id: event.id, ...event.subagent, at: Date.now() })
+            : stats?.subagentList
+        return { ...c, messages, stats: { ...stats, subagents: (stats?.subagents || 0) + 1, subagentList } }
+      }
       if (todos !== undefined) return { ...c, messages, stats }
+    } else if (event.t === 'tool-end') {
+      if (!c.stats?.subagentList?.some((s) => s.id === event.id)) return c
+      const subagentList = endSubagent(c.stats.subagentList, event.id, { failed: event.failed, at: Date.now() })
+      return { ...c, stats: { ...c.stats, subagentList } }
     } else if (event.t === 'error') messages.push({ role: 'error', text: event.message })
     else if (event.t === 'init')
       return {
@@ -456,7 +471,7 @@ on('chat:event', ({ chatId, event }) => {
     else if (event.t === 'done') {
       const stats = {
         subagents: 0,
-        ...c.stats,
+        ...withStoppedSubagents(c.stats),
         cost: event.cost === undefined ? c.stats?.cost : (c.stats?.cost || 0) + event.cost,
         tokens: event.tokens ?? c.stats?.tokens,
         contextWindow: event.contextWindow ?? c.stats?.contextWindow

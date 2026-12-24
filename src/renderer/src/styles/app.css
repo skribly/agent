@@ -3328,6 +3328,22 @@ html.sk-a11y-font body {
 .todo-stat-item.is-cancelled .todo-stat-text {
   text-decoration: line-through;
 }
+.subagent-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.subagent-meta {
+  display: block;
+}
+.subagent-item.is-working .todo-stat-mark {
+  background: var(--accent);
+}
+.subagent-item.is-done .todo-stat-mark {
+  background: var(--ok);
+}
+.subagent-item.is-failed .todo-stat-mark {
+  background: var(--danger);
+}
 .slash-menu {
   position: absolute;
   inset-inline-start: 10px;

@@ -327,6 +327,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `skill-findings.ts`: The findings file of an agent-skills skill run, read as data: `.skribly/findings/<skill>.json`, version 1, the shape of agent-skills `schema/findings.schema.json` (written by the review and security-audit skills).
 - `skill-offer.ts`: Which skills to offer to an agent session: the skills that are on for its project (enabled by hand or fitting the stack and installed, as the agent-skills CLI reports them) but not yet in the place where this agent reads skills.
 - `start-queue.ts`: The pure part of the background start queue: which waiting items may start now, given the limit of concurrent starts.
+- `subagents.ts`: The list of subagents of one session: what each was asked to do, its kind and its state.
 - `system-certs.ts`: Pure helper for the system certificate store: the bundled roots first, then the system's, each certificate once (compared without whitespace differences), so the list stays stable however often it is applied.
 - `task-attachments.ts`: Pure helpers for task attachments: safe file names, limits, plain-text copies of HTML and Word files and the "Załączniki" list that goes into TASK.md.
 - `task-labels.ts`: Own labels of a task: words the person puts on a task to find it again, kept in the app's data folder and never sent to a tracker.
