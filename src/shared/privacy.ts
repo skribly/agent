@@ -217,10 +217,10 @@ export const NETWORK_CALLS = [
   {
     id: 'tool-install',
     title: 'Instalacja narzędzi',
-    files: ['src/main/services/install.ts'],
+    files: ['src/main/services/install.ts', 'src/main/services/cli-auto-update.ts'],
     hosts: 'to, co zawiera polecenie: brew, winget, npm, curl i inne',
     what: 'Uruchamia w ukrytym terminalu polecenie instalacji, które pokazało okno (na przykład brew install gh albo npm install -g). Z sieci pobiera to polecenie, nie aplikacja.',
-    when: 'Tylko po kliknięciu instalacji, logowania albo aktualizacji CLI agenta.',
+    when: 'Tylko po kliknięciu instalacji, logowania albo aktualizacji CLI agenta. Gdy włączysz automatyczne aktualizacje CLI, polecenie aktualizacji rusza też samo, w tle.',
     why: 'Żeby doinstalować albo zaktualizować agenta albo narzędzie bez przepisywania polecenia.',
     token: false
   },
@@ -230,7 +230,7 @@ export const NETWORK_CALLS = [
     files: ['src/main/services/cli-update.ts'],
     hosts: 'registry.npmjs.org',
     what: 'Pyta publiczny rejestr npm, czy zainstalowane CLI agenta (pakiet z polecenia instalacji) ma nowszą wersję. Nie wysyła tokenu ani danych projektów.',
-    when: 'Gdy otwierasz ustawienia agentów albo okno nowej sesji, nie częściej niż co kilka godzin, i tylko gdy CLI jest zainstalowane przez npm.',
+    when: 'Gdy otwierasz ustawienia agentów albo okno nowej sesji, nie częściej niż co kilka godzin, i tylko gdy CLI jest zainstalowane przez npm. Przy włączonych automatycznych aktualizacjach CLI także w tle, gdy okno jest widoczne.',
     why: 'Żeby pokazać, że jest nowsza wersja, i zaproponować polecenie aktualizacji agenta.',
     token: false
   },

@@ -1186,6 +1186,7 @@ export interface Settings extends Preferences {
   cdpPort: number
   defaultAgent: AgentId
   autoUpdate: boolean
+  autoUpdateAgents: boolean
   updateChannel: UpdateChannel
   networkOff: boolean
   historyConsent: HistoryConsent
@@ -1799,6 +1800,7 @@ export interface Events {
   'notify:inbox': Record<string, never>
   'theme:system': { dark: boolean }
   'settings:changed': Settings
+  'agent-cli:updated': { id: AgentId; name: string; ok: boolean; version: string }
   'install:done': { id: string; terminalId: string; ok: boolean; code: number }
   'design:download': DesignDownload
   'docker:alert': DockerAlert

@@ -7,7 +7,8 @@
  * the details. Login uses the job name login:<tool>. The end of an install arrives as an event from the main
  * process. The progress bar shows elapsed time and the last output line, so it is clear something happens
  * even when the installer is silent. The install dialog is mounted once in App. When a newer version of an agent's
- * CLI is known, CliUpdateButton confirms and runs that agent's update command in the same kind of terminal.
+ * CLI is known, CliUpdateButton confirms and runs that agent's update command in the same kind of terminal. An update the
+ * app made by itself (autoUpdateAgents) is announced here.
  */
 import { CheckCircle2, Download, ExternalLink, LogIn, XCircle } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -87,6 +88,13 @@ on('install:done', ({ id, terminalId, ok, code }) => {
   if (!ok) set({ minimized: false })
   callbacks.get(id)?.(ok)
   callbacks.delete(id)
+})
+
+on('agent-cli:updated', ({ name, ok, version }) => {
+  const app = useApp.getState()
+  void app.refreshAgents()
+  if (ok) app.toast('ok', `Zaktualizowano CLI: ${name} ${version}`)
+  else app.toast('info', `CLI nie zaktualizowało się samo: ${name}. Użyj przycisku w Ustawieniach → Agenci.`)
 })
 
 export function InstallDetails({ tool, command }: { tool: string; command?: string }) {

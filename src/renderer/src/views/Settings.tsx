@@ -777,6 +777,16 @@ function Agents() {
           </Option>
           <DefaultModels settings={settings} />
           <Option
+            title="Aktualizuj CLI agentów automatycznie"
+            text="Gdy pojawi się nowsza wersja, aplikacja sama uruchomi w tle polecenie aktualizacji, to samo co pod przyciskiem Aktualizuj. Czeka, aż zamkniesz wszystkie sesje tego agenta. Dotyczy agentów zainstalowanych przez npm."
+          >
+            <Switch
+              on={settings.autoUpdateAgents}
+              onChange={(autoUpdateAgents) => void attempt(() => saveSettings({ autoUpdateAgents }))}
+              label="Aktualizuj CLI agentów automatycznie"
+            />
+          </Option>
+          <Option
             title="Podpowiedzi promptów"
             text="Podczas pisania do agenta pole wiadomości podpowiada skille projektu po znaku /, zapisane prompty i propozycje na start: wznowienie zadania, przegląd zmian, commit, naprawę nieudanego sprawdzenia, otwarty plik."
           >

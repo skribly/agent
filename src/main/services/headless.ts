@@ -206,6 +206,12 @@ export function parseLine(line: string): ChatEvent[] {
   return out
 }
 
+const active = new Map<AgentId, number>()
+
+export const headlessRuns = (agent: AgentId): number => active.get(agent) ?? 0
+
+const countRun = (agent: AgentId, by: 1 | -1): void => void active.set(agent, headlessRuns(agent) + by)
+
 export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult> {
   const spec = agentSpec(opts.agent)
   const file = agentPath(opts.agent)
@@ -269,6 +275,10 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       clearTimeout(timer)
       dropAbort()
       reject(err)
+    })
+    child.once('spawn', () => {
+      countRun(opts.agent, 1)
+      child.once('close', () => countRun(opts.agent, -1))
     })
     child.on('close', (code) => {
       clearTimeout(timer)

@@ -188,16 +188,16 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **To:** whatever the command contains: brew, winget, npm, curl and others
 - **What:** Runs, in a hidden terminal, the install command the window showed (for example brew install gh or npm install -g). The command downloads from the network, not the app.
-- **When:** Only when you click to install, log in, or update an agent CLI.
+- **When:** Only when you click to install, log in, or update an agent CLI. When automatic CLI updates are switched on, the update command also runs by itself, in the background.
 - **Why:** To install or update an agent or a tool without retyping the command.
 - **Carries a token:** no
-- **Code:** `src/main/services/install.ts`
+- **Code:** `src/main/services/install.ts`, `src/main/services/cli-auto-update.ts`
 
 ### Agent CLI updates (`agent-cli`)
 
 - **To:** registry.npmjs.org
 - **What:** Asks the public npm registry whether an installed agent CLI (the package from the install command) has a newer version. It sends no token and no project data.
-- **When:** When you open agent settings or the new-session window, at most every few hours, and only when the CLI was installed with npm.
+- **When:** When you open agent settings or the new-session window, at most every few hours, and only when the CLI was installed with npm. With automatic CLI updates switched on, also in the background while a window is visible.
 - **Why:** To show that a newer version is available and to offer the agent’s update command.
 - **Carries a token:** no
 - **Code:** `src/main/services/cli-update.ts`
