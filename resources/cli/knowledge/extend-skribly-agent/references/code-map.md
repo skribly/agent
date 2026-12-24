@@ -237,6 +237,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `automation.ts`: Automation levels of a project: for each of commit, push and merge the person picks "ask first" (the default), "do it without asking" or "never".
 - `brand.ts`: The product colour of the Skribly Agent mark: the light, the dark and the high contrast value.
 - `chat-activity.ts`: The quiet view and the tool log of a chat, as pure functions shared by the renderer and the tests.
+- `chat-find.ts`: Finding text in the messages of an open chat: where a query matches in one text, which match to show first and which one comes next.
 - `chat-fork.ts`: Pure helpers for forking a chat from a chosen message: a new session keeps the earlier turns, including that message, and the original chat is unchanged.
 - `chat-fresh.ts`: A fresh agent context inside the same chat thread, as pure helpers shared by the renderer and the tests.
 - `chat-goal.ts`: Pure helpers for a goal that stays on a chat until it is met, paused or cleared, so each turn can keep the same target without repeating it.
@@ -395,6 +396,7 @@ Shared React components.
 - `ApprovalBar.tsx`: The bar under a pane whose agent waits for a decision: the question, the subagent name when the screen names one, the command or file it is about, and a button for each choice the screen offers (yes, yes and do not ask again, no), labelled with the agent's own words.
 - `AttentionInbox.tsx`: The attention inbox of the Agents view and the live region that announces its count.
 - `CardGrid.tsx`: This component lays out a collection of cards as a grid, or as the kit's swipe row in a narrow window.
+- `ChatFind.tsx`: The find bar of an open chat.
 - `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
 - `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.

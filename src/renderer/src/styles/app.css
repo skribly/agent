@@ -1124,6 +1124,38 @@ kbd {
   border: 1px solid var(--border);
   border-end-start-radius: 4px;
 }
+.chat-find {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.chat-find input {
+  flex: 1;
+  min-width: 80px;
+  width: 180px;
+}
+.chat-find output {
+  min-width: 52px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+::highlight(chat-find) {
+  background-color: #ffe066;
+  color: #1a1a1a;
+}
+::highlight(chat-find-current) {
+  background-color: #6b21a8;
+  color: #fff;
+}
 .answer-tables {
   display: flex;
   flex-direction: column;
