@@ -62,6 +62,9 @@ import { NAV } from './nav'
 import { attempt, useApp, type ViewId } from './store/app'
 import { useLayout } from './store/layout'
 import { isPaneVisible, visiblePaneIds } from './lib/visible-panes'
+import { nextWaitingSession } from '@shared/next-waiting'
+import { isAway } from '@shared/session-park'
+import { byUrgency } from './components/AgentOverview'
 import { Home } from './views/Home'
 import { tr } from './i18n/current'
 import { useI18n, useLanguage } from './i18n'
@@ -473,6 +476,18 @@ export function App() {
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
+  }, [set])
+
+  useEffect(() => {
+    const next = (e: Event) => {
+      const from = (e as CustomEvent<{ from?: string }>).detail?.from
+      const { terminals, parks } = useApp.getState()
+      const id = nextWaitingSession(byUrgency(terminals), (x) => isAway(parks[x], Date.now()), from)
+      if (!id) return useApp.getState().toast('info', 'Żadna inna sesja nie czeka na Ciebie.')
+      set({ view: 'agents', inboxOpen: false, focusTerminal: id })
+    }
+    window.addEventListener('skribly:next-waiting', next)
+    return () => window.removeEventListener('skribly:next-waiting', next)
   }, [set])
 
   const mainRef = useRef<HTMLElement>(null)
