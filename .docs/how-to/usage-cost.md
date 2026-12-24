@@ -91,8 +91,10 @@ USD per million tokens, as on the pricing pages.
 ## Subscription limits in the title bar
 
 With a Claude or Codex subscription, the title bar shows how much of each limit window is used: one button per agent
-with its most used window (for example `Claude 81%`), and the tooltip lists every window with the time it resets. From
-80% the number turns to the warning colour, at 100% to the error colour. The button opens Settings → Cost. The buttons
+with its most used window (for example `Claude 81%`), and the tooltip lists every window with the time it resets and
+its pace: how many points the use is ahead of or behind an even use of the window's time, counted at the moment the
+number was recorded (less than 5 points either way is an even pace). A small rising arrow on the button means that the
+most used window runs ahead, so at this rate it ends before its reset. From 80% the number turns to the warning colour, at 100% to the error colour. The button opens Settings → Cost. The buttons
 hide below 1100 px of window width, so the narrow title bar keeps its search and actions.
 
 - **Claude Code** reports its 5-hour and weekly limits only to a status-line command. In Settings → Cost, **Install the
