@@ -98,6 +98,7 @@ One module per feature of the main process.
 - `plugin-git.ts`: The git history of a plugin's folder (.docs/adr/0005-extension-runtime-and-review.md): every enabled state is a commit, so a change can be shown against the last enabled state and rolled back.
 - `plugin-grants-store.ts`: The person's switches for plugins: whether each plugin is enabled and which of its declared permissions are granted, kept in `plugin-grants.json` of the extensions folder in the app's data folder, never in a plugin's folder or a repository.
 - `plugins.ts`: The plugins of the extension API as the app runs them (.docs/adr/0005-extension-runtime-and-review.md): discovery of `extensions/<name>/`, the person's switches and grants, and the running plugins.
+- `pr-artifacts.ts`: Lists the build artifacts of a pull request through the GitHub CLI: the last commit of the pull request, the newest workflow runs of that commit and the files each of them left.
 - `pr-text.ts`: Builds the prompt for an optional model-written pull request title and body, and reads a title and a body out of the model's answer.
 - `pr-views.ts`: The saved views of the pull requests panel, kept in the app data folder.
 - `pr-watch.ts`: Watches pull requests from a session: polls GitHub through `gh` only while a window is open, with no webhooks, and stops on merge, close, or a quiet streak.
@@ -293,6 +294,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `plugin-permissions.ts`: The permission checks of the extension API (.docs/adr/0002-plugin-api.md): what a plugin asks for is compared with what it declared in its manifest, and anything not declared is refused.
 - `plugin-profiles.ts`: Extension profiles: a named set of plugins for a project or a team, each kept with the wish it was built from, so the set can be picked by a workspace, moved to another machine as one file and rebuilt by a coding agent after an update of the app.
 - `plugin-sdk.ts`: The SDK side of the extension API, version 1 (.docs/adr/0002-plugin-api.md): what a plugin's entry file exports and what it gets from the app.
+- `pr-artifacts.ts`: Reads the answers of the GitHub Actions API about the build artifacts of a pull request: where the pull request lives, the workflow runs of its last commit and the files each run left.
 - `pr-watch.ts`: Pure helpers for watching a pull request from a session: parse a number or URL, fingerprint a snapshot, and stop on merge, close, or a quiet streak.
 - `preferences.ts`: The person's choices about how the Agent looks and behaves that used to be fixed in the code: the accent colour, density and font of the interface, the sidebar, the panel layout, which agent events notify, the keyboard shortcuts, a default model per agent, date and number formats, the tray and the view shown at start.
 - `prices.ts`: The dated price table behind the cost estimates: data, not code.
@@ -472,6 +474,7 @@ Components of the Code and changes view.
 - `FileTree.tsx`: Renders a recursive tree of project files and directories.
 - `IssuesPanel.tsx`: Browse, open and comment on the project's GitHub issues in the code view, and link one to a chat session of the same project.
 - `MonacoEditor.tsx`: Hosts the shared Monaco editor and preserves view state between file tabs.
+- `PrArtifacts.tsx`: The build artifacts of a pull request, shown beside its changes: a button reads the list through the GitHub CLI, and each row has the file name, the workflow, the size and the day it expires.
 - `PullRequest.tsx`: Shows pull request or merge request status and creation controls for a project branch.
 - `PullRequestsPanel.tsx`: The pull requests side panel of the Code view: the open pull requests of the project, recently merged ones, saved filter views, stacked pull requests, a review guide, an agent-written review tour on request and the detail of one (title, body, branches, checks and files).
 - `QuickOpen.tsx`: Provides fuzzy file opening with recent files and optional line and column targets.

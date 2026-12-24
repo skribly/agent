@@ -23,6 +23,7 @@ import { api } from '../../lib/api'
 import { useApp } from '../../store/app'
 import { tr } from '../../i18n'
 import { Choice, Empty, Spinner } from '../ui'
+import { PrArtifacts } from './PrArtifacts'
 import { InstallButton } from '../Install'
 import { Button, IconButton } from '@skribly/ui/actions'
 
@@ -385,6 +386,8 @@ export function PullRequestsPanel({ projectId }: { projectId: string }) {
                 </li>
               ))}
             </ul>
+
+            <PrArtifacts projectId={projectId} number={open} />
 
             <div className="card col" style={{ gap: 8, padding: 10 }}>
               <div className="row" style={{ gap: 8 }}>

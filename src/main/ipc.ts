@@ -273,6 +273,7 @@ import {
   ghIssueList,
   ghIssueView
 } from './services/github'
+import { prArtifacts } from './services/pr-artifacts'
 import { prViewDelete, prViewSave, prViewSelect, prViews } from './services/pr-views'
 import { reviewGuide } from './services/review-guide'
 import { parseTour, tourPrompt } from '@shared/review-tour'
@@ -967,6 +968,7 @@ const handlers: Api = {
   ghPrView: async (projectId) => ghPrView(projectId),
   ghPrList: async (projectId) => ghPrList(projectId),
   ghPrGet: async (projectId, number) => ghPrGet(projectId, number),
+  prArtifacts: async (projectId, number) => prArtifacts(projectId, number),
   ghPrReview: async (projectId, number, kind, body) => ghPrReview(projectId, number, kind, body),
   ghPrMerge: async (projectId, number, method, deleteBranch) => ghPrMerge(projectId, number, method, deleteBranch),
   ghPrCheckout: async (projectId, number) => ghPrCheckout(projectId, number),

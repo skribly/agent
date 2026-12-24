@@ -6,7 +6,8 @@
  * without agent footers. On GitHub the person can also ask an agent to improve the title and body. A local repository
  * without origin can be published to GitHub after a confirmation. Without the CLI or without a login there is a button
  * that handles it. A new pull request or merge request can be opened as a draft; an open one can get a new title and
- * description from the same bar after later pushes, and a draft can be marked ready for review.
+ * description from the same bar after later pushes, and a draft can be marked ready for review. On GitHub the build
+ * artifacts of the open pull request can be listed under the bar.
  */
 import { ExternalLink, GitPullRequest, Globe, Sparkles } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -16,6 +17,7 @@ import { api } from '../../lib/api'
 import { attempt, useApp } from '../../store/app'
 import { tr } from '../../i18n'
 import { InstallButton } from '../Install'
+import { PrArtifacts } from './PrArtifacts'
 import { Spinner } from '../ui'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
@@ -291,6 +293,7 @@ export function PullRequest({ projectId, status, pushed }: { projectId: string; 
             </Button>
           ) : null}
         </div>
+        {!gitlab && <PrArtifacts projectId={projectId} number={Number(url.split('/').pop())} />}
         {editing && (
           <div className="card col" style={{ gap: 8, padding: 10 }}>
             <input
