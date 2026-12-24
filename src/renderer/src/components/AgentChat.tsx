@@ -16,7 +16,7 @@
  * sandboxed preview under the message, with scripts off until they are allowed. A half-written prompt and its
  * attachments can be stashed in the app data folder and restored later; Ctrl or Cmd+S stashes when the composer
  * has content, or restores the latest stash when it is empty. A large paste becomes a text file unless you hold
- * Shift, so the prompt stays short. A selected span of an agent answer can be quoted into the next prompt. A
+ * Shift, so the prompt stays short. A selected span of an agent answer can be quoted into the next prompt, with the button or with Ctrl/Cmd+Shift+Q; a selection made with the keyboard (Shift and the arrow keys) also shows the button. A
  * message can rewind later turns and put that prompt back in the composer; the worktree can be restored to the
  * checkpoint from before that message when no other chat uses the same folder. A message can also open a new
  * session that keeps the turns up to that point and leaves the original chat unchanged. A linked GitHub issue is
@@ -83,6 +83,7 @@ import { GuestProposals, GuestShareButton } from './GuestShare'
 import { api, on } from '../lib/api'
 import { tr } from '../i18n'
 import { fitAbove } from '../lib/fit'
+import { formatShortcut } from '../lib/shortcuts'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
 import { otherChatUsesTree, userTurns } from '@shared/chat-rewind'
@@ -259,6 +260,17 @@ const MessageRow = memo(function MessageRow({
   )
 })
 
+function selectedAnswerSpan(root: HTMLElement | null | undefined): string | undefined {
+  const sel = window.getSelection()
+  const raw = sel?.toString() ?? ''
+  if (!root || !sel || sel.isCollapsed || !raw.trim()) return undefined
+  const anchor = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode?.parentElement
+  const focus = sel.focusNode instanceof Element ? sel.focusNode : sel.focusNode?.parentElement
+  const bubble = anchor?.closest('.bubble.agent')
+  if (!bubble || !root.contains(bubble) || !focus || !bubble.contains(focus)) return undefined
+  return raw
+}
+
 const QUIET_KEY = 'skribly.chat.quiet'
 const loadQuiet = (): boolean => {
   try {
@@ -307,9 +319,26 @@ export function ChatThread({ chat }: { chat: Chat }) {
       if (!bubble || !root.contains(bubble) || !focus || !bubble.contains(focus)) return setSpan(undefined)
       setSpan(raw)
     }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) return onUp()
+      if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.key.toLowerCase() !== 'q') return
+      const root = end.current?.parentElement
+      const selected = selectedAnswerSpan(root)
+      if (!selected) return
+      e.preventDefault()
+      quoteInto(chat.id, selected)
+      setSpan(undefined)
+      window.getSelection()?.removeAllRanges()
+    }
     document.addEventListener('mouseup', onUp)
-    return () => document.removeEventListener('mouseup', onUp)
-  }, [])
+    document.addEventListener('keyup', onKey)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mouseup', onUp)
+      document.removeEventListener('keyup', onKey)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [chat.id, quoteInto])
 
   const turns = useMemo(() => userTurns(chat.messages), [chat.messages])
   const sharedTree = otherChatUsesTree(chats, chat.id, chat.cwd)
@@ -372,6 +401,9 @@ export function ChatThread({ chat }: { chat: Chat }) {
             }}
           >
             Cytuj zaznaczenie
+            <kbd className="tiny muted" aria-hidden="true">
+              {formatShortcut('mod+shift+q')}
+            </kbd>
           </Button>
         </div>
       ) : null}
