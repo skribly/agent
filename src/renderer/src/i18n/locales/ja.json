@@ -4597,5 +4597,6 @@
   "Agenci ACP i instalacja po potwierdzeniu": "ACP エージェントと確認後のインストール",
   "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "アプリから開始した Claude Code、Codex、GitHub Copilot CLI のすべてのセッション（ペイン、チャット、パイプライン）は、エージェントの設定ファイルを変更せずに、それぞれのフラグを通じて Skribly MCP サーバー（skribly mcp、読み取り専用）を受け取ります。これらのフラグはインストール済みのエージェントでは試されていません。",
   "Raportuj sesje agenta do Skribly Trackera": "エージェントセッションを Skribly Tracker に報告",
-  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "既定ではオフです。オンにすると、タスクのために開始したエージェントペインの状態変化と STATE.md の引き継ぎが、Skribly Tracker のタスクのエージェントセッションに送られます。"
+  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "既定ではオフです。オンにすると、タスクのために開始したエージェントペインの状態変化と STATE.md の引き継ぎが、Skribly Tracker のタスクのエージェントセッションに送られます。",
+  "Duplikuj kartę": "タブを複製"
 }
