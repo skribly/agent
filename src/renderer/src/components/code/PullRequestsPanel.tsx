@@ -669,6 +669,11 @@ export function PullRequestsPanel({ projectId }: { projectId: string }) {
           <RefreshCw />
         </IconButton>
       </div>
+      {gh.account && (
+        <p className="tiny muted ellipsis" style={{ padding: '0 12px 8px', margin: 0 }}>
+          {tr(`Konto GitHub: ${gh.account}`)}
+        </p>
+      )}
       {snap.views && snap.views.length > 0 && (
         <div className="row wrap" style={{ padding: '0 12px 8px', gap: 8 }}>
           <Choice

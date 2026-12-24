@@ -69,6 +69,7 @@ One module per feature of the main process.
 - `extension-profiles.ts`: The extension profiles as the "Extend the Agent" view uses them (.docs/adr/0005-extension-runtime-and-review.md, "Profiles"), over the plain-file store of profiles-store.ts and the plugin service.
 - `files.ts`: Provides project file browsing and file content operations for the renderer.
 - `forge-pr.ts`: Chooses GitHub (gh) or GitLab (glab) for a project's origin remote and exposes one set of helpers to view or create a pull request or merge request (also as a draft), read the open one, change its title and description and mark a draft ready.
+- `gh-account.ts`: Picks the GitHub CLI account for a repository when gh is signed in to several.
 - `git.ts`: Provides Git repository inspection and command helpers for project services.
 - `github.ts`: Integrates projects with the GitHub CLI and pull request and issue workflows, including a snapshot for watching a PR.
 - `gitlab.ts`: Integrates projects with the GitLab CLI (glab) for merge requests.

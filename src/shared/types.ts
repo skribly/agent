@@ -1131,6 +1131,7 @@ export interface GhInfo {
   installed: boolean
   authenticated: boolean
   user?: string
+  account?: string
   remote?: boolean
   origin?: string
   install: string

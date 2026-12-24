@@ -10,6 +10,9 @@ const run = vi.fn<(cmd: string, args: string[], opts: unknown) => Promise<Result
 
 vi.mock('../src/main/env', () => ({ run, which: (name: string) => `/usr/bin/${name}` }))
 vi.mock('../src/main/services/network', () => ({ guard: vi.fn<(scope: string) => void>() }))
+vi.mock('../src/main/services/gh-account', () => ({
+  ghRun: (gh: string, args: string[], opts: { cwd: string; timeout: number }) => run(gh, args, opts)
+}))
 vi.mock('../src/main/services/commit', () => ({ stripTrailers: (text: string) => text }))
 vi.mock('../src/main/services/projects', () => ({
   getProject: () => ({ path: '/repo', config: {} })

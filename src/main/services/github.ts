@@ -4,7 +4,8 @@
  * after a confirmation, and performs authenticated repository, issue and PR operations. A pull request number must be a
  * positive whole number and a new base a plain branch name (prNumber, baseBranch), checked before gh runs, so a stray
  * value from the window never reaches the command line as a flag; a stack is checked whole before its first merge. It
- * also reads the diff of a pull request for an agent-written review tour, with the same number check.
+ * also reads the diff of a pull request for an agent-written review tour, with the same number check. Every gh call
+ * for a project goes through ghRun, which picks the account that fits the repository when gh has several.
  */
 import type { GhInfo, PrCurrent, PrResult, PrTextDraft } from '@shared/types'
 import {
@@ -21,10 +22,9 @@ import { parseIssue, parseIssueList, type IssueListState, type RepoIssue } from 
 import { parsePrRef, parsePrSnapshot, type PrWatchSnapshot } from '@shared/pr-watch'
 import { run, which } from '../env'
 import { stripTrailers } from './commit'
+import { GH_ENV, ghChoice, ghRun } from './gh-account'
 import { guard } from './network'
 import { getProject } from './projects'
-
-const GH_ENV = { GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', NO_COLOR: '1' }
 
 async function originUrl(projectId?: string): Promise<string | undefined> {
   if (!projectId) return undefined
@@ -39,10 +39,19 @@ export async function ghInfo(projectId?: string): Promise<GhInfo> {
   const gh = which('gh')
   if (!gh) return { installed: false, authenticated: false, remote, origin, install: 'https://cli.github.com' }
   guard('pull-requests')
+  const account = projectId ? (await ghChoice(getProject(projectId).path)).login : undefined
   const auth = await run(gh, ['auth', 'status'], { timeout: 15_000, env: GH_ENV })
   const text = `${auth.stdout}\n${auth.stderr}`
   const user = /account (\S+)/.exec(text)?.[1] || /Logged in to \S+ as (\S+)/.exec(text)?.[1]
-  return { installed: true, authenticated: auth.code === 0, user, remote, origin, install: 'https://cli.github.com' }
+  return {
+    installed: true,
+    authenticated: auth.code === 0 || Boolean(account),
+    user: account || user,
+    ...(account ? { account } : {}),
+    remote,
+    origin,
+    install: 'https://cli.github.com'
+  }
 }
 
 const URL_RE = /https:\/\/\S+\/pull\/\d+/
@@ -51,10 +60,9 @@ export async function ghPrView(projectId: string): Promise<string | null> {
   const gh = which('gh')
   if (!gh) return null
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'view', '--json', 'url,state', '-q', 'select(.state == "OPEN") | .url'], {
+  const r = await ghRun(gh, ['pr', 'view', '--json', 'url,state', '-q', 'select(.state == "OPEN") | .url'], {
     cwd: getProject(projectId).path,
-    timeout: 20_000,
-    env: GH_ENV
+    timeout: 20_000
   })
   return r.code === 0 ? URL_RE.exec(r.stdout)?.[0] || null : null
 }
@@ -75,10 +83,9 @@ export async function ghPrState(projectId: string): Promise<PrSnapshot | null> {
   if (!gh) return null
   guard('pull-requests')
   const project = getProject(projectId)
-  const r = await run(gh, ['pr', 'view', '--json', 'number,title,state,url,updatedAt,headRefName'], {
+  const r = await ghRun(gh, ['pr', 'view', '--json', 'number,title,state,url,updatedAt,headRefName'], {
     cwd: project.path,
-    timeout: 20_000,
-    env: GH_ENV
+    timeout: 20_000
   })
   if (r.code !== 0) return null
   try {
@@ -144,7 +151,7 @@ export async function ghPrCreate(projectId: string, title?: string, body?: strin
   const args = ['pr', 'create', '--title', text.title, '--body', text.body || text.title]
   if (draft) args.push('--draft')
   if (project.config.baseBranch) args.push('--base', project.config.baseBranch)
-  const r = await run(gh, args, { cwd, timeout: 60_000, env: GH_ENV })
+  const r = await ghRun(gh, args, { cwd, timeout: 60_000 })
   const out = `${r.stdout}
 ${r.stderr}`
   const url = URL_RE.exec(out)?.[0]
@@ -159,10 +166,9 @@ export async function ghPrCurrent(projectId: string): Promise<PrCurrent | null> 
   const gh = which('gh')
   if (!gh) return null
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'view', '--json', 'url,state,title,body,isDraft'], {
+  const r = await ghRun(gh, ['pr', 'view', '--json', 'url,state,title,body,isDraft'], {
     cwd: getProject(projectId).path,
-    timeout: 20_000,
-    env: GH_ENV
+    timeout: 20_000
   })
   if (r.code !== 0) return null
   const data = readJson(r.stdout) as
@@ -180,17 +186,16 @@ export async function ghPrAmend(projectId: string, text: { title: string; body: 
   const title = text.title.trim()
   if (!title) throw new Error('Brak tytułu pull requesta.')
   guard('pull-requests')
-  const r = await run(ghBin(), ['pr', 'edit', '--title', title, '--body', text.body.trim() || title], {
+  const r = await ghRun(ghBin(), ['pr', 'edit', '--title', title, '--body', text.body.trim() || title], {
     cwd: getProject(projectId).path,
-    timeout: 60_000,
-    env: GH_ENV
+    timeout: 60_000
   })
   if (r.code !== 0) throw new Error(r.stderr.trim() || 'Nie udało się zmienić pull requesta.')
 }
 
 export async function ghPrReady(projectId: string): Promise<void> {
   guard('pull-requests')
-  const r = await run(ghBin(), ['pr', 'ready'], { cwd: getProject(projectId).path, timeout: 60_000, env: GH_ENV })
+  const r = await ghRun(ghBin(), ['pr', 'ready'], { cwd: getProject(projectId).path, timeout: 60_000 })
   if (r.code !== 0) throw new Error(r.stderr.trim() || 'Nie udało się oznaczyć pull requesta jako gotowego.')
 }
 
@@ -228,10 +233,9 @@ const ghBin = (): string => {
 export async function ghPrList(projectId: string): Promise<PullRequestSummary[]> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'list', '--state', 'open', '--limit', '50', '--json', LIST_FIELDS], {
+  const r = await ghRun(gh, ['pr', 'list', '--state', 'open', '--limit', '50', '--json', LIST_FIELDS], {
     cwd: getProject(projectId).path,
-    timeout: 30_000,
-    env: GH_ENV
+    timeout: 30_000
   })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się wczytać listy pull requestów.')
   return parsePrList(readJson(r.stdout) ?? [])
@@ -241,10 +245,9 @@ export async function ghPrDiff(projectId: string, number: number): Promise<strin
   const n = prNumber(number)
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'diff', n], {
+  const r = await ghRun(gh, ['pr', 'diff', n], {
     cwd: getProject(projectId).path,
-    timeout: 60_000,
-    env: GH_ENV
+    timeout: 60_000
   })
   if (r.code !== 0) throw new Error(r.stderr.trim() || 'Nie udało się pobrać zmian pull requesta.')
   return r.stdout
@@ -253,10 +256,9 @@ export async function ghPrDiff(projectId: string, number: number): Promise<strin
 export async function ghPrGet(projectId: string, number: number): Promise<PullRequestDetail> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'view', prNumber(number), '--json', VIEW_FIELDS], {
+  const r = await ghRun(gh, ['pr', 'view', prNumber(number), '--json', VIEW_FIELDS], {
     cwd: getProject(projectId).path,
-    timeout: 30_000,
-    env: GH_ENV
+    timeout: 30_000
   })
   const detail = r.code === 0 ? parsePrDetail(readJson(r.stdout)) : undefined
   if (!detail) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się wczytać pull requesta.')
@@ -270,7 +272,7 @@ export async function ghPrReview(projectId: string, number: number, kind: PrRevi
   const args = ['pr', 'review', prNumber(number), flag]
   const text = typeof body === 'string' ? body.trim() : ''
   if (text) args.push('--body', text)
-  const r = await run(gh, args, { cwd: getProject(projectId).path, timeout: 30_000, env: GH_ENV })
+  const r = await ghRun(gh, args, { cwd: getProject(projectId).path, timeout: 30_000 })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się wysłać recenzji.')
 }
 
@@ -285,7 +287,7 @@ export async function ghPrMerge(
   const flag = mergeFlag(method)
   const args = ['pr', 'merge', prNumber(number), flag]
   if (deleteBranch) args.push('--delete-branch')
-  const r = await run(gh, args, { cwd: getProject(projectId).path, timeout: 60_000, env: GH_ENV })
+  const r = await ghRun(gh, args, { cwd: getProject(projectId).path, timeout: 60_000 })
   const out = `${r.stdout}
 ${r.stderr}`
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się zmergować pull requesta.')
@@ -295,10 +297,9 @@ ${r.stderr}`
 export async function ghPrCheckout(projectId: string, number: number): Promise<void> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'checkout', prNumber(number)], {
+  const r = await ghRun(gh, ['pr', 'checkout', prNumber(number)], {
     cwd: getProject(projectId).path,
-    timeout: 30_000,
-    env: GH_ENV
+    timeout: 30_000
   })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się pobrać gałęzi pull requesta.')
 }
@@ -314,17 +315,16 @@ export async function ghPrAutoMerge(
   const args = enable
     ? ['pr', 'merge', prNumber(number), '--auto', mergeFlag(method)]
     : ['pr', 'merge', prNumber(number), '--disable-auto']
-  const r = await run(gh, args, { cwd: getProject(projectId).path, timeout: 30_000, env: GH_ENV })
+  const r = await ghRun(gh, args, { cwd: getProject(projectId).path, timeout: 30_000 })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się zmienić auto-merge.')
 }
 
 export async function ghPrRevert(projectId: string, number: number): Promise<string | undefined> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'revert', prNumber(number)], {
+  const r = await ghRun(gh, ['pr', 'revert', prNumber(number)], {
     cwd: getProject(projectId).path,
-    timeout: 60_000,
-    env: GH_ENV
+    timeout: 60_000
   })
   const out = `${r.stdout}\n${r.stderr}`
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się cofnąć pull requesta.')
@@ -334,10 +334,9 @@ export async function ghPrRevert(projectId: string, number: number): Promise<str
 export async function ghPrListMerged(projectId: string): Promise<PullRequestSummary[]> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'list', '--state', 'merged', '--limit', '10', '--json', LIST_FIELDS], {
+  const r = await ghRun(gh, ['pr', 'list', '--state', 'merged', '--limit', '10', '--json', LIST_FIELDS], {
     cwd: getProject(projectId).path,
-    timeout: 30_000,
-    env: GH_ENV
+    timeout: 30_000
   })
   if (r.code !== 0)
     throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się wczytać zmergowanych pull requestów.')
@@ -347,10 +346,9 @@ export async function ghPrListMerged(projectId: string): Promise<PullRequestSumm
 export async function ghPrSetBase(projectId: string, number: number, base: string): Promise<void> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'edit', prNumber(number), '--base', baseBranch(base)], {
+  const r = await ghRun(gh, ['pr', 'edit', prNumber(number), '--base', baseBranch(base)], {
     cwd: getProject(projectId).path,
-    timeout: 30_000,
-    env: GH_ENV
+    timeout: 30_000
   })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się zmienić bazy pull requesta.')
 }
@@ -358,10 +356,9 @@ export async function ghPrSetBase(projectId: string, number: number, base: strin
 export async function ghPrRebase(projectId: string, number: number): Promise<void> {
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'rebase', prNumber(number)], {
+  const r = await ghRun(gh, ['pr', 'rebase', prNumber(number)], {
     cwd: getProject(projectId).path,
-    timeout: 120_000,
-    env: GH_ENV
+    timeout: 120_000
   })
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się zrobić rebase pull requesta.')
 }
@@ -423,7 +420,7 @@ export async function ghRepoPublish(
     opts.visibility === 'public' ? '--public' : '--private'
   ]
   if (opts.push) args.push('--push')
-  const r = await run(gh, args, { cwd: project.path, timeout: 60_000, env: GH_ENV })
+  const r = await ghRun(gh, args, { cwd: project.path, timeout: 60_000 })
   const out = `${r.stdout}\n${r.stderr}`
   if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout.trim() || 'Nie udało się opublikować repozytorium.')
   const url = REPO_URL_RE.exec(out)?.[0]
@@ -447,10 +444,10 @@ export async function ghIssueList(projectId: string, state: IssueListState = 'op
   guard('pull-requests')
   const allowed: IssueListState[] = ['open', 'closed', 'all']
   const filter = allowed.includes(state) ? state : 'open'
-  const r = await run(
+  const r = await ghRun(
     gh,
     ['issue', 'list', '--state', filter, '--limit', '50', '--json', 'number,title,state,updatedAt,author,labels,url'],
-    { cwd: issueCwd(projectId), timeout: 30_000, env: GH_ENV }
+    { cwd: issueCwd(projectId), timeout: 30_000 }
   )
   if (r.code !== 0) throw issueFailed(r, 'Nie udało się pobrać zgłoszeń.')
   try {
@@ -464,7 +461,7 @@ export async function ghIssueView(projectId: string, number: number): Promise<Re
   if (!Number.isInteger(number) || number <= 0) throw new Error('Niepoprawny numer zgłoszenia.')
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(
+  const r = await ghRun(
     gh,
     [
       'issue',
@@ -474,7 +471,7 @@ export async function ghIssueView(projectId: string, number: number): Promise<Re
       '--json',
       'number,title,state,body,updatedAt,author,labels,url,comments'
     ],
-    { cwd: issueCwd(projectId), timeout: 30_000, env: GH_ENV }
+    { cwd: issueCwd(projectId), timeout: 30_000 }
   )
   if (r.code !== 0) throw issueFailed(r, 'Nie udało się otworzyć zgłoszenia.')
   let issue: RepoIssue | undefined
@@ -494,10 +491,9 @@ export async function ghIssueComment(projectId: string, number: number, body: st
   if (text.length > 8000) throw new Error('Komentarz jest za długi.')
   const gh = ghBin()
   guard('pull-requests')
-  const r = await run(gh, ['issue', 'comment', String(number), '--body', text], {
+  const r = await ghRun(gh, ['issue', 'comment', String(number), '--body', text], {
     cwd: issueCwd(projectId),
-    timeout: 30_000,
-    env: GH_ENV
+    timeout: 30_000
   })
   if (r.code !== 0) throw issueFailed(r, 'Nie udało się dodać komentarza.')
 }
@@ -508,10 +504,9 @@ export async function ghPrSnapshot(projectId: string, ref: string): Promise<PrWa
   const gh = which('gh')
   if (!gh) throw new Error('Brak GitHub CLI. Zainstaluj z https://cli.github.com, potem `gh auth login`.')
   guard('pull-requests')
-  const r = await run(gh, ['pr', 'view', parsed, '--json', 'number,title,state,url,updatedAt'], {
+  const r = await ghRun(gh, ['pr', 'view', parsed, '--json', 'number,title,state,url,updatedAt'], {
     cwd: getProject(projectId).path,
-    timeout: 30_000,
-    env: GH_ENV
+    timeout: 30_000
   })
   if (r.code !== 0) {
     const out = `${r.stderr}\n${r.stdout}`
@@ -546,7 +541,7 @@ export async function ghPrCreateDraft(
   }
   const args = ['pr', 'create', '--draft', '--title', opts.title, '--body', opts.body]
   if (project.config.baseBranch) args.push('--base', project.config.baseBranch)
-  const r = await run(gh, args, { cwd, timeout: 60_000, env: GH_ENV })
+  const r = await ghRun(gh, args, { cwd, timeout: 60_000 })
   const out = `${r.stdout}\n${r.stderr}`
   const url = URL_RE.exec(out)?.[0]
   if (r.code === 0 && url) return { url, branch }

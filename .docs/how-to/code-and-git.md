@@ -274,6 +274,15 @@ The **History** tab draws a graph of the last 300 commits from all branches, loc
 | Dev URL                                                  | preview browser and WCAG/SEO audits                                            |
 | Checks                                                   | records the project's conventions (lint, types, tests) for preview and editing |
 
+## Several GitHub accounts
+
+When `gh` is signed in to more than one account, the app picks one for each repository, so you do not have to run
+`gh auth switch`. It takes the account named like the owner of `origin`, then the active account if it can push there,
+then another one that can push, and at last one that can only read. The pull requests panel and the bar for a new pull
+request name the account. The choice covers the pull requests, issues and event schedules of a project; it is kept in
+memory for five minutes, does not change the active account of `gh` and does not touch your git identity. If you set
+`GH_TOKEN` yourself, or `gh` is too old to list its accounts as JSON, `gh` decides as before.
+
 ## Review tour for a pull request
 
 In the pull requests panel, open a pull request and press **Poproś agenta o trasę**. Your default agent (or the first
