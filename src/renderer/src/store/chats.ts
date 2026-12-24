@@ -447,6 +447,18 @@ on('chat:event', ({ chatId, event }) => {
   if (event.t === 'done') autoTitle(chatId)
 })
 
+export async function regenerateTitle(chatId: string): Promise<boolean> {
+  const chat = useChats.getState().chats.find((c) => c.id === chatId)
+  if (!chat) return false
+  const question = chat.messages.find((m) => m.role === 'user')?.text || ''
+  const answer = chat.messages.find((m) => m.role === 'agent' && m.text.trim())?.text || ''
+  if (!question && !answer) return false
+  const title = await api.chatTitle(question, answer)
+  if (!title) return false
+  useChats.getState().patch(chatId, { title, titled: true })
+  return true
+}
+
 function autoTitle(chatId: string): void {
   const chat = useChats.getState().chats.find((c) => c.id === chatId)
   if (!chat || !wantsTitle(chat.messages, chat.titled)) return

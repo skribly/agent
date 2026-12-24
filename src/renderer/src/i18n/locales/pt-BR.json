@@ -4597,5 +4597,8 @@
   "Agenci ACP i instalacja po potwierdzeniu": "Agentes ACP e instalação após confirmação",
   "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "Cada sessão do Claude Code, do Codex e do GitHub Copilot CLI iniciada pelo aplicativo, seja um painel, um chat ou um pipeline, recebe o servidor MCP do Skribly (skribly mcp, somente leitura) por meio de suas próprias opções, sem alterar os arquivos de configuração dos agentes. As opções não foram testadas com agentes instalados.",
   "Raportuj sesje agenta do Skribly Trackera": "Relatar sessões do agente ao Skribly Tracker",
-  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "Desativado por padrão. Quando ativado, as mudanças de estado dos painéis de agente iniciados para uma tarefa e a passagem de STATE.md vão para a sessão do agente da tarefa no Skribly Tracker."
+  "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "Desativado por padrão. Quando ativado, as mudanças de estado dos painéis de agente iniciados para uma tarefa e a passagem de STATE.md vão para a sessão do agente da tarefa no Skribly Tracker.",
+  "Utwórz tytuł ponownie": "Gerar o título novamente",
+  "Utwórz tytuł ponownie: {0}": "Gerar o título novamente: {0}",
+  "Nie udało się utworzyć tytułu.": "Não foi possível gerar o título."
 }
