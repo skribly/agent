@@ -323,6 +323,7 @@ const DEFAULT_SETTINGS: Settings = {
   startQueueLimit: 2,
   compactAt: DEFAULT_COMPACT_AT,
   autoCompact: false,
+  keepAwake: false,
   concurrencyPools: [],
   cost: DEFAULT_COST,
   experimental: DEFAULT_EXPERIMENTAL,

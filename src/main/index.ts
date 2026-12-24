@@ -33,6 +33,7 @@ import { isForkBuild } from './fork-build'
 import { fork } from './plugin-host/fork'
 import { registerIpc } from './ipc'
 import { startup } from './startup'
+import { startKeepAwake } from './services/keep-awake'
 import { initDesignDownloads } from './services/integrations'
 import { setConfirmWindow, startControl, stopControl } from './services/control'
 import { stopRemoteView } from './services/remote-view'
@@ -251,6 +252,7 @@ function startApp(): void {
       shellEnv: loadShellEnv,
       openWindow: (ready) => {
         registerIpc(appUrl, ready)
+        startKeepAwake()
         initDesignDownloads()
         initUiLanguage()
         onSecretsWarning(showSecretsWarning)

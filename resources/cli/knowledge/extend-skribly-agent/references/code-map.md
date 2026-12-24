@@ -78,6 +78,7 @@ One module per feature of the main process.
 - `i18n.ts`: Manages application language settings and translation of renderer text.
 - `install.ts`: Plans and executes installation of tools required by coding agents.
 - `integrations.ts`: Manages external application integrations and their local configuration.
+- `keep-awake.ts`: Keeps the computer from sleeping while agents work, when the setting keepAwake is on (src/shared/keep-awake.ts).
 - `ledger-export.ts`: Exports the 90-day outbound network ledger to a user-chosen JSON or CSV file through the native save dialog.
 - `ledger.ts`: Persistent 90-day outbound network ledger for Skribly Agent (W3-A-T21).
 - `mac-updater.ts`: Checks for and applies application updates on macOS.
@@ -269,6 +270,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `i18n-plural.ts`: Plural forms of the interface, with the plural rules of each language from Intl.PluralRules.
 - `i18n.ts`: Machine translation of the interface: shared, pure functions for the main process, the demo mode and the tests.
 - `image-annotate.ts`: Which attached files can be marked before they go to an agent, and the name of the marked copy.
+- `keep-awake.ts`: Pure rule for keeping the computer awake while agents work: it is kept awake only when the setting is on and at least one session is working or starting.
 - `keep-sessions.ts`: Terminals that survive a restart.
 - `labels.ts`: Labels of a project: names with a colour that the person puts on a task, a TODO item or a pipeline.
 - `languages.ts`: The catalogue of interface languages: code (BCP 47, as the machine translator and Intl take it), native name and Polish name.
