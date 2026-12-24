@@ -81,6 +81,7 @@ import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '.
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
 import { useChats, type Chat } from '../store/chats'
+import { pruneRecent, stepRecent, touchRecent } from '@shared/recent-sessions'
 import { leaves, useLayout, type Dir, type Node, type PaneRef, type TabLayout } from '../store/layout'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
@@ -1134,6 +1135,59 @@ export default function Agents() {
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-pane="${next.id}"] textarea`)?.focus())
   }
 
+  const recentRef = useRef<string[]>([])
+  const recentAt = useRef(-1)
+  const cycling = useRef(false)
+  const focusedId = tab?.focused
+  useEffect(() => {
+    if (cycling.current || !focusedId) return
+    recentRef.current = touchRecent(recentRef.current, focusedId)
+  }, [focusedId])
+  useEffect(() => {
+    const alive = () => {
+      const ids = new Set(useLayout.getState().tabs.flatMap((t) => leaves(t.root).map((p) => p.id)))
+      return (id: string) => ids.has(id)
+    }
+    const show = (id: string) => {
+      const where = useLayout.getState().locate(id)
+      if (!where) return
+      useLayout.getState().activate(where.workspace, where.id)
+      useLayout.getState().focus(where.id, id)
+      setTimeout(() => document.querySelector<HTMLElement>(`[data-pane="${id}"] textarea`)?.focus(), 60)
+    }
+    const finish = () => {
+      if (!cycling.current) return
+      cycling.current = false
+      const id = recentRef.current[recentAt.current]
+      recentAt.current = -1
+      if (id) recentRef.current = touchRecent(recentRef.current, id)
+    }
+    const down = (e: KeyboardEvent) => {
+      if (e.key === 'Control' && cycling.current) return
+      if (e.key !== 'Tab' || !e.ctrlKey || e.metaKey || e.altKey) return
+      if (document.querySelector('.overlay')) return
+      const list = pruneRecent(recentRef.current, alive())
+      recentRef.current = list
+      const next = stepRecent(list, cycling.current ? recentAt.current : -1, e.shiftKey ? -1 : 1)
+      if (next < 0) return
+      e.preventDefault()
+      e.stopPropagation()
+      cycling.current = true
+      recentAt.current = next
+      show(list[next])
+    }
+    const up = (e: KeyboardEvent) => {
+      if (e.key === 'Control') finish()
+    }
+    window.addEventListener('keydown', down, true)
+    window.addEventListener('keyup', up, true)
+    window.addEventListener('blur', finish)
+    return () => {
+      window.removeEventListener('keydown', down, true)
+      window.removeEventListener('keyup', up, true)
+      window.removeEventListener('blur', finish)
+    }
+  }, [])
   const prefixRef = useRef(false)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
