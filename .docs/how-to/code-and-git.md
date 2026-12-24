@@ -282,6 +282,14 @@ The **History** tab draws a graph of the last 300 commits from all branches, loc
 | Dev URL                                                  | preview browser and WCAG/SEO audits                                            |
 | Checks                                                   | records the project's conventions (lint, types, tests) for preview and editing |
 
+## Build artifacts of a pull request
+
+**Pokaż artefakty** (Show artifacts) lists the files that the GitHub Actions workflows of a pull request left, such as a
+build of the app or a test report. It is under the pull request bar of the changes panel and in the details of a pull
+request in the pull requests panel. The list covers the 20 newest workflow runs of the last commit and is read through
+`gh` only when you press the button. Each row has the name, the workflow, the size and the day it expires; the
+download button opens it in the browser, where GitHub asks for your login. GitLab merge requests have no such list.
+
 ## Review tour for a pull request
 
 In the pull requests panel, open a pull request and press **Poproś agenta o trasę**. Your default agent (or the first

@@ -147,6 +147,7 @@ import type { UsageLimit } from './usage-limit'
 import type { AgentTodo } from './agent-todos'
 import type { SubagentCall, SubagentRun } from './subagents'
 import type { AgentCliUpdate } from './cli-update'
+import type { PrArtifact } from './pr-artifacts'
 import type { PrMergeMethod, PrReviewKind, PrSavedView, PullRequestDetail, PullRequestSummary } from './pull-request'
 import type { ReviewGuide } from './review-guide'
 import type { TourStop } from './review-tour'
@@ -1693,6 +1694,7 @@ export interface Api {
   ghPrView(projectId: string): Promise<string | null>
   ghPrList(projectId: string): Promise<PullRequestSummary[]>
   ghPrGet(projectId: string, number: number): Promise<PullRequestDetail>
+  prArtifacts(projectId: string, number: number): Promise<PrArtifact[]>
   ghPrReview(projectId: string, number: number, kind: PrReviewKind, body?: string): Promise<void>
   ghPrMerge(
     projectId: string,

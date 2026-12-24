@@ -9490,6 +9490,18 @@ export const mockApi: Api = {
       mergeable: 'MERGEABLE'
     }
   },
+  async prArtifacts(projectId, number) {
+    await tick(300, 600)
+    const list = await mockApi.ghPrList(projectId)
+    const base = (list.find((p) => p.number === number) || list[0])?.url.replace(/\/pull\/\d+$/, '')
+    const expiresAt = new Date(Date.now() + 30 * 86_400_000).toISOString()
+    const at = (id: number) => `${base}/actions/runs/7001/artifacts/${id}`
+    return [
+      { id: 1, name: 'app-linux-x64', size: 98_400_000, expired: false, expiresAt, workflow: 'CI', url: at(1) },
+      { id: 2, name: 'playwright-report', size: 412_000, expired: false, expiresAt, workflow: 'E2E', url: at(2) },
+      { id: 3, name: 'coverage', size: 8_100, expired: true, workflow: 'CI', url: at(3) }
+    ]
+  },
   async ghPrReview() {
     await tick()
   },
