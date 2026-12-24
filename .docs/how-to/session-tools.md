@@ -69,6 +69,12 @@ then are lost, so commit or stash anything you want to keep first.
 When Claude Code or Codex stops on a usage limit, the bar of its terminal session shows a badge with the reset time read
 from the bottom of the screen. The badge goes away once the agent works again.
 
+Beside the badge, **Continue after the reset** makes the app type `Continue where you left off.` into the session one
+minute after the reset time; the badge then shows that moment, and **Do not continue** takes the wish back. The app has
+to stay open: the wish is not kept after a restart. Nothing is typed when the session asks a question, has moved on, or
+you typed anything in the pane in the meantime. When the reset time cannot be read from the screen, or has passed, the
+button reads **Continue now**.
+
 ## Watch a pull request
 
 1. In a chat with a project, press **Watch PR** in the composer toolbar.

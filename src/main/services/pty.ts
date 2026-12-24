@@ -14,7 +14,7 @@
  * never stops the others. The Resources view reads the process id of each pane whose program still runs. A new agent
  * session without a chosen model starts with the agent's default model from Settings (defaultModels); a resumed one
  * keeps its own. A usage limit on the bottom of the screen of a Claude Code or Codex pane is published with the pane
- * (limit, cleared when the agent works again). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen
+ * (limit, cleared when the agent works again), with the wish to continue after the reset (armLimitResume). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen
  * until the person types into the pane or 30 minutes pass, except that an approval prompt on screen always shows.
  */
 import { withLegacyEnv } from '../legacy'
@@ -25,7 +25,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { IPty } from '@lydell/node-pty'
 import { workingFolderMissing } from '@shared/missing-folder'
-import { parseUsageLimit, sameLimit } from '@shared/usage-limit'
+import { parseUsageLimit, resetTime, sameLimit } from '@shared/usage-limit'
 import {
   approvalBody,
   guardAnswer,
@@ -246,7 +246,7 @@ function evaluate(s: Session, now: number): void {
   if (approvalChanged) s.info.approval = approval
   const limit = next.status === 'working' ? undefined : parseUsageLimit(screen.lines, agent)
   const limitChanged = !sameLimit(limit, s.info.limit)
-  if (limitChanged) s.info.limit = limit
+  if (limitChanged) s.info.limit = limit && { ...limit, until: resetTime(limit, now) }
   const before = s.info.status
   setStatus(s, next.status)
   if ((approvalChanged || limitChanged) && s.info.status === before) publish(s)
@@ -690,6 +690,13 @@ export function writeTerminal(id: string, data: string): void {
 }
 
 export const lastInputAt = (id: string): number => sessions.get(id)?.lastInput ?? 0
+
+export function armLimitResume(id: string, armed: boolean): void {
+  const s = get(id)
+  if (!s.info.limit) return
+  s.info.limit = { ...s.info.limit, armed: armed || undefined }
+  publish(s)
+}
 
 export function sendText(id: string, text: string): void {
   const s = get(id)
