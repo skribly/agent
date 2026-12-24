@@ -733,13 +733,14 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const newConversation = () =>
     patch(chat.id, { sessionId: undefined, messages: [], stats: undefined, startedAt: undefined, goal: undefined })
 
-  const submit = () => {
+  const submit = (thenNext: unknown = false) => {
     const value = text.trim()
     if (!value && !files.length) return
     if (chat.busy && (value === '/clear' || value === '/new' || /^\/model\s/.test(value))) return
     if (value === '/clear' || value === '/new') return (newConversation(), setText(''))
     const model = /^\/model\s+(\S+)$/.exec(value)?.[1]
     if (model) return (patch(chat.id, { model }), setText(''))
+    if (thenNext === true) window.dispatchEvent(new CustomEvent('skribly:next-waiting', { detail: { from: chat.id } }))
     const sessions = Object.fromEntries(
       allChats.filter((c) => mentions.some((m) => m.kind === 'session' && m.id === c.id)).map((c) => [c.id, c.messages])
     )
@@ -997,7 +998,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           }
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
-            submit()
+            submit((e.metaKey || e.ctrlKey) && !e.altKey)
           }
         }}
       />
