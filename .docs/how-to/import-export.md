@@ -89,7 +89,7 @@ Rules the import keeps:
 - Extensions come in **switched off**. The project switches in the archive are listed but never applied: an extension
   changes what an agent does, so you switch it on yourself.
 - Some settings are never taken from an archive, because they start programs, open a port or point at another machine:
-  `controlApi`, `customAgents`, `machines`, `shareBrowserWithAgents` and `cdpPort`.
+  `controlApi`, `customAgents`, `machines`, `shareBrowserWithAgents`, `cdpPort` and `autoUpdateAgents`.
 - A task is written only into a project that is on this computer. Take the project first, then import again.
 - The usage numbers stay in the archive as a record; the app counts them again from your repositories.
 - A broken file skips only its own section. An archive from a newer version of the app, or a file that is not an

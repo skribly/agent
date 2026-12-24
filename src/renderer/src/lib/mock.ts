@@ -292,6 +292,7 @@ const DEFAULT_SETTINGS: Settings = {
   cdpPort: 9333,
   defaultAgent: 'claude',
   autoUpdate: true,
+  autoUpdateAgents: false,
   updateChannel: 'stable',
   networkOff: false,
   historyConsent: {},

@@ -42,6 +42,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { key: 'shortcuts.viewDigits', label: 'Widoki pod cyframi', section: 'layout' },
   { key: 'trackerWatch', label: 'Śledź zmiany w trackerze', section: 'trackers' },
   { key: 'defaultAgent', label: 'Agent domyślny', section: 'agents' },
+  { key: 'autoUpdateAgents', label: 'Aktualizuj CLI agentów automatycznie', section: 'agents' },
   { key: 'defaultModels', label: 'Domyślny model', section: 'agents' },
   { key: 'prompts.suggestions', label: 'Podpowiedzi promptów', section: 'agents' },
   { key: 'prompts.library', label: 'Zapisane prompty', section: 'agents' },
