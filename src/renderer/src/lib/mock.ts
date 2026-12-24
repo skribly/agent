@@ -28,6 +28,7 @@
  * of Skribly (./mock-cast), in Polish or, in any other demo language, in English.
  */
 
+import { resetTime } from '@shared/usage-limit'
 import { fetchJsonWith, googleUrl, isLangCode, normalizeKey, translateTexts } from '@shared/i18n'
 import { guardAnswer, parseApproval } from '@shared/approval'
 import type { AcpTranscript } from '@shared/acp-pane'
@@ -1177,6 +1178,13 @@ function submit(sim: Sim, text: string, typed = false): void {
     write(sim, r.prompt(sim.info))
     return
   }
+  if (text.trim() === '/limit') {
+    write(sim, `\n5-hour limit reached ∙ resets 3pm\n${r.prompt(sim.info)}`)
+    sim.info.limit = { resets: '3pm', until: resetTime({ resets: '3pm' }, Date.now()) }
+    emitLocal('term:status', clone(sim.info))
+    return
+  }
+  delete sim.info.limit
   void play(sim, compile(r, replyFor(sim, text), sim.info))
 }
 
@@ -7041,7 +7049,16 @@ export const mockApi: Api = {
       ]
     }
   },
-  async termSend() {},
+  async termSend(id, text) {
+    const sim = sims.get(id)
+    if (sim) broadcastTo(sim, text)
+  },
+  async termLimitResume(id, on) {
+    const sim = sims.get(id)
+    if (!sim?.info.limit) return
+    sim.info.limit = { ...sim.info.limit, armed: on || undefined }
+    emitLocal('term:status', clone(sim.info))
+  },
   async pickFiles() {
     return []
   },

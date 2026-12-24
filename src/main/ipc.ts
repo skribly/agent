@@ -81,6 +81,7 @@ import {
 } from './services/pipelines'
 import { addProject, detectConfig, getProject, listProjects, removeProject, updateProject } from './services/projects'
 import { attentionSnapshot } from './services/attention'
+import { limitResume } from './services/limit-resume'
 import { listParks, setPark } from './services/session-park'
 import { setVisiblePanes } from './services/notices'
 import {
@@ -568,6 +569,7 @@ const handlers: Api = {
   chatSteer: async (id, text) => chatSteer(typeof id === 'string' ? id : '', typeof text === 'string' ? text : ''),
   agentToolbox: async (agent, cwd, force) => agentToolbox(agent, cwd, force),
   termStats: async (id) => terminalStats(id),
+  termLimitResume: async (id, on) => limitResume(String(id), on === true),
   termSend: async (id, text) => (isAcpPaneId(id) ? acpPrompt(id, text) : sendText(id, text)),
   pickFiles: async (title) => pickFiles(title),
   expandAttachments: async (paths) => expandAttachments(paths),

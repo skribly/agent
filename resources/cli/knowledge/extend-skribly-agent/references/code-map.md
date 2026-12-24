@@ -80,6 +80,7 @@ One module per feature of the main process.
 - `integrations.ts`: Manages external application integrations and their local configuration.
 - `ledger-export.ts`: Exports the 90-day outbound network ledger to a user-chosen JSON or CSV file through the native save dialog.
 - `ledger.ts`: Persistent 90-day outbound network ledger for Skribly Agent (W3-A-T21).
+- `limit-resume.ts`: Continues a session after its usage limit resets, when the person asked for it on the limit badge of that session.
 - `mac-updater.ts`: Checks for and applies application updates on macOS.
 - `mcp-cost.ts`: The cost tools of `skribly mcp`: the cost of one local task, session by session, and the cost of today and of this month per agent.
 - `mcp-health.ts`: The health check of the MCP servers that the agents have configured, and the copy of one server entry from one agent to another.

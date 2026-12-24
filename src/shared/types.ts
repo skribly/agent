@@ -1369,6 +1369,7 @@ export interface Api {
   agentToolbox(agent: AgentId, cwd: string, force?: boolean): Promise<AgentToolbox>
   termStats(id: string): Promise<SessionStats>
   termSend(id: string, text: string): Promise<void>
+  termLimitResume(id: string, on: boolean): Promise<void>
   pickFiles(title?: string): Promise<string[]>
   expandAttachments(paths: string[]): Promise<ExpandedAttachments>
   attachmentSave(name: string, base64: string): Promise<string>
