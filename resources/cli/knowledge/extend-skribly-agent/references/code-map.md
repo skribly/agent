@@ -316,6 +316,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `preferences.ts`: The person's choices about how the Agent looks and behaves that used to be fixed in the code: the accent colour, density and font of the interface, the sidebar, the panel layout, which agent events notify, the keyboard shortcuts, a default model per agent, date and number formats, the tray and the view shown at start.
 - `prices.ts`: The dated price table behind the cost estimates: data, not code.
 - `privacy.ts`: The privacy sheet: every place where the app itself talks to the network, every folder outside its own data folder that it reads or writes, and the local ports it opens.
+- `private-text.ts`: Finds what should not be seen on a shared screen in a piece of text: secrets (the patterns of additions.ts), e-mail addresses, one-time codes on a line that speaks of a code, and the names of the person's accounts given by the caller.
 - `production-error.ts`: Pure helpers for a grouped production error: parse the report, pick files from a stack, and suggest a commit range that may have introduced it.
 - `project-actions.ts`: Reads the checked-in project actions: a `.skribly/actions.json` file in the repository that names the command which prepares a new worktree (`setup`) and the one that tidies it when a task's worktree is released (`settle`).
 - `project-profile.ts`: The project profile of `.skribly/project.json` as the Agent reads it, in place of the old "adapt" step that had an agent rewrite the installed skills.
@@ -537,6 +538,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
 - `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions.
+- `mask.ts`: Hides secrets, account details and pairing codes in the window while the person shares or records the screen (setting maskPrivate).
 - `mock-cast.ts`: The shared demo cast of Skribly as the demo mode uses it: the people, projects and labels of demo-cast.json, the Agent's copy of core's cast (scripts/demo-cast.mjs writes it, test/demo-cast.test.ts compares it with core).
 - `mock-docs.ts`: Demo data of the Documents view: the demo project's README (the one the Code view shows), a changelog with its unreleased part below a release, a small `.docs/` folder with a how-to page, a reference page with a diagram and three decision records.
 - `mock-drafts.ts`: Demo data of the task drafts and the background start queue: WEB-142 comes with an estimate and a merge request draft, saved drafts are kept in memory, and queued starts finish after a short pause, as the app's queue would.

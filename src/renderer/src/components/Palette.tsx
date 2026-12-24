@@ -8,6 +8,8 @@ import {
   FolderOpen,
   Inbox,
   Languages,
+  Eye,
+  EyeOff,
   FolderPlus,
   GraduationCap,
   History,
@@ -172,6 +174,13 @@ export function Palette() {
           localStorage.setItem('skribly.dock.open', state.dockOpen ? '0' : '1'),
           state.set({ dockOpen: !state.dockOpen })
         )
+      },
+      {
+        id: 'act:mask',
+        group: 'Akcje',
+        label: state.settings?.maskPrivate ? 'Pokaż dane prywatne' : 'Ukryj dane prywatne na czas udostępniania ekranu',
+        icon: state.settings?.maskPrivate ? Eye : EyeOff,
+        run: () => void attempt(() => state.saveSettings({ maskPrivate: !state.settings?.maskPrivate }))
       },
       {
         id: 'act:shell',

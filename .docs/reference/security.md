@@ -40,6 +40,19 @@ agent-skills can fetch tasks. An agent can therefore read them, just like any pr
   throwaway secret, checks that `secrets.json` held it encrypted, and exits 0 or 1. It runs before the single-instance
   lock and opens no window.
 
+## Sharing the screen
+
+**Settings → Privacy and network → Hide private data while the screen is shared** (also in the command palette) paints
+over what a viewer should not read: keys and tokens in the shape of known services, `name=value` secrets, e-mail
+addresses, the names of the connected Git and tracker accounts, one-time sign-in codes, and the links of the remote view
+and of a guest. It covers chats, diffs, the editor, settings and terminals, and the title bar shows a button while it is
+on.
+
+- The app cannot tell that a screen is shared or recorded. Turn it on before you start.
+- The text itself does not change, so copying still gives the real value.
+- Web pages in the preview browser, images, window titles and system notifications are not covered.
+- It works by pattern. A secret without a known shape, or one split over several lines, can stay visible.
+
 ## UI isolation
 
 - The main window runs in the sandbox with `contextIsolation: true` and no Node; the preload exposes only `invoke`,
