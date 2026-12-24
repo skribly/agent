@@ -4197,6 +4197,38 @@ html.sk-a11y-font body {
 .pane-body > .term-host {
   min-width: 0;
 }
+
+.pane-body > .term-search-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.term-search-wrap > .term-host {
+  min-width: 0;
+  width: 100%;
+}
+
+.term-search {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.term-search input {
+  width: 180px;
+}
 .pane-changes {
   flex: none;
   width: 220px;
