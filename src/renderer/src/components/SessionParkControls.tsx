@@ -6,11 +6,18 @@
  * waiting work then leaves the list of sessions that need the person. Settle marks finished work: the session leaves
  * the same lists for good, with its own badge, until the person reopens it from the same menu. When the session works
  * in a linked worktree of a project whose `.skribly/actions.json` settle command is trusted, settling also runs that
- * command there and says how it went.
+ * command there and says how it went. parkSessions and settleSession are shared with the groups (SessionGroups.tsx).
  */
 import { CheckCheck, Clock, Pin, PinOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { hourFromNow, isPinned, isSettled, isSnoozed, tomorrowMorning } from '@shared/session-park'
+import {
+  hourFromNow,
+  isPinned,
+  isSettled,
+  isSnoozed,
+  tomorrowMorning,
+  type SessionParkPatch
+} from '@shared/session-park'
 import { api } from '../lib/api'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
@@ -26,6 +33,20 @@ export function useNow(every = 30_000): number {
   return now
 }
 
+export async function parkSessions(ids: readonly string[], patch: SessionParkPatch): Promise<void> {
+  const all = await Promise.all(ids.map((id) => api.sessionPark(id, patch)))
+  const parks = all.at(-1)
+  if (parks) useApp.getState().set({ parks })
+}
+
+export async function settleSession(id: string): Promise<void> {
+  await parkSessions([id], { settledAt: Date.now() })
+  const result = await api.sessionSettleActions(id)
+  if (!result.ran) return
+  if (!result.ok) throw new Error(tr(`Polecenie sprzątania z repozytorium nie powiodło się: ${result.message}`))
+  useApp.getState().toast('ok', tr('Sesja załatwiona. Polecenie sprzątania z repozytorium zadziałało.'))
+}
+
 export function SessionParkControls({ id }: { id: string }) {
   const parks = useApp((s) => s.parks)
   const now = useNow()
@@ -34,20 +55,8 @@ export function SessionParkControls({ id }: { id: string }) {
   const snoozed = isSnoozed(park, now)
   const settled = isSettled(park)
 
-  const apply = (patch: Parameters<typeof api.sessionPark>[1]) =>
-    attempt(async () => {
-      useApp.getState().set({ parks: await api.sessionPark(id, patch) })
-    })
-
-  const settle = () =>
-    attempt(async () => {
-      useApp.getState().set({ parks: await api.sessionPark(id, { settledAt: Date.now() }) })
-      const result = await api.sessionSettleActions(id)
-      if (!result.ran) return
-      if (result.ok)
-        useApp.getState().toast('ok', tr('Sesja załatwiona. Polecenie sprzątania z repozytorium zadziałało.'))
-      else throw new Error(tr(`Polecenie sprzątania z repozytorium nie powiodło się: ${result.message}`))
-    })
+  const apply = (patch: SessionParkPatch) => attempt(() => parkSessions([id], patch))
+  const settle = () => attempt(() => settleSession(id))
 
   return (
     <span className="session-park">
@@ -62,7 +71,7 @@ export function SessionParkControls({ id }: { id: string }) {
       <IconButton
         label={settled ? 'Otwórz sesję ponownie' : 'Oznacz sesję jako załatwioną'}
         size="sm"
-        className={settled ? undefined : 'hover-only'}
+        className="hover-only"
         onPress={() => void (settled ? apply({ settledAt: null }) : settle())}
       >
         <CheckCheck size={13} />

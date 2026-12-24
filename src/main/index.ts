@@ -61,7 +61,7 @@ import { loadWindowState, MIN_HEIGHT, MIN_WIDTH, saveWindowState, usableBounds }
 import { cliArgs, runCli } from './cli-mode'
 import { runSecretsSelfTest, selfTestingSecrets } from './services/selftest'
 import { showSecretsWarning } from './services/secrets-warning'
-import { onSecretsWarning } from './store'
+import { onSecretsWarning, readJson } from './store'
 import { registerPluginScheme } from './plugin-host/runtime'
 import { plugins } from './plugin-host/app'
 import { setPluginPageHost } from './plugin-host/page-view'
@@ -271,7 +271,7 @@ function startApp(): void {
       withPath: async () => {
         await restoreSessions().catch(() => 0)
         pruneAttention(listTerminals().map((t) => t.id))
-        pruneParks(listTerminals().map((t) => t.id))
+        pruneParks([...listTerminals(), ...readJson<Array<{ id: string }>>('chats', [])].map((s) => s.id))
       }
     })
     applySystemCertificates(getSettings().systemCertificates !== false)

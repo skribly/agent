@@ -10,6 +10,16 @@ context, see when a usage limit resets, watch a pull request, and the limits you
   tomorrow morning** or **For good**. The same menu clears a snooze.
 - Pins and snoozes are kept in `session-park.json` in the app data folder and survive a restart.
 
+## Group sessions from several projects
+
+1. In the sidebar of the Agents view, point at a session and press **Session group**.
+2. Type a name under **New group** and press Enter, or pick a group you already have.
+
+The session moves from its project to the group, above the projects. The header of a group folds it, and its buttons pin
+the whole group, settle it (with the same trusted settle command as for one session), rename it or take it apart. Taking
+a group apart closes nothing: its sessions go back under their projects. A group ends with its last session, and it is
+kept in `session-park.json` too.
+
 ## Stash a draft
 
 1. With text or attachments in the chat composer, press **Stash draft** in the composer toolbar or `⌘S` (`Ctrl+S`).

@@ -64,7 +64,8 @@ import { PermissionModeSelect } from '../components/PermissionModePicker'
 import { HerdrPanel } from '../components/HerdrPanel'
 import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
 import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
-import { isAway, sortByParkThen } from '@shared/session-park'
+import { SessionGroupMenu, SessionGroups } from '../components/SessionGroups'
+import { isAway, isSettled, sortByParkThen } from '@shared/session-park'
 import { ApprovalBar } from '../components/ApprovalBar'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
@@ -1231,25 +1232,30 @@ export default function Agents() {
     )
   }
 
-  const sessionsIn = (key: string) =>
-    sortByParkThen(
-      [
-        ...terminals
-          .filter((t) => of(t.cwd) === key)
-          .map((t) => ({ id: t.id, label: t.name ? `@${t.name}` : t.title, kind: kindOf(t), status: t.status })),
-        ...chats
-          .filter((c) => !c.dock && of(c.cwd) === key)
-          .map((c) => ({
-            id: c.id,
-            label: c.title,
-            kind: c.agent as SessionKind,
-            status: (c.busy ? 'working' : 'idle') as TerminalStatus
-          }))
-      ],
-      parks,
-      now,
-      () => 0
-    )
+  const rows = sortByParkThen(
+    [
+      ...terminals.map((t) => ({
+        id: t.id,
+        label: t.name ? `@${t.name}` : t.title,
+        kind: kindOf(t),
+        status: t.status,
+        ws: of(t.cwd)
+      })),
+      ...chats
+        .filter((c) => !c.dock)
+        .map((c) => ({
+          id: c.id,
+          label: c.title,
+          kind: c.agent as SessionKind,
+          status: (c.busy ? 'working' : 'idle') as TerminalStatus,
+          ws: of(c.cwd)
+        }))
+    ],
+    parks,
+    now,
+    () => 0
+  )
+  const sessionsIn = (key: string) => rows.filter((row) => row.ws === key && !parks[row.id]?.group)
   const groups = projects.map((p) => ({
     project: p,
     items: [
@@ -1263,6 +1269,30 @@ export default function Agents() {
     if (!layout.tabs.some((t) => t.workspace === key)) layout.addTab(key)
   }
   const attention = terminals.filter((t) => isWaiting(t, parks, now)).length
+
+  const agRow = (i: (typeof rows)[number], place?: string) => (
+    <div
+      key={i.id}
+      className={`ag-row ${tab?.focused === i.id && workspace === i.ws ? 'active' : ''} ${isSettled(parks[i.id]) ? 'settled' : ''}`}
+      role="presentation"
+      onClick={() => jump(i.id)}
+      onMouseEnter={(e) =>
+        termById.has(i.id) && setPeek({ id: i.id, top: e.currentTarget.getBoundingClientRect().top })
+      }
+      onMouseLeave={() => setPeek(undefined)}
+    >
+      <AgentAvatar id={i.kind} size={16} />
+      <span className="grow ellipsis" title={place}>
+        {i.label}
+      </span>
+      <SnoozeBadge id={i.id} />
+      <SessionGroupMenu id={i.id} onMove={() => setPeek(undefined)} />
+      <SessionParkControls id={i.id} />
+      <span className={`state s-${i.status}`}>
+        <span className={`status-dot ${i.status}`} /> {STATUS_LABEL[i.status]}
+      </span>
+    </div>
+  )
 
   const wsRow = (key: string, label: React.ReactNode, wt?: Worktree, project?: Project) => {
     const items = sessionsIn(key)
@@ -1302,26 +1332,7 @@ export default function Agents() {
             </IconButton>
           )}
         </div>
-        {items.map((i) => (
-          <div
-            key={i.id}
-            className={`ag-row ${tab?.focused === i.id && workspace === key ? 'active' : ''}`}
-            role="presentation"
-            onClick={() => jump(i.id)}
-            onMouseEnter={(e) =>
-              termById.has(i.id) && setPeek({ id: i.id, top: e.currentTarget.getBoundingClientRect().top })
-            }
-            onMouseLeave={() => setPeek(undefined)}
-          >
-            <AgentAvatar id={i.kind} size={16} />
-            <span className="grow ellipsis">{i.label}</span>
-            <SnoozeBadge id={i.id} />
-            <SessionParkControls id={i.id} />
-            <span className={`state s-${i.status}`}>
-              <span className={`status-dot ${i.status}`} /> {STATUS_LABEL[i.status]}
-            </span>
-          </div>
-        ))}
+        {items.map((i) => agRow(i))}
       </div>
     )
   }
@@ -1350,6 +1361,9 @@ export default function Agents() {
               </IconButton>
             </div>
             <div style={{ padding: '6px 6px 12px' }}>
+              <SessionGroups rows={rows} stateOf={(list) => roll(list.map((i) => i.status))}>
+                {(i) => agRow(i, i.ws)}
+              </SessionGroups>
               {groups.map(({ project, items }) => {
                 const open = !collapsed.has(project.id)
                 const state = roll(items.flatMap((i) => sessionsIn(i.key).map((s) => s.status)))
