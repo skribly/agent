@@ -226,7 +226,7 @@ export default function Code() {
         return (stop(), useCode.getState().set({ panelOpen: !useCode.getState().panelOpen }))
       if (inTerm && !isMac) return
       if (cmd && !e.shiftKey && !e.altKey && k === 'p') return (stop(), setQuick(true))
-      if (cmd && e.shiftKey && !e.altKey && (k === 'f' || e.code === 'KeyF'))
+      if (cmd && e.shiftKey && !e.altKey && (k === 'f' || e.code === 'KeyF') && !inTerm)
         return (stop(), setSide('search'), setSearchNonce((n) => n + 1))
       const { tabs: openTabs, active: activeId } = useCode.getState()
       const tab = openTabs.find((t) => t.id === activeId)
