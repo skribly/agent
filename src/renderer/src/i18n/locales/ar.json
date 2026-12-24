@@ -4605,6 +4605,7 @@
   "Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.": "تحصل كل جلسة من Claude Code وCodex وGitHub Copilot CLI تبدأ من التطبيق، سواء كانت لوحة أو محادثة أو مسار عمل، على خادم Skribly MCP ‏(skribly mcp، للقراءة فقط) عبر أعلامها الخاصة، دون تغيير ملفات إعداد الوكلاء. لم تُجرَّب هذه الأعلام على وكلاء مثبتين.",
   "Raportuj sesje agenta do Skribly Trackera": "الإبلاغ عن جلسات الوكيل إلى Skribly Tracker",
   "Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.": "متوقف افتراضيًا. عند تشغيله، تُرسل تغييرات حالة لوحات الوكيل التي بدأت لمهمة والتسليم من STATE.md إلى جلسة الوكيل الخاصة بالمهمة في Skribly Tracker.",
+  "Tekst do wpisania na obrazie": "نص للكتابة على الصورة",
   "Żadna inna sesja nie czeka na Ciebie.": "لا توجد جلسة أخرى تنتظرك.",
   "brak folderu": "المجلد مفقود",
   "Folder roboczy tego panelu już nie istnieje, więc panel wystartował w folderze domowym.": "لم يعد مجلد العمل لهذه اللوحة موجودًا، لذلك بدأت اللوحة في المجلد الرئيسي.",
