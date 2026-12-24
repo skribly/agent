@@ -64,6 +64,7 @@ import { PermissionModeSelect } from '../components/PermissionModePicker'
 import { HerdrPanel } from '../components/HerdrPanel'
 import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
 import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
+import { canMarkUnread, isUnread, releaseUnread, setUnread, useUnreadHold } from '../lib/unread'
 import { isAway, sortByParkThen } from '@shared/session-park'
 import { ApprovalBar } from '../components/ApprovalBar'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
@@ -683,6 +684,7 @@ const KEYS: Array<[string, string]> = [
   [`${PREFIX}, b`, 'pokaż / ukryj pasek obszarów'],
   [`${PREFIX}, o`, 'podgląd wszystkich agentów'],
   [`${PREFIX}, i`, 'skrzynka: sesje, które czekają na Ciebie'],
+  [`${PREFIX}, u`, 'oznacz sesję jako nieobejrzaną albo obejrzaną'],
   [`${PREFIX}, j`, 'następny agent, który na Ciebie czeka'],
   [`${PREFIX}, d`, 'następny panel, który czeka na decyzję'],
   [`${PREFIX}, h`, 'historia sesji i wznowienie'],
@@ -729,20 +731,21 @@ function TermPane({
   const kind = kindOf(t)
 
   const unseen = useApp((s) => s.attention.some((a) => a.id === t.id && !a.seen))
+  const held = useUnreadHold(t.id, visible)
   useEffect(() => {
-    if (!visible || (t.status !== 'done' && !unseen)) return
+    if (!visible || held || (t.status !== 'done' && !unseen)) return
     const mark = () => document.hasFocus() && void api.termSeen(t.id)
     mark()
     window.addEventListener('focus', mark)
     return () => window.removeEventListener('focus', mark)
-  }, [visible, t.status, t.id, unseen])
+  }, [visible, held, t.status, t.id, unseen])
 
   const project = projects.find((p) => p.id === t.projectId)
   return (
     <div
       className={`agent-pane s-${t.status} ${focused ? 'focused' : ''} ${selected ? 'selected' : ''}`}
       role="presentation"
-      onMouseDown={() => focus(tab.id, t.id)}
+      onMouseDown={() => (releaseUnread(t.id), focus(tab.id, t.id))}
     >
       <div className="agent-head">
         <Checkbox
@@ -1134,6 +1137,7 @@ export default function Agents() {
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-pane="${next.id}"] textarea`)?.focus())
   }
 
+  const focusedTerm = tab?.focused ? termById.get(tab.focused) : undefined
   const prefixRef = useRef(false)
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -1179,6 +1183,7 @@ export default function Agents() {
       else if (k === 'o') setOverview(true)
       else if (k === 'j') jumpToWaiting()
       else if (k === 'd') jumpToDecision()
+      else if (k === 'u' && canMarkUnread(focusedTerm)) setUnread(focusedTerm.id, !isUnread(focusedTerm.id))
       else if (k === 'i') set({ inboxOpen: !useApp.getState().inboxOpen })
       else if (k === 'h') set({ historyOpen: true })
       else if (k === '?') setKeys(true)

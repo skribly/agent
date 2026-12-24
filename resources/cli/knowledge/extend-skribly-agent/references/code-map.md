@@ -533,6 +533,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `stamp-watch.ts`: Reloads a view when the files it shows change, the way the Code view notices an edit on disk: a cheap stamp of the files (paths, sizes, modification times) is asked for at once, then every few seconds, only while the window is visible and focused, and again when the window comes back.
 - `table-copy.ts`: Copies a Markdown table of a chat answer to the clipboard as tab-separated text, as HTML with a plain-text fallback, or as a PNG drawn on a canvas in the theme's text and border colours over the panel background.
 - `theme.ts`: Applies theme variables and converts theme token colors for terminal and Monaco editors.
+- `unread.ts`: Marking a seen agent session as unseen again.
 - `update-text.ts`: The one-line description of each update state, shared by the Updates and the About and authors sections of Settings so both say the same thing.
 - `visible-panes.ts`: Tells which agent panes are on the screen of the app right now.
 - `visible-poll.ts`: Repeats a read while the page is visible and never while it is hidden: the app's budget is no polling while the window or the view is hidden.

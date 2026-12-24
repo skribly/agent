@@ -95,6 +95,7 @@ import {
   approveTerminal,
   currentApproval,
   markSeen,
+  markUnseen,
   readTerminal,
   renameTerminal,
   resizeTerminal,
@@ -445,6 +446,7 @@ const handlers: Api = {
     )
   },
   termSeen: async (id) => (isAcpPaneId(id) ? markAcpSeen(id) : markSeen(id)),
+  termUnseen: async (id) => markUnseen(id),
   termApproval: async (id) => currentApproval(id),
   termApprove: async (id, fingerprint, kind) =>
     kind === 'yes' || kind === 'always' || kind === 'no'

@@ -10,7 +10,8 @@
  * the screen at that moment (the question, the error or the result), and whether the person has seen it. A blocked
  * session stays listed after it is seen because it still waits for an answer, but it is not counted. Entries are
  * ordered newest first, equal moments by id. A restored session that is still starting says nothing about the earlier
- * mark. Stored marks that are not well formed are dropped, so a damaged file cannot break the inbox. For a question
+ * mark. A seen mark can be put back to unseen by hand; a session that has no mark any more gets a new one as a result.
+ * Stored marks that are not well formed are dropped, so a damaged file cannot break the inbox. For a question
  * the meaning line is the last line with a question mark, otherwise the last text line.
  */
 import type { TerminalStatus } from './types'
@@ -61,6 +62,13 @@ export function nextMark(prev: AttentionMark | undefined, change: StatusChange):
 
 export const seenMark = (prev: AttentionMark | undefined): AttentionMark | undefined =>
   prev && !prev.seen ? { ...prev, seen: true } : prev
+
+export const unseenMark = (prev: AttentionMark | undefined, now: number, line: string): AttentionMark =>
+  prev
+    ? prev.seen
+      ? { ...prev, seen: false }
+      : prev
+    : { reason: 'done', since: now, line: line.slice(0, LINE_LIMIT), seen: false }
 
 export const orderEntries = (entries: AttentionEntry[]): AttentionEntry[] =>
   [...entries].toSorted((a, b) => b.since - a.since || a.id.localeCompare(b.id))

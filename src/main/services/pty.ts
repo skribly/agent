@@ -60,7 +60,7 @@ import { run, which } from '../env'
 import { readJson, writeJson } from '../store'
 import { setApprovalSource } from './approvals'
 import { noticeSession } from './notices'
-import { forgetAttention, freezeAttention, recordAttention, seenAttention } from './attention'
+import { forgetAttention, freezeAttention, recordAttention, seenAttention, unseenAttention } from './attention'
 import { forgetPark, freezeParks } from './session-park'
 import { agentSpec, customAgent, isCustomKind, resolveAgent } from './agents'
 import { validEffort } from '@shared/task-stages'
@@ -744,6 +744,14 @@ export function markSeen(id: string): void {
   s.info.seen = true
   seenAttention(id)
   if (s.info.status === 'done') setStatus(s, 'idle')
+}
+
+export function markUnseen(id: string): void {
+  const s = sessions.get(id)
+  if (!s || s.info.hidden || !hasAgent(s) || s.info.status === 'working' || s.info.status === 'starting') return
+  s.info.seen = false
+  unseenAttention(id, meaningLine(s.screen.screen().lines))
+  publish(s)
 }
 
 function clipUnits(text: string, max: number): string {

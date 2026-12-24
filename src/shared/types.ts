@@ -1319,6 +1319,7 @@ export interface Api {
   termPreviews(): Promise<TerminalPreview[]>
   termBroadcast(ids: string[], text: string): Promise<void>
   termSeen(id: string): Promise<void>
+  termUnseen(id: string): Promise<void>
   termApproval(id: string): Promise<Approval | undefined>
   termApprove(id: string, fingerprint: string, kind: ApprovalKind): Promise<ApprovalResult>
   termVisible(ids: string[]): Promise<void>
