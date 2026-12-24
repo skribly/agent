@@ -402,6 +402,13 @@ Kimi CLI works in the terminal only.
 Claude, Codex and Cursor report a session ID, so subsequent messages continue it (`--resume`, `exec resume`).
 The same headless mode powers [pipelines](pipelines.md) and the **Agent** button for commits.
 
+### Open a chat at your last message
+
+A chat opens at its end. To read a long answer from its start instead, set **Settings → Layout and shortcuts → A chat
+opens** to **At the last message**: opening a chat then puts your last message at the top of the thread. When that message
+and its answer fit the view, the thread is at its end as before. A running answer is followed only while you are at the
+end of the thread, so it does not pull you away from the place where you read.
+
 ### Side chat
 
 **Czat poboczny** in the composer toolbar opens a short chat in the agent panel next to the session, for a question
