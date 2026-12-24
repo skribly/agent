@@ -410,6 +410,14 @@ you read until you come back to the end or send a message.
 Amp, Droid, Qwen Code, Goose and Crush also have a headless mode (the flags are in `src/main/services/agents.ts`).
 Kimi CLI works in the terminal only.
 
+**Find in a chat.** `Ctrl+F` (`⌘F`) with the focus in a chat pane or in the agent panel opens a find bar over the thread.
+It marks every match and counts them; `Enter` and `Shift+Enter` or the arrows go to the next and the previous one, and
+`Esc` closes it. It searches what the thread shows, so tool steps folded by **Hide the agent's work** are not included.
+The search covers the open chat only; the [session history](session-history.md) searches older sessions.
+
+The thread follows a running answer while you are at its end. Once you scroll up or step to an earlier match, it stays
+there until you come back to the end or send a message.
+
 Claude, Codex and Cursor report a session ID, so subsequent messages continue it (`--resume`, `exec resume`).
 The same headless mode powers [pipelines](pipelines.md) and the **Agent** button for commits.
 

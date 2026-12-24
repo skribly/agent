@@ -81,6 +81,7 @@ import {
 } from '@shared/chat-mentions'
 import type { PullRequestSummary } from '@shared/pull-request'
 import type { PrWatch } from '@shared/pr-watch'
+import { ChatFind } from './ChatFind'
 import { GuestProposals, GuestShareButton } from './GuestShare'
 import { api, on } from '../lib/api'
 import { tr } from '../i18n'
@@ -366,6 +367,7 @@ export function ChatThread({ chat }: { chat: Chat }) {
 
   return (
     <section className="chat" aria-label="Rozmowa" tabIndex={0}>
+      <ChatFind end={end} />
       {log.length ? (
         <div className="toolbar-row chat-activity">
           <Button size="sm" variant="ghost" onPress={() => toggleQuiet()}>

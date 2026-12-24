@@ -259,6 +259,7 @@ export default function Help() {
                 [shortcutKeys('alt+pageup'), shortcutKeys('alt+pagedown')]
               ],
               ['Zapisz commit (w polu wiadomości)', [shortcutKeys('mod+enter')]],
+              ['Czat: szukaj w tej rozmowie', [shortcutKeys('mod+f')]],
               ['Zapisz plik w edytorze', [shortcutKeys('mod+s')]],
               ['Kod: szybkie otwieranie pliku', [shortcutKeys('mod+p')]],
               ['Kod: szukaj w plikach', [shortcutKeys('mod+shift+f')]],
