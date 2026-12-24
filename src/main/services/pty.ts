@@ -62,6 +62,7 @@ import { setApprovalSource } from './approvals'
 import { noticeSession } from './notices'
 import { forgetAttention, freezeAttention, recordAttention, seenAttention } from './attention'
 import { forgetPark, freezeParks } from './session-park'
+import { closeSessionWindow } from '../session-windows'
 import { agentSpec, customAgent, isCustomKind, resolveAgent } from './agents'
 import { validEffort } from '@shared/task-stages'
 import { modelFor } from '@shared/preferences'
@@ -722,6 +723,7 @@ export function killTerminal(id: string, detach = false): void {
   sessions.delete(id)
   forgetAttention(id)
   forgetPark(id)
+  closeSessionWindow(id)
   try {
     s.pty.kill()
   } catch {}

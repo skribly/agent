@@ -39,7 +39,8 @@ import {
   Server,
   SquareTerminal,
   Trash2,
-  X
+  X,
+  AppWindow
 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { nextWaiting } from '@shared/approval'
@@ -72,6 +73,8 @@ import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
 import { TerminalView } from '../components/TerminalView'
 import { PaneChanges } from '../components/PaneChanges'
+import { STATUS_LABEL, StateChip } from '../components/StateChip'
+import { useMarkSeen } from '../lib/mark-seen'
 import { AGENT_NAMES, AgentAvatar, Empty, Modal, RefInput, Spinner } from '../components/ui'
 import { Segmented } from '@skribly/ui/navigation'
 import { api, isMac } from '../lib/api'
@@ -86,14 +89,6 @@ import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { Checkbox, Input, Select } from '@skribly/ui/forms'
 
-export const STATUS_LABEL: Record<TerminalStatus, string> = {
-  starting: 'startuje',
-  working: 'pracuje',
-  blocked: 'czeka na decyzję',
-  done: 'skończył',
-  idle: 'gotowy',
-  exited: 'zakończony'
-}
 const focusOnMount = (el: HTMLElement | null) => {
   el?.focus()
 }
@@ -118,14 +113,6 @@ function useWorkspaces(projects: Project[], worktrees: Record<string, Worktree[]
     }
     return { roots, of }
   }, [projects, worktrees])
-}
-
-function StateChip({ status }: { status: TerminalStatus }) {
-  return (
-    <span className={`state s-${status}`}>
-      <span className={`status-dot ${status}`} /> {STATUS_LABEL[status]}
-    </span>
-  )
 }
 
 interface Placement {
@@ -728,14 +715,7 @@ function TermPane({
   const focused = tab.focused === t.id
   const kind = kindOf(t)
 
-  const unseen = useApp((s) => s.attention.some((a) => a.id === t.id && !a.seen))
-  useEffect(() => {
-    if (!visible || (t.status !== 'done' && !unseen)) return
-    const mark = () => document.hasFocus() && void api.termSeen(t.id)
-    mark()
-    window.addEventListener('focus', mark)
-    return () => window.removeEventListener('focus', mark)
-  }, [visible, t.status, t.id, unseen])
+  useMarkSeen(t, visible)
 
   const project = projects.find((p) => p.id === t.projectId)
   return (
@@ -816,6 +796,13 @@ function TermPane({
           onPress={() => setShowChanges((v) => !v)}
         >
           <FileDiff />
+        </IconButton>
+        <IconButton
+          label="Otwórz w osobnym oknie"
+          size="sm"
+          onPress={() => void attempt(() => api.sessionWindow(t.id, true))}
+        >
+          <AppWindow />
         </IconButton>
         <IconButton label="Nowa sesja w prawo" size="sm" onPress={() => onSplit('row')}>
           <Columns2 />
@@ -953,7 +940,8 @@ export default function Agents() {
     inboxOpen,
     historyOpen,
     attentionCount,
-    parks
+    parks,
+    sessionWindows
   } = useApp()
   const terminals = useMemo(() => allTerminals.filter((t) => !t.hidden), [allTerminals])
   const now = useNow()
@@ -1211,6 +1199,21 @@ export default function Agents() {
       return (
         <div className="pane-slot empty">
           <Spinner />
+        </div>
+      )
+    if (sessionWindows.includes(t.id))
+      return (
+        <div className="pane-slot empty" data-pane={p.id}>
+          <Empty icon={<AppWindow />} title={`${t.title}: w osobnym oknie`}>
+            <div className="row">
+              <Button size="sm" onPress={() => void attempt(() => api.sessionWindow(t.id, true))}>
+                Pokaż okno
+              </Button>
+              <Button size="sm" variant="ghost" onPress={() => void attempt(() => api.sessionWindow(t.id, false))}>
+                Przywróć tutaj
+              </Button>
+            </div>
+          </Empty>
         </div>
       )
     return (

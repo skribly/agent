@@ -10,6 +10,16 @@ context, see when a usage limit resets, watch a pull request, and the limits you
   tomorrow morning** or **For good**. The same menu clears a snooze.
 - Pins and snoozes are kept in `session-park.json` in the app data folder and survive a restart.
 
+## Open a session in its own window
+
+Press **Open in its own window** in the header of a pane. The new window shows the terminal of that session (or its ACP
+conversation), the approval bar and the toolbar, and beside them the files its folder changed. Press a file to see its
+diff against the last commit, and **Back to the session** to return.
+
+The main window shows a note in place of the pane, with **Show the window** and **Bring it back here**. Closing the window
+does the same as bringing it back; the session keeps running. Closing the main window closes the session windows too, and
+they do not open again after a restart. Chats of the agent panel cannot be opened this way.
+
 ## Stash a draft
 
 1. With text or attachments in the chat composer, press **Stash draft** in the composer toolbar or `⌘S` (`Ctrl+S`).

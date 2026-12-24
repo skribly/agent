@@ -2,7 +2,7 @@
  * Raises the operating-system notifications of agent sessions so that they respect attention.
  *
  * The decision is made by the pure rules in @shared/quiet. This service adds what needs Electron: the focus of the
- * windows, the panes the renderer reports as visible, the held notices and a single timer that exists only while
+ * windows (for a session in a window of its own, of that window), the panes the renderer reports as visible, the held notices and a single timer that exists only while
  * notices wait. A notification for one session opens that session, a folded one says how many sessions wait and opens
  * the attention inbox. Nothing here polls.
  * The renderer reports the panes on screen and the list replaces the previous one. A session that blocked or finished
@@ -11,6 +11,7 @@
 import { BrowserWindow, Notification, app } from 'electron'
 import { approvalBody, notificationOptions } from '@shared/approval'
 import { emit } from '../bus'
+import { sessionWindow, showSessionWindow } from '../session-windows'
 import { mt } from './ui-language'
 import { getSettings } from './settings'
 import { answerApproval, approvalOf } from './approvals'
@@ -29,6 +30,8 @@ export function setVisiblePanes(ids: string[]): void {
 export const paneVisible = (id: string): boolean => visible.has(id)
 
 const windowFocused = (): boolean => BrowserWindow.getAllWindows().some((w) => w.isFocused())
+
+const onScreen = (id: string): boolean => sessionWindow(id)?.isFocused() ?? (windowFocused() && visible.has(id))
 
 function reveal(): BrowserWindow | undefined {
   const win = BrowserWindow.getAllWindows()[0]
@@ -81,6 +84,7 @@ function show(single: Notice | undefined, count: number): void {
       })
     })
   n.on('click', () => {
+    if (single && showSessionWindow(single.id)) return
     reveal()
     if (single) emit('notify:click', { terminalId: single.id })
     else emit('notify:inbox', {})
@@ -90,7 +94,7 @@ function show(single: Notice | undefined, count: number): void {
 }
 
 const stillWaits = (n: Notice): boolean => {
-  if (windowFocused() && visible.has(n.id)) return false
+  if (onScreen(n.id)) return false
   return attentionSnapshot().entries.some((e) => e.id === n.id)
 }
 
@@ -113,7 +117,7 @@ export function noticeSession(
   const verdict = decideNotice({
     enabled: settings.notifications,
     windowFocused: windowFocused(),
-    paneVisible: visible.has(notice.id),
+    paneVisible: onScreen(notice.id),
     agent: who.agent,
     projectId: who.projectId,
     quiet: settings.quiet

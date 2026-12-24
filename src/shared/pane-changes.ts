@@ -18,6 +18,13 @@ export interface PaneChanges {
   more: number
 }
 
+export interface PaneDiff {
+  original: string
+  modified: string
+  language: string
+  binary?: boolean
+}
+
 export const PANE_CHANGE_LIMIT = 40
 
 export function parseNumstat(text: string): Map<string, { added: number; deleted: number; binary?: boolean }> {

@@ -18,6 +18,7 @@ Main process: window, tray, IPC, store and start-up.
 - `open-target.ts`: Checks a path before the app opens it in an editor or with the system default app (openInEditor).
 - `profile.ts`: Configures the Electron application profile and compatibility paths before startup.
 - `sequential.ts`: This module runs asynchronous work over a list strictly one item after another.
+- `session-windows.ts`: Agent sessions opened in a window of their own, at most one window per session.
 - `startup.ts`: The order of the app's start, apart from Electron so tests can drive it with fakes.
 - `store.ts`: This module provides the application data directory and JSON persistence helpers.
 - `tray-menu.ts`: The menu of the icon in the macOS menu bar (the system tray on Windows and Linux), as one pure function.
@@ -433,10 +434,12 @@ Shared React components.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
 - `SessionParkAlarms.tsx`: When a timed snooze ends, refresh the attention inbox so the session is listed again without a click.
 - `SessionParkControls.tsx`: Pin and snooze controls for one agent session, used on the session list and the overview cards.
+- `SessionWindow.tsx`: One agent session in a window of its own: its terminal or ACP conversation, the approval bar and the toolbar, with the files its folder changed beside it.
 - `ShipSession.tsx`: Finishes a session in one confirmed step: commit what changed, push the branch and open a pull or merge request.
 - `SkillsOffer.tsx`: The skills offer of a live agent session: when the project has skills switched on that this agent does not have yet in the folder where it reads skills, the session bar shows a button with their number.
 - `StageModelSettings.tsx`: Settings → Agents, "Models by task size": for each installed agent that can take a model, a model and effort for small, medium and large tasks, one model for every stage, or no suggestion.
 - `StartQueue.tsx`: The start queue strip: shows the jobs waiting or starting in the background queue (batch estimates, resumed work), with the number of concurrent starts allowed, and clears the finished ones.
+- `StateChip.tsx`: The state of an agent session as a coloured dot with its name, and the names of all states.
 - `TaskDrafts.tsx`: The drafts of a task: the estimate, the comment, the merge request text and the end-to-end test report that the stage buttons write into the task folder.
 - `TaskFiles.tsx`: The attachments list in the task details: files fetched from the tracker into the task folder and files the person added with "Dodaj plik".
 - `TaskLifecycle.tsx`: Archive, restore, reset and purge buttons of a task that has a folder in the project.
@@ -499,12 +502,14 @@ Renderer helpers, the IPC proxy and the demo API.
 
 - `accessibility.ts`: Applies accessibility settings, page scaling, guest zoom, and reduced-motion behavior.
 - `api.ts`: Provides the typed renderer API over the Electron preload bridge or demo mock.
+- `appearance.ts`: The look every window of the app shares: the theme, the accessibility settings and the number and date formats from Settings, kept up to date when the settings or the system change.
 - `cost.ts`: The cost settings of the interface in one hook: the price table in force (the shipped one with the user's overrides, rebuilt only when they change), the rate of the chosen currency, whether cost is on for a place, and the functions that price a usage row and format an amount in the interface language.
 - `deep-link-open.ts`: Opens what an "Open in Skribly Agent" link names: the Tasks view of the project that holds the task, with a short notice, or the Tasks view with a notice that the task is not in any project yet.
 - `doc-render.tsx`: Renders a project's Markdown document for the Documents view as React elements, read only.
 - `fit.ts`: Keeps the app's own floating boxes inside the window: the overlays that do not come from the kit (whose React Aria popovers flip and shift on their own), such as the label menu opened at the pointer, the session peek beside the sidebar and the menus that open above a composer.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
 - `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
+- `mark-seen.ts`: Marks a finished or unseen session as looked at while its pane is on screen and the window has the focus.
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions.
 - `mock-cast.ts`: The shared demo cast of Skribly as the demo mode uses it: the people, projects and labels of demo-cast.json, the Agent's copy of core's cast (scripts/demo-cast.mjs writes it, test/demo-cast.test.ts compares it with core).
 - `mock-docs.ts`: Demo data of the Documents view: the demo project's README (the one the Code view shows), a changelog with its unreleased part below a release, a small `.docs/` folder with a how-to page, a reference page with a diagram and three decision records.

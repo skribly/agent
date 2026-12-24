@@ -4228,6 +4228,42 @@ html.sk-a11y-font body {
   gap: 6px;
   min-width: 0;
 }
+.pc-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pc-open:hover {
+  text-decoration: underline;
+}
+.session-window {
+  display: flex;
+  flex-direction: column;
+}
+.session-window > .agent-pane {
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+}
+.session-window h1 {
+  margin: 0;
+  font-size: 13px;
+}
+.session-main:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.session-diff {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
 .pc-add {
   color: var(--ok);
 }
