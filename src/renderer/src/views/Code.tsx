@@ -239,6 +239,7 @@ export default function Code() {
         return (stop(), void attempt(() => saveFileTab(projectId, tab.path)))
       if (cmd && !e.shiftKey && !e.altKey && k === 'w' && tab && target && area.current?.contains(target))
         return (stop(), closeTab(tab.id))
+      if (cmd && e.shiftKey && !e.altKey && k === 't' && !inTerm) return (stop(), useCode.getState().reopenClosed())
     }
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)

@@ -14,6 +14,7 @@ import { create } from 'zustand'
 import type { SearchMatch } from '@shared/types'
 import { markdownPreviewOnOpen } from '@shared/markdown-preview'
 import { htmlPreviewOnOpen } from '@shared/html-preview'
+import { pushClosed } from '@shared/closed-tabs'
 import type { AgentAction } from './prompt'
 
 export type FileStat = { mtimeMs: number; size: number } | null
@@ -96,6 +97,8 @@ interface CodeState {
   openReview: () => void
   activate: (id: string) => void
   close: (id: string) => Tab | undefined
+  closed: Tab[]
+  reopenClosed: () => void
   patch: (id: string, patch: Partial<Tab>) => void
   setDirty: (projectId: string, path: string, dirty: boolean) => void
   set: (patch: Partial<CodeState>) => void
@@ -163,6 +166,7 @@ export const useCode = create<CodeState>((set, get) => {
   }
   return {
     tabs: [],
+    closed: [],
     recent: [],
     panelOpen: read('skribly.code.panel', false),
     panelHeight: read('skribly.code.panelHeight', 260),
@@ -182,6 +186,7 @@ export const useCode = create<CodeState>((set, get) => {
       set({
         projectId,
         tabs,
+        closed: get().projectId === projectId ? get().closed : [],
         active: tabs.some((t) => t.id === saved.active) ? saved.active : tabs[0]?.id,
         recent: read(`skribly.code.recent.${projectId}`, [] as string[]),
         reveal: undefined,
@@ -213,10 +218,23 @@ export const useCode = create<CodeState>((set, get) => {
     openHistory: () => update({ tabs: insert({ kind: 'history', id: HISTORY }), active: HISTORY }),
     openReview: () => update({ tabs: insert({ kind: 'review', id: REVIEW }), active: REVIEW }),
     activate: (id) => update({ active: id }),
+    reopenClosed: () => {
+      const closed = [...get().closed]
+      let tab = closed.pop()
+      while (tab && get().tabs.some((t) => t.id === tab?.id)) tab = closed.pop()
+      set({ closed })
+      if (!tab) return
+      const s = get()
+      if (tab.kind === 'file') s.openFile(tab.path)
+      else if (tab.kind === 'diff') s.openDiff(tab.path, tab.staged)
+      else if (tab.kind === 'history') s.openHistory()
+      else s.openReview()
+    },
     close: (id) => {
       const { tabs, active } = get()
       const at = tabs.findIndex((t) => t.id === id)
       if (at < 0) return undefined
+      set({ closed: pushClosed(get().closed, tabs[at]) })
       const next = tabs.filter((t) => t.id !== id)
       update({ tabs: next, active: active === id ? (next[at] || next[at - 1])?.id : active })
       return tabs[at]

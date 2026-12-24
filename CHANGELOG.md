@@ -6,6 +6,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- **Reopen a closed editor tab.** In the Code view, Ctrl/⌘+Shift+T reopens the editor tab that was closed last, and again the one before it, up to the last 20 closed tabs of the project. A file with unsaved changes that was closed without saving comes back from the disk. Part of #476.
 - **Copilot snapshot of the session MCP defaults** (W3-A-T19). `test/session-mcp.test.ts` pins the read-only `--additional-mcp-config` value GitHub Copilot CLI gets, beside the per-agent snapshots of `mcpAdd`.
 - **Task folder fixtures for the v1 format** (W4-A-T25). `test/fixtures/tasks/ABC-1/` holds a `TASK.md`, `meta.json` and `STATE.md` in the shape the Agent writes. `node scripts/validate-task-files.mjs` in core accepts the folder.
 - **Post states and `STATE.md` hand-offs to Tracker sessions.** A project whose tracker is a Skribly Tracker account gets a switch **Report agent sessions to Skribly Tracker** in its settings, off by default. When it is on, an agent pane started for a task opens an agent session on that task in the Tracker, and its state changes (working, waiting for you, finished a turn, idle) are posted right away. When the pane exits, the task's `STATE.md` is posted as a hand-off, cut to 64 KiB, and the Tracker session is finished as completed or failed. Part of #165.
