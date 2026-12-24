@@ -1,7 +1,8 @@
 /*
  * The change preview beside an agent pane: the files that the pane's working folder changed, with added and removed
  * lines, opened from the pane header. It reads once when it opens and again when the pane's agent changes state (it
- * finishes, asks or starts working), never on a timer, and only while the pane is visible.
+ * finishes, asks or starts working), never on a timer, and only while the pane is visible. With onOpen every file is a
+ * button.
  */
 
 import { useEffect, useState } from 'react'
@@ -18,7 +19,15 @@ const KIND: Record<string, string> = {
   conflict: 'konflikt'
 }
 
-export function PaneChanges({ t, visible }: { t: TerminalInfo; visible: boolean }) {
+export function PaneChanges({
+  t,
+  visible,
+  onOpen
+}: {
+  t: TerminalInfo
+  visible: boolean
+  onOpen?: (file: string) => void
+}) {
   const [data, setData] = useState<Changes>()
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -52,9 +61,15 @@ export function PaneChanges({ t, visible }: { t: TerminalInfo; visible: boolean 
       <ul className="pane-changes-list">
         {data?.files.map((f) => (
           <li key={f.path} title={`${f.path} · ${KIND[f.kind] || f.kind}`}>
-            <span className="ellipsis grow" translate="no">
-              {f.path}
-            </span>
+            {onOpen ? (
+              <button type="button" className="pc-open ellipsis grow" translate="no" onClick={() => onOpen(f.path)}>
+                {f.path}
+              </button>
+            ) : (
+              <span className="ellipsis grow" translate="no">
+                {f.path}
+              </span>
+            )}
             {f.binary ? (
               <span className="tiny muted">bin</span>
             ) : (

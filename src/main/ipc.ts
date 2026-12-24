@@ -86,6 +86,7 @@ import { attentionSnapshot } from './services/attention'
 import { limitResume } from './services/limit-resume'
 import { listParks, setPark } from './services/session-park'
 import { sessionReopened } from './services/session-settle'
+import { closeSessionWindow, openSessionWindow, sessionWindows } from './session-windows'
 import { setVisiblePanes } from './services/notices'
 import {
   broadcast,
@@ -178,7 +179,7 @@ import { removeTaskDraft, saveTaskDraft, taskDrafts } from './services/task-draf
 import { dismissRecentWork, recentWork, rememberWhere, restoreRecentWork } from './services/recent-work'
 import { setTaskLabels, taskLabels } from './services/task-labels'
 import { opencodeProvider } from './services/opencode-provider'
-import { terminalChanges } from './services/pane-changes'
+import { terminalChanges, terminalDiff } from './services/pane-changes'
 import { syncMergedTasks } from './services/task-merged'
 import { taskLifecycle } from './services/task-lifecycle'
 import {
@@ -462,6 +463,12 @@ const handlers: Api = {
   acpPrompt: async (id, text) => acpPrompt(String(id), String(text ?? '')),
   termVisible: async (ids) => setVisiblePanes(Array.isArray(ids) ? ids.filter((i) => typeof i === 'string') : []),
   attentionList: async () => attentionSnapshot(),
+  sessionWindows: async () => sessionWindows(),
+  sessionWindow: async (id, open) => {
+    if (!open) closeSessionWindow(String(id))
+    else if (getTerminal(String(id))) openSessionWindow(String(id))
+    else throw new Error('Terminal został zamknięty.')
+  },
   sessionParks: async () => listParks(),
   sessionPark: async (id, patch) => {
     if (typeof id !== 'string' || !id || id.length > 200 || !isRecord(patch)) throw new Error('Niepoprawne dane sesji.')
@@ -699,6 +706,7 @@ const handlers: Api = {
     return repoState(projectId)
   },
   termChanges: async (id) => terminalChanges(id),
+  termDiff: async (id, file) => terminalDiff(String(id), String(file)),
   gitDiff: async (projectId, file, staged) => git.diff(cwdOf(projectId), file, staged),
   gitCommitFiles: async (projectId, hash) => commitFiles(cwdOf(projectId), hash),
   gitCommitDiff: async (projectId, hash, file, from) => commitDiff(cwdOf(projectId), hash, file, from),

@@ -65,6 +65,7 @@ interface State {
   attention: AttentionEntry[]
   attentionCount: number
   parks: SessionParks
+  sessionWindows: string[]
   inboxOpen: boolean
   historyOpen: boolean
   focusTerminal?: string
@@ -116,6 +117,7 @@ export const useApp = create<State>((set, get) => ({
   attention: [],
   attentionCount: 0,
   parks: {},
+  sessionWindows: [],
   inboxOpen: false,
   historyOpen: false,
   theme: BUILTIN_THEMES[0],

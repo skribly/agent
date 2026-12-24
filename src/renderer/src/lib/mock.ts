@@ -993,6 +993,7 @@ function write(sim: Sim, text: string): void {
 
 const marks: AttentionMarks = {}
 let parks: SessionParks = {}
+let sessionWindowIds: string[] = []
 
 function setMark(id: string, mark: AttentionMark | undefined): void {
   if (mark) marks[id] = mark
@@ -7143,6 +7144,14 @@ export const mockApi: Api = {
   async attentionList() {
     return hideSnoozed(snapshotOf(marks), parks, Date.now())
   },
+  async sessionWindows() {
+    return sessionWindowIds
+  },
+  async sessionWindow(id, open) {
+    const others = sessionWindowIds.filter((x) => x !== id)
+    sessionWindowIds = open ? [...others, id] : others
+    emitLocal('session:windows', sessionWindowIds)
+  },
   async sessionParks() {
     return parks
   },
@@ -7768,6 +7777,11 @@ export const mockApi: Api = {
       repo?.status.files || [],
       (repo?.status.files || []).map((f, i) => `${12 - i}\t${i}\t${f.path}`).join('\n')
     )
+  },
+  async termDiff(id, changed) {
+    const { projectId } = getSim(id).info
+    if (!projectId) throw new Error('Tego pliku nie ma już wśród zmian.')
+    return mockApi.gitDiff(projectId, changed, false)
   },
   async gitDiff(projectId, path, staged) {
     await tick()

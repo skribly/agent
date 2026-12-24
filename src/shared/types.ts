@@ -203,7 +203,7 @@ import type { RecentWork, ResumeWhere } from './recent-work'
 import type { OpencodeProviderAction, OpencodeProviderInput, OpencodeProviderState } from './opencode-provider'
 import type { TaskLabels } from './task-labels'
 import type { ProjectLabels } from './labels'
-import type { PaneChanges } from './pane-changes'
+import type { PaneChanges, PaneDiff } from './pane-changes'
 import type { WslSetting } from './wsl'
 import type { UpdateChannel } from './update-feed'
 import type { ExperimentalSettings } from './settings-experimental'
@@ -1332,6 +1332,8 @@ export interface Api {
   termApprove(id: string, fingerprint: string, kind: ApprovalKind): Promise<ApprovalResult>
   termVisible(ids: string[]): Promise<void>
   attentionList(): Promise<AttentionSnapshot>
+  sessionWindows(): Promise<string[]>
+  sessionWindow(id: string, open: boolean): Promise<void>
   sessionParks(): Promise<SessionParks>
   sessionPark(id: string, patch: SessionParkPatch): Promise<SessionParks>
   sessionSettleActions(id: string): Promise<SettleRun>
@@ -1481,6 +1483,7 @@ export interface Api {
 
   gitStatus(projectId: string): Promise<GitStatus>
   termChanges(id: string): Promise<PaneChanges>
+  termDiff(id: string, file: string): Promise<PaneDiff>
   gitDiff(
     projectId: string,
     file: string,
@@ -1798,6 +1801,7 @@ export interface Events {
   'term:attention': { id: string; status: 'blocked' | 'done' }
   'attention:update': AttentionSnapshot
   'park:update': SessionParks
+  'session:windows': string[]
   'chat:event': { chatId: string; event: ChatEvent }
   'pipeline:update': PipelineRun
   'update:state': UpdateState
