@@ -75,7 +75,7 @@ export function GuestShareButton({ chatId }: { chatId: string }) {
           </span>
           {share.urls.map((url) => (
             <div key={url} className="row" style={{ gap: 8 }}>
-              <code className="small grow" style={{ wordBreak: 'break-all' }}>
+              <code className="small grow" data-private style={{ wordBreak: 'break-all' }}>
                 {url}
               </code>
               <Button variant="outline" size="sm" onPress={() => copy(url)}>

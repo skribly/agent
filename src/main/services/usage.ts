@@ -431,7 +431,7 @@ export class UsageIndex {
       const key = `${e.agent}\u0000${e.session}`
       let detail = out.get(key)
       if (!detail) out.set(key, (detail = { models: {}, lastTs: 0, context: 0, messages: 0 }))
-      addCounts((detail.models[e.model] ??= emptyCounts()), e.counts)
+      addUsage((detail.models[e.model] ??= emptyCounts()), priced(e, options.prices ?? PRICES))
       detail.messages++
       if (e.ts >= detail.lastTs) {
         detail.lastTs = e.ts

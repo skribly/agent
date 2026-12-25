@@ -73,6 +73,15 @@ body {
 ::selection {
   background: var(--sk-selected);
 }
+::highlight(private) {
+  background-color: #767676;
+  color: transparent;
+  text-decoration: none;
+}
+[data-mask] [data-private],
+[data-private-text] {
+  -webkit-text-security: disc;
+}
 @layer base {
   a {
     color: var(--accent);
@@ -1124,6 +1133,38 @@ kbd {
   border: 1px solid var(--border);
   border-end-start-radius: 4px;
 }
+.chat-find {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.chat-find input {
+  flex: 1;
+  min-width: 80px;
+  width: 180px;
+}
+.chat-find output {
+  min-width: 52px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+::highlight(chat-find) {
+  background-color: #ffe066;
+  color: #1a1a1a;
+}
+::highlight(chat-find-current) {
+  background-color: #6b21a8;
+  color: #fff;
+}
 .answer-tables {
   display: flex;
   flex-direction: column;
@@ -1693,6 +1734,11 @@ kbd {
   gap: 16px;
   cursor: pointer;
 }
+.setting-extra {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
 .setting.stacked {
   flex-direction: column;
   align-items: stretch;
@@ -1833,6 +1879,34 @@ kbd {
 .hover-only {
   opacity: 0;
 }
+.ag-row:not(:hover, :focus-within) .hover-only {
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  border-width: 0;
+  overflow: hidden;
+}
+.ag-row.settled .state,
+.ag-row:hover .state {
+  font-size: 0;
+}
+.ws-fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ws-head .hover-only:focus-within,
+.ag-row:focus-within .hover-only,
+.ag-row:hover .hover-only,
 .ws-head:hover .hover-only,
 .ws-row:hover .hover-only {
   opacity: 1;
@@ -3328,6 +3402,22 @@ html.sk-a11y-font body {
 .todo-stat-item.is-cancelled .todo-stat-text {
   text-decoration: line-through;
 }
+.subagent-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.subagent-meta {
+  display: block;
+}
+.subagent-item.is-working .todo-stat-mark {
+  background: var(--accent);
+}
+.subagent-item.is-done .todo-stat-mark {
+  background: var(--ok);
+}
+.subagent-item.is-failed .todo-stat-mark {
+  background: var(--danger);
+}
 .slash-menu {
   position: absolute;
   inset-inline-start: 10px;
@@ -4197,6 +4287,38 @@ html.sk-a11y-font body {
 .pane-body > .term-host {
   min-width: 0;
 }
+
+.term-search-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+
+.term-search-wrap > .term-host {
+  min-width: 0;
+  width: 100%;
+}
+
+.term-search {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.term-search input {
+  width: 180px;
+}
 .pane-changes {
   flex: none;
   width: 220px;
@@ -4226,6 +4348,42 @@ html.sk-a11y-font body {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+}
+.pc-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pc-open:hover {
+  text-decoration: underline;
+}
+.session-window {
+  display: flex;
+  flex-direction: column;
+}
+.session-window > .agent-pane {
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+}
+.session-window h1 {
+  margin: 0;
+  font-size: 13px;
+}
+.session-main:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.session-diff {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   min-width: 0;
 }
 .pc-add {
@@ -4406,6 +4564,28 @@ html.sk-a11y-font body {
 
 .chat-mention-list .toolbar-row.on {
   background: var(--hover);
+}
+
+.chat-secrets {
+  gap: 4px;
+  margin: 0;
+  padding: 0 2px;
+  list-style: none;
+}
+
+.chat-secret button.ellipsis {
+  min-height: 24px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.chat-mention.chat-secret {
+  max-width: 44ch;
 }
 
 .chat-mention {

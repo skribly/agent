@@ -6,7 +6,10 @@
  * with), the others plain text. A line of plain text that happens to be valid JSON ("null", "42") stays text. Agent formats
  * differ and change, so lines are read defensively. Codex sends a command twice (item.started and item.completed), shown
  * once, at the start. Tracker accounts from the settings are offered to the agent's skills, preferring the one assigned to
- * the project the agent works in. A TodoWrite payload is kept whole so the session bar can read the agent's task list.
+ * the project the agent works in. A TodoWrite payload is kept whole so the session bar can read the agent's task list. A
+ * subagent call carries its task and kind, and every tool result gives a tool-end event, so the bar can list subagents.
+ * The caller can give a function that hides secrets; it runs before a detail, a title or an error is shortened, so a value
+ * cut in half does not slip past it.
  * On Windows an agent installed by npm (a `.cmd` shim) is started as node with the shim's script (windowsCommand in
  * env.ts), so a prompt with `&`, `|` or line breaks reaches it whole; another batch file runs through an escaped cmd.exe
  * line, which refuses a prompt with a line break. For Claude Code and Codex that prompt is then sent through standard
@@ -21,6 +24,7 @@ import { allowsEdits, resolvePermissionMode } from '@shared/permission-mode'
 import { effectivePolicy } from './agent-policy'
 import type { AgentId, ChatEvent } from '@shared/types'
 import { TODO_TOOL_NAMES } from '@shared/agent-todos'
+import { isSubagentTool, subagentCall } from '@shared/subagents'
 import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
 import { listProjects } from './projects'
@@ -52,6 +56,8 @@ export interface HeadlessOptions {
   timeoutMs?: number
   onEvent?: (event: ChatEvent) => void
   signal?: AbortSignal
+  env?: Record<string, string>
+  hide?: (text: string) => string
 }
 
 export function withOptions(
@@ -75,23 +81,30 @@ export interface HeadlessResult {
   code: number
 }
 
-const short = (value: unknown, max = 160): string => {
-  const text = typeof value === 'string' ? value : JSON.stringify(value ?? '')
+type Hide = (text: string) => string
+
+const same: Hide = (text) => text
+
+const short = (value: unknown, hide: Hide, max = 160): string => {
+  const text = hide(typeof value === 'string' ? value : JSON.stringify(value ?? ''))
   return text.length > max ? text.slice(0, max) + '…' : text
 }
 
-const toolDetail = (name: string, input: unknown): string => {
-  if (TODO_TOOL_NAMES.has(name)) return JSON.stringify(input ?? {})
+const toolDetail = (name: string, input: unknown, hide: Hide): string => {
+  if (TODO_TOOL_NAMES.has(name)) return hide(JSON.stringify(input ?? {}))
   const fields =
     input && typeof input === 'object'
       ? (input as { command?: string; file_path?: string; pattern?: string })
       : undefined
-  return short(fields?.command || fields?.file_path || fields?.pattern || input)
+  return short(fields?.command || fields?.file_path || fields?.pattern || input, hide)
 }
 
 interface StreamBlock {
   type?: string
   text?: string
+  id?: string
+  tool_use_id?: string
+  is_error?: boolean
   name: string
   input?: { command?: string; file_path?: string; pattern?: string }
 }
@@ -120,7 +133,7 @@ interface StreamLine {
   msg?: StreamItem
 }
 
-export function parseLine(line: string): ChatEvent[] {
+export function parseLine(line: string, hide: Hide = same): ChatEvent[] {
   let obj: StreamLine | undefined
   try {
     obj = JSON.parse(line) as StreamLine | undefined
@@ -128,7 +141,7 @@ export function parseLine(line: string): ChatEvent[] {
     obj = undefined
   }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj))
-    return line.trim() ? [{ t: 'text', text: line + '\n' }] : []
+    return line.trim() ? [{ t: 'text', text: hide(line) + '\n' }] : []
   const out: ChatEvent[] = []
   if (obj.type === 'system' && obj.subtype === 'init')
     return [
@@ -142,14 +155,21 @@ export function parseLine(line: string): ChatEvent[] {
     ]
   if (obj.type === 'assistant' && typeof obj.message === 'object' && obj.message?.content) {
     for (const block of obj.message.content) {
-      if (block.type === 'text' && block.text) out.push({ t: 'text', text: block.text })
+      if (block.type === 'text' && block.text) out.push({ t: 'text', text: hide(block.text) })
       if (block.type === 'tool_use')
         out.push({
           t: 'tool',
           name: block.name,
-          detail: toolDetail(block.name, block.input)
+          detail: toolDetail(block.name, block.input, hide),
+          ...(block.id && isSubagentTool(block.name) ? { id: block.id, subagent: subagentCall(block.input, hide) } : {})
         })
     }
+    return out
+  }
+  if (obj.type === 'user' && typeof obj.message === 'object' && Array.isArray(obj.message?.content)) {
+    for (const block of obj.message.content)
+      if (block?.type === 'tool_result' && block.tool_use_id)
+        out.push({ t: 'tool-end', id: block.tool_use_id, failed: block.is_error === true })
     return out
   }
   if (obj.type === 'tool_call' && obj.subtype === 'started') {
@@ -159,7 +179,7 @@ export function parseLine(line: string): ChatEvent[] {
       {
         t: 'tool',
         name: name.replace(/ToolCall$/, ''),
-        detail: short(call[name]?.args?.path || call[name]?.args?.command || call[name]?.args)
+        detail: short(call[name]?.args?.path || call[name]?.args?.command || call[name]?.args, hide)
       }
     ]
   }
@@ -182,23 +202,30 @@ export function parseLine(line: string): ChatEvent[] {
   const item = obj.item || obj.msg
   if (item) {
     if ((item.type === 'agent_message' || item.type === 'assistant_message') && (item.text || item.message))
-      out.push({ t: 'text', text: (item.text || item.message) as string })
+      out.push({ t: 'text', text: hide((item.text || item.message) as string) })
     const finished = obj.type === 'item.completed' || obj.type === 'item.updated'
     if ((item.type === 'command_execution' && !finished) || item.type === 'exec_command_begin')
-      out.push({ t: 'tool', name: 'shell', detail: short(item.command) })
+      out.push({ t: 'tool', name: 'shell', detail: short(item.command, hide) })
     if (item.type === 'file_change')
-      out.push({ t: 'tool', name: 'edycja', detail: short((item.changes || []).map((c) => c.path).join(', ')) })
-    if (item.type === 'error') out.push({ t: 'error', message: short(item.message, 400) })
+      out.push({ t: 'tool', name: 'edycja', detail: short((item.changes || []).map((c) => c.path).join(', '), hide) })
+    if (item.type === 'error') out.push({ t: 'error', message: short(item.message, hide, 400) })
   }
-  if (obj.type === 'error') out.push({ t: 'error', message: short(obj.message, 400) })
+  if (obj.type === 'error') out.push({ t: 'error', message: short(obj.message, hide, 400) })
   return out
 }
+
+const active = new Map<AgentId, number>()
+
+export const headlessRuns = (agent: AgentId): number => active.get(agent) ?? 0
+
+const countRun = (agent: AgentId, by: 1 | -1): void => void active.set(agent, headlessRuns(agent) + by)
 
 export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult> {
   const spec = agentSpec(opts.agent)
   const file = agentPath(opts.agent)
   const policy = effectivePolicy(opts.cwd)
   if (!agentAllowed(opts.agent, policy)) throw new Error('Ten agent jest niedozwolony przez politykę uprawnień.')
+  const hide = opts.hide ?? same
   const mode = capPermissionMode(resolvePermissionMode(opts), policy.maxPermissionMode)
   const args = withSessionMcp(
     opts.agent,
@@ -212,7 +239,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
   return new Promise((resolve, reject) => {
     const child = spawn(command.file, command.args, {
       cwd: opts.cwd,
-      env: { ...process.env, ...trackerVars, NO_COLOR: '1', FORCE_COLOR: '0' },
+      env: { ...process.env, ...trackerVars, ...opts.env, NO_COLOR: '1', FORCE_COLOR: '0' },
       windowsHide: true,
       windowsVerbatimArguments: command.windowsVerbatimArguments
     })
@@ -238,7 +265,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     }
     child.stdout.on('data', (chunk: Buffer) => {
       if (!spec.json) {
-        const s = chunk.toString()
+        const s = hide(chunk.toString())
         text += s
         opts.onEvent?.({ t: 'text', text: s })
         return
@@ -249,7 +276,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       for (const line of lines) {
         const thread = /"thread_id"\s*:\s*"([^"]+)"/.exec(line)
         if (thread) sessionId = thread[1]
-        handle(parseLine(line))
+        handle(parseLine(line, hide))
       }
     })
     child.stderr.on('data', (d) => (stderr += d.toString()))
@@ -258,12 +285,16 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       dropAbort()
       reject(err)
     })
+    child.once('spawn', () => {
+      countRun(opts.agent, 1)
+      child.once('close', () => countRun(opts.agent, -1))
+    })
     child.on('close', (code) => {
       clearTimeout(timer)
       dropAbort()
-      if (pending.trim()) handle(parseLine(pending))
+      if (pending.trim()) handle(parseLine(pending, hide))
       if (code && !text.trim())
-        opts.onEvent?.({ t: 'error', message: stderr.trim().slice(-800) || `Agent zakończył się kodem ${code}` })
+        opts.onEvent?.({ t: 'error', message: hide(stderr).trim().slice(-800) || `Agent zakończył się kodem ${code}` })
       opts.onEvent?.({ ...summary, sessionId })
       resolve({ text, sessionId, code: code ?? 0 })
     })

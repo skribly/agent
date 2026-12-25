@@ -3,6 +3,7 @@
  * The security and web audit services use these rules to evaluate files without a browser.
  * The rules have no dependencies, so the audit works at once and offline (except the OSV vulnerability database).
  */
+import { KEY_SHAPES, maskKey } from '@shared/secret-text'
 import type { AuditFinding, Severity } from '@shared/types'
 
 interface Rule {
@@ -19,56 +20,56 @@ export const SECRET_RULES: Rule[] = [
     id: 'aws-key',
     title: 'Klucz dostępu AWS',
     severity: 'critical',
-    re: /\b(AKIA|ASIA)[0-9A-Z]{16}\b/,
+    re: KEY_SHAPES.AWS,
     fix: 'Unieważnij klucz w IAM i przenieś go do zmiennych środowiskowych lub menedżera sekretów.'
   },
   {
     id: 'github-token',
     title: 'Token GitHub',
     severity: 'critical',
-    re: /\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36,}\b|\bgithub_pat_[A-Za-z0-9_]{60,}\b/,
+    re: KEY_SHAPES.GITHUB,
     fix: 'Unieważnij token na github.com/settings/tokens i użyj sekretu CI.'
   },
   {
     id: 'gitlab-token',
     title: 'Token GitLab',
     severity: 'critical',
-    re: /\bglpat-[A-Za-z0-9_-]{20,}\b/,
+    re: KEY_SHAPES.GITLAB,
     fix: 'Unieważnij token w GitLabie.'
   },
   {
     id: 'slack-token',
     title: 'Token Slack',
     severity: 'high',
-    re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,
+    re: KEY_SHAPES.SLACK,
     fix: 'Unieważnij token w ustawieniach aplikacji Slack.'
   },
   {
     id: 'stripe-key',
     title: 'Klucz Stripe (produkcyjny)',
     severity: 'critical',
-    re: /\b(sk|rk)_live_[A-Za-z0-9]{20,}\b/,
+    re: KEY_SHAPES.STRIPE,
     fix: 'Obróć klucz w panelu Stripe.'
   },
   {
     id: 'google-key',
     title: 'Klucz Google API',
     severity: 'high',
-    re: /\bAIza[0-9A-Za-z_-]{35}\b/,
+    re: KEY_SHAPES.GOOGLE,
     fix: 'Ogranicz klucz do domen/API albo przenieś go na serwer.'
   },
   {
     id: 'openai-key',
     title: 'Klucz OpenAI',
     severity: 'critical',
-    re: /\bsk-(?!ant-)(proj-)?[A-Za-z0-9_-]{32,}\b/,
+    re: KEY_SHAPES.OPENAI,
     fix: 'Unieważnij klucz na platform.openai.com.'
   },
   {
     id: 'anthropic-key',
     title: 'Klucz Anthropic',
     severity: 'critical',
-    re: /\bsk-ant-[A-Za-z0-9_-]{32,}\b/,
+    re: KEY_SHAPES.ANTHROPIC,
     fix: 'Unieważnij klucz w konsoli Anthropic.'
   },
   {
@@ -82,7 +83,7 @@ export const SECRET_RULES: Rule[] = [
     id: 'jwt',
     title: 'Token JWT w kodzie',
     severity: 'medium',
-    re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/,
+    re: KEY_SHAPES.JWT,
     fix: 'Nie zapisuj tokenów w kodzie; pobieraj je w czasie działania.'
   },
   {
@@ -179,8 +180,6 @@ export const CODE_RULES: Rule[] = [
   }
 ]
 
-const mask = (value: string) => (value.length <= 8 ? '••••' : `${value.slice(0, 4)}••••${value.slice(-2)}`)
-
 export function scanText(file: string, text: string, kind: 'secrets' | 'code'): AuditFinding[] {
   const rules = kind === 'secrets' ? SECRET_RULES : CODE_RULES
   const findings: AuditFinding[] = []
@@ -203,7 +202,7 @@ export function scanText(file: string, text: string, kind: 'secrets' | 'code'): 
         rule: rule.id,
         severity: rule.severity,
         title: rule.title,
-        detail: kind === 'secrets' ? `Znaleziono: ${mask(m[0])}` : line.trim().slice(0, 160),
+        detail: kind === 'secrets' ? `Znaleziono: ${maskKey(m[0])}` : line.trim().slice(0, 160),
         file,
         line: i + 1,
         fix: rule.fix

@@ -8,6 +8,8 @@ import {
   FolderOpen,
   Inbox,
   Languages,
+  Eye,
+  EyeOff,
   FolderPlus,
   GraduationCap,
   History,
@@ -23,6 +25,11 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toggleItemLabel } from '@shared/labels'
+import { paletteSession } from '@shared/palette-session'
+import { hourFromNow, isPinned, isSettled, isSnoozed } from '@shared/session-park'
+import { useLayout } from '../store/layout'
+import { useNow } from './SessionParkControls'
+import { useChats } from '../store/chats'
 import { resolveTheme } from '@shared/themes'
 import { api } from '../lib/api'
 import { formatShortcut } from '../lib/shortcuts'
@@ -54,7 +61,10 @@ const fuzzy = (text: string, query: string): boolean => {
 
 export function Palette() {
   const state = useApp()
+  const layout = useLayout()
+  const chats = useChats((s) => s.chats)
   const [query, setQuery] = useState('')
+  const paletteNow = useNow()
   const [active, setActive] = useState(0)
   const input = useRef<HTMLInputElement>(null)
   const close = () => state.set({ paletteOpen: false })
@@ -166,6 +176,13 @@ export function Palette() {
         )
       },
       {
+        id: 'act:mask',
+        group: 'Akcje',
+        label: state.settings?.maskPrivate ? 'Pokaż dane prywatne' : 'Ukryj dane prywatne na czas udostępniania ekranu',
+        icon: state.settings?.maskPrivate ? Eye : EyeOff,
+        run: () => void attempt(() => state.saveSettings({ maskPrivate: !state.settings?.maskPrivate }))
+      },
+      {
         id: 'act:shell',
         group: 'Akcje',
         label: 'Nowy terminal',
@@ -231,8 +248,48 @@ export function Palette() {
         run: () => state.set({ tourOpen: true })
       }
     )
+    const known = new Set([...state.terminals.map((t) => t.id), ...chats.map((c) => c.id)])
+    const session = paletteSession(layout, known)
+    if (session) {
+      const park = state.parks[session]
+      const now = paletteNow
+      const apply = (patch: Parameters<typeof api.sessionPark>[1]) =>
+        void attempt(async () => state.set({ parks: await api.sessionPark(session, patch) }))
+      const pinned = isPinned(park)
+      const snoozed = isSnoozed(park, now)
+      const settled = isSettled(park)
+      list.push(
+        {
+          id: 'session:pin',
+          group: 'Sesja',
+          label: pinned ? 'Odepnij bieżącą sesję' : 'Przypnij bieżącą sesję',
+          run: () => apply({ pinned: !pinned })
+        },
+        {
+          id: 'session:snooze',
+          group: 'Sesja',
+          label: snoozed ? 'Obudź bieżącą sesję' : 'Odłóż bieżącą sesję na godzinę',
+          run: () => apply({ snoozeUntil: snoozed ? null : hourFromNow(now) })
+        },
+        {
+          id: 'session:settle',
+          group: 'Sesja',
+          label: settled ? 'Otwórz bieżącą sesję ponownie' : 'Oznacz bieżącą sesję jako załatwioną',
+          run: () => {
+            if (settled) return apply({ settledAt: null })
+            void attempt(async () => {
+              state.set({ parks: await api.sessionPark(session, { settledAt: Date.now() }) })
+              const result = await api.sessionSettleActions(session)
+              if (!result.ran) return
+              if (result.ok) state.toast('ok', 'Sesja załatwiona. Polecenie sprzątania z repozytorium zadziałało.')
+              else throw new Error(`Polecenie sprzątania z repozytorium nie powiodło się: ${result.message}`)
+            })
+          }
+        }
+      )
+    }
     return list
-  }, [state])
+  }, [state, layout, chats, paletteNow])
 
   const filtered = commands.filter((c) => !query || fuzzy(`${c.label} ${c.hint || ''}`, query)).slice(0, 40)
 

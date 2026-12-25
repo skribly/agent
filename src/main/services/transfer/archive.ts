@@ -59,7 +59,14 @@ export interface TransferEnv {
 
 const ARCHIVE_LIMIT = 50 * 1024 * 1024
 const TASK_ROOTS = ['.skribly', '.skryba']
-const SETTINGS_BLOCKED = new Set(['controlApi', 'customAgents', 'machines', 'shareBrowserWithAgents', 'cdpPort'])
+const SETTINGS_BLOCKED = new Set([
+  'controlApi',
+  'customAgents',
+  'machines',
+  'shareBrowserWithAgents',
+  'cdpPort',
+  'autoUpdateAgents'
+])
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 const rec = (v: unknown): Record<string, unknown> | undefined =>

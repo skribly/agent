@@ -16,6 +16,7 @@ import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { emit } from '../../bus'
+import { terminalEvents } from '../pty'
 import { which, windowsCommand } from '../../env'
 import { fingerprint } from '@shared/hash'
 import type { Approval, ApprovalKind, ApprovalOption, ApprovalResult } from '@shared/approval'
@@ -91,6 +92,7 @@ export async function acpRegistryChoices(refresh = false): Promise<AcpRegistryCh
 
 function publish(pane: Pane): void {
   emit('term:status', { ...pane.info })
+  terminalEvents.emit('status', { ...pane.info })
 }
 
 function setStatus(pane: Pane, status: TerminalStatus): void {
@@ -128,13 +130,15 @@ function approvalOf(pending: Pending): Approval {
     seen.add(kind)
     options.push({ label: String(option.name || option.optionId).slice(0, 120), kind, keys: option.optionId })
   }
-  const title = pending.request.toolCall?.title
+  const title = String(pending.request.toolCall?.title ?? '')
+  const question = title ? 'Agent prosi o zgodę: ' + title : 'Agent prosi o zgodę'
   return {
-    question: (title ? 'Agent prosi o zgodę: ' + title : 'Agent prosi o zgodę').slice(0, 240),
-    ...(title ? { command: String(title).slice(0, 600) } : {}),
+    question: question.slice(0, 240),
+    ...(title ? { command: title.slice(0, 600) } : {}),
     options,
     fingerprint: pending.key,
-    complete: true
+    complete: title.length <= 600,
+    questionWhole: question.length <= 240
   }
 }
 

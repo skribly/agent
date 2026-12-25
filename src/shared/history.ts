@@ -6,7 +6,9 @@
  * - isSessionId: the one check a session id passes before it may reach a command line. Only the canonical
  *   UUID form is accepted, so a name taken from a file can never carry a shell character or an option.
  * - cleanTitle: turns the first user message of a session into one short, plain line for display inside the app.
- * - filterSessions: search by text and filter by agent and by project, newest first.
+ * - filterSessions: search by text and filter by agent and by project, newest first. Text in double quotes is a phrase
+  (queryTerms) that must appear together and in order, with any run of spaces between its words; an opening quote
+  without a closing one is ignored, so the words after it are searched one by one while the person is still typing.
  * Everything here is pure, so it is tested without Electron.
  *
  * The first message of a session is cut to one plain line; text that the agents put in front of the real first message
@@ -54,20 +56,31 @@ export interface HistoryFilter {
 }
 
 const norm = (s: string): string => s.toLocaleLowerCase()
+const squash = (s: string): string => s.replace(/\s+/g, ' ')
+
+export function queryTerms(query: string): { words: string[]; phrases: string[] } {
+  const phrases: string[] = []
+  const rest = norm(query).replace(/"([^"]*)"/g, (_, inner: string) => {
+    const phrase = squash(inner).trim()
+    if (phrase) phrases.push(phrase)
+    return ' '
+  })
+  return { words: rest.replace(/"/g, ' ').split(/\s+/).filter(Boolean), phrases }
+}
 
 export function filterSessions(
   sessions: readonly HistorySession[],
   filter: HistoryFilter,
   agentName: (id: AgentId) => string = (id) => id
 ): HistorySession[] {
-  const words = norm(filter.query).split(/\s+/).filter(Boolean)
+  const { words, phrases } = queryTerms(filter.query)
   return sessions
     .filter((s) => filter.agent === 'all' || s.agent === filter.agent)
     .filter((s) => !filter.project || s.project === filter.project)
     .filter((s) => {
-      if (!words.length) return true
+      if (!words.length && !phrases.length) return true
       const hay = norm([s.title, s.cwd, s.branch, s.projectName, agentName(s.agent), s.id].filter(Boolean).join(' '))
-      return words.every((w) => hay.includes(w))
+      return words.every((w) => hay.includes(w)) && phrases.every((p) => squash(hay).includes(p))
     })
     .toSorted((a, b) => b.endedAt - a.endedAt || a.key.localeCompare(b.key))
 }

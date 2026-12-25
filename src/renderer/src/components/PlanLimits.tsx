@@ -3,18 +3,20 @@
  *
  * - TitleLimits: one compact button per agent that has live numbers (Claude Code from the status-line recorder, Codex
  *   from its newest session file), showing the most used window; the tooltip and the accessible name list every
- *   window with its reset time, and the button opens Settings → Cost. It reads on mount, when the window comes back
+ *   window with its reset time and whether its use runs ahead of or behind an even pace, an arrow marks a most used
+ *   window that runs ahead, and the button opens Settings → Cost. It reads on mount, when the window comes back
  *   and every REFRESH_MS while the window is visible; the timer stops while it is hidden, and nothing runs with the
  *   switch off. A window from WARN_AT percent shows as a warning. Hidden below 1100 px of window width by CSS, so the
  *   narrow title bar keeps its search and actions.
  * - LimitsSettings: the switch and the Claude Code recorder, installed or removed only after a confirmation that
  *   names the file it changes and says what happens to a status line the person already has.
  */
-import { Gauge } from 'lucide-react'
+import { Gauge, TrendingUp } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import {
   REFRESH_MS,
   highest,
+  limitPace,
   limitTone,
   windowSpan,
   type AgentLimits,
@@ -38,16 +40,30 @@ const spanLabel = (w: LimitWindow): string => {
   return unit === 'h' ? `${n} h` : `${n} ${tr(n === 1 ? 'dzień' : 'dni')}`
 }
 
-const windowLine = (w: LimitWindow): string => {
-  const used = `${spanLabel(w)}: ${Math.round(w.usedPercent)}%`
-  return w.resetsAt ? `${used}, ${tr('odnowi się')} ${dateTime(new Date(w.resetsAt))}` : used
+const paceText = (w: LimitWindow, at: number): string => {
+  const pace = limitPace(w, at)
+  if (!pace) return ''
+  if (pace.state === 'even') return tr('w równym tempie')
+  return pace.state === 'ahead'
+    ? tr(`${pace.points} pkt przed równym tempem`)
+    : tr(`${pace.points} pkt za równym tempem`)
 }
+
+const windowLine = (w: LimitWindow, at: number): string =>
+  [
+    `${spanLabel(w)}: ${Math.round(w.usedPercent)}%`,
+    paceText(w, at),
+    w.resetsAt ? `${tr('odnowi się')} ${dateTime(new Date(w.resetsAt))}` : ''
+  ]
+    .filter(Boolean)
+    .join(', ')
 
 function AgentLimit({ limits }: { limits: AgentLimits }) {
   const { setView } = useApp()
   const top = highest(limits)
   const tone = limitTone(top)
-  const lines = limits.windows.map(windowLine)
+  const lines = limits.windows.map((w) => windowLine(w, limits.at))
+  const ahead = limits.windows.some((w) => w.usedPercent === top && limitPace(w, limits.at)?.state === 'ahead')
   const name = `${AGENT_LABEL[limits.agent]}${limits.plan ? ` (${limits.plan})` : ''}`
   return (
     <Tooltip
@@ -72,6 +88,7 @@ function AgentLimit({ limits }: { limits: AgentLimits }) {
       >
         <Gauge size={13} aria-hidden="true" />
         <span>{AGENT_LABEL[limits.agent]}</span> <span className="num">{Math.round(top)}%</span>
+        {ahead && <TrendingUp size={12} aria-hidden="true" />}
       </Button>
     </Tooltip>
   )

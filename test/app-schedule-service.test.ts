@@ -2,6 +2,7 @@
  * Tests of the schedule service in the main process with its neighbours faked: an event schedule records its
  * baseline on the first readable list of issues (also an empty one) and fires on the first issue that appears
  * later, while a tick whose list cannot be read (gh fails or answers something unreadable) leaves the baseline alone.
+ * An action that fails says so once and is not started again on the next tick.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -21,8 +22,12 @@ vi.mock('../src/main/store', () => ({
 }))
 const run = vi.fn<() => Promise<{ code: number; stdout: string; stderr: string }>>()
 vi.mock('../src/main/env', () => ({ run, which: () => '/usr/bin/gh' }))
-vi.mock('../src/main/bus', () => ({ emit: () => undefined }))
+const errors: unknown[] = []
+vi.mock('../src/main/bus', () => ({
+  emit: (name: string, value: unknown) => void (name === 'schedule:error' && errors.push(value))
+}))
 vi.mock('../src/main/services/network', () => ({ isNetworkSwitchOn: () => false, guard: () => undefined }))
+vi.mock('../src/main/services/gh-account', () => ({ ghRun: () => run() }))
 vi.mock('../src/main/services/projects', () => ({ getProject: (id: string) => ({ id, path: '/tmp/p' }) }))
 vi.mock('../src/main/services/pipelines', () => ({
   pipelineRun: vi.fn<() => Promise<void>>(),
@@ -64,6 +69,7 @@ beforeEach(() => {
   files.set('schedules', [schedule])
   run.mockReset()
   createTerminal.mockClear()
+  errors.length = 0
 })
 afterEach(() => stopAppScheduler())
 
@@ -95,5 +101,32 @@ describe('an event schedule', () => {
     await tick(issues(4, 5))
     expect(createTerminal).not.toHaveBeenCalled()
     expect(stored()?.seenIds).toEqual(['4', '5'])
+  })
+})
+
+const failOnce = () => createTerminal.mockRejectedValueOnce(new Error('no agent'))
+
+describe('an action that fails', () => {
+  it('uses up the run of a clock schedule', async () => {
+    files.set('schedules', [{ ...schedule, trigger: { kind: 'at', at: '2026-01-01T08:00:00.000Z' } }])
+    failOnce()
+    startAppScheduler()
+    await vi.waitFor(() => expect(errors).toEqual([{ id: 's1', message: 'no agent' }]))
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    stopAppScheduler()
+    expect(stored()?.lastRunAt).toBeDefined()
+    startAppScheduler()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(createTerminal).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks the new issues as seen', async () => {
+    await tick(issues(1))
+    failOnce()
+    await tick(issues(1, 2))
+    await tick(issues(1, 2))
+    expect(createTerminal).toHaveBeenCalledTimes(1)
+    expect(errors).toHaveLength(1)
+    expect(stored()?.seenIds).toEqual(['2', '1'])
   })
 })

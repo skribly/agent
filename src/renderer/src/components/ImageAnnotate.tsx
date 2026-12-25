@@ -3,9 +3,11 @@
  * The person opens it from an attached image or from a preview-browser screenshot; saving writes a new
  * PNG (or the annotated data URL for a screenshot) and leaves the original file as it is.
  */
-import { Check, Pencil, Square, Undo2 } from 'lucide-react'
+import { Check, Pencil, Square, Type, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Modal } from './ui'
+import { TextField } from '@skribly/ui/forms'
+import { annotationText, annotationTextSize } from '@shared/image-annotate'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { tr } from '../i18n/current'
 
@@ -18,10 +20,11 @@ const COLORS: { value: string; label: string }[] = [
 const WIDTH = 3
 
 type Point = { x: number; y: number }
-type Tool = 'pen' | 'arrow' | 'box'
+type Tool = 'pen' | 'arrow' | 'box' | 'text'
 type Shape =
   | { tool: 'pen'; color: string; width: number; points: Point[] }
   | { tool: 'arrow' | 'box'; color: string; width: number; from: Point; to: Point }
+  | { tool: 'text'; color: string; at: Point; text: string; size: number }
 
 const pos = (e: ReactPointerEvent<HTMLCanvasElement>, canvas: HTMLCanvasElement): Point => {
   const r = canvas.getBoundingClientRect()
@@ -44,6 +47,15 @@ const arrowHead = (ctx: CanvasRenderingContext2D, from: Point, to: Point, size: 
 const paint = (ctx: CanvasRenderingContext2D, shape: Shape): void => {
   ctx.strokeStyle = shape.color
   ctx.fillStyle = shape.color
+  if (shape.tool === 'text') {
+    ctx.font = `600 ${shape.size}px system-ui, sans-serif`
+    ctx.textBaseline = 'top'
+    ctx.lineWidth = Math.max(2, shape.size / 6)
+    ctx.strokeStyle = shape.color === '#111827' ? '#f8fafc' : '#111827'
+    ctx.strokeText(shape.text, shape.at.x, shape.at.y)
+    ctx.fillText(shape.text, shape.at.x, shape.at.y)
+    return
+  }
   ctx.lineWidth = shape.width
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
@@ -89,6 +101,7 @@ export function ImageAnnotate({
   const [color, setColor] = useState<string>(COLORS[0].value)
   const [shapes, setShapes] = useState<Shape[]>([])
   const [draft, setDraft] = useState<Shape | null>(null)
+  const [label, setLabel] = useState('')
 
   const draw = useCallback(
     (next: Shape | null = draft) => {
@@ -111,18 +124,25 @@ export function ImageAnnotate({
   const down = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current
     if (!canvas) return
-    canvas.setPointerCapture(e.pointerId)
     const at = pos(e, canvas)
+    if (tool === 'text') {
+      const text = annotationText(label)
+      if (text)
+        setShapes((list) => [...list, { tool: 'text', color, at, text, size: annotationTextSize(canvas.width) }])
+      return
+    }
+    canvas.setPointerCapture(e.pointerId)
     setDraft(
       tool === 'pen'
         ? { tool: 'pen', color, width: WIDTH, points: [at] }
-        : { tool, color, width: WIDTH, from: at, to: at }
+        : { tool: tool as 'arrow' | 'box', color, width: WIDTH, from: at, to: at }
     )
   }
 
   const move = (e: ReactPointerEvent<HTMLCanvasElement>) => {
     if (!draft || !canvasRef.current) return
     const at = pos(e, canvasRef.current)
+    if (draft.tool === 'text') return
     const next: Shape = draft.tool === 'pen' ? { ...draft, points: [...draft.points, at] } : { ...draft, to: at }
     setDraft(next)
     draw(next)
@@ -168,6 +188,18 @@ export function ImageAnnotate({
           <Button variant={tool === 'box' ? 'primary' : 'outline'} size="sm" onPress={() => setTool('box')}>
             <Square size={13} /> {tr('Prostokąt')}
           </Button>
+          <Button variant={tool === 'text' ? 'primary' : 'outline'} size="sm" onPress={() => setTool('text')}>
+            <Type size={13} /> {tr('Tekst')}
+          </Button>
+          {tool === 'text' && (
+            <TextField
+              value={label}
+              onChange={setLabel}
+              label={tr('Tekst do wpisania na obrazie')}
+              placeholder={tr('Tekst do wpisania na obrazie')}
+              maxLength={120}
+            />
+          )}
           <span className="grow" />
           {COLORS.map((c) => (
             <button

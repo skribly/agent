@@ -9,51 +9,75 @@
  * and what it takes from a parent is read in that parent's own commits unless the remote has them already; a blob or a
  * tree pushed directly is read whole. The log is split by a random marker drawn for each run, and a file name is taken
  * only from the header that follows a "diff" line, so a message or a line of a file that looks like a diff cannot
- * hide text. Paths listed in the repository's own .tools/private-terms.allow (one glob per line, `#` starts a comment;
- * `*` stays inside a folder, `**` crosses folders, a path ending in `/` is a folder) are not scanned: the files that
- * hold private terms on purpose. sync-tools never copies or removes that file. Author, committer and tagger addresses
- * are checked unless the remote is known not to be public: a local folder, or a repository marked "public": false in
+ * hide text. The names of the files a commit adds, changes or removes, the name of an annotated tag and the names the
+ * pushed refs get on the remote (--refs) are read like text; a name that holds a term is never printed. Paths listed in
+ * the repository's own .tools/private-terms.allow (one glob per line, `#` starts a comment; `*` stays inside a folder,
+ * `**` crosses folders, a path ending in `/` is a folder) are not scanned: the files that hold private terms on
+ * purpose. sync-tools never copies or removes that file. Names and addresses of author, committer and tagger are
+ * checked unless the remote is known not to be public: a local folder, or a repository marked "public": false in
  * .tools/synced-from.json or listed without "public": true in .tools/repos.json or .tools/repos.private.json. A remote
  * that is public (marked "public": true there, named in "publicRepos", where `*` matches inside a name, or recorded
  * public in synced-from.json), one whose address cannot be read, and one nobody marked are all checked: the scan fails
- * closed. SSH host aliases, ports, user names and a trailing path are read past, so git@github-work:owner/name.git and
- * ssh://git@github.com:22/owner/name both name owner/name. A hit names the object, the file and line (or the message or
- * address) and the term's position in the list, never the term. Without the private list there is nothing to compare
- * with, so the scan says so and passes.
- * Usage: node .tools/check-push-terms.mjs <remote> [<url>] --tips <sha,...> [--terms <file>]
- * Exits 0 with no hit, 1 with hits, 2 on wrong usage, 3 when the list exists but cannot be used (not JSON, no "terms"
- * array or no word in it), so the hook refuses the push. Zero dependencies, Node 26.
+ * closed. Ports, user names and a trailing path are read past, so ssh://git@github.com:22/owner/name names owner/name.
+ * The private marks are about repositories on GitHub, so they count only for a remote there: an SSH alias is resolved
+ * with `ssh -G`, and another or an unknown host counts as public. A hit names the object, the file and line (or the
+ * message or address) and the term's position in the list, never the term. Without a list at the default place there is
+ * nothing to compare with, so the scan says so and passes; a list that was named and is not there refuses the push.
+ * Usage: node .tools/check-push-terms.mjs <remote> [<url>] --tips <sha,...> [--refs "<ref> ..."] [--terms <file>]
+ * Exits 0 with no hit, 1 with hits, 2 on wrong usage, 3 when the list exists but cannot be used (not readable, not JSON,
+ * no "terms" array or no word in it) or was named and is missing, so the hook refuses the push.
+ * Zero dependencies, Node 26.
  */
 import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HELP = `check-push-terms.mjs: refuse a push that publishes a private term.
 
-Usage: node .tools/check-push-terms.mjs <remote> [<url>] --tips <sha,...> [--terms <file>]
+Usage: node .tools/check-push-terms.mjs <remote> [<url>] --tips <sha,...> [--refs "<ref> ..."] [--terms <file>]
 
   <remote>        the remote's name (or URL) as git passes it to pre-push
   <url>           the remote's URL (default: git remote get-url <remote>)
   --tips <list>   the local objects of the pushed refs (commits, tags, ...), separated by commas
+  --refs <list>   the names the refs get on the remote, separated by spaces
   --terms <file>  the private word list (default: $SKRIBLY_PRIVATE_TERMS, else ~/.skribly/private-terms.json)
   --help          print this text
 
 Allow file: .tools/private-terms.allow, one path glob per line.
-Exit code 0 with no hit, 1 with hits, 2 on wrong usage, 3 when the private list exists but cannot be used.`
+Exit code 0 with no hit, 1 with hits, 2 on wrong usage, 3 when the private list cannot be used, or was named and is missing.`
 
 const out = (text) => process.stdout.write(`${text}\n`)
 const err = (text) => process.stderr.write(`${text}\n`)
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-export function loadTerms(file) {
-  if (!file || !existsSync(file)) return { missing: true, terms: [] }
+function isAbsent(file) {
+  try {
+    lstatSync(file)
+    return false
+  } catch (error) {
+    return error?.code === 'ENOENT'
+  }
+}
+
+export function loadTerms(file, { named = false } = {}) {
+  if (isAbsent(file)) {
+    return named
+      ? { missing: false, terms: [], problem: 'it was named and is not there' }
+      : { missing: true, terms: [] }
+  }
+  let text
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch (error) {
+    return { missing: false, terms: [], problem: `it cannot be read (${error?.code ?? 'error'})` }
+  }
   let data
   try {
-    data = JSON.parse(readFileSync(file, 'utf8'))
+    data = JSON.parse(text)
   } catch (error) {
     return {
       missing: false,
@@ -110,25 +134,36 @@ function pathRepo(path) {
 
 export function parseRemote(url) {
   const text = String(url ?? '').trim()
-  if (!text) return { local: false, repo: null }
+  if (!text) return { local: false, host: '', repo: null }
   const scheme = /^([a-z][a-z0-9+.-]*):\/\/(.*)$/is.exec(text)
   if (scheme) {
-    if (scheme[1].toLowerCase() === 'file') return { local: true, repo: null }
+    if (scheme[1].toLowerCase() === 'file') return { local: true, host: '', repo: null }
     const rest = scheme[2].replace(/^[^@/]*@/, '')
     const slash = rest.indexOf('/')
     const authority = slash === -1 ? rest : rest.slice(0, slash)
     let path = slash === -1 ? '' : rest.slice(slash)
     const colon = authority.indexOf(':')
     if (colon !== -1 && !/^\d*$/.test(authority.slice(colon + 1))) path = `${authority.slice(colon + 1)}${path}`
-    return { local: false, repo: pathRepo(path) }
+    const host = (colon === -1 ? authority : authority.slice(0, colon)).toLowerCase()
+    return { local: false, isSsh: /ssh/i.test(scheme[1]), host, repo: pathRepo(path) }
   }
   const scp = /^(?:[^@/\s]+@)?([^:/\s]+):(.*)$/s.exec(text)
-  if (scp && !/^[a-z]$/i.test(scp[1])) return { local: false, repo: pathRepo(scp[2]) }
-  return { local: true, repo: null }
+  if (scp && !/^[a-z]$/i.test(scp[1]))
+    return { local: false, isSsh: true, host: scp[1].toLowerCase(), repo: pathRepo(scp[2]) }
+  return { local: true, host: '', repo: null }
 }
 
-export function repoOfUrl(url) {
-  return parseRemote(url).repo
+const GITHUB_HOSTS = new Set(['github.com', 'www.github.com', 'ssh.github.com'])
+
+function isOnGitHub({ host, isSsh }) {
+  if (GITHUB_HOSTS.has(host)) return true
+  if (!isSsh || !/^[a-z0-9][a-z0-9._-]*$/.test(host)) return false
+  try {
+    const config = execFileSync('ssh', ['-G', host], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    return GITHUB_HOSTS.has((/^hostname (.*)$/m.exec(config)?.[1] ?? '').trim().toLowerCase())
+  } catch {
+    return false
+  }
 }
 
 function readJson(file) {
@@ -185,7 +220,10 @@ export function addressCheck(root, url) {
   if (listed(publicRepos(root), remote.repo)) return { checked: true, why: 'the remote is public' }
   const record = readJson(join(root, '.tools', 'synced-from.json'))
   if (record?.public === true && !record.repo) return { checked: true, why: 'this repository is recorded public' }
-  if (privateRepos(root).has(remote.repo)) return { checked: false, why: 'the remote is not public' }
+  if (privateRepos(root).has(remote.repo)) {
+    if (isOnGitHub(remote)) return { checked: false, why: 'the remote is not public' }
+    return { checked: true, why: 'the remote is not on GitHub, so it counts as public' }
+  }
   return { checked: true, why: 'nothing says the remote is private, so it counts as public' }
 }
 
@@ -216,7 +254,33 @@ export function newMarker() {
 }
 
 export function logFormat(marker) {
-  return `--format=${marker} commit %h%n%ae%n%ce%n%B%n${marker} end`
+  return `--format=${marker} commit %h%n%ae%n%ce%n%an%n%cn%n%B%n${marker} end`
+}
+
+const IDENTITY = [
+  ['author', 'author address'],
+  ['committer', 'committer address'],
+  ['authorName', 'author name'],
+  ['committerName', 'committer name']
+]
+
+function shownPath(path, matchers) {
+  return matchers.some((matcher) => matcher.re.test(path)) ? '(a name with a private term)' : path
+}
+
+export function scanNames(log, { matchers, allow, marker }) {
+  const hits = []
+  let commit = '?'
+  for (const raw of log.split('\0')) {
+    const text = raw.replace(/^\n+/, '')
+    if (text.startsWith(marker)) {
+      commit = text.slice(marker.length).trim()
+      continue
+    }
+    if (text === '' || allow.some((re) => re.test(text))) continue
+    for (const matcher of matchers) if (matcher.re.test(text)) hits.push(`commit ${commit} file name ${matcher.label}`)
+  }
+  return [...new Set(hits)]
 }
 
 export function scanLog(log, { matchers, allow, checkAddresses, marker }) {
@@ -238,14 +302,10 @@ export function scanLog(log, { matchers, allow, checkAddresses, marker }) {
       path = null
       continue
     }
-    if (state === 'author') {
-      if (checkAddresses) test(raw, `commit ${commit} author address`)
-      state = 'committer'
-      continue
-    }
-    if (state === 'committer') {
-      if (checkAddresses) test(raw, `commit ${commit} committer address`)
-      state = 'message'
+    const identity = IDENTITY.findIndex(([name]) => name === state)
+    if (identity !== -1) {
+      if (checkAddresses) test(raw, `commit ${commit} ${IDENTITY[identity][1]}`)
+      state = IDENTITY[identity + 1]?.[0] ?? 'message'
       continue
     }
     if (state === 'message') {
@@ -277,7 +337,7 @@ export function scanLog(log, { matchers, allow, checkAddresses, marker }) {
     const prefix = raw.slice(0, columns)
     if (prefix.length < columns || prefix.includes('-') || /[^ +]/.test(prefix)) continue
     if (prefix.includes('+') && (path === null || !allow.some((re) => re.test(path))))
-      test(raw.slice(columns), `commit ${commit} ${path ?? '?'}:${line}`)
+      test(raw.slice(columns), `commit ${commit} ${path === null ? '?' : shownPath(path, matchers)}:${line}`)
     line += 1
   }
   return [...new Set(hits)]
@@ -295,8 +355,15 @@ export function readTag(body) {
   const head = at === -1 ? body : body.slice(0, at)
   const message = at === -1 ? '' : body.slice(at + 2)
   const field = (name) => (new RegExp(`^${name} (.*)$`, 'm').exec(head) ?? [])[1] ?? ''
-  const tagger = /<([^>]*)>/.exec(field('tagger'))
-  return { object: field('object'), type: field('type'), tagger: tagger ? tagger[1] : '', message }
+  const tagger = /^(.*?) ?<([^>]*)>/.exec(field('tagger'))
+  return {
+    object: field('object'),
+    type: field('type'),
+    name: field('tag'),
+    tagger: tagger ? tagger[2] : '',
+    taggerName: tagger ? tagger[1] : '',
+    message
+  }
 }
 
 function scanObjects(tips, { matchers, allow, checkAddresses }) {
@@ -318,7 +385,11 @@ function scanObjects(tips, { matchers, allow, checkAddresses }) {
       const short = sha.slice(0, 10)
       if (type === 'tag') {
         const tag = readTag(git('cat-file', 'tag', sha))
-        if (checkAddresses) test(tag.tagger, `tag ${short} tagger address`)
+        test(tag.name, `tag ${short} name`)
+        if (checkAddresses) {
+          test(tag.tagger, `tag ${short} tagger address`)
+          test(tag.taggerName, `tag ${short} tagger name`)
+        }
         for (const text of tag.message.split('\n')) test(text, `tag ${short} message`)
         sha = tag.object
         continue
@@ -329,8 +400,10 @@ function scanObjects(tips, { matchers, allow, checkAddresses }) {
         for (const entry of git('ls-tree', '-r', '-z', sha).split('\0').filter(Boolean)) {
           const [meta, path] = entry.split('\t')
           const [, kind, blob] = meta.split(' ')
-          if (kind === 'blob' && !allowed(path))
-            scanText(git('cat-file', 'blob', blob), `tree ${short} ${path}`, matchers, hits)
+          if (allowed(path)) continue
+          test(path, `tree ${short} file name`)
+          if (kind === 'blob')
+            scanText(git('cat-file', 'blob', blob), `tree ${short} ${shownPath(path, matchers)}`, matchers, hits)
         }
       } else hits.push(`object ${short} could not be read (type ${type || 'unknown'})`)
       break
@@ -344,7 +417,7 @@ function main(argv) {
     out(HELP)
     return 0
   }
-  const valued = new Set(['--tips', '--terms'])
+  const valued = new Set(['--tips', '--refs', '--terms'])
   const value = (flag) => {
     const at = argv.indexOf(flag)
     return at === -1 ? undefined : argv[at + 1]
@@ -356,16 +429,16 @@ function main(argv) {
     return 2
   }
   const [remote, givenUrl] = positional
-  const termsFile =
-    value('--terms') ?? process.env.SKRIBLY_PRIVATE_TERMS ?? join(homedir(), '.skribly', 'private-terms.json')
-  const list = loadTerms(termsFile)
+  const named = value('--terms') || process.env.SKRIBLY_PRIVATE_TERMS
+  const termsFile = named || join(homedir(), '.skribly', 'private-terms.json')
+  const list = loadTerms(termsFile, { named: Boolean(named) })
   if (list.missing) {
     out('check-push-terms: no private term list on this machine; the scan is skipped')
     return 0
   }
   if (list.problem) {
     err(
-      `check-push-terms: the private term list ${termsFile} cannot be used: ${list.problem}; fix it, or move it away to skip the scan`
+      `check-push-terms: the private term list ${termsFile} cannot be used: ${list.problem}; fix it, or name another one`
     )
     return 3
   }
@@ -385,6 +458,10 @@ function main(argv) {
   const allow = readAllow(root)
   const objects = scanObjects(tips, { matchers, allow, checkAddresses })
   const hits = [...objects.hits]
+  for (const [index, ref] of (value('--refs') ?? '').split(/\s+/).filter(Boolean).entries()) {
+    for (const matcher of matchers)
+      if (matcher.re.test(ref)) hits.push(`pushed ref #${index + 1} name ${matcher.label}`)
+  }
   if (objects.commits.length > 0) {
     const marker = newMarker()
     const log = git(
@@ -403,6 +480,18 @@ function main(argv) {
       `--remotes=${remote}`
     )
     hits.push(...scanLog(log, { matchers, allow, checkAddresses, marker }))
+    const names = git(
+      'log',
+      '-z',
+      '--name-only',
+      '--no-renames',
+      '--diff-merges=dense-combined',
+      `--format=${marker}%h`,
+      ...objects.commits,
+      '--not',
+      `--remotes=${remote}`
+    )
+    hits.push(...scanNames(names, { matchers, allow, marker }))
   }
   const unique = [...new Set(hits)]
   for (const hit of unique) out(hit)

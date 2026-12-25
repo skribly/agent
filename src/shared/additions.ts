@@ -249,6 +249,15 @@ export function findSecret(text: string): string | undefined {
   return undefined
 }
 
+export function secretRanges(text: string): Array<[start: number, end: number]> {
+  return SECRET_PATTERNS.flatMap(([, re]) =>
+    Array.from(text.matchAll(new RegExp(re.source, `${re.flags}g`)), (m): [number, number] => [
+      m.index,
+      m.index + m[0].length
+    ])
+  )
+}
+
 const refuseSecret = (text: string | undefined): void => {
   if (text && findSecret(text))
     throw new AdditionError(

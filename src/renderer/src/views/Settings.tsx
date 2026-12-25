@@ -81,11 +81,13 @@ import { PromptLibrary } from '../components/PromptSuggest'
 import { PermissionModeSelect } from '../components/PermissionModePicker'
 import { VcsSettings } from '../components/VcsSettings'
 import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '../components/Install'
+import { LOGIN_AGENTS } from '../lib/first-agent'
 import { PrivacySettings } from '../components/PrivacySettings'
 import { PolicySettings } from '../components/PolicySettings'
 import { CostSettings } from '../components/CostSettings'
 import { TransferSettings } from '../components/TransferSettings'
 import { api, isMac, platform } from '../lib/api'
+import { reloadNames } from '../lib/mask'
 import { UPDATE_TEXT } from '../lib/update-text'
 import { AboutSettings } from '../components/AboutSettings'
 import { NAV, NAV_BOTTOM } from '../nav'
@@ -94,11 +96,14 @@ import { repoNameFromPath, type ProjectRepo } from '@shared/project-repos'
 import { LanguageSelect } from '../i18n/LanguagePicker'
 import { LanguageSettings } from '../components/LanguageSettings'
 import { LayoutSettings } from '../components/LayoutSettings'
+import { engineName, SEARCH_ENGINES } from '@shared/browser-search'
 import { PrefRow, PrefSelect, ResetSetting } from '../components/PrefRow'
 import { searchSettings, SETTINGS_INDEX, type SettingEntry } from '../lib/settings-index'
 import { tr } from '../i18n/current'
 import { plural } from '../lib/format'
+import type { WorkRecordMode } from '@shared/work-record'
 import { validModelName } from '@shared/preferences'
+import { SETTLE_DAYS } from '@shared/session-settle'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { Checkbox, Input, SearchField, Select } from '@skribly/ui/forms'
@@ -710,6 +715,7 @@ function Trackers() {
           onClose={() => setEditing(undefined)}
           onSaved={(saved) => {
             setEditing(undefined)
+            void reloadNames()
             useApp.getState().toast('ok', `Zapisano tracker „${saved.name}”.`)
             void load().then(() => (saved.hasSecret ? test(saved.id) : undefined))
           }}
@@ -774,6 +780,16 @@ function Agents() {
           </Option>
           <DefaultModels settings={settings} />
           <Option
+            title="Aktualizuj CLI agentów automatycznie"
+            text="Gdy pojawi się nowsza wersja, aplikacja sama uruchomi w tle polecenie aktualizacji, to samo co pod przyciskiem Aktualizuj. Czeka, aż zamkniesz wszystkie sesje tego agenta. Dotyczy agentów zainstalowanych przez npm."
+          >
+            <Switch
+              on={settings.autoUpdateAgents}
+              onChange={(autoUpdateAgents) => void attempt(() => saveSettings({ autoUpdateAgents }))}
+              label="Aktualizuj CLI agentów automatycznie"
+            />
+          </Option>
+          <Option
             title="Podpowiedzi promptów"
             text="Podczas pisania do agenta pole wiadomości podpowiada skille projektu po znaku /, zapisane prompty i propozycje na start: wznowienie zadania, przegląd zmian, commit, naprawę nieudanego sprawdzenia, otwarty plik."
           >
@@ -825,9 +841,7 @@ function Agents() {
                   <div className="tiny muted ellipsis grow" style={{ fontFamily: 'var(--mono)' }} title={a.path}>
                     {a.path || a.command}
                   </div>
-                  {['claude', 'codex', 'cursor', 'gemini'].includes(a.id) && (
-                    <InstallButton tool={`login:${a.id}`} primary={false} small />
-                  )}
+                  {LOGIN_AGENTS.includes(a.id) && <InstallButton tool={`login:${a.id}`} primary={false} small />}
                 </div>
               ) : (
                 <div className="col" style={{ gap: 6 }}>
@@ -1439,6 +1453,31 @@ function Control({ settings }: { settings: Settings }) {
           />
         </Option>
         <Option
+          title="Załatwiaj sesje bez aktywności"
+          text="Bezczynna sesja agenta bez żadnej tury i bez wpisywania przez tyle dni dostaje znak „Załatwiona”. Otworzysz ją ponownie tym samym przyciskiem. Przypięte i odłożone sesje zostają."
+        >
+          <Choice
+            label="Załatwiaj sesje bez aktywności"
+            className="choice-narrow"
+            value={String(settings.settleAfterDays)}
+            onChange={(value) => save({ settleAfterDays: Number(value) })}
+            options={SETTLE_DAYS.map((n) => ({
+              value: String(n),
+              label: n ? `${n} ${tr(n === 1 ? 'dzień' : 'dni')}` : tr('Nigdy')
+            }))}
+          />
+        </Option>
+        <Option
+          title="Załatwiaj sesje po scaleniu pull requesta"
+          text="Gdy pull request gałęzi z katalogu sesji zostanie scalony, bezczynna sesja dostaje znak „Załatwiona”. Aplikacja pyta gh co 10 minut, tylko przy widocznym oknie."
+        >
+          <Switch
+            on={settings.settleMerged}
+            onChange={(settleMerged) => save({ settleMerged })}
+            label="Załatwiaj sesje po scaleniu pull requesta"
+          />
+        </Option>
+        <Option
           title="Katalog worktree"
           text="Gdzie powstają osobne kopie robocze dla agentów (pusty = ~/.skribly/worktrees/<repo>/<gałąź>). Usunięcie worktree nigdy nie kasuje gałęzi."
         >
@@ -1761,6 +1800,13 @@ function General({ settings }: { settings: Settings }) {
             label="Zamknięte okno zostawia aplikację w zasobniku"
           />
         </PrefRow>
+        <PrefSelect
+          label="Wyszukiwarka w przeglądarce aplikacji"
+          setting="searchEngine"
+          value={settings.searchEngine}
+          items={SEARCH_ENGINES.map((id) => ({ id, label: engineName(id) }))}
+          onChange={(searchEngine) => save({ searchEngine })}
+        />
         <PrefSelect
           label="Format daty"
           setting="formats"
@@ -2452,6 +2498,45 @@ function TrackerSessionReporting({ projectId }: { projectId: string }) {
           void attempt(() => api.trackerSessionReportingSet(projectId, value))
         }}
       />
+      {on ? <TrackerWorkRecord projectId={projectId} /> : null}
+    </div>
+  )
+}
+
+function TrackerWorkRecord({ projectId }: { projectId: string }) {
+  const [mode, setMode] = useState<WorkRecordMode>('off')
+  useEffect(() => {
+    let live = true
+    void api.trackerWorkRecordGet(projectId).then((value) => {
+      if (live) setMode(value)
+      return value
+    })
+    return () => {
+      live = false
+    }
+  }, [projectId])
+  return (
+    <div className="setting-extra">
+      <Select
+        label="Zapis pracy agenta w Trackerze"
+        items={[
+          { id: 'off', label: 'Nie wysyłaj' },
+          { id: 'api', label: 'Wysyłaj, płacę za API' },
+          { id: 'subscription', label: 'Wysyłaj, mam abonament' }
+        ]}
+        selectedKey={mode}
+        onSelectionChange={(k) => {
+          const next = String(k) as WorkRecordMode
+          setMode(next)
+          void attempt(() => api.trackerWorkRecordSet(projectId, next))
+        }}
+      />
+      <div className="meta">
+        Osobny wybór, wyłączony domyślnie. Po każdej skończonej turze Tracker dostaje liczbę tokenów z plików agenta, a
+        do tego skrót AGENTS.md i pytania agenta, na które odpowiadasz przyciskami aplikacji. Z pytania i jego polecenia
+        trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy
+        są ukryte. Koszt trafia tam tylko przy płatnym API, według cennika aplikacji.
+      </div>
     </div>
   )
 }

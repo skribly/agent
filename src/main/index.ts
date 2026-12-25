@@ -12,7 +12,8 @@
  * was closed (and so destroyed) instead of touching it; under the end-to-end switch of window-show.ts the first window
  * shows without taking the focus. measure.ts is the second import and does nothing unless the app
  * is started with --measure (scripts/measure.mjs). The tray icon follows Settings (tray.show), and on Windows and Linux
- * closing the last window quits unless the person keeps the app in the tray (tray.closeToTray).
+ * closing the last window quits unless the person keeps the app in the tray (tray.closeToTray). A session can have a
+ * window of its own (session-windows.ts); those windows load the same page and close with the main one.
  * Two start flags leave before the single-instance lock, any Chromium switch or any window: `--skribly-cli <args>` runs
  * the `skribly` command headless (cli-mode.ts) and `--self-test-secrets` checks the password store and exits
  * (services/selftest.ts). Everything else, the app itself, starts in startApp. A development build started through the
@@ -33,6 +34,7 @@ import { isForkBuild } from './fork-build'
 import { fork } from './plugin-host/fork'
 import { registerIpc } from './ipc'
 import { startup } from './startup'
+import { startKeepAwake } from './services/keep-awake'
 import { initDesignDownloads } from './services/integrations'
 import { setConfirmWindow, startControl, stopControl } from './services/control'
 import { stopRemoteView } from './services/remote-view'
@@ -49,6 +51,8 @@ import { initUpdater, updateCheck } from './services/updater'
 import { watchTray } from './services/tray-state'
 import { watchTurns } from './services/turn-snapshots'
 import { watchAutoCompact } from './services/auto-compact'
+import { watchSessionSettle } from './services/session-settle'
+import { watchAgentClis } from './services/cli-auto-update'
 import { recoverPipelineRuns } from './services/pipelines'
 import { secureAppSession, secureMainWindow, secureSession } from './window-security'
 import { startDockerWatcher, stopDockerWatcher } from './services/docker'
@@ -61,9 +65,10 @@ import { loadWindowState, MIN_HEIGHT, MIN_WIDTH, saveWindowState, usableBounds }
 import { cliArgs, runCli } from './cli-mode'
 import { runSecretsSelfTest, selfTestingSecrets } from './services/selftest'
 import { showSecretsWarning } from './services/secrets-warning'
-import { onSecretsWarning } from './store'
+import { onSecretsWarning, readJson } from './store'
 import { registerPluginScheme } from './plugin-host/runtime'
 import { plugins } from './plugin-host/app'
+import { closeSessionWindows, setSessionWindowHost } from './session-windows'
 import { setPluginPageHost } from './plugin-host/page-view'
 import { linkFromArgv } from '@shared/deep-link'
 import { receiveDeepLink } from './services/deep-link'
@@ -78,14 +83,9 @@ const resources = app.isPackaged ? process.resourcesPath : path.join(here, '../.
 let win: BrowserWindow | undefined
 let tray: Tray | undefined
 
-function createWindow(): BrowserWindow {
+function appWindow(size: Electron.BrowserWindowConstructorOptions, hash?: string): BrowserWindow {
   const created = new BrowserWindow({
-    ...usableBounds(
-      loadWindowState(),
-      screen.getAllDisplays().map((d) => d.workArea)
-    ),
-    minWidth: MIN_WIDTH,
-    minHeight: MIN_HEIGHT,
+    ...size,
     show: false,
     title: 'Skribly Agent',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#111318' : '#FFFDF8',
@@ -106,6 +106,26 @@ function createWindow(): BrowserWindow {
       spellcheck: false
     }
   })
+  created.once('ready-to-show', () => (showsQuietly() ? created.showInactive() : created.show()))
+  secureMainWindow(created.webContents, appUrl, (url) => shell.openExternal(url))
+  if (process.env.ELECTRON_RENDERER_URL)
+    void created.loadURL(process.env.ELECTRON_RENDERER_URL + (hash ? `#${hash}` : ''))
+  else void created.loadFile(path.join(here, '../renderer/index.html'), hash ? { hash } : undefined)
+  return created
+}
+
+const createSessionWindow = (id: string): BrowserWindow =>
+  appWindow({ width: 960, height: 720, minWidth: 480, minHeight: 320 }, `session=${encodeURIComponent(id)}`)
+
+function createWindow(): BrowserWindow {
+  const created = appWindow({
+    ...usableBounds(
+      loadWindowState(),
+      screen.getAllDisplays().map((d) => d.workArea)
+    ),
+    minWidth: MIN_WIDTH,
+    minHeight: MIN_HEIGHT
+  })
   win = created
   if (loadWindowState().maximized) created.maximize()
   let saveTimer: ReturnType<typeof setTimeout> | undefined
@@ -123,13 +143,10 @@ function createWindow(): BrowserWindow {
   created.on('move', remember)
   created.on('maximize', remember)
   created.on('unmaximize', remember)
-  created.once('ready-to-show', () => (showsQuietly() ? created.showInactive() : created.show()))
   created.on('closed', () => {
     if (win === created) win = undefined
+    closeSessionWindows()
   })
-  secureMainWindow(created.webContents, appUrl, (url) => shell.openExternal(url))
-  if (process.env.ELECTRON_RENDERER_URL) void created.loadURL(process.env.ELECTRON_RENDERER_URL)
-  else void created.loadFile(path.join(here, '../renderer/index.html'))
   return created
 }
 
@@ -251,12 +268,14 @@ function startApp(): void {
       shellEnv: loadShellEnv,
       openWindow: (ready) => {
         registerIpc(appUrl, ready)
+        startKeepAwake()
         initDesignDownloads()
         initUiLanguage()
         onSecretsWarning(showSecretsWarning)
         createWindow()
         receiveDeepLink(linkFromArgv(process.argv))
         setConfirmWindow(() => (!win || win.isDestroyed() ? createWindow() : win))
+        setSessionWindowHost(createSessionWindow)
         setPluginPageHost(() => (!win || win.isDestroyed() ? undefined : win))
         refreshAppMenu()
         onUiLanguageChange(() => {
@@ -271,7 +290,7 @@ function startApp(): void {
       withPath: async () => {
         await restoreSessions().catch(() => 0)
         pruneAttention(listTerminals().map((t) => t.id))
-        pruneParks(listTerminals().map((t) => t.id))
+        pruneParks([...listTerminals(), ...readJson<Array<{ id: string }>>('chats', [])].map((s) => s.id))
       }
     })
     applySystemCertificates(getSettings().systemCertificates !== false)
@@ -282,6 +301,8 @@ function startApp(): void {
     watchTray(refreshTray, true)
     watchTurns()
     watchAutoCompact()
+    watchSessionSettle()
+    watchAgentClis()
     recoverPipelineRuns()
     onAttention((snapshot) => showBadge(snapshot.count))
     announceAttention()

@@ -6,14 +6,17 @@
  * search. A new .md, .markdown, .html or .htm tab opened from the file tree (no line to jump to) starts as a rendered
  * preview.
  * File contents live in the Monaco models (./models); only tab metadata is here. A new tab opens
- * next to the active one. A diff is fetched anew on every open, because the file may have changed. A full or
+ * next to the active one. A diff is fetched anew on every open, because the file may have changed; the diff of a commit
+ * never changes, so it is kept. A full or
  * blocked localStorage is tolerated silently.
  */
 
 import { create } from 'zustand'
 import type { SearchMatch } from '@shared/types'
+import type { CommitDiff, CommitFile } from '@shared/commit-files'
 import { markdownPreviewOnOpen } from '@shared/markdown-preview'
 import { htmlPreviewOnOpen } from '@shared/html-preview'
+import { pushClosed } from '@shared/closed-tabs'
 import type { AgentAction } from './prompt'
 
 export type FileStat = { mtimeMs: number; size: number } | null
@@ -39,6 +42,7 @@ export type Tab =
       staged: boolean
       data?: { original: string; modified: string; language: string }
     }
+  | { kind: 'commit'; id: string; hash: string; path: string; from?: string; data?: CommitDiff }
   | { kind: 'history'; id: string }
   | { kind: 'review'; id: string }
 
@@ -92,10 +96,13 @@ interface CodeState {
   load: (projectId: string) => void
   openFile: (path: string, at?: Omit<Reveal, 'path'>) => void
   openDiff: (path: string, staged: boolean) => void
+  openCommitDiff: (hash: string, file: Pick<CommitFile, 'path' | 'from'>) => void
   openHistory: () => void
   openReview: () => void
   activate: (id: string) => void
   close: (id: string) => Tab | undefined
+  closed: Tab[]
+  reopenClosed: () => void
   patch: (id: string, patch: Partial<Tab>) => void
   setDirty: (projectId: string, path: string, dirty: boolean) => void
   set: (patch: Partial<CodeState>) => void
@@ -104,6 +111,7 @@ interface CodeState {
 
 export const fileTabId = (path: string) => `f:${path}`
 export const diffTabId = (path: string, staged: boolean) => `d:${staged ? 1 : 0}:${path}`
+export const commitTabId = (hash: string, path: string) => `c:${hash}:${path}`
 const HISTORY = 'history'
 const REVIEW = 'review'
 
@@ -121,7 +129,12 @@ const write = (key: string, value: unknown) => {
   } catch {}
 }
 
-type SavedTab = { k: 'f'; p: string; v?: boolean } | { k: 'd'; p: string; s: boolean } | { k: 'h' } | { k: 'r' }
+type SavedTab =
+  | { k: 'f'; p: string; v?: boolean }
+  | { k: 'd'; p: string; s: boolean }
+  | { k: 'c'; h: string; p: string; o?: string }
+  | { k: 'h' }
+  | { k: 'r' }
 
 function persist(s: CodeState) {
   if (!s.projectId) return
@@ -130,9 +143,11 @@ function persist(s: CodeState) {
       ? { k: 'f', p: t.path, ...(t.preview ? { v: true } : {}) }
       : t.kind === 'diff'
         ? { k: 'd', p: t.path, s: t.staged }
-        : t.kind === 'review'
-          ? { k: 'r' }
-          : { k: 'h' }
+        : t.kind === 'commit'
+          ? { k: 'c', h: t.hash, p: t.path, ...(t.from ? { o: t.from } : {}) }
+          : t.kind === 'review'
+            ? { k: 'r' }
+            : { k: 'h' }
   )
   write(`skribly.code.tabs.${s.projectId}`, { tabs, active: s.active })
   write(`skribly.code.recent.${s.projectId}`, s.recent.slice(0, 50))
@@ -163,6 +178,7 @@ export const useCode = create<CodeState>((set, get) => {
   }
   return {
     tabs: [],
+    closed: [],
     recent: [],
     panelOpen: read('skribly.code.panel', false),
     panelHeight: read('skribly.code.panelHeight', 260),
@@ -175,13 +191,16 @@ export const useCode = create<CodeState>((set, get) => {
           ? fileTab(t.p, t.v)
           : t.k === 'd'
             ? { kind: 'diff', id: diffTabId(t.p, t.s), path: t.p, staged: t.s }
-            : t.k === 'r'
-              ? { kind: 'review', id: REVIEW }
-              : { kind: 'history', id: HISTORY }
+            : t.k === 'c'
+              ? { kind: 'commit', id: commitTabId(t.h, t.p), hash: t.h, path: t.p, from: t.o }
+              : t.k === 'r'
+                ? { kind: 'review', id: REVIEW }
+                : { kind: 'history', id: HISTORY }
       )
       set({
         projectId,
         tabs,
+        closed: get().projectId === projectId ? get().closed : [],
         active: tabs.some((t) => t.id === saved.active) ? saved.active : tabs[0]?.id,
         recent: read(`skribly.code.recent.${projectId}`, [] as string[]),
         reveal: undefined,
@@ -210,13 +229,30 @@ export const useCode = create<CodeState>((set, get) => {
       }
       update({ tabs, active: id })
     },
+    openCommitDiff: (hash, { path, from }) => {
+      const id = commitTabId(hash, path)
+      update({ tabs: insert({ kind: 'commit', id, hash, path, from }), active: id })
+    },
     openHistory: () => update({ tabs: insert({ kind: 'history', id: HISTORY }), active: HISTORY }),
     openReview: () => update({ tabs: insert({ kind: 'review', id: REVIEW }), active: REVIEW }),
     activate: (id) => update({ active: id }),
+    reopenClosed: () => {
+      const closed = [...get().closed]
+      let tab = closed.pop()
+      while (tab && get().tabs.some((t) => t.id === tab?.id)) tab = closed.pop()
+      set({ closed })
+      if (!tab) return
+      const s = get()
+      if (tab.kind === 'file') s.openFile(tab.path)
+      else if (tab.kind === 'diff') s.openDiff(tab.path, tab.staged)
+      else if (tab.kind === 'history') s.openHistory()
+      else s.openReview()
+    },
     close: (id) => {
       const { tabs, active } = get()
       const at = tabs.findIndex((t) => t.id === id)
       if (at < 0) return undefined
+      set({ closed: pushClosed(get().closed, tabs[at]) })
       const next = tabs.filter((t) => t.id !== id)
       update({ tabs: next, active: active === id ? (next[at] || next[at - 1])?.id : active })
       return tabs[at]

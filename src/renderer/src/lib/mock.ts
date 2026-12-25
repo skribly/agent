@@ -28,8 +28,11 @@
  * of Skribly (./mock-cast), in Polish or, in any other demo language, in English.
  */
 
+import { resetTime } from '@shared/usage-limit'
 import { fetchJsonWith, googleUrl, isLangCode, normalizeKey, translateTexts } from '@shared/i18n'
 import { guardAnswer, parseApproval } from '@shared/approval'
+import type { CommitFile } from '@shared/commit-files'
+import type { WorkRecordMode } from '@shared/work-record'
 import type { AcpTranscript } from '@shared/acp-pane'
 import { checkTranslation, hasErrors } from '@shared/i18n-check'
 import { paneChanges } from '@shared/pane-changes'
@@ -44,7 +47,15 @@ import {
   type OpencodeProviderInfo,
   type OpencodeProviderInput
 } from '@shared/opencode-provider'
-import { meaningLine, nextMark, seenMark, snapshotOf, type AttentionMark, type AttentionMarks } from '@shared/attention'
+import {
+  meaningLine,
+  nextMark,
+  seenMark,
+  snapshotOf,
+  unseenMark,
+  type AttentionMark,
+  type AttentionMarks
+} from '@shared/attention'
 import { hideSnoozed, patchPark, type SessionParks } from '@shared/session-park'
 import { DEFAULT_ACCESSIBILITY, migrateSettings, normalizeAccessibility } from '@shared/accessibility'
 import { sanitizeNote, sortNotes, type DiffNote } from '@shared/diff-notes'
@@ -130,6 +141,7 @@ import { version as APP_VERSION } from '../../../../package.json'
 import type { PrWatch } from '@shared/pr-watch'
 import { allRepos, findRepo } from '@shared/project-repos'
 import { isProblem, makeAlert } from '@shared/docker'
+import { parseSchedule, type AppSchedule } from '@shared/app-schedule'
 import { BOARD_PERIODS, DEFAULT_PERIOD, buildCoverage, lastDays, localDay, zoneName } from '@shared/usage'
 import { DEFAULT_COST, addCost, effectivePrices, emptyCost, normalizeCost, requestUsd, rowCost } from '@shared/cost'
 import { createVcsMockApi } from './mock-vcs'
@@ -292,14 +304,18 @@ const DEFAULT_SETTINGS: Settings = {
   cdpPort: 9333,
   defaultAgent: 'claude',
   autoUpdate: true,
+  autoUpdateAgents: false,
   updateChannel: 'stable',
   networkOff: false,
+  maskPrivate: false,
   historyConsent: {},
   historyTranscript: false,
   trackerWatch: true,
   systemCertificates: true,
   restoreSessions: true,
   keepSessions: false,
+  settleAfterDays: 0,
+  settleMerged: false,
   worktreesDir: `${HOME}/Projekty/.worktrees`,
   machines: [{ id: 'm1', label: 'serwer-ci', host: 'deploy@ci.example.com' }],
   controlApi: true,
@@ -323,6 +339,7 @@ const DEFAULT_SETTINGS: Settings = {
   startQueueLimit: 2,
   compactAt: DEFAULT_COMPACT_AT,
   autoCompact: false,
+  keepAwake: false,
   concurrencyPools: [],
   cost: DEFAULT_COST,
   experimental: DEFAULT_EXPERIMENTAL,
@@ -986,6 +1003,7 @@ function write(sim: Sim, text: string): void {
 
 const marks: AttentionMarks = {}
 let parks: SessionParks = {}
+let sessionWindowIds: string[] = []
 
 function setMark(id: string, mark: AttentionMark | undefined): void {
   if (mark) marks[id] = mark
@@ -1177,6 +1195,13 @@ function submit(sim: Sim, text: string, typed = false): void {
     write(sim, r.prompt(sim.info))
     return
   }
+  if (text.trim() === '/limit') {
+    write(sim, `\n5-hour limit reached ∙ resets 3pm\n${r.prompt(sim.info)}`)
+    sim.info.limit = { resets: '3pm', until: resetTime({ resets: '3pm' }, Date.now()) }
+    emitLocal('term:status', clone(sim.info))
+    return
+  }
+  delete sim.info.limit
   void play(sim, compile(r, replyFor(sim, text), sim.info))
 }
 
@@ -4054,6 +4079,13 @@ function originalOf(project: Project, path: string): string {
   return lines.filter((line, i) => !(line.trim() && i % 7 === 4)).join('\n')
 }
 
+function commitFilesOf(projectId: string, hash: string): CommitFile[] {
+  const at = repoOf(projectId).log.findIndex((c) => c.hash === hash)
+  const all = filesOf(getProject(projectId))
+  const picked = new Set([0, 1, 2].map((i) => all[(Math.max(at, 0) * 3 + i * 5) % all.length]))
+  return [...picked].map((path, i) => ({ path, kind: i === 1 ? 'added' : 'modified' }))
+}
+
 function buildTree(paths: string[], kinds: Map<string, string>): FileNode[] {
   const top: FileNode[] = []
   const dirs = new Map<string, FileNode>()
@@ -5512,6 +5544,8 @@ function initialRuns(): PipelineRun[] {
 const liveRuns = new Map<string, PipelineRun>()
 const stoppedRuns = new Set<string>()
 let runHistory: PipelineRun[] | undefined
+let demoSchedules: AppSchedule[] = []
+let demoSecrets: string[] = []
 const history = (): PipelineRun[] => (runHistory ??= initialRuns())
 
 function publishRun(run: PipelineRun): void {
@@ -6815,6 +6849,7 @@ const dockerApi: { [K in keyof Api as K extends `docker${string}` ? K : never]: 
 const visualBaselines = new Set<string>()
 
 const mockTrackerReporting = new Set<string>()
+const mockWorkRecords = new Map<string, WorkRecordMode>()
 
 export const mockApi: Api = {
   ...dockerApi,
@@ -6916,6 +6951,13 @@ export const mockApi: Api = {
 
   async trackerSessionReportingGet(projectId) {
     return mockTrackerReporting.has(projectId)
+  },
+  async trackerWorkRecordGet(projectId) {
+    return mockWorkRecords.get(projectId) ?? 'off'
+  },
+  async trackerWorkRecordSet(projectId, mode) {
+    mockWorkRecords.set(projectId, mode)
+    return mode
   },
   async trackerSessionReportingSet(projectId, enabled) {
     if (enabled) mockTrackerReporting.add(projectId)
@@ -7026,6 +7068,23 @@ export const mockApi: Api = {
     return {
       subagents: 2,
       subagentsRunning: 1,
+      subagentList: [
+        {
+          id: 'demo-sub-1',
+          title: 'Check the tests of the payments module',
+          kind: 'Explore',
+          state: 'done' as const,
+          startedAt: Date.now() - 300_000,
+          endedAt: Date.now() - 212_000
+        },
+        {
+          id: 'demo-sub-2',
+          title: 'Find the callers of the old API',
+          kind: 'general-purpose',
+          state: 'working' as const,
+          startedAt: Date.now() - 95_000
+        }
+      ],
       model: 'claude-opus-5-5',
       contextTokens: 48200,
       usage: [
@@ -7041,7 +7100,16 @@ export const mockApi: Api = {
       ]
     }
   },
-  async termSend() {},
+  async termSend(id, text) {
+    const sim = sims.get(id)
+    if (sim) broadcastTo(sim, text)
+  },
+  async termLimitResume(id, on) {
+    const sim = sims.get(id)
+    if (!sim?.info.limit) return
+    sim.info.limit = { ...sim.info.limit, armed: on || undefined }
+    emitLocal('term:status', clone(sim.info))
+  },
   async pickFiles() {
     return []
   },
@@ -7094,6 +7162,14 @@ export const mockApi: Api = {
   async attentionList() {
     return hideSnoozed(snapshotOf(marks), parks, Date.now())
   },
+  async sessionWindows() {
+    return sessionWindowIds
+  },
+  async sessionWindow(id, open) {
+    const others = sessionWindowIds.filter((x) => x !== id)
+    sessionWindowIds = open ? [...others, id] : others
+    emitLocal('session:windows', sessionWindowIds)
+  },
   async sessionParks() {
     return parks
   },
@@ -7131,6 +7207,13 @@ export const mockApi: Api = {
       sim.info.seen = true
       emitLocal('term:status', clone(sim.info))
     }
+  },
+  async termUnseen(id) {
+    const sim = sims.get(id)
+    if (!sim || sim.info.kind === 'shell' || sim.info.status === 'working' || sim.info.status === 'starting') return
+    sim.info.seen = false
+    setMark(id, unseenMark(marks[id], Date.now(), meaningLine(screenLines(sim.buffer).slice(-30))))
+    emitLocal('term:status', clone(sim.info))
   },
   async termExplain(id) {
     await tick()
@@ -7293,6 +7376,17 @@ export const mockApi: Api = {
       sessionId: opts.sessionId || sessionId(),
       cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined
     })
+  },
+  async chatSecrets() {
+    return demoSecrets
+  },
+  async chatSecretSave(name) {
+    demoSecrets = [...new Set([...demoSecrets, name])].toSorted()
+    return demoSecrets
+  },
+  async chatSecretRemove(name) {
+    demoSecrets = demoSecrets.filter((item) => item !== name)
+    return demoSecrets
   },
   async scratchClean() {
     await tick()
@@ -7709,6 +7803,11 @@ export const mockApi: Api = {
       (repo?.status.files || []).map((f, i) => `${12 - i}\t${i}\t${f.path}`).join('\n')
     )
   },
+  async termDiff(id, changed) {
+    const { projectId } = getSim(id).info
+    if (!projectId) throw new Error('Tego pliku nie ma już wśród zmian.')
+    return mockApi.gitDiff(projectId, changed, false)
+  },
   async gitDiff(projectId, path, staged) {
     await tick()
     const project = getProject(projectId)
@@ -7850,6 +7949,20 @@ export const mockApi: Api = {
   async gitLog(projectId, limit = 300) {
     await tick(80, 200)
     return clone(repoOf(projectId).log.slice(0, limit))
+  },
+  async gitCommitFiles(projectId, hash) {
+    await tick()
+    return { files: commitFilesOf(projectId, hash), more: 0 }
+  },
+  async gitCommitDiff(projectId, hash, path) {
+    const project = getProject(projectId)
+    await tick()
+    const added = commitFilesOf(projectId, hash).some((f) => f.path === path && f.kind === 'added')
+    return {
+      original: added ? '' : originalOf(project, path),
+      modified: contentOf(project, path),
+      language: languageOf(path)
+    }
   },
   async gitBranches(projectId) {
     await tick()
@@ -8373,13 +8486,17 @@ export const mockApi: Api = {
     throw new Error('To pytanie już nie czeka na odpowiedź.')
   },
   async scheduleList() {
-    return []
+    return demoSchedules
   },
-  async scheduleSave() {
-    throw new Error('Niepoprawny harmonogram.')
+  async scheduleSave(input) {
+    const schedule = parseSchedule(Object.assign({ id: crypto.randomUUID() }, input))
+    if (!schedule) throw new Error('Niepoprawny harmonogram.')
+    demoSchedules = [...demoSchedules.filter((item) => item.id !== schedule.id), schedule]
+    return schedule
   },
-  async scheduleRemove() {
-    return []
+  async scheduleRemove(id) {
+    demoSchedules = demoSchedules.filter((item) => item.id !== id)
+    return demoSchedules
   },
 
   async pluginsCatalog(_projectId, force) {
@@ -9397,6 +9514,18 @@ export const mockApi: Api = {
       files: [{ path: 'src/app.ts', additions: 12, deletions: 3 }],
       mergeable: 'MERGEABLE'
     }
+  },
+  async prArtifacts(projectId, number) {
+    await tick(300, 600)
+    const list = await mockApi.ghPrList(projectId)
+    const base = (list.find((p) => p.number === number) || list[0])?.url.replace(/\/pull\/\d+$/, '')
+    const expiresAt = new Date(Date.now() + 30 * 86_400_000).toISOString()
+    const at = (id: number) => `${base}/actions/runs/7001/artifacts/${id}`
+    return [
+      { id: 1, name: 'app-linux-x64', size: 98_400_000, expired: false, expiresAt, workflow: 'CI', url: at(1) },
+      { id: 2, name: 'playwright-report', size: 412_000, expired: false, expiresAt, workflow: 'E2E', url: at(2) },
+      { id: 3, name: 'coverage', size: 8_100, expired: true, workflow: 'CI', url: at(3) }
+    ]
   },
   async ghPrReview() {
     await tick()

@@ -14,7 +14,7 @@
  * never stops the others. The Resources view reads the process id of each pane whose program still runs. A new agent
  * session without a chosen model starts with the agent's default model from Settings (defaultModels); a resumed one
  * keeps its own. A usage limit on the bottom of the screen of a Claude Code or Codex pane is published with the pane
- * (limit, cleared when the agent works again). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen
+ * (limit, cleared when the agent works again), with the wish to continue after the reset (armLimitResume). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen
  * until the person types into the pane or 30 minutes pass, except that an approval prompt on screen always shows.
  */
 import { withLegacyEnv } from '../legacy'
@@ -24,7 +24,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { IPty } from '@lydell/node-pty'
-import { parseUsageLimit, sameLimit } from '@shared/usage-limit'
+import { workingFolderMissing } from '@shared/missing-folder'
+import { parseUsageLimit, resetTime, sameLimit } from '@shared/usage-limit'
 import {
   approvalBody,
   guardAnswer,
@@ -60,8 +61,9 @@ import { run, which } from '../env'
 import { readJson, writeJson } from '../store'
 import { setApprovalSource } from './approvals'
 import { noticeSession } from './notices'
-import { forgetAttention, freezeAttention, recordAttention, seenAttention } from './attention'
+import { forgetAttention, freezeAttention, recordAttention, seenAttention, unseenAttention } from './attention'
 import { forgetPark, freezeParks } from './session-park'
+import { closeSessionWindow } from '../session-windows'
 import { agentSpec, customAgent, isCustomKind, resolveAgent } from './agents'
 import { validEffort } from '@shared/task-stages'
 import { modelFor } from '@shared/preferences'
@@ -245,7 +247,7 @@ function evaluate(s: Session, now: number): void {
   if (approvalChanged) s.info.approval = approval
   const limit = next.status === 'working' ? undefined : parseUsageLimit(screen.lines, agent)
   const limitChanged = !sameLimit(limit, s.info.limit)
-  if (limitChanged) s.info.limit = limit
+  if (limitChanged) s.info.limit = limit && { ...limit, until: resetTime(limit, now) }
   const before = s.info.status
   setStatus(s, next.status)
   if ((approvalChanged || limitChanged) && s.info.status === before) publish(s)
@@ -262,11 +264,13 @@ async function answerApproval(id: string, fingerprint: string, kind: ApprovalKin
   if (!s || s.info.status === 'exited') return { ok: false, reason: 'unavailable' }
   await s.screen.flush()
   if (!sessions.has(id)) return { ok: false, reason: 'unavailable' }
-  const decision = guardAnswer(readApproval(s), fingerprint, kind)
+  const approval = readApproval(s)
+  const decision = guardAnswer(approval, fingerprint, kind)
   if (!decision.ok) return decision
   s.lastInput = Date.now()
   s.dirty = true
   s.pty.write(decision.keys)
+  terminalEvents.emit('approval', { id, approval, kind })
   return { ok: true }
 }
 
@@ -575,7 +579,8 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     file = wsl.file
     args = wsl.args
     cwd = os.homedir()
-  } else if (!fs.existsSync(cwd)) {
+  } else if (workingFolderMissing(opts.cwd, false, (folder) => fs.existsSync(folder))) {
+    info.cwdMissing = true
     cwd = os.homedir()
   }
   let kept = false
@@ -689,6 +694,13 @@ export function writeTerminal(id: string, data: string): void {
 
 export const lastInputAt = (id: string): number => sessions.get(id)?.lastInput ?? 0
 
+export function armLimitResume(id: string, armed: boolean): void {
+  const s = get(id)
+  if (!s.info.limit) return
+  s.info.limit = { ...s.info.limit, armed: armed || undefined }
+  publish(s)
+}
+
 export function sendText(id: string, text: string): void {
   const s = get(id)
   s.lastInput = Date.now()
@@ -722,6 +734,7 @@ export function killTerminal(id: string, detach = false): void {
   sessions.delete(id)
   forgetAttention(id)
   forgetPark(id)
+  closeSessionWindow(id)
   try {
     s.pty.kill()
   } catch {}
@@ -744,6 +757,14 @@ export function markSeen(id: string): void {
   s.info.seen = true
   seenAttention(id)
   if (s.info.status === 'done') setStatus(s, 'idle')
+}
+
+export function markUnseen(id: string): void {
+  const s = sessions.get(id)
+  if (!s || s.info.hidden || !hasAgent(s) || s.info.status === 'working' || s.info.status === 'starting') return
+  s.info.seen = false
+  unseenAttention(id, meaningLine(s.screen.screen().lines))
+  publish(s)
 }
 
 function clipUnits(text: string, max: number): string {
@@ -894,7 +915,7 @@ export async function restoreSessions(): Promise<number> {
         return
       }
       const machine = s.machine && machines.some((m) => m.id === s.machine) ? s.machine : undefined
-      const cwd = machine || fs.existsSync(s.cwd) ? s.cwd : os.homedir()
+      const cwd = s.cwd
       const agentKind: SessionKind | undefined = s.kind !== 'shell' ? s.kind : s.agent
       const builtin = agentKind ? builtinAgent(agentKind) : undefined
       const canResume = Boolean(

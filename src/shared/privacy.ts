@@ -99,7 +99,7 @@ export const NETWORK_CALLS = [
     title: 'Sesje agenta w Skribly Tracker',
     files: ['src/main/services/tracker-sessions.ts'],
     hosts: 'adres Twojego Skribly Trackera dodanego w Ustawieniach',
-    what: 'Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu.',
+    what: 'Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte.',
     when: 'Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.',
     why: 'Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.',
     token: true
@@ -147,10 +147,16 @@ export const NETWORK_CALLS = [
   {
     id: 'pull-requests',
     title: 'Pull requesty i merge requesty przez gh i glab',
-    files: ['src/main/services/github.ts', 'src/main/services/gitlab.ts'],
+    files: [
+      'src/main/services/github.ts',
+      'src/main/services/gitlab.ts',
+      'src/main/services/session-settle.ts',
+      'src/main/services/pr-artifacts.ts',
+      'src/main/services/gh-account.ts'
+    ],
     hosts: 'github.com (przez GitHub CLI) albo serwer GitLab (przez GitLab CLI)',
-    what: 'Uruchamia GitHub CLI: sprawdza logowanie, listuje otwarte i ostatnio zmergowane pull requesty, czyta jeden, wysyła recenzję, merguje, włącza lub wyłącza auto-merge, cofa merge, zmienia bazę, robi rebase, merguje albo robi rebase stosu, robi checkout gałęzi i tworzy pull request bieżącej gałęzi. Używa logowania, które ma gh; aplikacja nie przekazuje tokenu. Dopracowanie tytułu i opisu przez agenta, na żądanie, idzie bezpośrednio do wybranego agenta, tak jak dopracowanie wiadomości commita. Gdy nie ma jeszcze origin, po potwierdzeniu tworzy zdalne repozytorium na GitHubie i ustawia je jako origin. W projekcie z origin na GitLabie uruchamia zamiast tego GitLab CLI: sprawdza logowanie, szuka otwartego merge requesta bieżącej gałęzi i go tworzy, z logowaniem, które ma glab. Pull request albo merge request może powstać jako szkic; otwartemu zmienia tytuł i opis i oznacza szkic jako gotowy do recenzji. Trasa recenzji, na żądanie, pobiera diff pull requesta przez gh i przekazuje go wybranemu agentowi bez prawa do zmian.',
-    when: 'Gdy otwierasz zmiany albo listę pull requestów projektu, którego origin jest na GitHubie, i po kliknięciu utworzenia, otwarcia, recenzji, checkoutu, merga, auto-merge, cofnięcia, zmiany bazy, rebase albo merga stosu pull requestów.',
+    what: 'Uruchamia GitHub CLI: sprawdza logowanie, listuje otwarte i ostatnio zmergowane pull requesty, czyta jeden, wysyła recenzję, merguje, włącza lub wyłącza auto-merge, cofa merge, zmienia bazę, robi rebase, merguje albo robi rebase stosu, robi checkout gałęzi i tworzy pull request bieżącej gałęzi. Używa logowania, które ma gh; aplikacja nie przekazuje tokenu na zewnątrz. Gdy gh ma kilka kont, sprawdza, które ma dostęp do repozytorium, i podaje token tego konta tylko procesowi gh. Dopracowanie tytułu i opisu przez agenta, na żądanie, idzie bezpośrednio do wybranego agenta, tak jak dopracowanie wiadomości commita. Gdy nie ma jeszcze origin, po potwierdzeniu tworzy zdalne repozytorium na GitHubie i ustawia je jako origin. W projekcie z origin na GitLabie uruchamia zamiast tego GitLab CLI: sprawdza logowanie, szuka otwartego merge requesta bieżącej gałęzi i go tworzy, z logowaniem, które ma glab. Pull request albo merge request może powstać jako szkic; otwartemu zmienia tytuł i opis i oznacza szkic jako gotowy do recenzji. Trasa recenzji, na żądanie, pobiera diff pull requesta przez gh i przekazuje go wybranemu agentowi bez prawa do zmian. Na żądanie wypisuje artefakty kompilacji pull requesta: nazwę, rozmiar i datę wygaśnięcia.',
+    when: 'Gdy otwierasz zmiany albo listę pull requestów projektu, którego origin jest na GitHubie, i po kliknięciu utworzenia, otwarcia, recenzji, checkoutu, merga, auto-merge, cofnięcia, zmiany bazy, rebase albo merga stosu pull requestów. Przy włączonym załatwianiu sesji po scaleniu także co 10 minut, gdy okno jest widoczne. Artefakty czyta dopiero po kliknięciu ich przycisku.',
     why: 'Żeby przeglądać, recenzować, mergować, cofać, układać w stos i tworzyć pull requesty prosto z widoku kodu.',
     token: false
   },
@@ -217,10 +223,10 @@ export const NETWORK_CALLS = [
   {
     id: 'tool-install',
     title: 'Instalacja narzędzi',
-    files: ['src/main/services/install.ts'],
+    files: ['src/main/services/install.ts', 'src/main/services/cli-auto-update.ts'],
     hosts: 'to, co zawiera polecenie: brew, winget, npm, curl i inne',
     what: 'Uruchamia w ukrytym terminalu polecenie instalacji, które pokazało okno (na przykład brew install gh albo npm install -g). Z sieci pobiera to polecenie, nie aplikacja.',
-    when: 'Tylko po kliknięciu instalacji, logowania albo aktualizacji CLI agenta.',
+    when: 'Tylko po kliknięciu instalacji, logowania albo aktualizacji CLI agenta. Gdy włączysz automatyczne aktualizacje CLI, polecenie aktualizacji rusza też samo, w tle.',
     why: 'Żeby doinstalować albo zaktualizować agenta albo narzędzie bez przepisywania polecenia.',
     token: false
   },
@@ -230,7 +236,7 @@ export const NETWORK_CALLS = [
     files: ['src/main/services/cli-update.ts'],
     hosts: 'registry.npmjs.org',
     what: 'Pyta publiczny rejestr npm, czy zainstalowane CLI agenta (pakiet z polecenia instalacji) ma nowszą wersję. Nie wysyła tokenu ani danych projektów.',
-    when: 'Gdy otwierasz ustawienia agentów albo okno nowej sesji, nie częściej niż co kilka godzin, i tylko gdy CLI jest zainstalowane przez npm.',
+    when: 'Gdy otwierasz ustawienia agentów albo okno nowej sesji, nie częściej niż co kilka godzin, i tylko gdy CLI jest zainstalowane przez npm. Przy włączonych automatycznych aktualizacjach CLI także w tle, gdy okno jest widoczne.',
     why: 'Żeby pokazać, że jest nowsza wersja, i zaproponować polecenie aktualizacji agenta.',
     token: false
   },
@@ -634,7 +640,7 @@ export const UNREACHED_BY_SWITCH = [
   {
     id: 'browser-pane',
     title: 'Podgląd przeglądarki',
-    text: 'Strony, które otwierasz w podglądzie, ładuje sama przeglądarka, jak w każdej innej. Tekst, który nie jest adresem, trafia do wyszukiwarki DuckDuckGo.'
+    text: 'Strony, które otwierasz w podglądzie, ładuje sama przeglądarka, jak w każdej innej. Tekst, który nie jest adresem, trafia do wyszukiwarki wybranej w Ustawieniach (na początku DuckDuckGo).'
   },
   {
     id: 'external-links',

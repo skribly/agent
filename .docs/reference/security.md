@@ -16,6 +16,7 @@ lists what is stored, where, and whom Skribly connects to.
 | Disabled MCP servers                  | `mcp-stash.json`                                                      | plain JSON; **contains the server configuration, including environment variables and headers**, if it had keys in it                                                                                                                                   |
 | Logins in browser tabs                | `persist:claude`, `persist:codex`, … partitions in the data directory | Chromium cookies                                                                                                                                                                                                                                       |
 | Task content                          | `<project>/.skribly/tasks/`                                           | excluded from git via `.git/info/exclude`                                                                                                                                                                                                              |
+| Secrets of a chat (`VAULT_…`)         | `secrets.json`; their names in `chat-secrets.json` and `chats.json`   | encrypted the same way as the tokens above. Given to the agent of a chat they are attached to as environment variables; a value never goes back to the window and is replaced with its name in the answers.                                            |
 | Control API token                     | `~/.skribly/control.json`                                             | permissions `600`; random token (32 bytes), new on every startup                                                                                                                                                                                       |
 
 The full list of files is in [Architecture](architecture.md#data-files).
@@ -38,6 +39,19 @@ agent-skills can fetch tasks. An agent can therefore read them, just like any pr
 - `--self-test-secrets` is a hidden start flag for the release workflow: it writes, reads, reads again and deletes a
   throwaway secret, checks that `secrets.json` held it encrypted, and exits 0 or 1. It runs before the single-instance
   lock and opens no window.
+
+## Sharing the screen
+
+**Settings → Privacy and network → Hide private data while the screen is shared** (also in the command palette) paints
+over what a viewer should not read: keys and tokens in the shape of known services, `name=value` secrets, e-mail
+addresses, the names of the connected Git and tracker accounts, one-time sign-in codes, and the links of the remote view
+and of a guest. It covers chats, diffs, the editor, settings and terminals, and the title bar shows a button while it is
+on.
+
+- The app cannot tell that a screen is shared or recorded. Turn it on before you start.
+- The text itself does not change, so copying still gives the real value.
+- Web pages in the preview browser, images, window titles and system notifications are not covered.
+- It works by pattern. A secret without a known shape, or one split over several lines, can stay visible.
 
 ## UI isolation
 

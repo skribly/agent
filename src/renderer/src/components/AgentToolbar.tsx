@@ -7,6 +7,7 @@
  * dropped from the system give local paths, or an empty list in the browser demo. A popup button that shows a value
  * (the agent, the model) is named by its purpose and that value, so its visible text is part of its accessible name.
  * ContextStat warns when the session is at or above the compact threshold, or 80% of a known context window.
+ * SubagentStat opens a list of the session's subagents with the task, kind and state of each.
  * TaskListStat shows the agent's own task list (Claude Code's TodoWrite) beside the subagents and the context. The
  * paperclip offers files or a whole folder; a dropped or picked folder is expanded to its files, skipping
  * dependency, build, hidden and cache directories, up to a cap (src/shared/attach-folder.ts). Okno… lists the
@@ -38,6 +39,8 @@ import { WindowCaptureDialog } from './WindowCaptureDialog'
 import { formatDuration, formatTokens, matchCommands } from '../lib/session'
 import { contextFill, overCompactThreshold } from '@shared/compact'
 import { todoProgress, type AgentTodo } from '@shared/agent-todos'
+import { subagentOrder, type SubagentRun } from '@shared/subagents'
+import { ago } from '../lib/format'
 import { attempt, useApp } from '../store/app'
 import { Spinner, Switch } from './ui'
 import { Button, IconButton } from '@skribly/ui/actions'
@@ -436,7 +439,53 @@ export function SessionClock({ since }: { since?: number }) {
   )
 }
 
-export function SubagentStat({ count, running }: { count: number; running?: number }) {
+const SUBAGENT_STATE: Record<SubagentRun['state'], string> = {
+  working: 'pracuje',
+  background: 'uruchomiony w tle',
+  done: 'skończył',
+  failed: 'zakończył się błędem',
+  stopped: 'przerwany'
+}
+
+function SubagentList({ list }: { list: SubagentRun[] }) {
+  return (
+    <ul className="todo-stat subagent-list" aria-label={tr('Subagenci tej sesji')}>
+      {subagentOrder(list).map((s) => (
+        <li key={s.id} className={`todo-stat-item subagent-item is-${s.state}`}>
+          <span className="todo-stat-mark" aria-hidden="true" />
+          <span className="todo-stat-text">
+            <span translate="no">{s.title}</span>
+            <span className="tiny muted subagent-meta">
+              {s.kind && s.kind !== s.title && <span translate="no">{s.kind} · </span>}
+              {tr(SUBAGENT_STATE[s.state])}
+              {s.startedAt && s.endedAt ? ` · ${formatDuration(s.endedAt - s.startedAt)}` : ''}
+              {s.startedAt && s.state === 'working' ? ` · ${ago(new Date(s.startedAt).toISOString())}` : ''}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function SubagentStat({ count, running, list }: { count: number; running?: number; list?: SubagentRun[] }) {
+  if (list?.length)
+    return (
+      <Popover
+        label="Subagenci tej sesji"
+        shown={running ? `${count} · ${running} ${tr('pracuje')}` : String(count)}
+        width={340}
+        active={Boolean(running)}
+        button={
+          <>
+            <Bot size={12} /> {count}
+            {running ? ` · ${running} ${tr('pracuje')}` : ''}
+          </>
+        }
+      >
+        {() => <SubagentList list={list} />}
+      </Popover>
+    )
   return (
     <span
       className={`tb-stat ${running ? 'live' : ''}`}

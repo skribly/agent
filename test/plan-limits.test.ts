@@ -2,7 +2,7 @@
  * Tests of the subscription limits: the shared parsers (expired windows dropped, stale records marked, bad values
  * ignored), the service on temporary folders (installing the Claude Code recorder backs up and edits settings.json in
  * place, keeps and chains the person's own status line, removing restores it but leaves a status line changed by hand
- * alone, Codex limits come from the newest session file), and the recorder script run as a child process with the
+ * alone, Codex limits come from the newest session file), the pace of a window against an even use of its time, and the recorder script run as a child process with the
  * input Claude Code sends.
  */
 import { spawnSync } from 'node:child_process'
@@ -11,7 +11,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { parse } from 'jsonc-parser'
-import { limitTone, parseClaudeRecord, parseCodexLimits, STALE_AFTER, windowSpan } from '@shared/plan-limits'
+import { limitPace, limitTone, parseClaudeRecord, parseCodexLimits, STALE_AFTER, windowSpan } from '@shared/plan-limits'
 import {
   installRecorder,
   limitsDir,
@@ -244,5 +244,37 @@ describe('Codex limits', () => {
     expect(readCodexLimits([], NOW)).toBeUndefined()
     expect(readCodexLimits([path.join(root, 'missing')], NOW)).toBeUndefined()
     expect(readPlanLimits(env(), []).agents).toEqual([])
+  })
+})
+
+describe('limitPace', () => {
+  const HOUR = 3_600_000
+  const session = (usedPercent: number, hoursLeft: number) => ({
+    id: 'five_hour',
+    minutes: 300,
+    usedPercent,
+    resetsAt: NOW + hoursLeft * HOUR
+  })
+
+  it('compares the used share with the time that has passed', () => {
+    expect(limitPace(session(60, 3), NOW)).toEqual({ state: 'ahead', points: 20 })
+    expect(limitPace(session(20, 2), NOW)).toEqual({ state: 'behind', points: 40 })
+    expect(limitPace(session(44, 3), NOW)).toEqual({ state: 'even', points: 4 })
+    expect(limitPace(session(45, 3), NOW)).toEqual({ state: 'ahead', points: 5 })
+  })
+
+  it('judges an old record by the moment it was taken', () => {
+    expect(limitPace(session(60, 1), NOW - 2 * HOUR)).toEqual({ state: 'ahead', points: 20 })
+  })
+
+  it('has no pace without a reset time, when full, after the reset or with a reset beyond the window', () => {
+    expect(limitPace({ id: 'x', minutes: 300, usedPercent: 50 }, NOW)).toBeUndefined()
+    expect(limitPace(session(100, 3), NOW)).toBeUndefined()
+    expect(limitPace(session(50, -1), NOW)).toBeUndefined()
+    expect(limitPace(session(50, 9), NOW)).toBeUndefined()
+  })
+
+  it('allows a small clock difference at the start of a window', () => {
+    expect(limitPace(session(0, 5.02), NOW)).toEqual({ state: 'even', points: 0 })
   })
 })

@@ -15,6 +15,7 @@ import { DEFAULT_QUIET, normalizeQuiet } from '@shared/quiet'
 import { parsePools } from '@shared/concurrency-pools'
 import { queueLimit } from '@shared/start-queue'
 import { DEFAULT_COMPACT_AT, normalizeCompactAt } from '@shared/compact'
+import { normalizeSettleDays } from '@shared/session-settle'
 import { normalizeStageModels } from '@shared/task-stages'
 import { isThemeChoice } from '@shared/themes'
 import type { Settings } from '@shared/types'
@@ -46,14 +47,18 @@ export const DEFAULT_SETTINGS: Settings = {
   cdpPort: 9333,
   defaultAgent: 'claude',
   autoUpdate: true,
+  autoUpdateAgents: false,
   updateChannel: 'stable',
   networkOff: false,
+  maskPrivate: false,
   historyConsent: DEFAULT_HISTORY_CONSENT,
   historyTranscript: false,
   trackerWatch: true,
   systemCertificates: true,
   restoreSessions: true,
   keepSessions: false,
+  settleAfterDays: 0,
+  settleMerged: false,
   worktreesDir: '',
   machines: [],
   controlApi: true,
@@ -65,6 +70,7 @@ export const DEFAULT_SETTINGS: Settings = {
   startQueueLimit: 2,
   compactAt: DEFAULT_COMPACT_AT,
   autoCompact: false,
+  keepAwake: false,
   concurrencyPools: [],
   cost: DEFAULT_COST,
   experimental: DEFAULT_EXPERIMENTAL,
@@ -88,6 +94,11 @@ const normalized = (settings: Settings): Settings => ({
   startQueueLimit: queueLimit(settings.startQueueLimit),
   compactAt: normalizeCompactAt(settings.compactAt),
   autoCompact: settings.autoCompact === true,
+  settleAfterDays: normalizeSettleDays(settings.settleAfterDays),
+  settleMerged: settings.settleMerged === true,
+  autoUpdateAgents: settings.autoUpdateAgents === true,
+  maskPrivate: settings.maskPrivate === true,
+  keepAwake: settings.keepAwake === true,
   concurrencyPools: parsePools(settings.concurrencyPools),
   cost: normalizeCost(settings.cost),
   experimental: normalizeExperimental(settings.experimental),
