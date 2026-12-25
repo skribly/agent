@@ -1,7 +1,7 @@
 /*
  * Tests that a scheduler tick does not overwrite the schedules list with the copy it read before an action ran: a
  * schedule saved while the action was running stays, one removed meanwhile stays removed, and the schedule that
- * fired still records its last run.
+ * fired has recorded its run already when the action starts, so an app closed during it does not run it twice.
  */
 import { describe, expect, it, vi } from 'vitest'
 
@@ -23,7 +23,10 @@ vi.mock('../src/main/env', () => ({
   run: vi.fn<() => Promise<{ code: number; stdout: string; stderr: string }>>(),
   which: () => undefined
 }))
-vi.mock('../src/main/bus', () => ({ emit: () => undefined }))
+const ran: string[] = []
+vi.mock('../src/main/bus', () => ({
+  emit: (name: string, value: { id: string }) => void (name === 'schedule:run' && ran.push(value.id))
+}))
 vi.mock('../src/main/services/network', () => ({ isNetworkSwitchOn: () => false, guard: () => undefined }))
 vi.mock('../src/main/services/projects', () => ({ getProject: (id: string) => ({ id, path: '/tmp/p' }) }))
 vi.mock('../src/main/services/pipelines', () => ({
@@ -55,12 +58,12 @@ describe('a scheduler tick', () => {
     ])
     startAppScheduler()
     await vi.waitFor(() => expect(createTerminal).toHaveBeenCalledTimes(1))
+    expect((files.get('schedules') as Array<{ lastRunAt?: string }>)[0]?.lastRunAt).toBeDefined()
     scheduleSave({ id: 'added', enabled: true, trigger: { kind: 'new-issue' }, action: agentAction })
     scheduleRemove('old')
     release()
-    await vi.waitFor(() =>
-      expect((files.get('schedules') as Array<{ lastRunAt?: string }>)[0]?.lastRunAt).toBeDefined()
-    )
+    await vi.waitFor(() => expect(ran).toEqual(['due']))
+    await new Promise((resolve) => setTimeout(resolve, 10))
     stopAppScheduler()
     const ids = (files.get('schedules') as Array<{ id: string }>).map((item) => item.id)
     expect(ids).toEqual(['due', 'added'])

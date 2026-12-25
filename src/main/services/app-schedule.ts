@@ -8,8 +8,10 @@
  * A schedule with a gate runs that command in the project folder before it fires and starts nothing unless the command
  * exits with 0, so a run without work spends no tokens. An idle or broken gate uses up the run, so it is asked again at
  * the next one and not on every tick; the numbers of new issues or pull requests are in `SKRIBLY_NEW_ITEMS`.
- * A tick saves only what it changed (the last run, the seen ids and the answer of the gate) into the list as it is when the tick ends, so a
- * schedule saved or removed while an action ran is neither lost nor brought back.
+ * A due run is used up before its gate and its action start: the last run and the seen ids are saved first, so an action
+ * that fails, or an app closed during it, says so once and does not start again every 30 seconds.
+ * A tick saves only what it changed (the last run, the seen ids and the answer of the gate) into the list as it is at that
+ * moment, so a schedule saved or removed while an action ran is neither lost nor brought back.
  */
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow, Notification, powerMonitor } from 'electron'
@@ -173,6 +175,11 @@ function mergeTick(before: AppSchedule[], after: AppSchedule[]): AppSchedule[] {
   })
 }
 
+function useUp(schedule: AppSchedule, changes: Ticked): void {
+  Object.assign(schedule, changes)
+  save(load().map((item) => (item.id === schedule.id ? Object.assign({}, item, changes) : item)))
+}
+
 async function runDue(): Promise<void> {
   if (ticking || locked || !windowOpen()) return
   ticking = true
@@ -196,23 +203,24 @@ async function runDue(): Promise<void> {
             const seen = new Set(schedule.seenIds)
             const fresh = items.filter((item) => !seen.has(item.id))
             if (!fresh.length) return
+            useUp(schedule, {
+              lastRunAt: stamp,
+              seenIds: [...fresh.map((item) => item.id), ...seen].slice(0, 50)
+            })
             const go = await passesGate(
               schedule,
               fresh.map((item) => item.id)
             )
-            if (go) await fire(schedule)
-            schedule.lastRunAt = stamp
-            schedule.seenIds = [...fresh.map((item) => item.id), ...seen].slice(0, 50)
             if (!go) return
+            await fire(schedule)
             notify(mt('Harmonogram'), schedule.name || fresh[0]?.title || mt('Nowe zgłoszenie albo pull request'))
             emit('schedule:run', schedule)
             return
           }
           if (!isClockDue(schedule, now)) return
-          const go = await passesGate(schedule)
-          if (go) await fire(schedule)
-          schedule.lastRunAt = stamp
-          if (!go) return
+          useUp(schedule, { lastRunAt: stamp })
+          if (!(await passesGate(schedule))) return
+          await fire(schedule)
           notify(mt('Harmonogram'), schedule.name || mt('Uruchomiono zaplanowaną pracę.'))
           emit('schedule:run', schedule)
         } catch (error) {
