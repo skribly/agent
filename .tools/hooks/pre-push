@@ -7,12 +7,14 @@
 # scans what the push publishes for the first time, through every ref it updates
 # (branches, tags and any other ref), for the words of the private list
 # (~/.skribly/private-terms.json): every added line outside the paths of the
-# repository's own .tools/private-terms.allow, every commit and tag message, and
-# the author, committer and tagger addresses unless the remote is known private.
-# Without the list the scan is skipped; a list that exists but cannot be read, or
-# that cannot be used because node is missing, refuses the push. Last, when the repository has an executable
-# .tools/hooks/pre-push.local (its own local gate, since the organisation runs no
-# GitHub Actions), it runs it with the hook's arguments and refuses the push when
+# repository's own .tools/private-terms.allow, every commit and tag message, the
+# names of files, tags and pushed refs, and the names and addresses of author,
+# committer and tagger unless the remote is known private.
+# Without the list the scan is skipped; a list that exists but cannot be read, one
+# that SKRIBLY_PRIVATE_TERMS names and is not there, or one that cannot be used
+# because node is missing, refuses the push. Last, when the repository has an
+# executable .tools/hooks/pre-push.local (its own local gate, since the
+# organisation runs no GitHub Actions), it runs it with the hook's arguments and refuses the push when
 # it fails. Installed by npm run setup.
 
 root=$(git rev-parse --show-toplevel) || exit 1
@@ -23,6 +25,7 @@ url=$2
 input=$(cat)
 develops=""
 tips=""
+refs=""
 
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ -n "$local_ref" ] || continue
@@ -37,6 +40,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   [ -n "$local_ref" ] || continue
   if ! printf '%s' "$local_sha" | grep -Eq '^0+$'; then
     tips="$tips${tips:+,}$local_sha"
+    refs="$refs${refs:+ }$remote_ref"
   fi
   case "$remote_ref" in
     refs/heads/*) ;;
@@ -75,7 +79,7 @@ EOF2
 
 if [ -n "$tips" ] && [ -f "$root/.tools/check-push-terms.mjs" ]; then
   if command -v node >/dev/null 2>&1; then
-    node "$root/.tools/check-push-terms.mjs" "$remote" "$url" --tips "$tips"
+    node "$root/.tools/check-push-terms.mjs" "$remote" "$url" --tips "$tips" --refs "$refs"
     status=$?
     if [ "$status" -eq 3 ]; then
       guard_fail "the private term list cannot be used (see above), so the push is not scanned and is refused."
@@ -84,7 +88,7 @@ if [ -n "$tips" ] && [ -f "$root/.tools/check-push-terms.mjs" ]; then
     fi
   else
     terms_file=${SKRIBLY_PRIVATE_TERMS:-$HOME/.skribly/private-terms.json}
-    if [ -e "$terms_file" ]; then
+    if [ -n "$SKRIBLY_PRIVATE_TERMS" ] || [ -e "$terms_file" ] || [ -L "$terms_file" ]; then
       guard_fail "node was not found, so the push cannot be scanned for the private terms of $terms_file, and it is refused."
     fi
     printf 'guard: node was not found and there is no private term list, so the scan of this push was skipped.\n' >&2

@@ -9,8 +9,11 @@
  *   functions drop out, the module, its tables and their columns stay), or `{ "subjects": [...] }`. A table is
  *   `<schema>.<table>`, a column a plain lower-case name, and a kind one of PERSONAL_DATA_KINDS. A registered table
  *   without columns refuses the run, because its personal data would stay in the copy, also when another module names
- *   columns of the same table: the first module's data would stay unseen. So does a table or column name that is not a
- *   plain identifier.
+ *   columns of the same table: the first module's data would stay unseen. So does a module that registers no table and a
+ *   table or column name that is not a plain identifier.
+ * - A registration says only what its module knows, so the copy is asked too: before the replacement psql lists every
+ *   table outside the system schemas, and one that is neither registered nor named in `noPersonalData` of the manifest
+ *   ("schema.table", or "schema.*" for a whole schema) refuses the run and is printed. Somebody has read each table once.
  * - The database URL must point at this machine (postgres:// or postgresql:// on localhost, 127.0.0.1, ::1 or a Unix
  *   socket); anything else, a production URL among them, is refused before any command runs. The password goes to psql
  *   and pg_restore in PGPASSWORD, never in their arguments. Only the query parameters host (one socket folder or local
@@ -55,13 +58,15 @@ const HELP = `anonymise-db.mjs: restore a dump into a local Postgres and replace
 
 Usage: node .tools/anonymise-db.mjs --manifest <file> --database <url> [--dump <file>] [--dry-run]
 
-  --manifest f   the dataSubject registrations as JSON (JSON.stringify(deps.dataSubjects.list()))
+  --manifest f   the dataSubject registrations as JSON (JSON.stringify(deps.dataSubjects.list())), or
+                 {"subjects": [...], "noPersonalData": ["schema.table", "schema.*"]}
   --database u   a postgres:// URL on this machine; any other host is refused
   --dump f       an archive of pg_dump -Fc, -Fd or -Ft to restore first; a plain .sql is refused
   --dry-run      print the commands and the SQL; run nothing
   --help         print this text
 
-Kinds of a column: ${PERSONAL_DATA_KINDS.join(', ')}. A registered table without columns refuses the run.
+Kinds of a column: ${PERSONAL_DATA_KINDS.join(', ')}. A registered table without columns refuses the run,
+and so does a table of the copy that is neither registered nor under noPersonalData.
 Exit code 0 when done, 1 on a refusal or a failed command, 2 on a usage error.
 `
 
@@ -73,7 +78,10 @@ export function readManifest(value) {
   const tables = new Map()
   const unmapped = []
   for (const subject of subjects) {
-    for (const table of subject?.tables ?? []) {
+    if (!Array.isArray(subject?.tables) || subject.tables.length === 0) {
+      throw new Refusal(`module ${subject?.module} registers no table, so its personal data would stay`)
+    }
+    for (const table of subject.tables) {
       const name = String(table?.name ?? '')
       const [schema, relation, extra] = name.split('.')
       if (extra !== undefined || !IDENTIFIER.test(schema ?? '') || !IDENTIFIER.test(relation ?? '')) {
@@ -104,6 +112,26 @@ export function readManifest(value) {
   }
   if (tables.size === 0) throw new Refusal('the manifest names no personal column')
   return tables
+}
+
+const REVIEWED = /^[a-z_][a-z0-9_]*\.([a-z_][a-z0-9_]*|\*)$/
+
+export function readReviewed(value) {
+  const names = value?.noPersonalData ?? []
+  if (!Array.isArray(names) || !names.every((name) => typeof name === 'string' && REVIEWED.test(name))) {
+    throw new Refusal('noPersonalData is not a list of "schema.table" or "schema.*"')
+  }
+  return new Set(names)
+}
+
+export const TABLES_SQL = `SELECT n.nspname || '.' || c.relname
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ('r', 'p', 'm', 'f') AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'
+ORDER BY 1;
+`
+
+export function undecided(names, tables, reviewed) {
+  return names.filter((name) => !tables.has(name) && !reviewed.has(name) && !reviewed.has(`${name.split('.')[0]}.*`))
 }
 
 function replacement(column, kind) {
@@ -201,7 +229,7 @@ function parseArgs(argv) {
   return options
 }
 
-function run(command, args, input, password) {
+function run(command, args, input, password, { capture = false } = {}) {
   const env = { ...process.env }
   for (const name of CONNECTION_ENV) delete env[name]
   if (password === '') delete env.PGPASSWORD
@@ -209,10 +237,12 @@ function run(command, args, input, password) {
   const result = spawnSync(command, args, {
     env,
     input,
-    stdio: [input === undefined ? 'ignore' : 'pipe', 'inherit', 'inherit']
+    encoding: 'utf8',
+    stdio: [input === undefined ? 'ignore' : 'pipe', capture ? 'pipe' : 'inherit', 'inherit']
   })
   if (result.error) throw new Refusal(`${command} could not start: ${result.error.message}`)
   if (result.status !== 0) throw new Refusal(`${command} exited with ${result.status}`)
+  return result.stdout ?? ''
 }
 
 const stdout = (text) => process.stdout.write(`${text}\n`)
@@ -238,6 +268,7 @@ export function main(argv, out = stdout, err = stderr) {
       throw new Refusal('cannot read the file of --manifest as JSON')
     }
     const tables = readManifest(manifest)
+    const reviewed = readReviewed(manifest)
     const sql = anonymiseSql(tables)
     const shownSql = anonymiseSql(tables, '<random per run>')
     const password = decodeURIComponent(url.password)
@@ -251,14 +282,25 @@ export function main(argv, out = stdout, err = stderr) {
       }
       steps.push(['pg_restore', ['--clean', '--if-exists', '--no-owner', '--no-acl', '-d', target.href, dump]])
     }
-    steps.push(['psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--single-transaction', '-d', target.href], sql])
-    for (const [command, args, input] of steps) {
+    steps.push(
+      ['psql', ['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', target.href], TABLES_SQL, 'list'],
+      ['psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--single-transaction', '-d', target.href], sql]
+    )
+    for (const [command, args, input, kind] of steps) {
       const shown = args.map((arg) => (arg === target.href ? redacted(target) : arg)).join(' ')
       out(`${options.dryRun ? 'would run' : 'run'}: ${command} ${shown}`)
       loaded ||= !options.dryRun
-      if (!options.dryRun) run(command, args, input, password)
+      if (options.dryRun) continue
+      const printed = run(command, args, input, password, { capture: kind === 'list' })
+      if (kind !== 'list') continue
+      const open = undecided(printed.split('\n').filter(Boolean), tables, reviewed)
+      if (open.length > 0) {
+        throw new Refusal(
+          `neither registered nor under noPersonalData, so nobody decided about them: ${open.join(', ')}`
+        )
+      }
     }
-    if (options.dryRun) out(shownSql.trimEnd())
+    if (options.dryRun) out(`${TABLES_SQL}${shownSql.trimEnd()}`)
     const columns = [...tables.values()].reduce((sum, table) => sum + table.size, 0)
     out(`anonymise-db: ${tables.size} tables, ${columns} columns${options.dryRun ? ' (dry run)' : ' replaced'}`)
     return 0
