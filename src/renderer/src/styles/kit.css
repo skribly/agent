@@ -7,9 +7,10 @@
  * Agent imports (actions, forms, navigation, overlays, feedback, brand, shell, surfaces, theme and their shared lib), which keeps the CSS small. A new
  * group the Agent imports is added here. Preflight is left out and source(none) keeps Tailwind from scanning the
  * Agent's own files: app.css already sets the page reset, and the Agent's class names (grow, row, hidden) must not
- * turn into utilities by accident. The one preflight rule the kit's parts need is kept, scoped to React Aria's elements
+ * turn into utilities by accident. The preflight rules the kit's parts need are kept, scoped to React Aria's elements
  * (data-rac): a button without a background utility (a segmented option, a small icon button) is transparent instead
- * of the browser's grey. The sidebar's parts (the rail with its levels and the drawer) get the rest of what they take from
+ * of the browser's grey, and a field without a border utility (the one inside a search box) has none instead of the
+ * browser's black inset one. The sidebar's parts (the rail with its levels and the drawer) get the rest of what they take from
  * Preflight, only inside them: borders start as 0 solid (the `border` utilities only set a width), lists have no
  * bullets, and margins and paddings start at 0. It is in the base layer, so the kit's utilities still win. The layer
  * order names `xyflow`, the layer the pipeline canvas styles of @xyflow/react 13 sit in, between base and components,
@@ -28,6 +29,9 @@
 @layer base {
   button[data-rac] {
     background-color: transparent;
+  }
+  input[data-rac] {
+    border: 0 solid;
   }
   :is([data-rail='root'], [data-rail='drawer']),
   :is([data-rail='root'], [data-rail='drawer']) *,
