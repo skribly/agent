@@ -11,7 +11,10 @@
  *   without columns refuses the run, because its personal data would stay in the copy; so does a table or column name
  *   that is not a plain identifier.
  * - The database URL must point at this machine (postgres:// or postgresql:// on localhost, 127.0.0.1, ::1 or a Unix
- *   socket); anything else, a production URL among them, is refused before any command runs. Its password is never
+ *   socket); anything else, a production URL among them, is refused before any command runs. The password goes to psql and pg_restore in PGPASSWORD, never in their arguments. Only the query
+ *   parameters host (one socket folder or local name), sslmode, application_name and connect_timeout pass, so hostaddr,
+ *   service or a host list cannot point libpq elsewhere, and psql and pg_restore run without PGHOST, PGHOSTADDR,
+ *   PGSERVICE, PGSERVICEFILE and PGDATABASE, so the environment cannot either. Its password is never
  *   printed, in the user part or as a query parameter such as `password` or `sslpassword`.
  * - With --dump, a `.sql` file is run with psql and any other file is restored with pg_restore (--clean --if-exists
  *   --no-owner --no-acl). Without it the database is anonymised as it is.
@@ -25,6 +28,8 @@
  *   `person-<12 hex>@example.invalid`, `name` `Person <6 hex>`, `phone` `+00 <9 digits>`, `ip` an address of
  *   192.0.2.0/24 (TEST-NET-1, an `inet` value; a text column takes it as `192.0.2.<n>/32`), `text` `Redacted <8 hex>`, and
  *   `null` sets null.
+ * - When a command fails after the first one has started, the run says that the database still holds real personal data
+ *   and has to be dropped or anonymised again; it never ends quietly in that state.
  * - --dry-run prints the commands and the SQL and runs nothing.
  * Usage: node .tools/anonymise-db.mjs --manifest <file> --database <url> [--dump <file>] [--dry-run]
  * Exits 0 when done, 1 on a refusal or a failed command, 2 on wrong usage. Zero dependencies, Node 26.
@@ -39,6 +44,8 @@ export const PERSONAL_DATA_KINDS = ['email', 'name', 'phone', 'ip', 'text', 'nul
 
 const IDENTIFIER = /^[a-z_][a-z0-9_]*$/
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
+const ALLOWED_PARAMETERS = new Set(['host', 'sslmode', 'application_name', 'connect_timeout'])
+const CONNECTION_ENV = ['PGHOST', 'PGHOSTADDR', 'PGSERVICE', 'PGSERVICEFILE', 'PGDATABASE']
 
 const HELP = `anonymise-db.mjs: restore a dump into a local Postgres and replace the personal data.
 
@@ -116,7 +123,7 @@ export function anonymiseSql(tables, salt = randomBytes(32).toString('hex')) {
   if (!/^([0-9a-f]{64}|<random per run>)$/.test(salt)) throw new Refusal('the salt must be 64 hex characters')
   const lines = [
     'SET LOCAL session_replication_role = replica;',
-    `SELECT set_config('anonymise.salt', '${salt}', true);`
+    `DO $$ BEGIN PERFORM set_config('anonymise.salt', '${salt}', true); END $$;`
   ]
   for (const [name, columns] of [...tables].toSorted(([a], [b]) => a.localeCompare(b))) {
     const [schema, relation] = name.split('.')
@@ -137,6 +144,18 @@ export function localDatabase(url) {
   }
   if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
     throw new Refusal('the database is not a postgres:// URL')
+  }
+  const unknown = parsed.searchParams
+    .keys()
+    .toArray()
+    .filter((name) => !ALLOWED_PARAMETERS.has(name))
+  if (unknown.length > 0) {
+    throw new Refusal(
+      `the database URL carries ${unknown.join(', ')}; only ${[...ALLOWED_PARAMETERS].join(', ')} are allowed`
+    )
+  }
+  if (parsed.searchParams.getAll('host').length > 1 || parsed.searchParams.get('host')?.includes(',')) {
+    throw new Refusal('the database URL names more than one host')
   }
   const socket = parsed.searchParams.get('host')
   const local = parsed.hostname === '' ? socket === null || socket.startsWith('/') : LOCAL_HOSTS.has(parsed.hostname)
@@ -171,8 +190,13 @@ function parseArgs(argv) {
   return options
 }
 
-function run(command, args, input) {
+function run(command, args, input, password) {
+  const env = { ...process.env }
+  for (const name of CONNECTION_ENV) delete env[name]
+  if (password === '') delete env.PGPASSWORD
+  else env.PGPASSWORD = password
   const result = spawnSync(command, args, {
+    env,
     input,
     stdio: [input === undefined ? 'ignore' : 'pipe', 'inherit', 'inherit']
   })
@@ -193,6 +217,7 @@ export function main(argv, out = stdout, err = stderr) {
     err(`anonymise-db: ${options.error ?? '--manifest and --database are required'} (see --help)`)
     return 2
   }
+  let loaded = false
   try {
     const url = localDatabase(options.database)
     let manifest
@@ -204,20 +229,24 @@ export function main(argv, out = stdout, err = stderr) {
     const tables = readManifest(manifest)
     const sql = anonymiseSql(tables)
     const shownSql = anonymiseSql(tables, '<random per run>')
+    const password = decodeURIComponent(url.password)
+    const target = new URL(url.href)
+    target.password = ''
     const steps = []
     if (options.dump) {
       const dump = resolve(options.dump)
       steps.push(
         dump.endsWith('.sql')
-          ? ['psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', url.href, '-f', dump]]
-          : ['pg_restore', ['--clean', '--if-exists', '--no-owner', '--no-acl', '-d', url.href, dump]]
+          ? ['psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', target.href, '-f', dump]]
+          : ['pg_restore', ['--clean', '--if-exists', '--no-owner', '--no-acl', '-d', target.href, dump]]
       )
     }
-    steps.push(['psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--single-transaction', '-d', url.href], sql])
+    steps.push(['psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--single-transaction', '-d', target.href], sql])
     for (const [command, args, input] of steps) {
-      const shown = args.map((arg) => (arg === url.href ? redacted(url) : arg)).join(' ')
+      const shown = args.map((arg) => (arg === target.href ? redacted(target) : arg)).join(' ')
       out(`${options.dryRun ? 'would run' : 'run'}: ${command} ${shown}`)
-      if (!options.dryRun) run(command, args, input)
+      loaded ||= !options.dryRun
+      if (!options.dryRun) run(command, args, input, password)
     }
     if (options.dryRun) out(shownSql.trimEnd())
     const columns = [...tables.values()].reduce((sum, table) => sum + table.size, 0)
@@ -226,6 +255,8 @@ export function main(argv, out = stdout, err = stderr) {
   } catch (error) {
     if (!(error instanceof Refusal)) throw error
     err(`anonymise-db: ${error.message}`)
+    if (loaded)
+      err('anonymise-db: NOT anonymised, the database still holds the real personal data: drop it or run this again')
     return 1
   }
 }

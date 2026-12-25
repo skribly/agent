@@ -9,8 +9,11 @@
 # (~/.skribly/private-terms.json): every added line outside the paths of the
 # repository's own .tools/private-terms.allow, every commit and tag message, and
 # the author, committer and tagger addresses unless the remote is known private.
-# Without node or without the list the scan is skipped; a list that exists but
-# cannot be read refuses the push. Installed by npm run setup.
+# Without the list the scan is skipped; a list that exists but cannot be read, or
+# that cannot be used because node is missing, refuses the push. Last, when the repository has an executable
+# .tools/hooks/pre-push.local (its own local gate, since the organisation runs no
+# GitHub Actions), it runs it with the hook's arguments and refuses the push when
+# it fails. Installed by npm run setup.
 
 root=$(git rev-parse --show-toplevel) || exit 1
 . "$root/.tools/hooks/guard-lib.sh"
@@ -80,6 +83,14 @@ if [ -n "$tips" ] && [ -f "$root/.tools/check-push-terms.mjs" ]; then
       guard_fail "the push publishes a private term (listed above). Remove it, or list a file that holds it on purpose in .tools/private-terms.allow."
     fi
   else
-    printf 'guard: node was not found, so the private-term scan of this push was skipped.\n' >&2
+    terms_file=${SKRIBLY_PRIVATE_TERMS:-$HOME/.skribly/private-terms.json}
+    if [ -e "$terms_file" ]; then
+      guard_fail "node was not found, so the push cannot be scanned for the private terms of $terms_file, and it is refused."
+    fi
+    printf 'guard: node was not found and there is no private term list, so the scan of this push was skipped.\n' >&2
   fi
+fi
+
+if [ -x "$root/.tools/hooks/pre-push.local" ]; then
+  "$root/.tools/hooks/pre-push.local" "$@" || guard_fail "the local gate (.tools/hooks/pre-push.local) failed; fix it before pushing."
 fi
