@@ -114,6 +114,11 @@ const recorded = (status: TerminalInfo['status']) => ({
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
 
+const plain = (status: TerminalInfo['status']) => ({
+  ...pane('p7', 'proj-rec', status, 'WEB-7'),
+  agent: 'gemini' as const
+})
+
 describe('tracker session reporter', () => {
   it('maps pane statuses to activity and cuts text on a character boundary', () => {
     expect(activityFor('blocked')).toEqual({ kind: 'waiting', text: 'waiting for you' })
@@ -215,6 +220,63 @@ describe('tracker session reporter', () => {
       ['"sess-1:usage:4"', 40]
     ])
     expect(calls.at(-1)?.path).toBe('/api/v1/agent-sessions/sess-1/finish')
+  })
+
+  it('sends the rules and an approval that did not arrive again, also for an agent that keeps no counts', async () => {
+    writeFileSync(path.join(root, 'AGENTS.md'), '# Rules\n')
+    const approval = {
+      question: 'Run it?',
+      command: 'npm test',
+      options: [],
+      fingerprint: 'f',
+      complete: true,
+      questionWhole: true
+    }
+    const stop = startTrackerSessionReporter()
+    setTrackerSessionReporting('proj-rec', true)
+    setWorkRecordMode('proj-rec', 'api')
+    refuse = '/rules'
+    events.emit('status', plain('working'))
+    await settle()
+    ;[refuse, refusal] = ['/approvals', 429]
+    events.emit('approval', { id: 'p7', approval, kind: 'yes' })
+    await settle()
+    events.emit('status', plain('done'))
+    await settle()
+    ;[refuse, refusal] = ['/approvals', 422]
+    events.emit('approval', { id: 'p7', approval, kind: 'no' })
+    await settle()
+    events.emit('exit', { id: 'p7', exitCode: 0 })
+    await settle()
+    stop()
+    const sent = (kind: string) => calls.filter((call) => call.path.endsWith(`/${kind}`))
+    expect(sent('rules').map((call) => call.key)).toEqual(['"sess-1:rules"', '"sess-1:rules"'])
+    expect(sent('rules')[1]?.body).toEqual(sent('rules')[0]?.body)
+    expect(sent('approvals').map((call) => [call.key, call.body['answer'], call.body['asked']])).toEqual([
+      ['"sess-1:approval:1"', 'allowed', 'Run it?\nnpm test'],
+      ['"sess-1:approval:2"', 'allowed', 'Run it?\nnpm test'],
+      ['"sess-1:approval:3"', 'denied', 'Run it?\nnpm test']
+    ])
+    expect(sent('usage')).toEqual([])
+    expect(calls.at(-1)?.path).toBe('/api/v1/agent-sessions/sess-1/finish')
+  })
+
+  it('sends nothing that waited once the work record is switched off', async () => {
+    writeFileSync(path.join(root, 'AGENTS.md'), '# Rules\n')
+    const stop = startTrackerSessionReporter()
+    setTrackerSessionReporting('proj-rec', true)
+    setWorkRecordMode('proj-rec', 'api')
+    refuse = '/rules'
+    events.emit('status', recorded('working'))
+    await settle()
+    setWorkRecordMode('proj-rec', 'off')
+    events.emit('status', recorded('done'))
+    await settle()
+    setWorkRecordMode('proj-rec', 'api')
+    events.emit('exit', { id: 'p9', exitCode: 0 })
+    await settle()
+    stop()
+    expect(calls.filter((call) => call.path.endsWith('/rules'))).toHaveLength(1)
   })
 
   it('keeps the work record apart from the session reporting', async () => {

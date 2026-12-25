@@ -2533,8 +2533,9 @@ function TrackerWorkRecord({ projectId }: { projectId: string }) {
       />
       <div className="meta">
         Osobny wybór, wyłączony domyślnie. Po każdej skończonej turze Tracker dostaje liczbę tokenów z plików agenta, a
-        do tego skrót AGENTS.md i pytania agenta, na które odpowiadasz przyciskami aplikacji. Klucze i adresy e-mail są
-        w nich ukryte. Koszt trafia tam tylko przy płatnym API, według cennika aplikacji.
+        do tego skrót AGENTS.md i pytania agenta, na które odpowiadasz przyciskami aplikacji. Z pytania i jego polecenia
+        trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy
+        są ukryte. Koszt trafia tam tylko przy płatnym API, według cennika aplikacji.
       </div>
     </div>
   )

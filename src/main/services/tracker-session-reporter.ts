@@ -128,7 +128,7 @@ function onStatus(info: TerminalInfo): void {
     entry.session = openSession(info).catch(() => null)
     withSession(entry, { ...info }, async (target, id) => {
       await startFrom(record, info)
-      await sendRules(getProject(target.projectId).path, target, id)
+      await sendRules(record, getProject(target.projectId).path, target, id)
     })
   }
   if (entry.ended || entry.last === info.status) return
