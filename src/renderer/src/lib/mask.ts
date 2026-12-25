@@ -6,7 +6,8 @@
  * taken off until masking ends.
  *
  * A MutationObserver runs before the next paint, so new terminal output is covered in the frame that shows it. Only the
- * blocks that changed are read again. The rows of a terminal are read together, because a long key wraps to the next row.
+ * blocks that changed are read again. The rows of a terminal are read together, because a long key wraps to the next row, and so
+ * are the lines of the code editor, which stand in the page in any order, because a private key takes many of them.
  */
 import { nameMatcher, privateRanges, rangesOfPieces } from '@shared/private-text'
 import { api } from './api'
@@ -24,7 +25,7 @@ let highlight: Highlight | undefined
 
 const unitOf = (node: Node): Element | null => {
   const element = node instanceof Element ? node : node.parentElement
-  return element?.closest('.xterm-rows') ?? element?.closest(BLOCK) ?? null
+  return element?.closest('.xterm-rows,.view-lines') ?? element?.closest(BLOCK) ?? null
 }
 
 interface Piece {
@@ -55,6 +56,20 @@ function readRows(root: Element, pieces: Piece[]): string {
   return text
 }
 
+const top = (line: Element): number => (line instanceof HTMLElement ? Number.parseFloat(line.style.top) || 0 : 0)
+
+function readLines(root: Element, pieces: Piece[]): string {
+  let text = ''
+  for (const line of Array.from(root.children).toSorted((a, b) => top(a) - top(b)))
+    text = `${readInline(line, pieces, text)}\n`
+  return text
+}
+
+function readUnit(block: Element, pieces: Piece[]): string {
+  if (block.matches('.xterm-rows')) return readRows(block, pieces)
+  return block.matches('.view-lines') ? readLines(block, pieces) : readInline(block, pieces, '')
+}
+
 function pointAt(pieces: Piece[], offset: number, end: boolean): [Text, number] {
   const last = end ? offset - 1 : offset
   const piece = pieces.findLast((p) => p.start <= last) ?? pieces[0]
@@ -69,7 +84,7 @@ function forget(block: Element): void {
 function scan(block: Element): void {
   forget(block)
   const pieces: Piece[] = []
-  const text = block.matches('.xterm-rows') ? readRows(block, pieces) : readInline(block, pieces, '')
+  const text = readUnit(block, pieces)
   const starts = pieces.map((p) => p.start)
   const found = rangesOfPieces(text, starts, names).map(([start, end]) => {
     const [startContainer, startOffset] = pointAt(pieces, start, false)

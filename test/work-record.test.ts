@@ -106,6 +106,13 @@ describe('an answered approval', () => {
       answer: 'denied'
     })
   })
+  it('sends the shape of a command and a question, never a value given in them', () => {
+    const command = 'DB_PASS=short mysql -u root -pshort -h db.example.test && npm run build'
+    expect(approvalBody({ ...approval, command }, 'yes', at).asked).toBe('Run it?\n… mysql -u … -h … && npm run build')
+    const login = ['ann', 'short'].join(':')
+    const question = `Allow execution of: 'curl -u ${login} example.test'?`
+    expect(approvalBody({ ...approval, question, command: undefined }, 'yes', at).asked).toBe('Allow execution of: …?')
+  })
   it('hides a command that holds a key, also one broken over the rows of a terminal or cut', () => {
     const key = ['sk', 'ant', 'a1b2'.repeat(12)].join('-')
     const broken = `${key.slice(0, 18)}\n  ${key.slice(18)}`

@@ -99,7 +99,7 @@ export const NETWORK_CALLS = [
     title: 'Sesje agenta w Skribly Tracker',
     files: ['src/main/services/tracker-sessions.ts'],
     hosts: 'adres Twojego Skribly Trackera dodanego w Ustawieniach',
-    what: 'Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią, z ukrytymi kluczami i adresami e-mail.',
+    what: 'Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte.',
     when: 'Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.',
     why: 'Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.',
     token: true

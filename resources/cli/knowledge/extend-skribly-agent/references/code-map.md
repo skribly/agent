@@ -267,6 +267,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `cli-update.ts`: How the app tells that a newer version of an agent's CLI exists, and which command updates it.
 - `clip.ts`: Cuts a text to a number of UTF-16 units without leaving half of a surrogate pair at its end: `slice` can cut an emoji in two, and the lone half is not a valid character (a model API refuses it, a file shows a replacement mark).
 - `closed-tabs.ts`: Pure helper for reopening a closed editor tab of the Code view: the list of closed tabs, newest last, at most MAX_CLOSED_TABS.
+- `command-shape.ts`: The shape of a command and of an agent's question: the only form in which they leave the computer in the work record.
 - `commit-files.ts`: The files one commit changed, for the git history: the shape the interface shows and the parser of `git diff-tree --name-status -z`, where a rename or a copy carries two paths.
 - `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
 - `concurrency-pools.ts`: Pure helpers for named concurrency pools: each pool caps how many pipeline steps or runs work at once and lets the rest wait in order.

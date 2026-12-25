@@ -79,7 +79,7 @@ Every network call of the app goes through one small module, `src/main/services/
 ### Agent sessions in Skribly Tracker (`tracker-sessions`)
 
 - **To:** the address of your Skribly Tracker added in Settings
-- **What:** Sends agent session state, plan updates, and STATE.md hand-off text (up to 64 KiB) to a Skribly Tracker issue. Off by default for every project. When you switch on the work record separately, it also sends the number of tokens and the cost by the app's price table, the hash of AGENTS.md, and the agent's questions with your answer, with keys and e-mail addresses hidden.
+- **What:** Sends agent session state, plan updates, and STATE.md hand-off text (up to 64 KiB) to a Skribly Tracker issue. Off by default for every project. When you switch on the work record separately, it also sends the number of tokens and the cost by the app's price table, the hash of AGENTS.md, and the agent's questions with your answer. Of a question and its command only plain words and the names of known programs, subcommands and options are sent; values, paths and addresses are hidden.
 - **When:** Only when you enable session reporting for a project and start a task linked to Skribly Tracker.
 - **Why:** So the team can see agent session progress and waiting states without copying notes.
 - **Carries a token:** yes, only to the server named above

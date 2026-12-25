@@ -80,7 +80,7 @@ describe('the scheduler with a check script', () => {
 
   it('starts the agent after exit code 0', async () => {
     run.mockResolvedValue({ code: 0, stdout: '' })
-    await tick(() => Boolean(stored()?.lastRunAt))
+    await tick(() => Boolean(stored()?.lastGate))
     expect(run).toHaveBeenCalledWith('sh', ['-c', './has-work.sh'], expect.objectContaining({ cwd: '/tmp/p' }))
     expect(createTerminal).toHaveBeenCalledTimes(1)
     expect(stored()?.lastGate?.result).toBe('work')
@@ -88,7 +88,7 @@ describe('the scheduler with a check script', () => {
 
   it('starts nothing without work and does not ask again on the next tick', async () => {
     run.mockResolvedValue({ code: 1, stdout: '' })
-    await tick(() => Boolean(stored()?.lastRunAt))
+    await tick(() => Boolean(stored()?.lastGate))
     startAppScheduler()
     await new Promise((resolve) => setTimeout(resolve, 10))
     expect(run).toHaveBeenCalledTimes(1)
@@ -99,17 +99,17 @@ describe('the scheduler with a check script', () => {
 
   it('says that a broken script did not work', async () => {
     run.mockResolvedValue({ code: 127, stdout: '' })
-    await tick(() => Boolean(stored()?.lastRunAt))
+    await tick(() => Boolean(stored()?.lastGate))
     expect(createTerminal).not.toHaveBeenCalled()
     expect(notices).toEqual(['./has-work.sh: skrypt sprawdzający nie zadziałał'])
   })
 
   it('starts nothing when the schedule was paused while the script ran', async () => {
     run.mockImplementation(async () => {
-      files.set('schedules', [{ ...base, enabled: false }])
+      files.set('schedules', [{ ...base, enabled: false, lastRunAt: stored()?.lastRunAt }])
       return { code: 0, stdout: '' }
     })
-    await tick(() => Boolean(stored()?.lastRunAt))
+    await tick(() => Boolean(stored()?.lastGate))
     expect(createTerminal).not.toHaveBeenCalled()
     expect(stored()?.enabled).toBe(false)
   })
@@ -121,7 +121,7 @@ describe('the scheduler with a check script', () => {
         ? { code: 0, stdout: JSON.stringify([{ number: 1 }, { number: 2 }, { number: 3 }]) }
         : { code: 1, stdout: '' }
     )
-    await tick(() => Boolean(stored()?.lastRunAt))
+    await tick(() => Boolean(stored()?.lastGate))
     expect(run.mock.calls.find(([file]) => file === 'sh')?.[2].env).toEqual({ SKRIBLY_NEW_ITEMS: '2 3' })
     expect(createTerminal).not.toHaveBeenCalled()
     expect(stored()?.seenIds).toEqual(['2', '3', '1'])

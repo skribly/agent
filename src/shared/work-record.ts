@@ -12,10 +12,12 @@
  * - `approvalBody` is an answer given with the app's own buttons. An answer typed into the terminal is not known here. The
  *   command comes from the rows of a terminal, so a key can be broken over some of them or cut at the end: a command with
  *   a key, a token or an e-mail address in it, looked for in the text and in every run of neighbouring rows joined
- *   together, is replaced by dots as a whole, and so are a command and a question that were not read whole.
+ *   together, is replaced by dots as a whole, and so are a command and a question that were not read whole. What is left
+ *   goes out only in its shape (command-shape.ts): known programs, subcommands, option names and words of a question.
  */
 import { findPrice, rowCost, type PricedModel } from './cost'
 import type { Approval, ApprovalKind } from './approval'
+import { commandShape, questionShape } from './command-shape'
 import { privateRanges } from './private-text'
 import type { UsageAgent, UsageCounts, UsageExtra } from './types'
 import { emptyCounts, USAGE_KINDS } from './usage'
@@ -141,11 +143,11 @@ function commandToSend({ complete }: Approval, command: string): string {
   const rows = command.split('\n')
   const runs = rows.flatMap((_, from) => rows.slice(from).map((_row, more) => rows.slice(from, from + more + 1)))
   const joined = runs.flatMap((run) => [run.join(''), run.map((row) => row.trim()).join('')])
-  return [command, ...joined].some(isPrivate) ? HIDDEN : command
+  return [command, ...joined].some(isPrivate) ? HIDDEN : commandShape(command)
 }
 
 export function approvalBody(approval: Approval, kind: ApprovalKind, at: Date): ApprovalBody {
-  const question = !approval.questionWhole || isPrivate(approval.question) ? HIDDEN : approval.question
+  const question = !approval.questionWhole || isPrivate(approval.question) ? HIDDEN : questionShape(approval.question)
   const asked = approval.command ? `${question}\n${commandToSend(approval, approval.command)}` : question
   return {
     asked: asked.slice(0, ASKED_MAX),

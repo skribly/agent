@@ -7,11 +7,13 @@
  * - The counts are the agent's own, read from its session file with the history consent of the person (usage.ts). Agents
  *   that keep no counts send none. Each report is the difference since the one before, by model. What a resumed
  *   conversation had used before the pane opened is the starting point and is never sent.
- * - Every entry has an Idempotency-Key. A usage that did not arrive is kept as it was and sent again before a new
- *   difference is taken, so nothing counts twice and nothing is lost while the app runs. After a refusal that can pass
- *   (no access, too many requests) it gets a new key, since the Tracker repeats the answer of a key it has seen; an
- *   entry the Tracker refuses for good is dropped, so it does not hold up the ones behind it.
- * - A command with a key, a token or an e-mail address in it is hidden in an approval (`approvalBody`).
+ * - Every entry has an Idempotency-Key and waits in the queue of its session. One that did not arrive is kept as it was
+ *   and sent again, in order, with the next entry, after the next finished turn and at the end of the session, so nothing
+ *   counts twice; what still waits when the session ends is lost. After a refusal that can pass (no access, too many
+ *   requests) it gets a new key, since the Tracker repeats the answer of a key it has seen; an entry the Tracker refuses
+ *   for good is dropped, and an entry that waits holds up only the ones of its own kind. Switching the work record off
+ *   empties the queue.
+ * - A command and a question leave only in their shape, without the values given in them (`approvalBody`).
  */
 import { createHash } from 'node:crypto'
 import type { Approval, ApprovalKind } from '@shared/approval'
@@ -22,7 +24,6 @@ import {
   highestUse,
   isWorkRecordMode,
   type SessionUse,
-  type UsageBody,
   usageBody,
   usageSince,
   type WorkRecordMode
@@ -59,9 +60,13 @@ async function usedBy(agent: UsageAgent, conversation: string): Promise<SessionU
   return details.get(`${agent}\u0000${conversation}`)?.models ?? {}
 }
 
+type RecordKind = Parameters<typeof postTrackerRecord>[2]
+
+const KEY_NAME: Record<RecordKind, string> = { usage: 'usage', approvals: 'approval', rules: 'rules' }
+
 export interface WorkRecordState {
   sent: Map<string, SessionUse>
-  waiting: Array<{ key: string; body: UsageBody }>
+  waiting: Array<{ kind: RecordKind; key: string; body: Record<string, unknown> }>
   count: number
 }
 
@@ -73,50 +78,82 @@ export async function startFrom(state: WorkRecordState, info: TerminalInfo): Pro
   state.sent.set(info.agentSession, await usedBy(agent, info.agentSession))
 }
 
+const nextKey = (state: WorkRecordState, session: string, kind: RecordKind): string => {
+  state.count += 1
+  return `${session}:${KEY_NAME[kind]}:${state.count}`
+}
+
+function isOff(state: WorkRecordState, projectId: string): boolean {
+  if (workRecordMode(projectId) !== 'off') return false
+  state.waiting.length = 0
+  return true
+}
+
 export async function sendUsage(
   state: WorkRecordState,
   info: TerminalInfo,
   target: TrackerSessionTarget,
   session: string
 ): Promise<void> {
-  const mode = workRecordMode(target.projectId)
+  if (isOff(state, target.projectId)) return
   const agent = info.agent && COUNTED[info.agent]
   const conversation = info.agentSession
-  if (mode === 'off' || !agent) return
-  if (conversation) {
+  if (agent && conversation) {
     const now = await usedBy(agent, conversation)
     const before = state.sent.get(conversation) ?? {}
     const settings = getSettings()
-    const paid = mode === 'subscription' || settings.cost.plans[agent].on ? 'subscription' : 'api'
+    const isPlan = workRecordMode(target.projectId) === 'subscription' || settings.cost.plans[agent].on
+    const paid = isPlan ? 'subscription' : 'api'
     const at = new Date()
     for (const { model, use } of usageSince(now, before)) {
-      state.count += 1
-      state.waiting.push({
-        key: `${session}:usage:${state.count}`,
-        body: usageBody({ agent, model, use, paid, at }, currentPrices(settings))
-      })
+      const body = { ...usageBody({ agent, model, use, paid, at }, currentPrices(settings)) }
+      state.waiting.push({ kind: 'usage', key: nextKey(state, session, 'usage'), body })
     }
     state.sent.set(conversation, highestUse(now, before))
   }
   await sendWaiting(state, target, session)
 }
 
-async function sendWaiting(state: WorkRecordState, target: TrackerSessionTarget, session: string): Promise<void> {
-  const next = state.waiting[0]
-  if (!next) return
+async function sendNext(
+  state: WorkRecordState,
+  next: WorkRecordState['waiting'][number],
+  target: TrackerSessionTarget,
+  session: string
+): Promise<unknown> {
   try {
-    await postTrackerRecord(target, session, 'usage', { ...next.body }, next.key)
+    await postTrackerRecord(target, session, next.kind, next.body, next.key)
   } catch (error) {
     const status = error instanceof TrackerRefusal ? error.status : 0
-    if (status < 400 || status >= 500) throw error
-    if (CAN_PASS.has(status)) {
-      state.count += 1
-      next.key = `${session}:usage:${state.count}`
-      throw error
-    }
+    if (CAN_PASS.has(status)) next.key = nextKey(state, session, next.kind)
+    if (status < 400 || status >= 500 || CAN_PASS.has(status)) return error
   }
-  state.waiting.shift()
-  await sendWaiting(state, target, session)
+  state.waiting.splice(state.waiting.indexOf(next), 1)
+  return undefined
+}
+
+async function sendKind(
+  state: WorkRecordState,
+  kind: RecordKind,
+  target: TrackerSessionTarget,
+  session: string
+): Promise<unknown> {
+  const next = state.waiting.find((entry) => entry.kind === kind)
+  if (!next) return undefined
+  return (await sendNext(state, next, target, session)) ?? sendKind(state, kind, target, session)
+}
+
+async function sendWaiting(
+  state: WorkRecordState,
+  target: TrackerSessionTarget,
+  session: string,
+  kinds: readonly RecordKind[] = ['rules', 'approvals', 'usage']
+): Promise<void> {
+  const [kind, ...others] = kinds
+  if (!kind) return
+  const error = await sendKind(state, kind, target, session)
+  if (error && !(error instanceof TrackerRefusal)) throw error
+  await sendWaiting(state, target, session, others)
+  if (error) throw error
 }
 
 export async function sendApproval(
@@ -125,18 +162,23 @@ export async function sendApproval(
   target: TrackerSessionTarget,
   session: string
 ): Promise<void> {
-  if (workRecordMode(target.projectId) === 'off') return
-  state.count += 1
-  const body = approvalBody(answered.approval, answered.kind, answered.at)
-  const key = `${session}:approval:${state.count}`
-  await postTrackerRecord(target, session, 'approvals', { ...body }, key)
+  if (isOff(state, target.projectId)) return
+  const body = { ...approvalBody(answered.approval, answered.kind, answered.at) }
+  state.waiting.push({ kind: 'approvals', key: nextKey(state, session, 'approvals'), body })
+  await sendWaiting(state, target, session)
 }
 
-export async function sendRules(projectPath: string, target: TrackerSessionTarget, session: string): Promise<void> {
-  if (workRecordMode(target.projectId) === 'off') return
+export async function sendRules(
+  state: WorkRecordState,
+  projectPath: string,
+  target: TrackerSessionTarget,
+  session: string
+): Promise<void> {
+  if (isOff(state, target.projectId)) return
   const text = readInside(projectPath, [RULES_FILE], RULES_LIMIT)
   if (!text) return
   const sha256 = createHash('sha256').update(text).digest('hex')
   const body = { name: RULES_FILE, version: sha256.slice(0, 12), sha256, at: new Date().toISOString() }
-  await postTrackerRecord(target, session, 'rules', body, `${session}:rules`)
+  state.waiting.push({ kind: 'rules', key: `${session}:rules`, body })
+  await sendWaiting(state, target, session)
 }
