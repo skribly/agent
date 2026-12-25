@@ -12,7 +12,10 @@
  * read again still gives the same fingerprint (guardAnswer), so a button pressed late never answers a different
  * question. An approval is complete only when the command or file it is about was read whole; an incomplete one (no
  * command seen, a command that had to be shortened, or Aider, whose command sits outside the prompt) offers no answer
- * on a notification, and a notification never offers "do not ask again". This file imports nothing from Node or Electron.
+ * on a notification, and a notification never offers "do not ask again". A command of Codex goes on over every row
+ * between its `$` and the first choice. questionWhole says that the question itself was read whole: it was not shortened,
+ * and the prompt of Aider, read from one row, starts with a word its questions start with, so it is not the end of a
+ * longer row. This file imports nothing from Node or Electron.
  */
 import { fingerprint } from './hash'
 import type { AgentId } from './types'
@@ -32,6 +35,7 @@ export interface Approval {
   options: ApprovalOption[]
   fingerprint: string
   complete: boolean
+  questionWhole: boolean
 }
 
 export type ApprovalResult = { ok: true } | { ok: false; reason: 'already-answered' | 'no-option' | 'unavailable' }
@@ -154,7 +158,8 @@ function build(
   command: string | undefined,
   options: ApprovalOption[],
   complete: boolean,
-  subagent?: string
+  subagent?: string,
+  questionWhole = true
 ): Approval {
   const key = [agent, region.join('\n'), options.map((o) => `${o.kind}:${o.keys}:${o.label}`).join('|')].join('\u0000')
   return {
@@ -163,7 +168,8 @@ function build(
     ...(subagent ? { subagent } : {}),
     options,
     fingerprint: fingerprint(key),
-    complete: complete && question.length <= LIMITS.question
+    complete: complete && question.length <= LIMITS.question,
+    questionWhole: questionWhole && question.length <= LIMITS.question
   }
 }
 
@@ -190,9 +196,9 @@ function parseNumbered(rows: string[], agent: AgentId): Approval | undefined {
     }
     const kinds = new Set(options.map((o) => o.kind))
     if (!kinds.has('yes') || !kinds.has('no') || options.length < found.length - 1) return undefined
-    const dollar = asked.find((l) => l.startsWith('$ '))
-    const above = dollar ? undefined : commandAbove(lines, q)
-    const full = dollar ? dollar.slice(2).trim() : undefined
+    const dollar = asked.findIndex((l) => l.startsWith('$ '))
+    const above = dollar >= 0 ? undefined : commandAbove(lines, q)
+    const full = dollar >= 0 ? asked.slice(dollar).join('\n').slice(2).trim() : undefined
     const command = full !== undefined ? full.slice(0, LIMITS.command) : above?.command
     const cut = full !== undefined ? full.length > LIMITS.command : !!above?.cut
     const labelsCut = found.some((o) => o.label.length > LIMITS.label)
@@ -216,6 +222,7 @@ function parseNumbered(rows: string[], agent: AgentId): Approval | undefined {
   return undefined
 }
 
+const AIDER_START = /^(?:add|allow|apply|attempt|commit|create|do|drop|edit|fix|install|is|open|run|update|would)\s/i
 const AIDER = /^(.*?)\s*\(Y\)es\/\(N\)o(?:\/[^[]*)?\s*\[(?:Yes|No)\]:\s*$/
 
 function parseAider(rows: string[]): Approval | undefined {
@@ -230,7 +237,8 @@ function parseAider(rows: string[]): Approval | undefined {
     ...(/\(D\)on.?t ask again/i.test(last) ? [{ label: "Don't ask again", kind: 'always' as const, keys: 'd\r' }] : []),
     { label: 'No', kind: 'no', keys: 'n\r' }
   ]
-  return build('aider', [last.trim()], m[1].trim(), undefined, options, false)
+  const question = m[1].trim()
+  return build('aider', [last.trim()], question, undefined, options, false, undefined, AIDER_START.test(question))
 }
 
 export function parseApproval(lines: string[], agent: AgentId | undefined): Approval | undefined {

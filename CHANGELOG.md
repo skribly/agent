@@ -113,6 +113,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- A Codex command that takes several rows on the screen is read whole. The approval notification showed only its first row and still offered **Yes**; now it shows every row, and offers no answer when the command is too long for it.
 - The SEO audit counts the entries of a sitemap in one pass: 200 KB of unclosed comment openers took 7 s and now take milliseconds.
 - The SEO audit finds the sitemap line of robots.txt behind a byte order mark or with a relative address, and counts sitemap entries without those in comments.
 - The web audit reads the groups of `robots.txt`: a `Disallow: /` under a named robot no longer reads as a block for every robot, and a file with a byte order mark, comments, indented lines or old Mac line endings is read too.

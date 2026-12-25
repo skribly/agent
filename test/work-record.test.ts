@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { effectivePrices } from '../src/shared/cost'
 import { PRICES } from '../src/shared/prices'
+import { parseApproval } from '../src/shared/approval'
 import { approvalBody, highestUse, usageBody, usageSince } from '../src/shared/work-record'
 
 const at = new Date('2026-12-25T10:00:00Z')
@@ -72,8 +73,30 @@ describe('the body of a usage', () => {
   })
 })
 
+const readPrompt = (rows: string[], agent: 'codex' | 'aider') => {
+  const found = parseApproval(rows, agent)
+  if (!found) throw new Error('The prompt was not read.')
+  return found
+}
+
+const codexPrompt = (rows: string[]) => [
+  '  Would you like to run the following command?',
+  '',
+  ...rows,
+  '',
+  '› 1. Yes, proceed (y)',
+  '  2. No, and tell Codex what to do differently (esc)'
+]
+
 describe('an answered approval', () => {
-  const approval = { question: 'Run it?', command: 'npm test', options: [], fingerprint: 'f', complete: true }
+  const approval = {
+    question: 'Run it?',
+    command: 'npm test',
+    options: [],
+    fingerprint: 'f',
+    complete: true,
+    questionWhole: true
+  }
 
   it('says what was asked and that a person answered', () => {
     const answered = approvalBody(approval, 'always', at)
@@ -93,5 +116,33 @@ describe('an answered approval', () => {
     expect(approvalBody({ ...approval, complete: false }, 'yes', at).asked).toBe('Run it?\n••••')
     expect(approvalBody({ ...approval, question: `Send ${key}?` }, 'yes', at).asked).toBe('••••\nnpm test')
     expect(approvalBody({ ...approval, command: 'npm test\nnpm run lint' }, 'yes', at).asked).toContain('npm run lint')
+  })
+  it('hides a key that starts its own row and goes on over the next ones', () => {
+    const token = [`eyJ${'a1'.repeat(8)}`, `eyJ${'b2'.repeat(8)}`, 'c3'.repeat(8)].join('.')
+    const aws = ['AKIA', 'Q7'.repeat(8)].join('')
+    for (const rows of [
+      ['curl -H', token.slice(0, 24), token.slice(24), 'https://example.test'],
+      ['use', aws.slice(0, 9), aws.slice(9), 'now']
+    ])
+      expect(approvalBody({ ...approval, command: rows.join('\n') }, 'yes', at).asked).toBe('Run it?\n••••')
+  })
+  it('reads every row of a Codex command, so a key broken over two of them is hidden', () => {
+    const key = ['sk', 'ant', 'a1b2'.repeat(12)].join('-')
+    const wrapped = readPrompt(codexPrompt([`  $ deploy ${key.slice(0, 20)}`, `    ${key.slice(20)}`]), 'codex')
+    expect(wrapped.command).toContain(key.slice(20))
+    expect(approvalBody(wrapped, 'yes', at).asked).toBe(`${wrapped.question}\n••••`)
+    const plain = readPrompt(codexPrompt(['  $ npm test', '    -- --run']), 'codex')
+    expect(plain).toMatchObject({ command: 'npm test\n-- --run', complete: true })
+  })
+  it('hides a question that was not read whole', () => {
+    const tail = readPrompt(
+      ['Add https://example.test/?key=sk-ant-a1b2', 'a1b2a1b2 to the chat? (Y)es/(N)o [Yes]:'],
+      'aider'
+    )
+    expect(approvalBody(tail, 'yes', at).asked).toBe('••••')
+    const long = readPrompt([`Add ${'a/'.repeat(130)}b.ts to the chat? (Y)es/(N)o [Yes]:`], 'aider')
+    expect(approvalBody(long, 'yes', at).asked).toBe('••••')
+    const whole = readPrompt(['Run shell command? (Y)es/(N)o [Yes]:'], 'aider')
+    expect(approvalBody(whole, 'yes', at).asked).toBe('Run shell command?')
   })
 })
