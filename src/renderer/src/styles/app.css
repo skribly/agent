@@ -1734,6 +1734,11 @@ kbd {
   gap: 16px;
   cursor: pointer;
 }
+.setting-extra {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
 .setting.stacked {
   flex-direction: column;
   align-items: stretch;

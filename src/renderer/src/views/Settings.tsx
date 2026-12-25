@@ -101,6 +101,7 @@ import { PrefRow, PrefSelect, ResetSetting } from '../components/PrefRow'
 import { searchSettings, SETTINGS_INDEX, type SettingEntry } from '../lib/settings-index'
 import { tr } from '../i18n/current'
 import { plural } from '../lib/format'
+import type { WorkRecordMode } from '@shared/work-record'
 import { validModelName } from '@shared/preferences'
 import { SETTLE_DAYS } from '@shared/session-settle'
 import { Button, IconButton } from '@skribly/ui/actions'
@@ -2497,6 +2498,44 @@ function TrackerSessionReporting({ projectId }: { projectId: string }) {
           void attempt(() => api.trackerSessionReportingSet(projectId, value))
         }}
       />
+      {on ? <TrackerWorkRecord projectId={projectId} /> : null}
+    </div>
+  )
+}
+
+function TrackerWorkRecord({ projectId }: { projectId: string }) {
+  const [mode, setMode] = useState<WorkRecordMode>('off')
+  useEffect(() => {
+    let live = true
+    void api.trackerWorkRecordGet(projectId).then((value) => {
+      if (live) setMode(value)
+      return value
+    })
+    return () => {
+      live = false
+    }
+  }, [projectId])
+  return (
+    <div className="setting-extra">
+      <Select
+        label="Zapis pracy agenta w Trackerze"
+        items={[
+          { id: 'off', label: 'Nie wysyłaj' },
+          { id: 'api', label: 'Wysyłaj, płacę za API' },
+          { id: 'subscription', label: 'Wysyłaj, mam abonament' }
+        ]}
+        selectedKey={mode}
+        onSelectionChange={(k) => {
+          const next = String(k) as WorkRecordMode
+          setMode(next)
+          void attempt(() => api.trackerWorkRecordSet(projectId, next))
+        }}
+      />
+      <div className="meta">
+        Osobny wybór, wyłączony domyślnie. Po każdej skończonej turze Tracker dostaje liczbę tokenów z plików agenta, a
+        do tego skrót AGENTS.md i pytania agenta, na które odpowiadasz przyciskami aplikacji. Klucze i adresy e-mail są
+        w nich ukryte. Koszt trafia tam tylko przy płatnym API, według cennika aplikacji.
+      </div>
     </div>
   )
 }

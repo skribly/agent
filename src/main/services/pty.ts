@@ -264,11 +264,13 @@ async function answerApproval(id: string, fingerprint: string, kind: ApprovalKin
   if (!s || s.info.status === 'exited') return { ok: false, reason: 'unavailable' }
   await s.screen.flush()
   if (!sessions.has(id)) return { ok: false, reason: 'unavailable' }
-  const decision = guardAnswer(readApproval(s), fingerprint, kind)
+  const approval = readApproval(s)
+  const decision = guardAnswer(approval, fingerprint, kind)
   if (!decision.ok) return decision
   s.lastInput = Date.now()
   s.dirty = true
   s.pty.write(decision.keys)
+  terminalEvents.emit('approval', { id, approval, kind })
   return { ok: true }
 }
 

@@ -132,6 +132,7 @@ import type { VisualDiff } from './visual-diff'
 import type { SessionParkPatch, SessionParks } from './session-park'
 import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
+import type { WorkRecordMode } from './work-record'
 import type { LimitsRecorderState, PlanLimitsReport, RecorderAction } from './plan-limits'
 import type { HistoryConsent } from './history-consent'
 import type { TranscriptMessage } from './history-import'
@@ -1315,6 +1316,8 @@ export interface Api {
   agentsDetect(force?: boolean): Promise<AgentInfo[]>
   trackerSessionReportingGet(projectId: string): Promise<boolean>
   trackerSessionReportingSet(projectId: string, enabled: boolean): Promise<boolean>
+  trackerWorkRecordGet(projectId: string): Promise<WorkRecordMode>
+  trackerWorkRecordSet(projectId: string, mode: WorkRecordMode): Promise<WorkRecordMode>
   agentCliUpdates(force?: boolean): Promise<Partial<Record<AgentId, AgentCliUpdate>>>
 
   acpRegistryList(refresh?: boolean): Promise<AcpRegistryEntry[]>
