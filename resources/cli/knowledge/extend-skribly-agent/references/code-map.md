@@ -157,6 +157,7 @@ One module per feature of the main process.
 - `tracker-sessions.ts`: Reports Skribly Agent session lifecycle, plans, and STATE.md handoffs to Skribly Tracker (W3-A-T18).
 - `tracker-watch-core.ts`: The logic of the tracker watcher, with its storage and its tracker calls passed in, so a test runs it without Electron, files or a network.
 - `tracker-watch.ts`: The tracker watcher of the app: the timer, the window state, the stored snapshots and the notification around the logic in tracker-watch-core.
+- `tracker-work-records.ts`: Sends the work record of a pane's Tracker session (CR-M0-7, core ADR 0072): what the conversation used, the approvals answered with the app's buttons and the project rules in force.
 - `tray-state.ts`: Collects the state behind the tray menu and tells the tray when it must be rebuilt.
 - `turn-snapshots.ts`: The start of an agent's last turn, per working folder, for the "last turn" scope of the review page.
 - `ui-language.ts`: Display language in the main process.
@@ -380,6 +381,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `visual-pages.ts`: The key pages and widths of a project's visual regression check, as kept in the project settings (ProjectConfig.visualPages and visualWidths).
 - `waiting-tasks.ts`: The tasks that wait for the person, for the "Waiting for you" list next to the agent sessions.
 - `win-cmd.ts`: Runs a Windows batch file (`.cmd` or `.bat`, such as the npm shims of `claude`, `codex` or `code`) without handing the arguments to cmd.exe as they are.
+- `work-record.ts`: The work record an agent session sends to Skribly Tracker (CR-M0-7, core ADR 0072): pure functions, tested without the app.
 - `worktree-board.ts`: The model of the Worktrees view, shared by the main process, the interface and the demo: one row per git worktree of every project in the app, the rules that decide whether a row may be removed, the filters of the view and the parser of `git status --porcelain=v2 --branch -z` that gives the state of one tree in a single call.
 - `worktree-pool.ts`: The pure rules of busy-folder detection and the pool of prepared worktrees.
 - `wsl.ts`: Windows Subsystem for Linux: running a pane's shell and agent inside a WSL distribution instead of in Windows.

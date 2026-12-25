@@ -11,7 +11,7 @@
  *   tokens or MANY_MESSAGES messages) whatever the break.
  * Cost is not computed here: the renderer prices the per-model counts with the cost settings (shared/cost.ts).
  */
-import type { AgentId, UsageCounts } from './types'
+import type { AgentId, UsageCounts, UsageExtra } from './types'
 
 export const CONTEXT_LARGE = 150_000
 export const CONTEXT_VERY_LONG = 400_000
@@ -19,7 +19,7 @@ export const MANY_MESSAGES = 400
 export const BREAK_MINUTES = 60
 
 export interface SessionDetail {
-  models: Record<string, UsageCounts>
+  models: Record<string, UsageCounts & UsageExtra>
   lastTs: number
   context: number
   messages: number

@@ -6,6 +6,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- **The work record of an agent in Skribly Tracker** (Skribly Crew, CR-M0-7). Under **Report agent sessions to Skribly Tracker**, a project can also send the work record: the number of tokens from the agent's own files after every finished turn, the hash of `AGENTS.md`, and the approvals answered with the app's buttons, with keys and e-mail addresses hidden. It is a separate choice, off by default, that asks how the agents are paid for: a cost by the app's price table goes along only with a paid API, never with a subscription. A report that did not arrive is sent again and counts once.
 - **Earlier prompts with the up arrow.** In an empty chat composer, Up puts the previous prompt of that chat into the field, and Up and Down then step through the prompts sent earlier, back to the draft past the newest one; Escape returns to the draft. The history comes from the chat's own messages and its queue, without the attachment lines shown under a message. When a list of the composer (prompt suggestions, mentions or slash commands) is open, the arrows still move in that list.
 - **Reorder the chat queue and send now.** A message waiting in a chat's queue has buttons to move it up or down, and **Wyślij teraz** (send now) puts it into the running turn when the agent accepts messages during an answer; otherwise the message stays in the queue and a notice says so. Part of #459.
 - **A warning when a session's working folder is missing.** A terminal pane whose local working folder no longer exists still starts in the home folder, and now shows the mark **brak folderu** in its header with a note that says why. After a restart, such a pane keeps its original folder instead of saving the home folder in its place, so the mark stays. Part of #459.
@@ -112,6 +113,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- A Codex command that takes several rows on the screen is read whole. The approval notification showed only its first row and still offered **Yes**; now it shows every row, and offers no answer when the command is too long for it.
+- A terminal in a window of its own, under the code view, in the installer and in the extension builder fills its place again. Without a size it shrank step by step to a few columns, and the shell's redraws wiped the text above the prompt.
 - The search field in Settings and in the ACP registry no longer shows a second, black border inside its own.
 - The SEO audit counts the entries of a sitemap in one pass: 200 KB of unclosed comment openers took 7 s and now take milliseconds.
 - The SEO audit finds the sitemap line of robots.txt behind a byte order mark or with a relative address, and counts sitemap entries without those in comments.

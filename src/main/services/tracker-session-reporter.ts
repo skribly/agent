@@ -7,10 +7,13 @@
  * STATE.md is posted as a handoff (cut to the contract's 64 KiB on a character boundary) and the Tracker session
  * is finished as completed, or failed when the pane exited with a non-zero code. Panes on an SSH machine are left
  * out, because their STATE.md is not on this computer. Every call of one pane runs after the previous one, and a
- * failed call is dropped quietly so reporting never disturbs the pane. Reporting is off per project until a person
+ * failed call is dropped quietly so reporting never disturbs the pane. A project that also chose the work record
+ * (tracker-work-records.ts) sends its rules when the session opens, what the conversation used after every finished turn
+ * and before the end, and each approval answered with the app's buttons. Reporting is off per project until a person
  * switches it on in the project's settings.
  */
 import path from 'node:path'
+import type { Approval, ApprovalKind } from '@shared/approval'
 import type { TerminalInfo, TerminalStatus } from '@shared/types'
 import { dataDir, getSecret } from '../store'
 import { getProject } from './projects'
@@ -30,12 +33,21 @@ import {
   type TrackerAgentKind,
   type TrackerSessionTarget
 } from './tracker-sessions'
+import {
+  newWorkRecord,
+  sendApproval,
+  sendRules,
+  sendUsage,
+  startFrom,
+  type WorkRecordState
+} from './tracker-work-records'
 
 interface Reported {
   session?: Promise<string | null>
   last?: TerminalStatus
   chain: Promise<void>
   ended: boolean
+  record: WorkRecordState
 }
 
 const reported = new Map<string, Reported>()
@@ -85,6 +97,18 @@ function queue(entry: Reported, job: () => Promise<void>): void {
   entry.chain = entry.chain.then(job).catch(() => undefined)
 }
 
+function withSession(
+  entry: Reported,
+  info: TerminalInfo,
+  job: (target: TrackerSessionTarget, id: string) => Promise<void>
+): void {
+  queue(entry, async () => {
+    const id = await entry.session
+    const target = id && info.projectId ? await targetOf(info.projectId) : undefined
+    if (id && target) await job(target, id)
+  })
+}
+
 async function openSession(info: TerminalInfo): Promise<string | null> {
   if (!info.projectId || !info.taskKey) return null
   const target = await targetOf(info.projectId)
@@ -98,9 +122,14 @@ function onStatus(info: TerminalInfo): void {
   let entry = reported.get(info.id)
   if (!entry) {
     if (!info.projectId || !isTrackerSessionReportingEnabled(info.projectId)) return
-    entry = { chain: Promise.resolve(), ended: false }
+    entry = { chain: Promise.resolve(), ended: false, record: newWorkRecord() }
     reported.set(info.id, entry)
+    const { record } = entry
     entry.session = openSession(info).catch(() => null)
+    withSession(entry, { ...info }, async (target, id) => {
+      await startFrom(record, info)
+      await sendRules(getProject(target.projectId).path, target, id)
+    })
   }
   if (entry.ended || entry.last === info.status) return
   entry.last = info.status
@@ -108,11 +137,20 @@ function onStatus(info: TerminalInfo): void {
   if (!activity) return
   const current = entry
   const snapshot = { ...info }
-  queue(current, async () => {
-    const id = await current.session
-    const target = id && snapshot.projectId ? await targetOf(snapshot.projectId) : undefined
-    if (id && target) await postTrackerSessionActivity(target, id, activity.kind, activity.text)
+  withSession(current, snapshot, async (target, id) => {
+    await postTrackerSessionActivity(target, id, activity.kind, activity.text)
   })
+  if (info.status === 'done') {
+    withSession(current, snapshot, (target, id) => sendUsage(current.record, snapshot, target, id))
+  }
+}
+
+function onApproval(answered: { id: string; approval: Approval; kind: ApprovalKind }): void {
+  const entry = reported.get(answered.id)
+  const info = lastInfo.get(answered.id)
+  if (!entry || entry.ended || !info) return
+  const at = new Date()
+  withSession(entry, info, (target, id) => sendApproval(entry.record, { ...answered, at }, target, id))
 }
 
 function onExit(payload: { id: string; exitCode: number }): void {
@@ -133,6 +171,7 @@ function onExit(payload: { id: string; exitCode: number }): void {
     } catch {
       state = ''
     }
+    await sendUsage(entry.record, info, target, id).catch(() => undefined)
     if (state.trim()) await postTrackerSessionActivity(target, id, 'handoff', cutToLimit(state.trim()))
     await finishTrackerSession(target, id, payload.exitCode === 0 ? 'completed' : 'failed')
   })
@@ -149,8 +188,10 @@ export function startTrackerSessionReporter(): () => void {
   registerTrackerSessionStore(createFileToggleStore(path.join(dataDir(), 'tracker-session-projects.json')))
   terminalEvents.on('status', onPaneStatus)
   terminalEvents.on('exit', onExit)
+  terminalEvents.on('approval', onApproval)
   return () => {
     terminalEvents.off('status', onPaneStatus)
     terminalEvents.off('exit', onExit)
+    terminalEvents.off('approval', onApproval)
   }
 }

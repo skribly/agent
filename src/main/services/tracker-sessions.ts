@@ -3,6 +3,8 @@
  * Payloads and snake_case resources match `@skribly/core`'s `src/contracts/agent-sessions.ts` (W3-A-T01)
  * 1-to-1: `POST /api/v1/issues/:issue/agent-sessions`, `POST /api/v1/agent-sessions/:session/activity`,
  * `PUT /api/v1/agent-sessions/:session/plan`, and `POST /api/v1/agent-sessions/:session/finish`.
+ * `postTrackerRecord` adds an entry of the work record (CR-M0-7) with its Idempotency-Key. An answer that is not a
+ * success is thrown as `TrackerRefusal` with its status, so a caller can tell a refusal from a lost connection.
  * Per-project opt-in (off by default) is persisted in the app store (`tracker-session-projects`), and
  * texts exceeding 64 KiB of UTF-8 are refused with a clear notice rather than truncated mid-codepoint.
  */
@@ -126,11 +128,22 @@ function normalizeBase(baseUrl: string): string {
   return baseUrl.replace(/\/+$/, '')
 }
 
+export class TrackerRefusal extends Error {
+  constructor(
+    method: string,
+    route: string,
+    readonly status: number
+  ) {
+    super(`Tracker session request failed (${method} ${route}): HTTP ${status}`)
+  }
+}
+
 async function callTrackerJson<T>(
   target: TrackerSessionTarget,
   method: 'POST' | 'PUT',
   route: string,
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  key?: string
 ): Promise<T> {
   const url = `${normalizeBase(target.baseUrl)}/api/v1${route}`
   const response = await netFetch(
@@ -141,14 +154,15 @@ async function callTrackerJson<T>(
       headers: {
         authorization: `Bearer ${target.token}`,
         'content-type': 'application/json',
-        accept: 'application/json'
+        accept: 'application/json',
+        ...(key ? { 'idempotency-key': `"${key}"` } : {})
       },
       body: JSON.stringify(body)
     },
     target.transport
   )
   if (!response.ok) {
-    throw new Error(`Tracker session request failed (${method} ${route}): HTTP ${response.status}`)
+    throw new TrackerRefusal(method, route, response.status)
   }
   const envelope = (await response.json()) as { data?: T }
   if (!envelope || typeof envelope !== 'object' || !envelope.data) {
@@ -214,4 +228,15 @@ export async function finishTrackerSession(
     `/agent-sessions/${encodeURIComponent(sessionId)}/finish`,
     { outcome }
   )
+}
+
+export async function postTrackerRecord(
+  target: TrackerSessionTarget,
+  sessionId: string,
+  kind: 'usage' | 'approvals' | 'rules',
+  body: Record<string, unknown>,
+  key: string
+): Promise<void> {
+  if (!isTrackerSessionReportingEnabled(target.projectId)) return
+  await callTrackerJson(target, 'POST', `/agent-sessions/${encodeURIComponent(sessionId)}/${kind}`, body, key)
 }

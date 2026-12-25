@@ -1734,6 +1734,11 @@ kbd {
   gap: 16px;
   cursor: pointer;
 }
+.setting-extra {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
 .setting.stacked {
   flex-direction: column;
   align-items: stretch;
@@ -4283,7 +4288,7 @@ html.sk-a11y-font body {
   min-width: 0;
 }
 
-.pane-body > .term-search-wrap {
+.term-search-wrap {
   display: flex;
   flex-direction: column;
   flex: 1;

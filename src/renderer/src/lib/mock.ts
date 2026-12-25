@@ -32,6 +32,7 @@ import { resetTime } from '@shared/usage-limit'
 import { fetchJsonWith, googleUrl, isLangCode, normalizeKey, translateTexts } from '@shared/i18n'
 import { guardAnswer, parseApproval } from '@shared/approval'
 import type { CommitFile } from '@shared/commit-files'
+import type { WorkRecordMode } from '@shared/work-record'
 import type { AcpTranscript } from '@shared/acp-pane'
 import { checkTranslation, hasErrors } from '@shared/i18n-check'
 import { paneChanges } from '@shared/pane-changes'
@@ -6848,6 +6849,7 @@ const dockerApi: { [K in keyof Api as K extends `docker${string}` ? K : never]: 
 const visualBaselines = new Set<string>()
 
 const mockTrackerReporting = new Set<string>()
+const mockWorkRecords = new Map<string, WorkRecordMode>()
 
 export const mockApi: Api = {
   ...dockerApi,
@@ -6949,6 +6951,13 @@ export const mockApi: Api = {
 
   async trackerSessionReportingGet(projectId) {
     return mockTrackerReporting.has(projectId)
+  },
+  async trackerWorkRecordGet(projectId) {
+    return mockWorkRecords.get(projectId) ?? 'off'
+  },
+  async trackerWorkRecordSet(projectId, mode) {
+    mockWorkRecords.set(projectId, mode)
+    return mode
   },
   async trackerSessionReportingSet(projectId, enabled) {
     if (enabled) mockTrackerReporting.add(projectId)
