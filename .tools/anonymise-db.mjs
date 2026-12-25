@@ -8,16 +8,20 @@
  * - The manifest is the registrations as JSON: `JSON.stringify(deps.dataSubjects.list())` in the app writes it (the
  *   functions drop out, the module, its tables and their columns stay), or `{ "subjects": [...] }`. A table is
  *   `<schema>.<table>`, a column a plain lower-case name, and a kind one of PERSONAL_DATA_KINDS. A registered table
- *   without columns refuses the run, because its personal data would stay in the copy; so does a table or column name
- *   that is not a plain identifier.
+ *   without columns refuses the run, because its personal data would stay in the copy, also when another module names
+ *   columns of the same table: the first module's data would stay unseen. So does a table or column name that is not a
+ *   plain identifier.
  * - The database URL must point at this machine (postgres:// or postgresql:// on localhost, 127.0.0.1, ::1 or a Unix
- *   socket); anything else, a production URL among them, is refused before any command runs. The password goes to psql and pg_restore in PGPASSWORD, never in their arguments. Only the query
- *   parameters host (one socket folder or local name), sslmode, application_name and connect_timeout pass, so hostaddr,
- *   service or a host list cannot point libpq elsewhere, and psql and pg_restore run without PGHOST, PGHOSTADDR,
- *   PGSERVICE, PGSERVICEFILE and PGDATABASE, so the environment cannot either. Its password is never
- *   printed, in the user part or as a query parameter such as `password` or `sslpassword`.
- * - With --dump, a `.sql` file is run with psql and any other file is restored with pg_restore (--clean --if-exists
- *   --no-owner --no-acl). Without it the database is anonymised as it is.
+ *   socket); anything else, a production URL among them, is refused before any command runs. The password goes to psql
+ *   and pg_restore in PGPASSWORD, never in their arguments. Only the query parameters host (one socket folder or local
+ *   name), sslmode, application_name and connect_timeout pass, so hostaddr, service or a host list cannot point libpq
+ *   elsewhere, and psql and pg_restore run without PGHOST, PGHOSTADDR, PGSERVICE, PGSERVICEFILE and PGDATABASE, so the
+ *   environment cannot either. Its password is never printed, in the user part or as a query parameter such as
+ *   `password` or `sslpassword`; a wrong argument is named by its option or its position, never by its value, which may
+ *   be a URL with a password.
+ * - With --dump, an archive of pg_dump (-Fc, -Fd or -Ft) is restored with pg_restore (--clean --if-exists --no-owner
+ *   --no-acl). A plain `.sql` dump is refused: psql would obey a `\connect` inside it and leave the database that was
+ *   checked, so the real data could land in another one. Without --dump the database is anonymised as it is.
  * - The replacement runs in one transaction with psql, with `session_replication_role = replica`, so no trigger copies
  *   an old value into a history table; that needs a superuser, which the local Docker Postgres user is, and a
  *   superuser also passes row-level security. Each value becomes a function of the md5 of a random salt and the old
@@ -53,7 +57,7 @@ Usage: node .tools/anonymise-db.mjs --manifest <file> --database <url> [--dump <
 
   --manifest f   the dataSubject registrations as JSON (JSON.stringify(deps.dataSubjects.list()))
   --database u   a postgres:// URL on this machine; any other host is refused
-  --dump f       a dump to restore first: .sql runs with psql, anything else with pg_restore
+  --dump f       an archive of pg_dump -Fc, -Fd or -Ft to restore first; a plain .sql is refused
   --dry-run      print the commands and the SQL; run nothing
   --help         print this text
 
@@ -77,7 +81,7 @@ export function readManifest(value) {
       }
       const columns = Object.entries(table.columns ?? {})
       if (columns.length === 0) {
-        unmapped.push(name)
+        unmapped.push(`${name} (module ${subject?.module})`)
         continue
       }
       const merged = tables.get(name) ?? new Map()
@@ -93,9 +97,10 @@ export function readManifest(value) {
       tables.set(name, merged)
     }
   }
-  const left = unmapped.filter((name) => !tables.has(name))
-  if (left.length > 0) {
-    throw new Refusal(`registered without columns, so their personal data would stay: ${left.toSorted().join(', ')}`)
+  if (unmapped.length > 0) {
+    throw new Refusal(
+      `registered without columns, so their personal data would stay: ${unmapped.toSorted().join(', ')}`
+    )
   }
   if (tables.size === 0) throw new Refusal('the manifest names no personal column')
   return tables
@@ -174,6 +179,12 @@ export function redacted(url) {
   return copy.href
 }
 
+function wrongArgument(arg, position) {
+  const option = /^(--[a-z][a-z-]*)(=|$)/.exec(arg)
+  if (!option) return `argument ${position} is not an option (its value is not shown)`
+  return option[2] === '=' ? `${option[1]} takes its value after a space, not after "="` : `unknown option ${option[1]}`
+}
+
 function parseArgs(argv) {
   const options = { dryRun: false }
   for (let index = 0; index < argv.length; index += 1) {
@@ -185,7 +196,7 @@ function parseArgs(argv) {
       if (value === undefined || value.startsWith('--')) return { error: `${arg} needs a value` }
       options[arg.slice(2)] = value
       index += 1
-    } else return { error: `unknown argument ${arg}` }
+    } else return { error: wrongArgument(arg, index + 1) }
   }
   return options
 }
@@ -224,7 +235,7 @@ export function main(argv, out = stdout, err = stderr) {
     try {
       manifest = JSON.parse(readFileSync(resolve(options.manifest), 'utf8'))
     } catch {
-      throw new Refusal(`cannot read the manifest ${options.manifest} as JSON`)
+      throw new Refusal('cannot read the file of --manifest as JSON')
     }
     const tables = readManifest(manifest)
     const sql = anonymiseSql(tables)
@@ -235,11 +246,10 @@ export function main(argv, out = stdout, err = stderr) {
     const steps = []
     if (options.dump) {
       const dump = resolve(options.dump)
-      steps.push(
-        dump.endsWith('.sql')
-          ? ['psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', target.href, '-f', dump]]
-          : ['pg_restore', ['--clean', '--if-exists', '--no-owner', '--no-acl', '-d', target.href, dump]]
-      )
+      if (/\.sql$/i.test(dump)) {
+        throw new Refusal('a plain .sql dump can switch to another database; make an archive with pg_dump -Fc')
+      }
+      steps.push(['pg_restore', ['--clean', '--if-exists', '--no-owner', '--no-acl', '-d', target.href, dump]])
     }
     steps.push(['psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--single-transaction', '-d', target.href], sql])
     for (const [command, args, input] of steps) {
