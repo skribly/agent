@@ -83,4 +83,15 @@ describe('an answered approval', () => {
       answer: 'denied'
     })
   })
+  it('hides a command that holds a key, also one broken over the rows of a terminal or cut', () => {
+    const key = ['sk', 'ant', 'a1b2'.repeat(12)].join('-')
+    const broken = `${key.slice(0, 18)}\n  ${key.slice(18)}`
+    const block = ['-----BEGIN', 'PRIVATE KEY-----\nMIIBVgIBADANBg\nkqhkiG9w0BAQE'].join(' ')
+    const commands = [`deploy ${key}`, `deploy ${broken}`, `mail me@example.test`, `echo "${block}"`]
+    for (const command of commands)
+      expect(approvalBody({ ...approval, command }, 'yes', at).asked).toBe('Run it?\n••••')
+    expect(approvalBody({ ...approval, complete: false }, 'yes', at).asked).toBe('Run it?\n••••')
+    expect(approvalBody({ ...approval, question: `Send ${key}?` }, 'yes', at).asked).toBe('••••\nnpm test')
+    expect(approvalBody({ ...approval, command: 'npm test\nnpm run lint' }, 'yes', at).asked).toContain('npm run lint')
+  })
 })

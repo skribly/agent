@@ -11,12 +11,11 @@
  *   difference is taken, so nothing counts twice and nothing is lost while the app runs. After a refusal that can pass
  *   (no access, too many requests) it gets a new key, since the Tracker repeats the answer of a key it has seen; an
  *   entry the Tracker refuses for good is dropped, so it does not hold up the ones behind it.
- * - The text of an approval goes through the finder of private text first: keys, tokens and e-mail addresses are hidden.
+ * - A command with a key, a token or an e-mail address in it is hidden in an approval (`approvalBody`).
  */
 import { createHash } from 'node:crypto'
 import type { Approval, ApprovalKind } from '@shared/approval'
 import { usageRootsFor } from '@shared/history-consent'
-import { privateRanges } from '@shared/private-text'
 import type { AgentId, TerminalInfo, UsageAgent } from '@shared/types'
 import {
   approvalBody,
@@ -39,7 +38,6 @@ import { usageSessionDetails } from './usage'
 const FILE = 'tracker-work-records'
 const RULES_FILE = 'AGENTS.md'
 const RULES_LIMIT = 1_000_000
-const HIDDEN = '••••'
 const CAN_PASS: ReadonlySet<number> = new Set([401, 403, 408, 409, 425, 429])
 
 export function workRecordMode(projectId: string): WorkRecordMode {
@@ -59,16 +57,6 @@ const COUNTED: Partial<Record<AgentId, UsageAgent>> = { claude: 'claude', codex:
 async function usedBy(agent: UsageAgent, conversation: string): Promise<SessionUse> {
   const details = await usageSessionDetails(usageRootsFor(getHistoryConsent()))
   return details.get(`${agent}\u0000${conversation}`)?.models ?? {}
-}
-
-export function hidePrivate(text: string): string {
-  let out = ''
-  let at = 0
-  for (const [start, end] of privateRanges(text)) {
-    out += text.slice(at, start) + HIDDEN
-    at = end
-  }
-  return out + text.slice(at)
 }
 
 export interface WorkRecordState {
@@ -141,7 +129,7 @@ export async function sendApproval(
   state.count += 1
   const body = approvalBody(answered.approval, answered.kind, answered.at)
   const key = `${session}:approval:${state.count}`
-  await postTrackerRecord(target, session, 'approvals', { ...body, asked: hidePrivate(body.asked) }, key)
+  await postTrackerRecord(target, session, 'approvals', { ...body }, key)
 }
 
 export async function sendRules(projectPath: string, target: TrackerSessionTarget, session: string): Promise<void> {

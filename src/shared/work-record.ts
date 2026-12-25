@@ -9,10 +9,14 @@
  *   amount, and neither does an agent the person marked as a plan in Settings. With a paid API the amount is the price
  *   table applied to the counts, with the day the prices were checked; a model without a price, a kind of token without
  *   one and Copilot, which is billed by requests, carry null.
- * - `approvalBody` is an answer given with the app's own buttons. An answer typed into the terminal is not known here.
+ * - `approvalBody` is an answer given with the app's own buttons. An answer typed into the terminal is not known here. The
+ *   command comes from the rows of a terminal, so a key can be broken over two of them or cut at the end: a command with
+ *   a key, a token or an e-mail address in it, read with and without its row breaks, and one that was not read whole are
+ *   replaced by dots as a whole.
  */
 import { findPrice, rowCost, type PricedModel } from './cost'
 import type { Approval, ApprovalKind } from './approval'
+import { privateRanges } from './private-text'
 import type { UsageAgent, UsageCounts, UsageExtra } from './types'
 import { emptyCounts, USAGE_KINDS } from './usage'
 
@@ -52,6 +56,7 @@ export interface RulesBody {
 
 export const MODEL_MAX = 200
 export const ASKED_MAX = 2000
+export const HIDDEN = '••••'
 
 const less = (now = 0, before = 0): number => Math.max(0, now - before)
 
@@ -129,8 +134,17 @@ export function usageBody(
   }
 }
 
+const isPrivate = (text: string): boolean => privateRanges(text).length > 0
+
+function commandToSend({ complete }: Approval, command: string): string {
+  if (!complete) return HIDDEN
+  const joined = [command, command.replaceAll('\n', ''), command.replace(/\s*\n\s*/gu, '')]
+  return joined.some(isPrivate) ? HIDDEN : command
+}
+
 export function approvalBody(approval: Approval, kind: ApprovalKind, at: Date): ApprovalBody {
-  const asked = approval.command ? `${approval.question}\n${approval.command}` : approval.question
+  const question = isPrivate(approval.question) ? HIDDEN : approval.question
+  const asked = approval.command ? `${question}\n${commandToSend(approval, approval.command)}` : question
   return {
     asked: asked.slice(0, ASKED_MAX),
     answer: kind === 'no' ? 'denied' : 'allowed',
