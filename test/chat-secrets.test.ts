@@ -5,12 +5,17 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { freeName, hideSecrets, secretName, swapReference, takeKeys, withSecretNote } from '../src/shared/chat-secrets'
+import type { parseLine } from '../src/main/services/headless'
 import { findKeys, maskKey } from '../src/shared/secret-text'
 
 const files = new Map<string, unknown>()
 const secrets = new Map<string, string>()
 const emitted: unknown[] = []
-type RunOptions = { env?: Record<string, string>; onEvent: (event: unknown) => void }
+type RunOptions = {
+  env?: Record<string, string>
+  hide: (text: string) => string
+  onEvent: (event: unknown) => void
+}
 const runs: RunOptions[] = []
 vi.mock('../src/main/store', () => ({
   readJson: (name: string, fallback: unknown) => files.get(name) ?? fallback,
@@ -20,11 +25,24 @@ vi.mock('../src/main/store', () => ({
 }))
 vi.mock('../src/main/bus', () => ({ emit: (_: string, payload: unknown) => emitted.push(payload) }))
 vi.mock('../src/main/services/agent-tools', () => ({ rememberCommands: () => undefined }))
-vi.mock('../src/main/services/headless', () => ({
+vi.mock('../src/main/services/agents', () => ({ agentPath: () => '', agentSpec: () => ({}) }))
+vi.mock('../src/main/services/headless', async (actual) => ({
   runHeadless: async (opts: RunOptions) => {
     runs.push(opts)
-    opts.onEvent({ t: 'text', text: `the key is ${opts.env?.VAULT_GITHUB}` })
-    opts.onEvent({ t: 'tool', name: 'Bash', detail: `echo ${opts.env?.VAULT_GITHUB}` })
+    const real = await actual<{ parseLine: typeof parseLine }>()
+    const value = opts.env?.VAULT_GITHUB ?? 'nothing'
+    const content = [
+      { type: 'text', text: `the key is ${value}` },
+      { type: 'tool_use', name: 'Bash', input: { command: `${'x'.repeat(150)} ${value}` } },
+      { type: 'tool_use', id: 't1', name: 'Task', input: { prompt: `${'y'.repeat(110)} ${value}` } },
+      { type: 'tool_use', name: 'TodoWrite', input: { todos: [{ content: `rotate ${value}` }] } }
+    ]
+    const lines = [
+      { type: 'assistant', message: { content } },
+      { type: 'error', message: `${'z'.repeat(390)} ${value}` }
+    ]
+    for (const line of lines) real.parseLine(JSON.stringify(line), opts.hide).forEach(opts.onEvent)
+    if (opts.env) throw new Error(`cannot start with ${value}`)
   }
 }))
 const { chatSecretEnv, chatSecretRemove, chatSecrets, chatSecretSave } =
@@ -75,6 +93,9 @@ describe('names and references', () => {
   it('hides a repeated value', () => {
     expect(hideSecrets(`x ${github} y`, { VAULT_GITHUB: github })).toBe('x $VAULT_GITHUB y')
     expect(hideSecrets('abc', { VAULT_A: 'abc' })).toBe('abc')
+    expect(hideSecrets(`x ${github}`, { VAULT_A: github.slice(0, 20), VAULT_B: github })).toBe('x $VAULT_B')
+    const two = 'first line\nsecond "line"'
+    expect(hideSecrets(JSON.stringify({ two }), { VAULT_A: two })).toBe('{"two":"$VAULT_A"}')
   })
 })
 
@@ -105,8 +126,9 @@ describe('stored secrets', () => {
     const base = { chatId: 'c', agent: 'claude', cwd: '/x', text: 'hi', allowEdits: false } as const
     await chatSend({ ...base, secrets: ['VAULT_GITHUB'] })
     expect(runs[0]?.env).toEqual({ VAULT_GITHUB: github })
-    expect(emitted).toHaveLength(2)
-    expect(JSON.stringify(emitted)).not.toContain(github)
+    expect(emitted).toHaveLength(7)
+    expect(JSON.stringify(emitted)).not.toContain(github.slice(0, 8))
+    expect(emitted[2]).toMatchObject({ event: { id: 't1', subagent: { title: expect.stringContaining('$VAULT') } } })
     await chatSend(base)
     expect(runs[1]?.env).toBeUndefined()
   })

@@ -2,7 +2,8 @@
  * Secrets of a chat message. A key in a pasted draft is taken out of the text and leaves a reference such as
  * `$VAULT_GITHUB`; the value is stored apart from the chat and reaches the agent only as an environment variable of its
  * process. Every name starts with `VAULT_`, so a stored secret can never replace a variable that an agent or the system
- * reads for itself (an `ANTHROPIC_API_KEY` in the environment would change how Claude Code signs in and is billed).
+ * reads for itself (an `ANTHROPIC_API_KEY` in the environment would change how Claude Code signs in and is billed). `hideSecrets` puts the
+ * name back in place of a value an agent repeats, as it is or escaped inside JSON, the longest value first.
  */
 import { findKeys } from './secret-text'
 
@@ -65,7 +66,9 @@ export function withSecretNote(prompt: string, names: readonly string[] | undefi
 }
 
 export function hideSecrets(text: string, env: Readonly<Record<string, string>>): string {
-  let out = text
-  for (const [name, value] of Object.entries(env)) if (value.length >= 6) out = out.replaceAll(value, () => `$${name}`)
-  return out
+  const values = Object.entries(env)
+    .filter(([, value]) => value.length >= 6)
+    .flatMap(([name, value]) => [value, JSON.stringify(value).slice(1, -1)].map((form) => ({ name, form })))
+    .toSorted((a, b) => b.form.length - a.form.length)
+  return values.reduce((out, { name, form }) => out.replaceAll(form, () => `$${name}`), text)
 }
