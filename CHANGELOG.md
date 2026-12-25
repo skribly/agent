@@ -114,6 +114,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 ### Fixed
 
 - A Codex command that takes several rows on the screen is read whole. The approval notification showed only its first row and still offered **Yes**; now it shows every row, and offers no answer when the command is too long for it.
+- A terminal in a window of its own, under the code view, in the installer and in the extension builder fills its place again. Without a size it shrank step by step to a few columns, and the shell's redraws wiped the text above the prompt.
 - The search field in Settings and in the ACP registry no longer shows a second, black border inside its own.
 - The SEO audit counts the entries of a sitemap in one pass: 200 KB of unclosed comment openers took 7 s and now take milliseconds.
 - The SEO audit finds the sitemap line of robots.txt behind a byte order mark or with a relative address, and counts sitemap entries without those in comments.

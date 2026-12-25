@@ -4288,7 +4288,7 @@ html.sk-a11y-font body {
   min-width: 0;
 }
 
-.pane-body > .term-search-wrap {
+.term-search-wrap {
   display: flex;
   flex-direction: column;
   flex: 1;
