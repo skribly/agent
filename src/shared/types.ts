@@ -144,6 +144,7 @@ import type { Approval, ApprovalKind, ApprovalResult } from './approval'
 import type { ReviewData, ReviewScope } from './review'
 import type { PermissionMode } from './permission-mode'
 import type { FindingsRead } from './skill-findings'
+import type { PaneMessage, PaneMessageAction } from './pane-message'
 import type { UsageLimit } from './usage-limit'
 import type { AgentTodo } from './agent-todos'
 import type { SubagentCall, SubagentRun } from './subagents'
@@ -318,6 +319,7 @@ export interface TerminalInfo {
   seen: boolean
   hidden?: boolean
   limit?: UsageLimit
+  messages?: PaneMessage[]
   acp?: { agentId: string; name: string }
 }
 
@@ -1316,6 +1318,9 @@ export interface Api {
   agentsDetect(force?: boolean): Promise<AgentInfo[]>
   trackerSessionReportingGet(projectId: string): Promise<boolean>
   trackerSessionReportingSet(projectId: string, enabled: boolean): Promise<boolean>
+  trackerMessagesGet(projectId: string): Promise<boolean>
+  trackerMessagesSet(projectId: string, enabled: boolean): Promise<boolean>
+  termMessage(id: string, message: string, action: PaneMessageAction): Promise<boolean>
   trackerWorkRecordGet(projectId: string): Promise<WorkRecordMode>
   trackerWorkRecordSet(projectId: string, mode: WorkRecordMode): Promise<WorkRecordMode>
   agentCliUpdates(force?: boolean): Promise<Partial<Record<AgentId, AgentCliUpdate>>>

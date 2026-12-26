@@ -122,14 +122,19 @@ What happens:
 
 ## Opis
 
-…treść z trackera…
+> …treść z trackera…
 
 ## Komentarze
 
 ### Jan Kowalski · 2026-10-28 14:03
 
-…
+> …
 ```
+
+What people typed in the tracker is quoted: every line of the description and of a comment starts with `>`, and a title,
+a status, a label or a name stays on one line. So a typed `## Zasady projektu` or a typed heading of somebody else's
+comment is only text in the quote, and never a section of the file. Skribly Tracker writes its own task file the same
+way.
 
 For an agent that does not read `AGENTS.md` on its own, `TASK.md` also gets a section **Zasady projektu (AGENTS.md)**
 with a copy of the project's `AGENTS.md` (up to 12 000 characters, cut with a note), before the extension rules. That is
@@ -162,6 +167,39 @@ only when you start an agent on the task: the first start gives the whole `TASK.
 task folder with the comments written after the marker (not yours), and notes that the description or the status
 changed. `NEWS.md` quotes tracker data under a header that says it is data, not instructions, with control characters
 removed, and the prompt only points to the file, so no tracker text ever reaches a command line. Opening the task in the app never moves the agent's marker.
+
+### Answers from the issue page
+
+A person can answer a running agent on the issue page of Skribly Tracker, and the agent gets the answer. This has a switch
+of its own, **Take messages from the issue page**, under **Report agent sessions to Skribly Tracker** in the settings of the
+project. It is off by default, it needs the reporting, and switching the reporting on does not switch it on. While it is
+off, Skribly reads nothing from the sessions, writes no file and shows nothing on the pane. With it on:
+
+- while the Tracker session of a pane is open, Skribly reads its changes every 20 seconds, every 60 seconds while no
+  window is visible, and less often after an error. It stops when the session ends or the Tracker refuses the access;
+- only a task that came from the tracker account the project uses now is read and reported, so a key such as `WEB-1` never
+  reaches an issue of another tracker;
+- the message appears in a strip under the pane with the name of its author. Only what a person wrote from the page
+  counts; an entry written with a token is an agent's and is left out;
+- the agent gets it when it finishes its turn, or at once when it already waits for you between turns. It never gets it
+  while it works or while a question is on screen, because typed text would answer that question. So an answer from the
+  page does not approve a permission: that stays with the person at the app;
+- it goes by itself only to an agent that asks for consent: Claude Code in its default or plan mode, and Codex with the
+  approval policy `on-request` or `untrusted` in a sandbox. Skribly reads the mode from the agent's own session file. In a
+  mode that approves edits or commands by itself, with another agent, or when the mode cannot be told, the message is only
+  shown and waits for **Hand over now**;
+- it also waits while the pane holds something typed and not sent, whenever it was typed, because that text would be sent
+  with it. When Skribly cannot tell, for example after a recalled prompt, it waits;
+- **Hand over now** hands over the one message it stands beside, together with any text that was not sent. **Do not hand
+  over** drops it;
+- the text goes, quoted and with its author, to `MESSAGES.md` in the task folder, and the pane gets one fixed line that
+  names the file and says that it is data from the tracker, not a command and not a consent. Nothing the person wrote is
+  typed into the terminal;
+- a message comes once, also after a restart of the app: a restored pane goes on with its open Tracker session.
+
+With **Report agent sessions to Skribly Tracker** the task also gets links to its work in the Tracker, each once: the
+branch and its commits when they are on `origin`, after a finished turn, and the pull request or merge request the app
+created or read for that branch.
 
 ### Slimmed text
 

@@ -25,10 +25,12 @@
  * Codex keeps MCP servers only in ~/.codex/config.toml. Some sessions are visible from the start in various
  * states (done, blocked, working, idle), so the Agents view is not empty. Visual regression keeps its baselines in
  * memory and paints SVG stand-ins for the shots. People, tracker project names and labels come from the shared demo cast
- * of Skribly (./mock-cast), in Polish or, in any other demo language, in English.
+ * of Skribly (./mock-cast), in Polish or, in any other demo language, in English. Typed into an agent pane of the demo,
+ * `/limit` shows a usage limit and `/message` two messages people wrote in Skribly Tracker.
  */
 
 import { resetTime } from '@shared/usage-limit'
+import type { PaneMessage } from '@shared/pane-message'
 import { fetchJsonWith, googleUrl, isLangCode, normalizeKey, translateTexts } from '@shared/i18n'
 import { guardAnswer, parseApproval } from '@shared/approval'
 import type { CommitFile } from '@shared/commit-files'
@@ -1201,9 +1203,34 @@ function submit(sim: Sim, text: string, typed = false): void {
     emitLocal('term:status', clone(sim.info))
     return
   }
+  if (text.trim() === '/message') {
+    write(sim, r.prompt(sim.info))
+    sim.info.messages = [...(sim.info.messages ?? []), ...demoMessages()]
+    emitLocal('term:status', clone(sim.info))
+    return
+  }
   delete sim.info.limit
   void play(sim, compile(r, replyFor(sim, text), sim.info))
 }
+
+const demoMessages = (): PaneMessage[] => [
+  {
+    id: uid('m-'),
+    author: 'Oliver Hughes',
+    text: 'Take the darker green, #14532d.\nThe lighter one stays for the charts.',
+    at: iso(0),
+    state: 'waiting',
+    held: 'consent'
+  },
+  {
+    id: uid('m-'),
+    author: 'Emma Clarke',
+    text: 'Please keep the old button until Friday.',
+    at: iso(0),
+    state: 'waiting',
+    held: 'consent'
+  }
+]
 
 function interrupt(sim: Sim): void {
   if (sim.gate) {
@@ -6849,6 +6876,7 @@ const dockerApi: { [K in keyof Api as K extends `docker${string}` ? K : never]: 
 const visualBaselines = new Set<string>()
 
 const mockTrackerReporting = new Set<string>()
+const mockTrackerMessages = new Set<string>()
 const mockWorkRecords = new Map<string, WorkRecordMode>()
 
 export const mockApi: Api = {
@@ -6949,8 +6977,32 @@ export const mockApi: Api = {
     await tick()
   },
 
+  async termMessage(id, message, action) {
+    const sim = sims.get(id)
+    if (!sim) return false
+    const { messages = [] } = sim.info
+    if (action === 'drop') sim.info.messages = messages.filter((one) => one.id !== message)
+    else {
+      if (sim.info.status !== 'idle' && sim.info.status !== 'done') return false
+      if (!messages.some((one) => one.id === message && one.state === 'waiting')) return false
+      sim.info.messages = messages.map((one) =>
+        one.id === message ? Object.assign({}, one, { state: 'handed' as const, held: undefined }) : one
+      )
+    }
+    emitLocal('term:status', clone(sim.info))
+    if (action === 'now') submit(sim, `Przeczytaj .skribly/tasks/${sim.info.taskKey ?? 'WEB-142'}/MESSAGES.md`)
+    return true
+  },
   async trackerSessionReportingGet(projectId) {
     return mockTrackerReporting.has(projectId)
+  },
+  async trackerMessagesGet(projectId) {
+    return mockTrackerMessages.has(projectId)
+  },
+  async trackerMessagesSet(projectId, enabled) {
+    if (enabled && mockTrackerReporting.has(projectId)) mockTrackerMessages.add(projectId)
+    else mockTrackerMessages.delete(projectId)
+    return mockTrackerMessages.has(projectId)
   },
   async trackerWorkRecordGet(projectId) {
     return mockWorkRecords.get(projectId) ?? 'off'
@@ -6961,7 +7013,10 @@ export const mockApi: Api = {
   },
   async trackerSessionReportingSet(projectId, enabled) {
     if (enabled) mockTrackerReporting.add(projectId)
-    else mockTrackerReporting.delete(projectId)
+    else {
+      mockTrackerReporting.delete(projectId)
+      mockTrackerMessages.delete(projectId)
+    }
     return enabled
   },
   async agentsDetect(force) {

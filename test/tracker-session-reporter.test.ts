@@ -4,7 +4,8 @@
  * status changes arrive as activity (blocked as waiting), and its exit posts STATE.md as a handoff and finishes the
  * session. A project that also chose the work record (CR-M0-7) sends the hash of its AGENTS.md, what the conversation used
  * since the last report, with a resumed conversation's old tokens left out and a failed report sent again as it was (under
- * a new key after a refusal that can pass, not at all after one that cannot), and an approval with its keys hidden. A project that did not opt in, and a pane without a task, send nothing. The pure helpers map statuses
+ * a new key after a refusal that can pass, not at all after one that cannot), and an approval with its keys hidden. A pane
+ * restored after a restart goes on with its session, with keys the Tracker has not seen, when that is still open. A project that did not opt in, and a pane without a task, send nothing. The pure helpers map statuses
  * and cut a long STATE.md to 64 KiB without splitting a character.
  */
 import { writeFileSync } from 'node:fs'
@@ -12,12 +13,13 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TerminalInfo } from '../src/shared/types'
 
-const { events, files, root, used } = await vi.hoisted(async () => {
+const { account, events, files, root, used } = await vi.hoisted(async () => {
   const { EventEmitter: EE } = await import('node:events')
   const { mkdtempSync: mk } = await import('node:fs')
   const { tmpdir: tmp } = await import('node:os')
   const { join } = await import('node:path')
   return {
+    account: { id: 'acc-1' },
     events: new EE(),
     files: new Map<string, unknown>(),
     used: new Map<string, unknown>(),
@@ -26,7 +28,15 @@ const { events, files, root, used } = await vi.hoisted(async () => {
 })
 
 vi.mock('electron', () => import('./helpers/electron'))
-vi.mock('../src/main/services/pty', () => ({ terminalEvents: events }))
+vi.mock('../src/main/services/pty', () => ({
+  terminalEvents: events,
+  readyForText: () => false,
+  typedInput: () => ({ pending: false, at: 0, modeAt: 0 }),
+  readTerminal: () => '',
+  sendText: () => undefined,
+  setPaneMessages: () => undefined,
+  getTerminal: () => undefined
+}))
 vi.mock('../src/main/store', () => ({
   dataDir: () => root,
   getSecret: async () => 'token',
@@ -34,13 +44,17 @@ vi.mock('../src/main/store', () => ({
   writeJson: (name: string, value: unknown) => files.set(name, value)
 }))
 vi.mock('../src/main/services/projects', () => ({
-  getProject: (id: string) => ({ id, name: id, path: root, config: { trackerId: 'acc-1' } })
+  getProject: (id: string) => ({ id, name: id, path: root, config: { trackerId: account.id } })
 }))
 vi.mock('../src/main/services/trackers', () => ({
-  listAccounts: () => [{ id: 'acc-1', kind: 'skribly', name: 'Tracker', url: 'http://tracker.test', hasSecret: true }]
+  listAccounts: () =>
+    ['acc-1', 'acc-2'].map((id) => ({ id, kind: 'skribly', name: id, url: 'http://tracker.test', hasSecret: true }))
 }))
 vi.mock('../src/main/services/tasks', () => ({
-  taskDir: (projectPath: string, key: string) => path.join(projectPath, key)
+  taskDir: (projectPath: string, key: string) => path.join(projectPath, key),
+  safeKey: (key: string) => key,
+  localTasks: () => [],
+  readTaskMeta: () => ({ key: 'WEB', title: 'T', trackerId: account.id })
 }))
 vi.mock('../src/main/services/usage', () => ({ usageSessionDetails: async () => used }))
 vi.mock('../src/main/services/cost', () => ({ currentPrices: () => [] }))
@@ -51,7 +65,7 @@ vi.mock('../src/main/services/settings', () => ({
 vi.mock('../src/main/services/task-state-file', () => ({ readTaskState: () => '# STATE\nEtap: gotowe' }))
 
 import { activityFor, cutToLimit, startTrackerSessionReporter } from '../src/main/services/tracker-session-reporter'
-import { setTrackerSessionReporting } from '../src/main/services/tracker-sessions'
+import { setTrackerMessages, setTrackerSessionReporting } from '../src/main/services/tracker-sessions'
 import { setWorkRecordMode } from '../src/main/services/tracker-work-records'
 
 interface Call {
@@ -64,6 +78,7 @@ interface Call {
 const calls: Call[] = []
 let refuse = ''
 let refusal = 503
+let openSessions: object = {}
 
 beforeEach(() => {
   calls.length = 0
@@ -81,6 +96,7 @@ beforeEach(() => {
       key: new Headers(init?.headers).get('idempotency-key')
     })
     if (refused) return new Response('{}', { status: refusal })
+    if (url.pathname.startsWith('/api/v1/sync/')) return Response.json(openSessions)
     return new Response(JSON.stringify({ data: { id: 'sess-1' } }), { status: 200 })
   })
 })
@@ -289,6 +305,79 @@ describe('tracker session reporter', () => {
     stop()
     expect(calls.filter(({ path: to }) => /\/(usage|approvals|rules)$/u.test(to))).toEqual([])
     expect(setWorkRecordMode('proj-on', 'nonsense')).toBe('off')
+  })
+
+  it('goes on with the open session of a pane restored after a restart', async () => {
+    setTrackerSessionReporting('proj-rec', true)
+    setTrackerMessages('proj-rec', true)
+    setWorkRecordMode('proj-rec', 'subscription')
+    openSessions = { items: [{ id: 'sess-0', state: 'waiting', activity: [] }], deleted: [], syncId: 's1', more: false }
+    files.set('tracker-replies', {
+      p9: { session: 'sess-0', issue: 'WEB-9', project: 'proj-rec', account: 'acc-1', at: Date.now(), handed: [] }
+    })
+    const stop = startTrackerSessionReporter()
+    total(10)
+    events.emit('status', recorded('working'))
+    await settle()
+    total(30)
+    events.emit('status', recorded('done'))
+    await settle()
+    events.emit('exit', { id: 'p9', exitCode: 0 })
+    await settle()
+    events.emit('status', recorded('exited'))
+    await settle()
+    stop()
+    expect(calls[0]?.path).toBe('/api/v1/sync/issues/WEB-9/agent-sessions')
+    expect(calls.filter((call) => call.path.endsWith('/agent-sessions') && call.method === 'POST')).toEqual([])
+    const usage = calls.find((call) => call.path === '/api/v1/agent-sessions/sess-0/usage')
+    expect(usage?.key).toMatch(/^"sess-0:usage:\d{13}"$/u)
+    expect(calls.at(-1)?.path).toBe('/api/v1/agent-sessions/sess-0/finish')
+    expect(files.get('tracker-replies')).toEqual({})
+  })
+
+  it('does not read the sessions of the issue while only the reporting is on', async () => {
+    setTrackerSessionReporting('proj-rec', true)
+    setTrackerMessages('proj-rec', false)
+    openSessions = { items: [{ id: 'sess-0', state: 'waiting', activity: [] }], deleted: [], syncId: 's1', more: false }
+    files.set('tracker-replies', {
+      p12: { session: 'sess-0', issue: 'WEB-12', project: 'proj-rec', account: 'acc-1', at: Date.now(), handed: [] }
+    })
+    const stop = startTrackerSessionReporter()
+    events.emit('status', pane('p12', 'proj-rec', 'working', 'WEB-12'))
+    await settle()
+    events.emit('exit', { id: 'p12', exitCode: 0 })
+    await settle()
+    stop()
+    expect(calls[0]?.path).toBe('/api/v1/issues/WEB-12/agent-sessions')
+    expect(calls.filter((call) => call.path.includes('/sync/'))).toEqual([])
+  })
+
+  it('tells a session only to the tracker account it was opened with', async () => {
+    setTrackerSessionReporting('proj-on', true)
+    const stop = startTrackerSessionReporter()
+    events.emit('status', pane('p13', 'proj-on', 'working', 'WEB-13'))
+    await settle()
+    const before = calls.length
+    account.id = 'acc-2'
+    events.emit('status', pane('p13', 'proj-on', 'done', 'WEB-13'))
+    events.emit('exit', { id: 'p13', exitCode: 0 })
+    await settle()
+    stop()
+    account.id = 'acc-1'
+    expect(before).toBeGreaterThan(0)
+    expect(calls).toHaveLength(before)
+  })
+
+  it('does not follow the answers for a pane that ended while its session was opening', async () => {
+    files.delete('tracker-replies')
+    setTrackerSessionReporting('proj-on', true)
+    const stop = startTrackerSessionReporter()
+    events.emit('status', pane('p11', 'proj-on', 'working', 'WEB-11'))
+    events.emit('exit', { id: 'p11', exitCode: 0 })
+    await settle()
+    stop()
+    expect(calls.at(-1)?.path).toBe('/api/v1/agent-sessions/sess-1/finish')
+    expect(files.has('tracker-replies')).toBe(false)
   })
 
   it('sends nothing for a project that did not opt in or a pane without a task', async () => {
