@@ -12,4 +12,4 @@ Decisions for the whole Skribly ecosystem are kept with the shared Skribly tooli
 - [0006](0006-window-capture-text.md) Capture a window with its on-screen text: use the system's text recognition, and add no OCR dependency for now (accepted, 2026-12-09).
 - [0007](0007-agent-state-hooks-and-local-endpoint.md) Local hook endpoint and non-destructive hook installation for agent state reporting (proposed, 2026-12-11).
 - [0008](0008-acp-client-protocol-v1.md) Zero-dependency Agent Client Protocol (ACP) v1 stdio client (proposed, 2026-12-11).
-- [0009](0009-tracker-messages-wait-for-a-click.md) A message from the issue page always waits for a click (proposed, 2026-12-26).
+- [0009](0009-tracker-messages-wait-for-a-click.md) A message from the issue page always waits for a click (accepted, 2026-12-26).
