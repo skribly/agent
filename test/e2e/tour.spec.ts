@@ -9,7 +9,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { openView, QUIET_ENV, QUIET_SETTINGS, root, settle } from './helpers'
+import { openView, QUIET_ENV, QUIET_SETTINGS, quitApp, root, settle } from './helpers'
 
 interface Session {
   app: ElectronApplication
@@ -35,7 +35,7 @@ async function launch(tourDone: boolean): Promise<Session> {
     app,
     page,
     close: async () => {
-      await app.close().catch(() => undefined)
+      await quitApp(app)
       fs.rmSync(dir, { recursive: true, force: true })
     }
   }

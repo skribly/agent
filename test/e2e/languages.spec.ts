@@ -11,7 +11,7 @@ import { _electron as electron, expect, test, type ElectronApplication, type Pag
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { QUIET_ENV, QUIET_SETTINGS, root, setTheme, settle } from './helpers'
+import { QUIET_ENV, QUIET_SETTINGS, quitApp, root, setTheme, settle } from './helpers'
 
 const shots = process.env.SKRIBLY_SHOTS
 const de = JSON.parse(fs.readFileSync(path.join(root, 'src/renderer/src/i18n/locales/de.json'), 'utf8')) as Record<
@@ -87,7 +87,7 @@ test('the title bar select switches at once, the choice survives a restart, Arab
     expect(menu).toEqual(expect.arrayContaining(['Deutsch', '日本語', 'العربية', 'Čeština']))
     await shot(page, 'app-de-light')
   } finally {
-    await first.app.close()
+    await quitApp(first.app)
   }
 
   const second = await start()
@@ -132,6 +132,6 @@ test('the title bar select switches at once, the choice survives a restart, Arab
       await shot(page, 'settings-translate-dark')
     }
   } finally {
-    await second.app.close()
+    await quitApp(second.app)
   }
 })
