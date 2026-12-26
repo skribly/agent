@@ -2,7 +2,7 @@
  * Manages pseudo terminals used for shells and coding agent sessions.
  * It creates terminal processes, streams input and output, and tracks terminal lifecycle for renderer clients.
  * Terminals live in the main process, so switching a view or reloading the window does not stop them; the interface
- * gets the stream and the last output when it reconnects. detect.ts finds the pane state (working, waiting for a
+ * gets the stream and the last output, with the sizes it was printed at, when it reconnects. detect.ts finds the pane state (working, waiting for a
  * decision, done, ready) from a hidden copy of the screen. A foreground agent started through node or Python is found by
  * its command line and then by the banner on screen (for 30 s); another program such as vim, ssh or npm run keeps the
  * pane's agent and drops it from a shell. Native session files appear only after the first message, so they are
@@ -28,6 +28,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { IPty } from '@lydell/node-pty'
 import { workingFolderMissing } from '@shared/missing-folder'
+import { TerminalTape, type TapePart } from '@shared/terminal-tape'
 import { parseUsageLimit, resetTime, sameLimit } from '@shared/usage-limit'
 import {
   approvalBody,
@@ -102,7 +103,7 @@ interface Session {
   info: TerminalInfo
   kept?: boolean
   pty: IPty
-  buffer: string
+  tape: TerminalTape
   received: number
   screen: ScreenTracker
   activity: ActivityWindow
@@ -127,7 +128,6 @@ interface Session {
 }
 
 const sessions = new Map<string, Session>()
-const BUFFER_LIMIT = 400_000
 const TICK_MS = 250
 const NAME_RE = /^[a-z][a-z0-9_-]{0,31}$/
 
@@ -606,7 +606,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     info,
     kept,
     pty,
-    buffer: '',
+    tape: new TerminalTape(cols, rows),
     received: 0,
     screen: new ScreenTracker(cols, rows),
     activity: new ActivityWindow(),
@@ -630,14 +630,13 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
 
   if (extra.hint) {
     const text = `\x1b[2m${extra.hint}\x1b[0m\r\n`
-    session.buffer += text
+    session.tape.write(text)
     session.screen.write(text)
   }
 
   pty.onData((data) => {
     const t = Date.now()
-    session.buffer += data
-    if (session.buffer.length > BUFFER_LIMIT) session.buffer = session.buffer.slice(-BUFFER_LIMIT)
+    session.tape.write(data)
     session.received += data.length
     session.screen.write(data)
     session.firstOutput ??= t
@@ -747,6 +746,7 @@ export function resizeTerminal(id: string, cols: number, rows: number): void {
   try {
     s.pty.resize(cols, rows)
   } catch {}
+  s.tape.resize(cols, rows)
   s.screen.resize(cols, rows)
   s.dirty = true
 }
@@ -774,7 +774,7 @@ export const terminalPreviews = (): TerminalPreview[] =>
     .filter((s) => !s.info.hidden)
     .map((s) => ({ id: s.info.id, lines: previewLines(s.screen.screen().lines) }))
 
-export const terminalBuffer = (id: string): string => sessions.get(id)?.buffer || ''
+export const terminalBuffer = (id: string): TapePart[] => sessions.get(id)?.tape.parts() ?? []
 
 export function markSeen(id: string): void {
   const s = sessions.get(id)
@@ -834,8 +834,7 @@ const ANSI = new RegExp(
 
 export function outputSince(id: string, mark: number): string {
   const s = get(id)
-  const count = Math.min(s.received - mark, s.buffer.length)
-  return count > 0 ? s.buffer.slice(-count).replace(ANSI, '') : ''
+  return s.tape.tail(s.received - mark).replace(ANSI, '')
 }
 
 export function explainTerminal(id: string): DetectionExplain {

@@ -373,6 +373,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `task-stages.ts`: The stages of a task that each start a fresh agent session (plan, start, implement per plan, review, end-to-end tests from the acceptance criteria, estimate, comment draft, merge request draft) and the model suggestion by task size.
 - `task-tokens.ts`: The per-task token view: the agent sessions that belong to one task, each with its tokens by model, the effort the app started it with, and the size of its current conversation, plus the advice to start fresh from the state file.
 - `terminal-search.ts`: Finds text in the lines of a terminal's scrollback, for the search in a terminal pane.
+- `terminal-tape.ts`: The recent output of a terminal together with the sizes it was printed at, and the replay of it into a new view.
 - `themes.ts`: This module defines built-in themes and converts theme colors into renderer and terminal variables.
 - `ticket-diff.ts`: Pure comparison of a tracker ticket with what was seen before, shared by the main process, the renderer and the tests.
 - `ticket-slim.ts`: Slims the text of a tracker ticket before it is saved for an agent: quoted e-mail history, signatures and quotes that repeat what the ticket already says are cut, and a marker such as "[… cut: quoted history]" stays where text was cut, so a reader sees that something was removed.
