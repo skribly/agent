@@ -1,5 +1,5 @@
 /*
- * The work record an agent session sends to Skribly Tracker (CR-M0-7, core ADR 0072): pure functions, tested without the
+ * The work record an agent session sends to Skribly Tracker (core ADR 0072): pure functions, tested without the
  * app. The bodies match the inputs of core's `src/contracts/work-records.ts`.
  *
  * - `usageSince` says what a conversation used since the numbers sent before, per model: the agent's own token counts, a
