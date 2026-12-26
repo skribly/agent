@@ -102,6 +102,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 **Chats, sessions and terminals**
 
+- **Quitting right after the start no longer loses your panes.** The list of panes was saved while they were still being restored, so the ones that were not back yet were gone at the next start.
+- **Quitting leaves nothing running.** An app closed while it was still starting switched its Docker watch on again after it had already stopped it, so a `docker events` process stayed behind. Once the app is quitting it starts no agent, clone, search or watch any more, and it ends the ones that still run: the answer of a chat, an agent step of a pipeline, an ACP agent, a clone and a test of an MCP server. A development build in **Deeper changes** takes its helpers with it, also when one ignores the first signal.
 - **A terminal keeps its text when it moves to another view.** Coming back to a pane replayed its output as if it had all been printed at one width, so after a change of the pane's size lines could be painted over and lost. The output is now replayed at the sizes it was printed at.
 - Chat messages are no longer run through the interface translation. In a language other than Polish, a message that happened to match a text of the interface was shown translated, and it could be sent to the machine translator.
 - A Codex command that takes several rows on the screen is read whole. The approval notification showed only its first row and still offered **Yes**; now it shows every row, and offers no answer when the command is too long for it.

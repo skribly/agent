@@ -3,7 +3,8 @@
  * interval runs `docker ps` (the light-app budget allows no polling while the window is hidden), the container list
  * is refreshed when the stream reports a lifecycle event while a window is visible (with every window hidden it is
  * refreshed once a window shows again), crash and out-of-memory alerts still arrive with no window shown, a broken
- * stream starts the 15 s fallback interval and a restored stream stops it again.
+ * stream starts the 15 s fallback interval and a restored stream stops it again. An app that quits while it starts, or
+ * while the first `docker ps` runs, is not left with a stream.
  */
 import type * as ChildProcess from 'node:child_process'
 import { EventEmitter } from 'node:events'
@@ -194,6 +195,35 @@ describe('Docker watcher schedule', () => {
     const restored = psCalls()
     await vi.advanceTimersByTimeAsync(5 * 60_000)
     expect(psCalls()).toBe(restored)
+  })
+
+  it('starts nothing once the app is quitting, not even when the start comes after the stop', async () => {
+    const { endChildren } = await import('../src/main/children')
+    endChildren()
+    docker.stopDockerWatcher()
+    await started()
+    docker.dockerSettingsChanged()
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    expect(psCalls()).toBe(0)
+    expect(h.streams).toHaveLength(0)
+  })
+
+  it('opens no stream when the app quits while the first docker ps runs', async () => {
+    const { endChildren } = await import('../src/main/children')
+    docker.startDockerWatcher()
+    endChildren()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(psCalls()).toBe(1)
+    expect(h.streams).toHaveLength(0)
+  })
+
+  it('ends an open stream when the app quits and does not open it again', async () => {
+    const { endChildren } = await import('../src/main/children')
+    await started()
+    endChildren()
+    expect(stream().exitCode).not.toBeNull()
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    expect(h.streams).toHaveLength(1)
   })
 
   it('runs no interval while monitoring is switched off', async () => {

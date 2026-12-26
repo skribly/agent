@@ -1,7 +1,8 @@
 /*
  * Tests of the startup order with fakes: the main window is created before the login shell's environment is read,
  * work that needs PATH (restoring panes, a request from the interface that spawns) waits for that one shared promise
- * and so runs with the full PATH, and a login shell that never answers still ends at the 5 s limit.
+ * and so runs with the full PATH, and a login shell that never answers still ends at the 5 s limit. The background
+ * services start last, and an app that quits while it starts neither restores panes nor starts them.
  */
 import type * as ChildProcess from 'node:child_process'
 import { EventEmitter } from 'node:events'
@@ -51,14 +52,50 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const running = { services: () => undefined, quitting: () => false }
+
 describe('startup order', () => {
+  it('starts the background services after the panes are restored', async () => {
+    const log: string[] = []
+    await startup({
+      shellEnv: async () => void log.push('shell'),
+      openWindow: () => void log.push('window'),
+      withPath: () => void log.push('restore'),
+      services: () => void log.push('services'),
+      quitting: () => false
+    })
+    expect(log).toEqual(['shell', 'window', 'restore', 'services'])
+  })
+
+  it.each([
+    ['the shell environment', ['window']],
+    ['the panes', ['window', 'restore']]
+  ])('starts nothing more when the app quits during %s', async (step, expected) => {
+    const log: string[] = []
+    let quitting = false
+    await startup({
+      shellEnv: async () => {
+        if (step === 'the shell environment') quitting = true
+      },
+      openWindow: () => void log.push('window'),
+      withPath: () => {
+        log.push('restore')
+        quitting = true
+      },
+      services: () => void log.push('services'),
+      quitting: () => quitting
+    })
+    expect(log).toEqual(expected)
+  })
+
   it('creates the window before the shell environment resolves', async () => {
     const shell = deferred()
     const log: string[] = []
     const ready = startup({
       shellEnv: () => shell.promise.then(() => void log.push('shell')),
       openWindow: () => void log.push('window'),
-      withPath: () => void log.push('restore')
+      withPath: () => void log.push('restore'),
+      ...running
     })
     await Promise.resolve()
     expect(log).toEqual(['window'])
@@ -80,7 +117,8 @@ describe('startup order', () => {
         const createTerminal = afterReady(gate, () => void spawned.push(`pane:${process.env.PATH}`))
         request = createTerminal()
       },
-      withPath: () => void spawned.push(`restore:${process.env.PATH}`)
+      withPath: () => void spawned.push(`restore:${process.env.PATH}`),
+      ...running
     })
     await Promise.resolve()
     await Promise.resolve()
@@ -96,7 +134,8 @@ describe('startup order', () => {
     await startup({
       shellEnv: () => Promise.reject(new Error('no shell')),
       openWindow: () => void steps.push('window'),
-      withPath: () => void steps.push('restore')
+      withPath: () => void steps.push('restore'),
+      ...running
     })
     expect(steps).toEqual(['window', 'restore'])
   })
@@ -111,7 +150,8 @@ describe('startup order', () => {
     const ready = startup({
       shellEnv: loadShellEnv,
       openWindow: () => void log.push('window'),
-      withPath: () => void log.push('restore')
+      withPath: () => void log.push('restore'),
+      ...running
     }).then(() => (done = true))
     expect(log).toEqual(['window'])
     await vi.advanceTimersByTimeAsync(4999)

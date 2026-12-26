@@ -4,25 +4,30 @@
  * promise, `ready`, settles when that environment is merged into PATH and the work that needs it is done (restoring
  * panes, among others); the interface's requests and everything else that spawns wait for it through afterReady, so
  * nothing starts with the short PATH an app opened from Finder or the Dock gets. `ready` never rejects: a shell that
- * fails or never answers leaves the PATH the app was started with.
+ * fails or never answers leaves the PATH the app was started with. The background services (the Docker, tracker and
+ * pull request watchers, the scheduler, the updater) start last, and once the app is quitting neither they nor the
+ * panes start any more: quitting has already stopped them, and one started after that would outlive the app.
  */
 
 export interface StartupSteps {
   shellEnv: () => Promise<void>
   openWindow: (ready: Promise<void>) => void
   withPath: () => Promise<unknown> | unknown
+  services: () => void
+  quitting: () => boolean
 }
 
-export function startup(steps: StartupSteps): Promise<void> {
+export async function startup(steps: StartupSteps): Promise<void> {
   const env = steps.shellEnv().catch(() => undefined)
   const ready = env
-    .then(() => steps.withPath())
+    .then(() => (steps.quitting() ? undefined : steps.withPath()))
     .then(
       () => undefined,
       () => undefined
     )
   steps.openWindow(ready)
-  return ready
+  await ready
+  if (!steps.quitting()) steps.services()
 }
 
 export const afterReady =

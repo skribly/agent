@@ -7,6 +7,7 @@ The first sentence of the header comment of every source file, by folder.
 Main process: window, tray, IPC, store and start-up.
 
 - `bus.ts`: Implements the main process event bus for broadcasting application events to renderer windows.
+- `children.ts`: The child processes that must not outlive the app, and the one flag that says it is quitting.
 - `cli-mode.ts`: The headless mode of the app binary: `<app> --skribly-cli <args>` runs the `skribly` command inside the app process, so the command needs no Node.js of its own while the RunAsNode fuse is off (.docs/adr/0001-cli-without-run-as-node.md).
 - `env.ts`: Provides process environment and command execution helpers for the main process.
 - `focus-wait.ts`: Waits for the person to come back to the app before it asks something in a native dialog.

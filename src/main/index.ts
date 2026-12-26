@@ -28,6 +28,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { Settings } from '@shared/types'
 import { keepsRunning, type TrayPrefs } from '@shared/preferences'
 import { emit } from './bus'
+import { endChildren, isQuitting } from './children'
 import { loadShellEnv } from './env'
 import { LEGACY_PROTOCOL } from './legacy'
 import { isForkBuild } from './fork-build'
@@ -40,7 +41,7 @@ import { setConfirmWindow, startControl, stopControl } from './services/control'
 import { stopRemoteView } from './services/remote-view'
 import { announceAttention, onAttention, pruneAttention } from './services/attention'
 import { pruneParks } from './services/session-park'
-import { killAll, listTerminals, restoreSessions } from './services/pty'
+import { holdSavedSessions, killAll, listTerminals, restoreSessions } from './services/pty'
 import { killAllAcpPanes } from './services/acp/panes'
 import { appMenuTemplate } from './menus'
 import { trayMenuTemplate, type TrayMenuState } from './tray-menu'
@@ -267,6 +268,7 @@ function startApp(): void {
     await startup({
       shellEnv: loadShellEnv,
       openWindow: (ready) => {
+        holdSavedSessions()
         registerIpc(appUrl, ready)
         startKeepAwake()
         initDesignDownloads()
@@ -291,27 +293,30 @@ function startApp(): void {
         await restoreSessions().catch(() => 0)
         pruneAttention(listTerminals().map((t) => t.id))
         pruneParks([...listTerminals(), ...readJson<Array<{ id: string }>>('chats', [])].map((s) => s.id))
-      }
+      },
+      services: () => {
+        applySystemCertificates(getSettings().systemCertificates !== false)
+        onSettingsChange((s) => applySystemCertificates(s.systemCertificates !== false))
+        void startControl().catch(() => undefined)
+        syncTray(getSettings().tray)
+        onSettingsChange((s) => syncTray(s.tray))
+        watchTray(refreshTray, true)
+        watchTurns()
+        watchAutoCompact()
+        watchSessionSettle()
+        watchAgentClis()
+        recoverPipelineRuns()
+        onAttention((snapshot) => showBadge(snapshot.count))
+        announceAttention()
+        startDockerWatcher()
+        startTrackerWatcher()
+        startTrackerSessionReporter()
+        startPrWatcher()
+        startAppScheduler()
+        void initUpdater()
+      },
+      quitting: isQuitting
     })
-    applySystemCertificates(getSettings().systemCertificates !== false)
-    onSettingsChange((s) => applySystemCertificates(s.systemCertificates !== false))
-    void startControl().catch(() => undefined)
-    syncTray(getSettings().tray)
-    onSettingsChange((s) => syncTray(s.tray))
-    watchTray(refreshTray, true)
-    watchTurns()
-    watchAutoCompact()
-    watchSessionSettle()
-    watchAgentClis()
-    recoverPipelineRuns()
-    onAttention((snapshot) => showBadge(snapshot.count))
-    announceAttention()
-    startDockerWatcher()
-    startTrackerWatcher()
-    startTrackerSessionReporter()
-    startPrWatcher()
-    startAppScheduler()
-    void initUpdater()
   })()
 
   app.on('window-all-closed', () => {
@@ -319,6 +324,7 @@ function startApp(): void {
   })
 
   app.on('before-quit', () => {
+    endChildren()
     void plugins.stopAll()
     void fork.stopAll()
     killAll()

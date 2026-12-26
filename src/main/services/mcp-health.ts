@@ -34,6 +34,7 @@ import {
   type Json
 } from './integrations'
 import { netFetch, networkBlocked } from './network'
+import { startChild } from '../children'
 import { which, windowsCommand } from '../env'
 
 const TIMEOUT_MS = 20_000
@@ -262,16 +263,18 @@ const resultOf = (rpcMessage: Json): Json => {
   return (rpcMessage.result || {}) as Json
 }
 
+function signalTree(child: ChildProcess, signal: NodeJS.Signals): void {
+  if (!child.pid) return
+  try {
+    if (process.platform === 'win32') child.kill(signal)
+    else process.kill(-child.pid, signal)
+  } catch {}
+}
+
 function killTree(child: ChildProcess): Promise<void> {
   return new Promise((resolve) => {
-    const pid = child.pid
-    if (child.exitCode !== null || child.signalCode !== null || !pid) return resolve()
-    const signal = (s: NodeJS.Signals) => {
-      try {
-        if (process.platform === 'win32') child.kill(s)
-        else process.kill(-pid, s)
-      } catch {}
-    }
+    if (child.exitCode !== null || child.signalCode !== null || !child.pid) return resolve()
+    const signal = (s: NodeJS.Signals) => signalTree(child, s)
     const hard = setTimeout(() => signal('SIGKILL'), 1500)
     const done = setTimeout(resolve, 3000)
     child.once('exit', () => {
@@ -297,14 +300,18 @@ async function probeCommand(e: McpEntry, cwd: string, timeoutMs: number): Promis
   try {
     const program = process.platform === 'win32' ? which(e.command || '') || e.command || '' : e.command || ''
     const command = windowsCommand(program, e.args)
-    child = spawn(command.file, command.args, {
-      cwd,
-      env: { ...process.env, ...e.env },
-      stdio: ['pipe', 'pipe', 'pipe'],
-      detached: process.platform !== 'win32',
-      windowsVerbatimArguments: command.windowsVerbatimArguments,
-      windowsHide: true
-    })
+    child = startChild<ChildProcess>(
+      () =>
+        spawn(command.file, command.args, {
+          cwd,
+          env: { ...process.env, ...e.env },
+          stdio: ['pipe', 'pipe', 'pipe'],
+          detached: process.platform !== 'win32',
+          windowsVerbatimArguments: command.windowsVerbatimArguments,
+          windowsHide: true
+        }),
+      (c) => signalTree(c, 'SIGKILL')
+    )
     const proc = child
     const tail = () => scrub(stderr.trim().split('\n').slice(-3).join(' · ').slice(-300), secrets)
     proc.stderr?.on('data', (d: Buffer) => (stderr = (stderr + d.toString()).slice(-4000)))

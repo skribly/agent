@@ -11,6 +11,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import readline from 'node:readline'
+import { startChild } from '../../children'
 
 export const ACP_PROTOCOL_VERSION = 1
 
@@ -105,12 +106,14 @@ export class AcpClient extends EventEmitter {
 
   constructor(private readonly options: AcpSessionOptions) {
     super()
-    this.child = spawn(options.command, options.args ?? [], {
-      cwd: options.cwd,
-      env: { ...process.env, ...options.env },
-      stdio: ['pipe', 'pipe', 'pipe'],
-      ...(options.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
-    })
+    this.child = startChild(() =>
+      spawn(options.command, options.args ?? [], {
+        cwd: options.cwd,
+        env: { ...process.env, ...options.env },
+        stdio: ['pipe', 'pipe', 'pipe'],
+        ...(options.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {})
+      })
+    )
 
     const rl = readline.createInterface({ input: this.child.stdout })
     rl.on('line', (line) => this.handleLine(line))
