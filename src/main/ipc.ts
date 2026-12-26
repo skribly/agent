@@ -27,9 +27,14 @@ import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/
 import { fork, forkSourcePick } from './plugin-host/fork'
 import { afterReady } from './startup'
 import { dataDir, readJson, writeJson } from './store'
-import { paneMessageAction } from './services/tracker-replies'
+import { paneMessageAction, repliesSwitched } from './services/tracker-replies'
 import { setWorkRecordMode, workRecordMode } from './services/tracker-work-records'
-import { isTrackerSessionReportingEnabled, setTrackerSessionReporting } from './services/tracker-sessions'
+import {
+  isTrackerMessagesEnabled,
+  isTrackerSessionReportingEnabled,
+  setTrackerMessages,
+  setTrackerSessionReporting
+} from './services/tracker-sessions'
 import { writeFresh } from './services/task-files'
 import { captureWindow, listWindows, type CaptureDeps } from './services/window-capture'
 import { detectAgents } from './services/agents'
@@ -436,8 +441,15 @@ const handlers: Api = {
     paneMessageAction(String(id), String(message), action === 'now' ? 'now' : 'drop'),
   trackerWorkRecordGet: async (projectId) => workRecordMode(String(projectId)),
   trackerWorkRecordSet: async (projectId, mode) => setWorkRecordMode(String(projectId), mode),
+  trackerMessagesGet: async (projectId) => isTrackerMessagesEnabled(String(projectId)),
+  trackerMessagesSet: async (projectId, enabled) => {
+    setTrackerMessages(String(projectId), enabled === true)
+    repliesSwitched(String(projectId))
+    return isTrackerMessagesEnabled(String(projectId))
+  },
   trackerSessionReportingSet: async (projectId, enabled) => {
     setTrackerSessionReporting(String(projectId), enabled === true)
+    repliesSwitched(String(projectId))
     return isTrackerSessionReportingEnabled(String(projectId))
   },
   agentCliUpdates: async (force) => agentCliUpdates(force),

@@ -2489,11 +2489,7 @@ function TrackerSessionReporting({ projectId }: { projectId: string }) {
           Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z
           STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.
         </div>
-        <div className="meta">
-          Gdy ktoś odpisze w Trackerze na stronie zadania, wiadomość pojawi się pod panelem z podpisem autora, a agent
-          dostanie ją między turami w pliku MESSAGES.md. Do zadania trafią też linki do wypchniętej gałęzi, jej commitów
-          i pull requesta.
-        </div>
+        <div className="meta">Do zadania trafią też linki do wypchniętej gałęzi, jej commitów i pull requesta.</div>
       </div>
       <Switch
         on={on}
@@ -2503,7 +2499,46 @@ function TrackerSessionReporting({ projectId }: { projectId: string }) {
           void attempt(() => api.trackerSessionReportingSet(projectId, value))
         }}
       />
+      {on ? <TrackerMessages projectId={projectId} /> : null}
       {on ? <TrackerWorkRecord projectId={projectId} /> : null}
+    </div>
+  )
+}
+
+function TrackerMessages({ projectId }: { projectId: string }) {
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    let live = true
+    void api.trackerMessagesGet(projectId).then((value) => {
+      if (live) setOn(value)
+      return value
+    })
+    return () => {
+      live = false
+    }
+  }, [projectId])
+  return (
+    <div className="setting-extra" id="setting-trackerMessages">
+      <div className="row">
+        <div className="grow">Przyjmuj wiadomości ze strony zadania</div>
+        <Switch
+          on={on}
+          label="Przyjmuj wiadomości ze strony zadania"
+          onChange={(value) => {
+            setOn(value)
+            void attempt(async () => setOn(await api.trackerMessagesSet(projectId, value)))
+          }}
+        />
+      </div>
+      <div className="meta">
+        Osobny wybór, wyłączony domyślnie. Gdy ktoś odpisze agentowi w Trackerze na stronie zadania, wiadomość pojawi
+        się pod panelem z podpisem autora, a agent dostanie ją między turami w pliku MESSAGES.md. Aplikacja pyta
+        Trackera o nowe wiadomości co 20 s, a co 60 s, gdy jej okno jest ukryte.
+      </div>
+      <div className="meta">
+        Wiadomość czeka na „Przekaż teraz”, gdy w panelu jest niewysłany tekst albo gdy agent może działać bez pytania o
+        zgodę. Sama trafia tylko do Claude Code i Codex w trybie, w którym pytają o zgodę.
+      </div>
     </div>
   )
 }

@@ -10,10 +10,11 @@
  * failed call is dropped quietly so reporting never disturbs the pane. A project that also chose the work record
  * (tracker-work-records.ts) sends its rules when the session opens, what the conversation used after every finished turn
  * and before the end, and each approval answered with the app's buttons. While the session is open,
- * tracker-replies.ts brings the messages people write on the issue page to the agent; a pane restored after a restart
- * goes on with its session when that is still open. After a finished turn and at the end the pushed work of the task is
- * linked to the issue (tracker-work-links.ts). Reporting is off per project until a person
- * switches it on in the project's settings.
+ * tracker-replies.ts brings the messages people write on the issue page to the agent when the project also switched that
+ * on; a pane restored after a restart goes on with its session when that is still open. After a finished turn and at the
+ * end the pushed work of the task is linked to the issue (tracker-work-links.ts). A session is only ever told to the
+ * tracker account it was opened with, and only for a task that came from that account (tracker-target.ts). Reporting is
+ * off per project until a person switches it on in the project's settings.
  */
 import path from 'node:path'
 import type { Approval, ApprovalKind } from '@shared/approval'
@@ -33,10 +34,9 @@ import {
   registerTrackerSessionStore,
   startTrackerAgentSession,
   type TrackerActivityKind,
-  type TrackerAgentKind,
-  type TrackerSessionTarget
+  type TrackerAgentKind
 } from './tracker-sessions'
-import { trackerTarget } from './tracker-target'
+import { trackerTarget, type TaskTrackerTarget } from './tracker-target'
 import { linkTaskWork } from './tracker-work-links'
 import {
   newWorkRecord,
@@ -53,6 +53,7 @@ interface Reported {
   chain: Promise<void>
   ended: boolean
   record: WorkRecordState
+  account?: string
 }
 
 const reported = new Map<string, Reported>()
@@ -95,22 +96,23 @@ function queue(entry: Reported, job: () => Promise<void>): void {
 function withSession(
   entry: Reported,
   info: TerminalInfo,
-  job: (target: TrackerSessionTarget, id: string) => Promise<void>
+  job: (target: TaskTrackerTarget, id: string) => Promise<void>
 ): void {
   queue(entry, async () => {
     const id = await entry.session
-    const target = id && info.projectId ? await trackerTarget(info.projectId) : undefined
-    if (id && target) await job(target, id)
+    const target = id && info.projectId && info.taskKey ? await trackerTarget(info.projectId, info.taskKey) : undefined
+    if (id && target && target.account === entry.account) await job(target, id)
   })
 }
 
-async function openSession(info: TerminalInfo, record: WorkRecordState): Promise<string | null> {
+async function openSession(info: TerminalInfo, entry: Reported): Promise<string | null> {
   if (!info.projectId || !info.taskKey) return null
-  const target = await trackerTarget(info.projectId)
+  const target = await trackerTarget(info.projectId, info.taskKey)
   if (!target) return null
+  entry.account = target.account
   const open = await openSessionOf(info)
   if (open) {
-    record.count = Date.now()
+    entry.record.count = Date.now()
     return open
   }
   const started = await startTrackerAgentSession(target, info.taskKey, AGENT_KIND[info.agent ?? ''] ?? 'other')
@@ -131,9 +133,9 @@ function onStatus(info: TerminalInfo): void {
     reported.set(info.id, entry)
     const opened = entry
     const { record } = opened
-    entry.session = openSession(info, record).catch(() => null)
-    withSession(entry, { ...info }, async (_target, id) => {
-      if (!opened.ended) followReplies(lastInfo.get(info.id) ?? info, id)
+    entry.session = openSession(info, entry).catch(() => null)
+    withSession(entry, { ...info }, async (target, id) => {
+      if (!opened.ended) followReplies(lastInfo.get(info.id) ?? info, id, target.account)
     })
     withSession(entry, { ...info }, async (target, id) => {
       await startFrom(record, info)
@@ -176,8 +178,8 @@ function onExit(payload: { id: string; exitCode: number }): void {
     lastInfo.delete(payload.id)
     if (!info?.projectId || !info.taskKey) return
     const id = await entry.session
-    const target = id ? await trackerTarget(info.projectId) : undefined
-    if (!id || !target) return
+    const target = id ? await trackerTarget(info.projectId, info.taskKey) : undefined
+    if (!id || !target || target.account !== entry.account) return
     let state = ''
     try {
       state = readTaskState(getProject(info.projectId).path, taskDir(getProject(info.projectId).path, info.taskKey))
@@ -199,7 +201,10 @@ function onPaneStatus(info: TerminalInfo): void {
 }
 
 export function startTrackerSessionReporter(): () => void {
-  registerTrackerSessionStore(createFileToggleStore(path.join(dataDir(), 'tracker-session-projects.json')))
+  registerTrackerSessionStore(
+    createFileToggleStore(path.join(dataDir(), 'tracker-session-projects.json')),
+    createFileToggleStore(path.join(dataDir(), 'tracker-message-projects.json'))
+  )
   terminalEvents.on('status', onPaneStatus)
   terminalEvents.on('exit', onExit)
   terminalEvents.on('approval', onApproval)

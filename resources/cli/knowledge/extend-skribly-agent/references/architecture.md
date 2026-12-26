@@ -98,7 +98,10 @@ as an exception with a readable message (the Electron prefix is stripped in `api
 | `commit.ts`                       | commit proposal, stripping AI trailers, `commit-msg` hook                                                                                                        |
 | `files.ts`, `search.ts`           | file tree, reading and writing within the project bounds, search (ripgrep or Node)                                                                               |
 | `tasks.ts`                        | `TASK.md`, `STATE.md`, task branch, local tasks                                                                                                                  |
-| `tracker-replies.ts`              | answers from the issue page of Skribly Tracker, handed to the agent between turns                                                                                |
+| `tracker-replies.ts`              | answers from the issue page of Skribly Tracker, behind a switch of their own, handed to the agent between turns                                                  |
+| `tracker-target.ts`               | the tracker account a task may be reported to: the one it came from, if the project still uses it                                                                |
+| `typed-input.ts`                  | whether a pane holds text a person typed and did not send                                                                                                        |
+| `agent-consent.ts`                | whether an agent asks before it acts, from the mode in its own session file                                                                                      |
 | `tracker-work-links.ts`           | branch, commits and pull request of a task as links in Skribly Tracker                                                                                           |
 | `trackers/*`                      | Jira, Redmine, GitHub, GitLab and Linear clients; shared `http.ts`; `env.ts` (variables for agents)                                                              |
 | `pipelines.ts`                    | pipelines, stages, `handoff.md`                                                                                                                                  |
@@ -139,27 +142,28 @@ their folder ([details](../../../../../.docs/how-to/updates-and-releases.md#upgr
 **Settings → Updates → Data directory**. The `SKRIBLY_DATA_DIR` variable overrides it. Every JSON file is written
 via a temporary file and `rename`, so an interrupted write never leaves a truncated file.
 
-| File / directory              | Contents                                                                                         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| `settings.json`               | settings (`Settings`)                                                                            |
-| `projects.json`               | projects and their conventions                                                                   |
-| `trackers.json`               | tracker accounts without keys                                                                    |
-| `secrets.json`                | tracker keys encrypted with `safeStorage` (base64)                                               |
-| `layout.json`                 | tabs, splits, active area                                                                        |
-| `sessions.json`               | list of panes to restore after a restart (directory, kind, name, worktree, native agent session) |
-| `tracker-replies.json`        | the open Tracker session of each pane and the ids of the messages its agent already got          |
-| `tracker-work-links.json`     | links already written to Skribly Tracker, per task                                               |
-| `pipelines.json`, `runs.json` | custom pipelines, the last 30 runs                                                               |
-| `mcp-stash.json`              | configurations of disabled MCP servers                                                           |
-| `design-downloads.json`       | the last 30 downloads from Claude Design                                                         |
-| `i18n-<code>.json`            | machine translations of the interface, cached per language                                       |
-| `user-languages.json`         | the user's own languages and fixes (Settings, "Translate the Agent"), keyed by the Polish text   |
-| `agent-skills/`               | clone of the skills repository                                                                   |
-| `themes/`                     | themes downloaded from Open VSX                                                                  |
-| `shots/`                      | browser screenshots taken with no project selected                                               |
-| `bin/`                        | copy of the `skribly` command used by the `PATH` installer                                       |
-| `session-presets.json`        | session layouts imported from Herdr ([Import and export](../../../../../.docs/how-to/import-export.md))            |
-| `backups/import-<time>/`      | copies of what an archive import replaced                                                        |
+| File / directory                | Contents                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `settings.json`                 | settings (`Settings`)                                                                                        |
+| `projects.json`                 | projects and their conventions                                                                               |
+| `trackers.json`                 | tracker accounts without keys                                                                                |
+| `secrets.json`                  | tracker keys encrypted with `safeStorage` (base64)                                                           |
+| `layout.json`                   | tabs, splits, active area                                                                                    |
+| `sessions.json`                 | list of panes to restore after a restart (directory, kind, name, worktree, native agent session)             |
+| `tracker-replies.json`          | the open Tracker session of each pane, its tracker account and the ids of the messages its agent already got |
+| `tracker-message-projects.json` | projects that take messages from the issue page                                                              |
+| `tracker-work-links.json`       | links already written to Skribly Tracker, per task                                                           |
+| `pipelines.json`, `runs.json`   | custom pipelines, the last 30 runs                                                                           |
+| `mcp-stash.json`                | configurations of disabled MCP servers                                                                       |
+| `design-downloads.json`         | the last 30 downloads from Claude Design                                                                     |
+| `i18n-<code>.json`              | machine translations of the interface, cached per language                                                   |
+| `user-languages.json`           | the user's own languages and fixes (Settings, "Translate the Agent"), keyed by the Polish text               |
+| `agent-skills/`                 | clone of the skills repository                                                                               |
+| `themes/`                       | themes downloaded from Open VSX                                                                              |
+| `shots/`                        | browser screenshots taken with no project selected                                                           |
+| `bin/`                          | copy of the `skribly` command used by the `PATH` installer                                                   |
+| `session-presets.json`          | session layouts imported from Herdr ([Import and export](../../../../../.docs/how-to/import-export.md))                        |
+| `backups/import-<time>/`        | copies of what an archive import replaced                                                                    |
 
 Outside the data directory:
 

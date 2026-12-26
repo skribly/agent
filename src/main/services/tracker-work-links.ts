@@ -19,7 +19,12 @@ import { readJson, writeJson } from '../store'
 import { reviewBase } from './git'
 import { getProject } from './projects'
 import { localTasks, readTaskMeta, taskDir } from './tasks'
-import { linkTrackerWork, TrackerRefusal, type TrackerWorkLink } from './tracker-sessions'
+import {
+  isTrackerSessionReportingEnabled,
+  linkTrackerWork,
+  TrackerRefusal,
+  type TrackerWorkLink
+} from './tracker-sessions'
 import { trackerTarget } from './tracker-target'
 
 const FILE = 'tracker-work-links'
@@ -45,7 +50,7 @@ async function write(projectId: string, key: string, links: TrackerWorkLink[]): 
   const task = `${projectId}:${key}`
   const known = new Set(written()[task])
   const fresh = links.filter((link) => !known.has(idOf(link)))
-  const target = fresh.length ? await trackerTarget(projectId) : undefined
+  const target = fresh.length ? await trackerTarget(projectId, key) : undefined
   if (!target) return
   await eachSequential(fresh, async (link) => {
     try {
@@ -61,9 +66,6 @@ const lines = async (cwd: string, args: string[]): Promise<string[]> => {
   const result = await run('git', args, { cwd })
   return result.code === 0 ? result.stdout.split('\n').filter(Boolean) : []
 }
-
-const fromThisTracker = (projectId: string, trackerId: string | undefined): boolean =>
-  trackerId === undefined || trackerId === getProject(projectId).config.trackerId
 
 async function pushedWork(projectId: string, branch: string): Promise<TrackerWorkLink[]> {
   const { path: cwd, config } = getProject(projectId)
@@ -82,18 +84,18 @@ async function pushedWork(projectId: string, branch: string): Promise<TrackerWor
 }
 
 export async function linkTaskWork(projectId: string, key: string): Promise<void> {
-  if (!(await trackerTarget(projectId))) return
+  if (!(await trackerTarget(projectId, key))) return
   const meta = readTaskMeta(taskDir(getProject(projectId).path, key))
-  if (!meta?.branch || !fromThisTracker(projectId, meta.trackerId)) return
+  if (!meta?.branch) return
   await write(projectId, key, await pushedWork(projectId, meta.branch))
 }
 
 async function linkPullRequest(projectId: string, url: string): Promise<void> {
-  if (!/^https?:\/\//u.test(url) || !(await trackerTarget(projectId))) return
+  if (!/^https?:\/\//u.test(url) || !isTrackerSessionReportingEnabled(projectId)) return
   const { path: cwd } = getProject(projectId)
   const [branch] = await lines(cwd, ['branch', '--show-current'])
   const task = branch ? localTasks(projectId).find((one) => one.branch === branch) : undefined
-  if (!task || !fromThisTracker(projectId, readTaskMeta(task.dir)?.trackerId)) return
+  if (!task) return
   await write(projectId, task.key, [{ kind: 'pull_request', pull_request_url: url }])
 }
 

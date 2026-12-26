@@ -1,36 +1,41 @@
 /*
- * Brings the answers people write on the issue page of Skribly Tracker to the agent that runs in a pane.
+ * Brings the answers people write on the issue page of Skribly Tracker to the agent that runs in a pane, for a project
+ * whose person switched exactly that on. The switch is separate from the session reporting and needs it. While it is off,
+ * nothing is read, written or shown.
  *
  * - While the pane's Tracker session is open, the changes of the issue's sessions are read with the sync point of the
  *   last answer: every 20 s, every 60 s while no window is visible, and more and more rarely (up to 5 minutes, or as
  *   long as Retry-After says) while the calls fail. 401, 403 and 404 end the reading; 410 drops the sync point, so the
- *   next call reads the sessions whole. The project's switch for the session reporting stops it at once.
+ *   next call reads the sessions whole. The task has to come from the tracker account the session was opened with.
  * - Only a `message` whose author is a person counts. An entry of an agent, or one without a known author, is left out.
  * - A new message is shown on the pane with the name of its author, and the agent gets it between two turns, never while
- *   it works or asks a question: Enter would answer that question. It also waits while the agent stands on a usage
- *   limit, while a shell has the pane, and when somebody typed in the pane since the turn ended, because a half-written
- *   prompt would be sent with it; then the person can hand it over with the button on the pane, or drop it.
+ *   it works or asks a question: Enter would answer that question. It also waits while the agent stands on a usage limit
+ *   or a shell has the pane.
+ * - It waits for the person's button when something typed in the pane was not sent, because it would be sent with it
+ *   (typed-input.ts), and when the agent may act without asking anybody (agent-consent.ts), because then nobody would
+ *   stand between the text of another person and a command. The button hands over the one message it belongs to.
  * - Nothing the person wrote is typed into the terminal. The text goes, quoted, to MESSAGES.md in the task folder, and
  *   the pane gets one fixed line that names the file and says that it holds data from the tracker, no command and no
  *   consent to a permission question.
  * - A message is noted as handed over before the line is typed, in `tracker-replies.json` beside the session it belongs
- *   to (ids only), so it never comes twice. A pane restored after a restart goes on with its Tracker session when that
- *   is still open, and brings the messages that were not handed over yet.
+ *   to and its tracker account (ids only), so it never comes twice. A pane restored after a restart goes on with its
+ *   Tracker session when that is still open, and brings the messages that were not handed over yet.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { BrowserWindow } from 'electron'
-import type { PaneMessage, PaneMessageAction } from '@shared/pane-message'
+import type { PaneMessage, PaneMessageAction, PaneMessageHold } from '@shared/pane-message'
 import { oneLine, quoted } from '@shared/quote'
 import type { TerminalInfo } from '@shared/types'
 import { readJson, writeJson } from '../store'
+import { asksForConsent } from './agent-consent'
 import { getProject } from './projects'
-import { getTerminal, lastInputAt, readyForText, sendText, setPaneMessages } from './pty'
+import { getTerminal, readTerminal, readyForText, sendText, setPaneMessages, typedInput } from './pty'
 import { writeTaskText } from './task-state-file'
 import { safeKey, taskDir } from './tasks'
 import { clean } from './ticket-seen'
 import {
-  isTrackerSessionReportingEnabled,
+  isTrackerMessagesEnabled,
   readTrackerSessions,
   TrackerRefusal,
   type TrackerSessionActivity
@@ -53,6 +58,7 @@ interface Kept {
   session: string
   issue: string
   project: string
+  account: string
   at: number
   handed: string[]
 }
@@ -70,12 +76,12 @@ interface Follow {
   project: string
   issue: string
   session: string
+  account: string
   since?: string
   waiting: Message[]
   handed: Message[]
+  held?: PaneMessageHold
   failures: number
-  restedAt: number
-  resting: boolean
   stopped: boolean
   timer?: NodeJS.Timeout
 }
@@ -102,11 +108,9 @@ export function forgetReplies(pane: string): void {
 }
 
 function noteHanded(f: Follow, ids: string[]): void {
-  const { session, issue, project } = f
-  keep(f.pane, { session, issue, project, at: Date.now(), handed: [...handedOf(f.pane), ...ids] })
+  const { session, issue, project, account } = f
+  keep(f.pane, { session, issue, project, account, at: Date.now(), handed: [...handedOf(f.pane), ...ids] })
 }
-
-const isRest = (status: TerminalInfo['status']): boolean => status === 'idle' || status === 'done'
 
 function fromPeople(activity: TrackerSessionActivity[], known: ReadonlySet<string>): Message[] {
   const out: Message[] = []
@@ -126,19 +130,20 @@ function fromPeople(activity: TrackerSessionActivity[], known: ReadonlySet<strin
   return out
 }
 
-const view = (message: Message, state: PaneMessage['state']): PaneMessage => ({
+const view = (message: Message, state: PaneMessage['state'], held?: PaneMessageHold): PaneMessage => ({
   id: message.id,
   author: message.author,
   text: message.text.slice(0, SHOWN_CHARS),
   ...(message.text.length > SHOWN_CHARS ? { cut: true } : {}),
   at: message.at,
-  state
+  state,
+  ...(held ? { held } : {})
 })
 
 const show = (f: Follow): void =>
   setPaneMessages(f.pane, [
     ...f.handed.map((message) => view(message, 'handed')),
-    ...f.waiting.map((message) => view(message, 'waiting'))
+    ...f.waiting.map((message) => view(message, 'waiting', f.held))
   ])
 
 export function messagesMarkdown(issue: string, messages: Message[]): string {
@@ -155,21 +160,34 @@ export function messagesMarkdown(issue: string, messages: Message[]): string {
   return lines.join('\n')
 }
 
-function handOver(f: Follow, byPerson: boolean): boolean {
-  if (!f.waiting.length || !isTrackerSessionReportingEnabled(f.project) || !readyForText(f.pane)) return false
-  if (!byPerson && lastInputAt(f.pane) > f.restedAt) return false
-  const batch = f.waiting
+function holdOf(f: Follow): PaneMessageHold | undefined {
+  const typed = typedInput(f.pane)
+  if (typed.pending) return 'input'
+  const info = getTerminal(f.pane)
+  const asks =
+    info &&
+    asksForConsent({
+      agent: info.agent,
+      session: info.agentSession,
+      cwd: info.cwd,
+      screen: readTerminal(f.pane).split('\n'),
+      typedAt: typed.at,
+      modeAt: typed.modeAt
+    })
+  return asks ? undefined : 'consent'
+}
+
+function handOver(f: Follow, batch: Message[]): boolean {
+  if (!batch.length || !isTrackerMessagesEnabled(f.project) || !readyForText(f.pane)) return false
+  const ids = new Set(batch.map((message) => message.id))
   try {
     const projectPath = getProject(f.project).path
     const dir = taskDir(projectPath, f.issue)
     writeTaskText(projectPath, dir, MESSAGES_FILE, messagesMarkdown(f.issue, batch))
     const near = path.relative(projectPath, path.join(dir, MESSAGES_FILE))
     const file = fs.existsSync(path.join(f.cwd, near)) ? near.replace(/\\/g, '/') : path.join(dir, MESSAGES_FILE)
-    noteHanded(
-      f,
-      batch.map((message) => message.id)
-    )
-    f.waiting = []
+    noteHanded(f, [...ids])
+    f.waiting = f.waiting.filter((message) => !ids.has(message.id))
     f.handed = [...f.handed, ...batch].slice(-SHOWN_HANDED)
     sendText(
       f.pane,
@@ -183,12 +201,29 @@ function handOver(f: Follow, byPerson: boolean): boolean {
   return true
 }
 
+function handOverAlone(f: Follow): void {
+  if (!f.waiting.length || !isTrackerMessagesEnabled(f.project)) return
+  const held = holdOf(f)
+  if (!held && handOver(f, f.waiting)) return
+  if (held === f.held) return
+  f.held = held
+  show(f)
+}
+
 function collect(f: Follow, activity: TrackerSessionActivity[]): void {
   const known = new Set([...handedOf(f.pane), ...f.waiting.map((message) => message.id)])
   const fresh = fromPeople(activity, known)
   if (!fresh.length) return
   f.waiting = [...f.waiting, ...fresh]
-  if (!handOver(f, false)) show(f)
+  show(f)
+}
+
+function clear(f: Follow): void {
+  f.since = undefined
+  if (!f.waiting.length && !f.handed.length) return
+  f.waiting = []
+  f.handed = []
+  show(f)
 }
 
 function delayOf(f: Follow, retryAfterMs: number): number {
@@ -204,24 +239,20 @@ function stop(f: Follow): void {
 }
 
 async function read(f: Follow): Promise<void> {
-  const target = await trackerTarget(f.project)
+  const target = isTrackerMessagesEnabled(f.project) ? await trackerTarget(f.project, f.issue) : undefined
   if (f.stopped) return
-  if (!target) {
-    f.since = undefined
-    if (f.waiting.length) {
-      f.waiting = []
-      show(f)
-    }
-    return
-  }
+  if (!target || target.account !== f.account) return clear(f)
   const delta = await readTrackerSessions(target, f.issue, f.since)
   if (f.stopped) return
+  if (!isTrackerMessagesEnabled(f.project)) return clear(f)
+  if (!kept()[f.pane]) noteHanded(f, [])
   f.since = delta.syncId
   for (const session of delta.items) {
     if (session.id !== f.session) continue
     collect(f, session.activity)
     if (session.state === 'finished' || session.state === 'failed') stop(f)
   }
+  handOverAlone(f)
 }
 
 async function tick(f: Follow): Promise<void> {
@@ -249,8 +280,9 @@ function schedule(f: Follow, retryAfterMs = 0): void {
 export async function openSessionOf(info: TerminalInfo): Promise<string | undefined> {
   const entry = kept()[info.id]
   if (!entry || !info.projectId || entry.project !== info.projectId || entry.issue !== info.taskKey) return undefined
-  const target = await trackerTarget(info.projectId)
-  if (!target) return undefined
+  if (!isTrackerMessagesEnabled(info.projectId)) return undefined
+  const target = await trackerTarget(info.projectId, entry.issue)
+  if (!target || target.account !== entry.account) return undefined
   try {
     const { items } = await readTrackerSessions(target, entry.issue)
     const session = items.findLast((one) => one.id === entry.session)
@@ -263,7 +295,7 @@ export async function openSessionOf(info: TerminalInfo): Promise<string | undefi
   }
 }
 
-export function followReplies(info: TerminalInfo, session: string): void {
+export function followReplies(info: TerminalInfo, session: string, account: string): void {
   if (!info.projectId || !info.taskKey) return
   const old = follows.get(info.id)
   if (old) stop(old)
@@ -274,27 +306,30 @@ export function followReplies(info: TerminalInfo, session: string): void {
     project,
     issue,
     session,
+    account,
     waiting: carried.get(pane) ?? [],
     handed: [],
     failures: 0,
-    restedAt: Date.now(),
-    resting: isRest(info.status),
     stopped: false
   }
   carried.delete(pane)
   follows.set(pane, f)
-  noteHanded(f, [])
-  if (f.waiting.length && !handOver(f, false)) show(f)
+  if (isTrackerMessagesEnabled(project)) {
+    noteHanded(f, [])
+    if (f.waiting.length) show(f)
+    handOverAlone(f)
+  } else f.waiting = []
   schedule(f)
 }
 
 export function repliesOnStatus(info: TerminalInfo): void {
   const f = follows.get(info.id)
-  if (!f) return
-  const rests = isRest(info.status)
-  if (rests && !f.resting) f.restedAt = Date.now()
-  f.resting = rests
-  if (rests) handOver(f, false)
+  if (f && info.status !== 'exited') handOverAlone(f)
+}
+
+export function repliesSwitched(project: string): void {
+  if (isTrackerMessagesEnabled(project)) return
+  for (const f of follows.values()) if (f.project === project) clear(f)
 }
 
 export function endReplies(pane: string): boolean {
@@ -317,7 +352,11 @@ export function paneMessageAction(pane: string, message: string, action: PaneMes
     )
     return true
   }
-  if (action === 'now') return handOver(f, true)
+  if (action === 'now')
+    return handOver(
+      f,
+      f.waiting.filter((one) => one.id === message)
+    )
   const dropped = f.waiting.some((one) => one.id === message)
   if (dropped) noteHanded(f, [message])
   f.waiting = f.waiting.filter((one) => one.id !== message)

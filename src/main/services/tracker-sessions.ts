@@ -8,7 +8,9 @@
  * `readTrackerSessions` reads what changed in the sessions of an issue since a sync point (`GET
  * /api/v1/sync/issues/:issue/agent-sessions`), whole when there is none, and `linkTrackerWork` writes one link of the
  * work graph (`POST /api/v1/issues/:issue/links`). An answer of the Tracker is read as untrusted data.
- * Per-project opt-in (off by default) is persisted in the app store (`tracker-session-projects`), and
+ * Per-project opt-in (off by default) is persisted in the app store (`tracker-session-projects`). Taking messages from the
+ * issue page is a second, separate opt-in (`tracker-message-projects`): it needs the first one, and switching the first one
+ * off takes it back, so nobody who only agreed to send starts to receive. Activity
  * texts exceeding 64 KiB of UTF-8 are refused with a clear notice rather than truncated mid-codepoint.
  */
 import fs from 'node:fs'
@@ -86,16 +88,22 @@ export interface ProjectToggleStore {
   write(ids: string[]): void
 }
 
-let memoryToggleIds = new Set<string>()
-let toggleStore: ProjectToggleStore = {
-  read: () => [...memoryToggleIds],
-  write: (ids) => {
-    memoryToggleIds = new Set(ids)
+function memoryToggleStore(): ProjectToggleStore {
+  let ids: string[] = []
+  return {
+    read: () => ids,
+    write: (next) => {
+      ids = next
+    }
   }
 }
 
-export function registerTrackerSessionStore(store: ProjectToggleStore): void {
+let toggleStore = memoryToggleStore()
+let messageStore = memoryToggleStore()
+
+export function registerTrackerSessionStore(store: ProjectToggleStore, messages: ProjectToggleStore): void {
   toggleStore = store
+  messageStore = messages
 }
 
 export function createFileToggleStore(filePath: string): ProjectToggleStore {
@@ -122,11 +130,24 @@ export function isTrackerSessionReportingEnabled(projectId: string): boolean {
   return toggleStore.read().includes(projectId)
 }
 
-export function setTrackerSessionReporting(projectId: string, enabled: boolean): void {
-  const next = new Set(toggleStore.read())
+function switchProject(store: ProjectToggleStore, projectId: string, enabled: boolean): void {
+  const next = new Set(store.read())
   if (enabled) next.add(projectId)
   else next.delete(projectId)
-  toggleStore.write([...next])
+  store.write([...next])
+}
+
+export function setTrackerSessionReporting(projectId: string, enabled: boolean): void {
+  if (!enabled) switchProject(messageStore, projectId, false)
+  switchProject(toggleStore, projectId, enabled)
+}
+
+export function isTrackerMessagesEnabled(projectId: string): boolean {
+  return isTrackerSessionReportingEnabled(projectId) && messageStore.read().includes(projectId)
+}
+
+export function setTrackerMessages(projectId: string, enabled: boolean): void {
+  switchProject(messageStore, projectId, enabled && isTrackerSessionReportingEnabled(projectId))
 }
 
 export function assertActivityTextWithinLimit(text: string): string {

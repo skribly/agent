@@ -1318,6 +1318,8 @@ export interface Api {
   agentsDetect(force?: boolean): Promise<AgentInfo[]>
   trackerSessionReportingGet(projectId: string): Promise<boolean>
   trackerSessionReportingSet(projectId: string, enabled: boolean): Promise<boolean>
+  trackerMessagesGet(projectId: string): Promise<boolean>
+  trackerMessagesSet(projectId: string, enabled: boolean): Promise<boolean>
   termMessage(id: string, message: string, action: PaneMessageAction): Promise<boolean>
   trackerWorkRecordGet(projectId: string): Promise<WorkRecordMode>
   trackerWorkRecordSet(projectId: string, mode: WorkRecordMode): Promise<WorkRecordMode>

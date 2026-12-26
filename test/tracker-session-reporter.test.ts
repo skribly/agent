@@ -13,12 +13,13 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TerminalInfo } from '../src/shared/types'
 
-const { events, files, root, used } = await vi.hoisted(async () => {
+const { account, events, files, root, used } = await vi.hoisted(async () => {
   const { EventEmitter: EE } = await import('node:events')
   const { mkdtempSync: mk } = await import('node:fs')
   const { tmpdir: tmp } = await import('node:os')
   const { join } = await import('node:path')
   return {
+    account: { id: 'acc-1' },
     events: new EE(),
     files: new Map<string, unknown>(),
     used: new Map<string, unknown>(),
@@ -30,7 +31,8 @@ vi.mock('electron', () => import('./helpers/electron'))
 vi.mock('../src/main/services/pty', () => ({
   terminalEvents: events,
   readyForText: () => false,
-  lastInputAt: () => 0,
+  typedInput: () => ({ pending: false, at: 0, modeAt: 0 }),
+  readTerminal: () => '',
   sendText: () => undefined,
   setPaneMessages: () => undefined,
   getTerminal: () => undefined
@@ -42,16 +44,17 @@ vi.mock('../src/main/store', () => ({
   writeJson: (name: string, value: unknown) => files.set(name, value)
 }))
 vi.mock('../src/main/services/projects', () => ({
-  getProject: (id: string) => ({ id, name: id, path: root, config: { trackerId: 'acc-1' } })
+  getProject: (id: string) => ({ id, name: id, path: root, config: { trackerId: account.id } })
 }))
 vi.mock('../src/main/services/trackers', () => ({
-  listAccounts: () => [{ id: 'acc-1', kind: 'skribly', name: 'Tracker', url: 'http://tracker.test', hasSecret: true }]
+  listAccounts: () =>
+    ['acc-1', 'acc-2'].map((id) => ({ id, kind: 'skribly', name: id, url: 'http://tracker.test', hasSecret: true }))
 }))
 vi.mock('../src/main/services/tasks', () => ({
   taskDir: (projectPath: string, key: string) => path.join(projectPath, key),
   safeKey: (key: string) => key,
   localTasks: () => [],
-  readTaskMeta: () => undefined
+  readTaskMeta: () => ({ key: 'WEB', title: 'T', trackerId: account.id })
 }))
 vi.mock('../src/main/services/usage', () => ({ usageSessionDetails: async () => used }))
 vi.mock('../src/main/services/cost', () => ({ currentPrices: () => [] }))
@@ -62,7 +65,7 @@ vi.mock('../src/main/services/settings', () => ({
 vi.mock('../src/main/services/task-state-file', () => ({ readTaskState: () => '# STATE\nEtap: gotowe' }))
 
 import { activityFor, cutToLimit, startTrackerSessionReporter } from '../src/main/services/tracker-session-reporter'
-import { setTrackerSessionReporting } from '../src/main/services/tracker-sessions'
+import { setTrackerMessages, setTrackerSessionReporting } from '../src/main/services/tracker-sessions'
 import { setWorkRecordMode } from '../src/main/services/tracker-work-records'
 
 interface Call {
@@ -306,10 +309,11 @@ describe('tracker session reporter', () => {
 
   it('goes on with the open session of a pane restored after a restart', async () => {
     setTrackerSessionReporting('proj-rec', true)
+    setTrackerMessages('proj-rec', true)
     setWorkRecordMode('proj-rec', 'subscription')
     openSessions = { items: [{ id: 'sess-0', state: 'waiting', activity: [] }], deleted: [], syncId: 's1', more: false }
     files.set('tracker-replies', {
-      p9: { session: 'sess-0', issue: 'WEB-9', project: 'proj-rec', at: Date.now(), handed: [] }
+      p9: { session: 'sess-0', issue: 'WEB-9', project: 'proj-rec', account: 'acc-1', at: Date.now(), handed: [] }
     })
     const stop = startTrackerSessionReporter()
     total(10)
@@ -329,6 +333,39 @@ describe('tracker session reporter', () => {
     expect(usage?.key).toMatch(/^"sess-0:usage:\d{13}"$/u)
     expect(calls.at(-1)?.path).toBe('/api/v1/agent-sessions/sess-0/finish')
     expect(files.get('tracker-replies')).toEqual({})
+  })
+
+  it('does not read the sessions of the issue while only the reporting is on', async () => {
+    setTrackerSessionReporting('proj-rec', true)
+    setTrackerMessages('proj-rec', false)
+    openSessions = { items: [{ id: 'sess-0', state: 'waiting', activity: [] }], deleted: [], syncId: 's1', more: false }
+    files.set('tracker-replies', {
+      p12: { session: 'sess-0', issue: 'WEB-12', project: 'proj-rec', account: 'acc-1', at: Date.now(), handed: [] }
+    })
+    const stop = startTrackerSessionReporter()
+    events.emit('status', pane('p12', 'proj-rec', 'working', 'WEB-12'))
+    await settle()
+    events.emit('exit', { id: 'p12', exitCode: 0 })
+    await settle()
+    stop()
+    expect(calls[0]?.path).toBe('/api/v1/issues/WEB-12/agent-sessions')
+    expect(calls.filter((call) => call.path.includes('/sync/'))).toEqual([])
+  })
+
+  it('tells a session only to the tracker account it was opened with', async () => {
+    setTrackerSessionReporting('proj-on', true)
+    const stop = startTrackerSessionReporter()
+    events.emit('status', pane('p13', 'proj-on', 'working', 'WEB-13'))
+    await settle()
+    const before = calls.length
+    account.id = 'acc-2'
+    events.emit('status', pane('p13', 'proj-on', 'done', 'WEB-13'))
+    events.emit('exit', { id: 'p13', exitCode: 0 })
+    await settle()
+    stop()
+    account.id = 'acc-1'
+    expect(before).toBeGreaterThan(0)
+    expect(calls).toHaveLength(before)
   })
 
   it('does not follow the answers for a pane that ended while its session was opening', async () => {
