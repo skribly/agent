@@ -2,20 +2,19 @@
 
 The desktop workbench for AI coding agents. Repository `skribly/agent`, an app repository.
 
-Generated on 2026-12-11 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-26 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
-- Skribly Agent 1.1.0 was released on 2026-12-05 for macOS, Windows and Linux, and the repository is public under the MIT licence: About and authors, MIT notices, the public update feed and self-update, the release workflow, prompt suggestions and the plugin manifest (about 2,100 tests).
-- Extending the Agent with your own features comes next.
-- Progress, estimated: 80% (121 of 152 tasks done: plan 35 of 57, local 86 of 95; every task counts as one).
+- Skribly Agent 1.2.0 was released on 2026-12-05 for macOS, Windows and Linux: extensions built from a description, the one-command install, Homebrew and Scoop. The repository is public under the MIT licence since 1.1.0.
+- Work after 1.2.0 is on `develop`.
+- Progress, estimated: 64% (140 of 220 tasks done: plan 47 of 57, local 93 of 163; every task counts as one).
 
 ## Next
 
 - [ ] **Local folder names.**
 - [ ] **Run the first release train 0.3.**
 - [ ] **The Agent installs `@skribly/core` and `@skribly/ui` 0.3.0.**
-- [ ] **Releases only from tags, to the public home, with the right update feed.**
 - [ ] **A tag on the public repository builds and publishes every installer.**
 - [ ] **Auto-update proven on every system.**
 - [ ] **Old installs find the new home.**
@@ -23,16 +22,6 @@ Generated on 2026-12-11 from the Skribly roadmap. Everything above "Local tasks"
 - [ ] **Extension safety and cost.**
 - [ ] **The whole Agent tested.**
 - [ ] **Community files of both repositories.**
-- [ ] **How each agent reports its state.**
-- [ ] **The local hook endpoint.**
-- [ ] **Hook installers for Claude Code, Codex, Gemini and Cursor.**
-- [ ] **The ACP client.**
-- [ ] **Install agents from the ACP Registry.**
-- [ ] **"Open in Skribly Agent".**
-- [ ] **Post states and `STATE.md` hand-offs to Tracker sessions.**
-- [ ] **MCP configs with safe defaults.**
-- [ ] **TASK.md with AGENTS.md, and the profile in place of "adapt".**
-- [ ] **The privacy ledger, and the cost tool.**
 
 ## Standards
 
@@ -52,7 +41,7 @@ Generated on 2026-12-11 from the Skribly roadmap. Everything above "Local tasks"
 
 The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two sentences.` under `###` headings. A ticked task moves to `.docs/archive/DONE.md` with the date on the next run.
 
-### ACP, what is left after the transport (W3-A-T15, W3-A-T16)
+### ACP, what is left after the transport
 
 - [ ] **ACP session mode in a pane.** Start an agent from the registry list in a pane through `AcpClient`, beside the PTY sessions.
 - [ ] **Approvals from ACP.** Bridge `session/request_permission` to the approval queue under the pane, with the same buttons as PTY approvals.
@@ -75,8 +64,6 @@ The login bypass for screenshots (risky), the dictation command bar and voice in
 
 ### Testing and errors through the Agent (2026-11-20)
 
-- [x] **End-to-end tests from an issue.** For an issue, the Agent drafts Playwright tests from its acceptance criteria, runs them in a worktree and attaches the result with screenshots and steps as evidence; a person decides what is merged.
-- [x] **Visual regression after a deploy.** Screenshots of a site's key pages before and after a release, compared with a tolerance; the report shows only the areas that changed.
 - [ ] **One MCP entry for every session.** The Agent sets up the Skribly MCP server for every agent session it starts, so each coding agent sees the same tools.
 
 ### Sessions, ideas from T3 Code (2026-11-28)
@@ -95,14 +82,7 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 
 ### Source control and the workspace, more ideas from T3 Code (2026-11-28)
 
-- [x] **Capture a window with its on-screen text.** A snapshot of a desktop window plus the text the system can already read from it, attached to the draft, so the agent can see a UI you cannot paste.
-- [x] **Remote control while the app is open.** A phone or browser on the local network (or a tunnel the person already hosts) can view a session, send and approve, only while the desktop app stays awake; no Skribly cloud relay and no T3 Connect.
-- [x] **Share a thread with a guest, locally.** A link on the local network lets a teammate follow one session in their browser and propose a message; you send or dismiss each one. The share lasts only while the app is open.
-
 ### Hardening of the features from T3 Code (2026-12-06)
-
-- [x] **README features.** Name the session, chat and pull request features from this round in the README once they are on `develop`. The 1.1.0 features are listed; the features of this round still need their lines.
-- [x] **A how-to page for the session tools.** Pin and snooze, stash, rewind, goals, compaction, the usage-limit badge, pull request watching, pools and the policy in one page of `.docs/how-to`, and the same on docs.skribly.pl. The `.docs/how-to` page is in, and docs.skribly.pl has it since skribly/docs#78 was merged on 2026-12-06.
 
 ### Ideas from T3 Code (December 2026 review)
 
