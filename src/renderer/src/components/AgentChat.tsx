@@ -734,13 +734,25 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   }, [])
 
   const [seenInsert, setSeenInsert] = useState(0)
+  const [focusInsert, setFocusInsert] = useState(0)
   if (composerInsert && composerInsert.chatId === chat.id && seenInsert !== composerInsert.at) {
     setSeenInsert(composerInsert.at)
     const chunk = composerInsert.chunk
     const replace = composerInsert.replace === true
-    clearComposerInsert()
+    if (composerInsert.focus) setFocusInsert(composerInsert.at)
     setText((current) => (replace || !current.trim() ? chunk : `${current.trimEnd()}\n\n${chunk}`))
   }
+
+  useEffect(() => {
+    if (seenInsert) clearComposerInsert()
+  }, [seenInsert, clearComposerInsert])
+  useEffect(() => {
+    const field = input.current
+    if (!focusInsert || !field) return
+    field.focus()
+    field.setSelectionRange(field.value.length, field.value.length)
+    field.scrollTop = field.scrollHeight
+  }, [focusInsert])
 
   const addFiles = (paths: string[]) =>
     void attempt(async () => {

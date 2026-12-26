@@ -156,6 +156,13 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
     if (focusPending && focusId === selected) clearFocus()
   }, [focusPending, focusId, selected, clearFocus])
 
+  const projectQuote = useChats((s) => s.projectQuote)
+  const quoteChat = chat && !chat.scratch ? chat : own.at(-1)
+  const quoteChatId = projectQuote && projectQuote.projectId === projectId ? quoteChat?.id : undefined
+  useEffect(() => {
+    if (quoteChatId) useChats.getState().deliverQuote(quoteChatId)
+  }, [quoteChatId])
+
   const openChat = (agent: AgentId): string | undefined => {
     if (!project) return
     return open({

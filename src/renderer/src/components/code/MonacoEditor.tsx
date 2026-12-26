@@ -3,7 +3,8 @@
  * It is used by the code view to edit models and expose agent actions in the editor.
  *
  * One Monaco editor serves all tabs: switching a tab swaps the model and restores the view state (cursor,
- * scroll, folds) remembered for that model. Agent actions sit in the context menu, in the group at the top.
+ * scroll, folds) remembered for that model. Agent actions and the quote for the chat sit in the context
+ * menu, in the group at the top.
  * Reveal selects and shows a place in the file (search result, file:line).
  */
 
@@ -13,6 +14,7 @@ import { motionOptions, setMonacoTheme } from '../../lib/monaco'
 import { useApp, useReduceMotion } from '../../store/app'
 import { setEditor } from './models'
 import { ACTIONS, type AgentAction } from './prompt'
+import { QUOTE_ACTION, QUOTE_LABEL, quoteKeybinding } from './quote'
 import { useCode } from './store'
 
 const viewStates = new Map<string, monaco.editor.ICodeEditorViewState | null>()
@@ -31,17 +33,21 @@ const OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
 export function MonacoEditor({
   model,
   readOnly,
-  onAgent
+  onAgent,
+  onQuote
 }: {
   model: monaco.editor.ITextModel | null
   readOnly?: boolean
   onAgent: (action: AgentAction) => void
+  onQuote: () => void
 }) {
   const host = useRef<HTMLDivElement>(null)
   const ref = useRef<monaco.editor.IStandaloneCodeEditor>(undefined)
   const agentRef = useRef(onAgent)
+  const quoteRef = useRef(onQuote)
   useLayoutEffect(() => {
     agentRef.current = onAgent
+    quoteRef.current = onQuote
   })
   const theme = useApp((s) => s.theme)
   const fontSize = useApp((s) => s.settings?.fontSize || 13)
@@ -67,6 +73,14 @@ export function MonacoEditor({
         run: () => agentRef.current(a.id)
       })
     )
+    const quote = editor.addAction({
+      id: QUOTE_ACTION,
+      label: QUOTE_LABEL,
+      contextMenuGroupId: '0_skribly',
+      contextMenuOrder: ACTIONS.length + 1,
+      keybindings: [quoteKeybinding(monaco.KeyMod, monaco.KeyCode)],
+      run: () => quoteRef.current()
+    })
     const report = () => {
       const m = editor.getModel()
       const pos = editor.getPosition()
@@ -80,6 +94,7 @@ export function MonacoEditor({
     return () => {
       subs.forEach((s) => s.dispose())
       actions.forEach((a) => a.dispose())
+      quote.dispose()
       const m = editor.getModel()
       if (m) viewStates.set(m.uri.toString(), editor.saveViewState())
       setEditor(undefined)

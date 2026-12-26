@@ -114,8 +114,11 @@ interface ChatState {
   moveQueued: (id: string, index: number, delta: -1 | 1) => void
   sendQueuedNow: (id: string, index: number) => Promise<boolean>
   close: (id: string) => void
-  composerInsert?: { chatId: string; chunk: string; at: number; replace?: boolean }
+  composerInsert?: { chatId: string; chunk: string; at: number; replace?: boolean; focus?: boolean }
+  projectQuote: { projectId: string; chunk: string } | undefined
   quoteInto: (chatId: string, span: string) => void
+  quoteForProject: (projectId: string, chunk: string) => void
+  deliverQuote: (chatId: string) => void
   clearComposerInsert: () => void
   rewind: (id: string, index: number, restoreTree?: boolean) => Promise<void>
   fork: (id: string, index: number) => string | undefined
@@ -127,6 +130,7 @@ interface ChatState {
 export const useChats = create<ChatState>((set, get) => ({
   chats: [],
   loaded: false,
+  projectQuote: undefined,
   load: async () => {
     if (get().loaded) return
     const saved = await api.chatsGet().catch(() => [])
@@ -288,6 +292,18 @@ export const useChats = create<ChatState>((set, get) => ({
     const chunk = quoteBlock(span)
     if (!chunk) return
     set({ composerInsert: { chatId, chunk, at: Date.now() } })
+  },
+  quoteForProject: (projectId, chunk) => {
+    if (chunk) set({ projectQuote: { projectId, chunk } })
+  },
+  deliverQuote: (chatId) => {
+    const quote = get().projectQuote
+    if (!quote) return
+    set({
+      projectQuote: undefined,
+      focusId: chatId,
+      composerInsert: { chatId, chunk: quote.chunk, at: Date.now(), focus: true }
+    })
   },
   clearComposerInsert: () => set({ composerInsert: undefined }),
   rewind: async (id, index, restoreTree = false) => {

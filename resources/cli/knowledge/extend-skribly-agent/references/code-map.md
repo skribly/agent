@@ -261,7 +261,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `chat-mentions.ts`: Mentions in the chat composer: typing `@` lists the other chat sessions and `#` lists the open pull requests, and a pick becomes a chip on the draft.
 - `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
 - `chat-queue.ts`: Pure helpers for the queue of a chat: moving a waiting message up or down, and taking one out to send it now.
-- `chat-quote.ts`: Pure helpers for quoting a span of an agent answer in the next prompt.
+- `chat-quote.ts`: Pure helpers for quoting something in the next prompt: a span of an agent answer becomes a Markdown blockquote, and lines of a file or of a diff become a code block under their path and line range.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
 - `chat-scroll.ts`: When a chat thread follows its end.
 - `chat-secrets.ts`: Secrets of a chat message.
@@ -537,6 +537,7 @@ Components of the Code and changes view.
 - `models.ts`: Maintains Monaco models, saved versions, editor access, and incremental file replacement.
 - `notes.ts`: The notes of the review that is open in the code view, for the active project.
 - `prompt.ts`: Defines code actions and builds bounded prompts for agents.
+- `quote.ts`: Quotes the selected lines of an editor or a diff in the chat of the project, in the agent panel on the right.
 - `store.ts`: Defines and persists the state of code tabs, searches, panels, and editor requests.
 
 ## `src/renderer/src/store/`
