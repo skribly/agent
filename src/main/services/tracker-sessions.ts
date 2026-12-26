@@ -3,7 +3,7 @@
  * Payloads and snake_case resources match `@skribly/core`'s `src/contracts/agent-sessions.ts` (W3-A-T01)
  * 1-to-1: `POST /api/v1/issues/:issue/agent-sessions`, `POST /api/v1/agent-sessions/:session/activity`,
  * `PUT /api/v1/agent-sessions/:session/plan`, and `POST /api/v1/agent-sessions/:session/finish`.
- * `postTrackerRecord` adds an entry of the work record (CR-M0-7) with its Idempotency-Key. An answer that is not a
+ * `postTrackerRecord` adds an entry of the work record with its Idempotency-Key. An answer that is not a
  * success is thrown as `TrackerRefusal` with its status, so a caller can tell a refusal from a lost connection:
  * `refusedForNow` is one that can pass (no access, a monthly limit, too many requests), after which a call needs a new
  * Idempotency-Key, since the Tracker repeats the answer of a key it has seen; `refusedForGood` is one that cannot.
