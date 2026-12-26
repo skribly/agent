@@ -10,15 +10,17 @@
  * to keep shell aliases, or by full path. Remote panes use ssh, enter the folder and start a login shell. Echo of what
  * the user just typed is not work. Showing a pane to the person turns done into ready. Panes are saved on change and
  * restored after a start with the same ids: agents with a native session resume, the rest come back as a shell with a
- * hint; at quit the list is saved before the processes end, without overwriting it. One failing or already closed pane
- * never stops the others. The Resources view reads the process id of each pane whose program still runs. A new agent
- * session without a chosen model starts with the agent's default model from Settings (defaultModels); a resumed one
- * keeps its own. A usage limit on the bottom of the screen of a Claude Code or Codex pane is published with the pane
- * (limit, cleared when the agent works again), with the wish to continue after the reset (armLimitResume). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen
- * until the person types into the pane or 30 minutes pass, except that an approval prompt on screen always shows.
- * readyForText says whether a text typed by the app itself would reach the agent's prompt: between two turns, with no
- * question and no usage limit on screen, and with no shell in front. Messages from the tracker (tracker-replies.ts)
- * are published with the pane and never saved.
+ * hint; at quit the list is saved before the processes end, without overwriting it. Until the restore of a start is
+ * done (holdSavedSessions), a save keeps the panes that are not back yet, so quitting right after a start loses none.
+ * One failing or already closed pane never stops the others. The Resources view reads the process id of each pane
+ * whose program still runs. A new agent session without a chosen model starts with the agent's default model from
+ * Settings (defaultModels); a resumed one keeps its own. A usage limit on the bottom of the screen of a Claude Code or
+ * Codex pane is published with the pane (limit, cleared when the agent works again), with the wish to continue after
+ * the reset (armLimitResume). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen until the
+ * person types into the pane or 30 minutes pass, except that an approval prompt on screen always shows. readyForText
+ * says whether a text typed by the app itself would reach the agent's prompt: between two turns, with no question and
+ * no usage limit on screen, and with no shell in front. Messages from the tracker (tracker-replies.ts) are published
+ * with the pane and never saved.
  */
 import { withLegacyEnv } from '../legacy'
 import { randomUUID } from 'node:crypto'
@@ -50,6 +52,7 @@ import type {
   TerminalStatus
 } from '@shared/types'
 import { emit } from '../bus'
+import { refuseWhenQuitting } from '../children'
 import {
   DEFAULT_AUTOMATION,
   automationEnv,
@@ -600,6 +603,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
       }
     }
   }
+  refuseWhenQuitting()
   const pty = spawn(file, args, { name: 'xterm-256color', cols, rows, cwd, env })
   const now = Date.now()
   const session: Session = {
@@ -875,6 +879,16 @@ interface SavedSession {
 let persistTimer: NodeJS.Timeout | undefined
 let frozen = false
 let lastSaved = ''
+let unrestored = false
+
+export function holdSavedSessions(): void {
+  unrestored = true
+}
+
+function savedSessions(): SavedSession[] {
+  const saved = readJson<SavedSession[]>('sessions', [])
+  return Array.isArray(saved) ? saved : []
+}
 
 function persistNow(): void {
   if (frozen) return
@@ -894,6 +908,7 @@ function persistNow(): void {
       worktree: i.worktree,
       machine: i.machine
     }))
+  if (unrestored) list.push(...savedSessions().filter((s) => s?.id && !sessions.has(s.id)))
   const json = JSON.stringify(list)
   if (json === lastSaved) return
   try {
@@ -909,8 +924,9 @@ function persistSoon(): void {
 }
 
 export async function restoreSessions(): Promise<number> {
-  const saved = readJson<SavedSession[]>('sessions', [])
-  if (!Array.isArray(saved) || !saved.length) return 0
+  const saved = savedSessions()
+  if (!saved.length || !getSettings().restoreSessions) unrestored = false
+  if (!saved.length) return 0
   if (!getSettings().restoreSessions) {
     writeJson('sessions', [])
     return 0
@@ -981,6 +997,7 @@ export async function restoreSessions(): Promise<number> {
       count++
     } catch {}
   })
+  unrestored = false
   persistNow()
   return count
 }

@@ -14,6 +14,8 @@
  * env.ts), so a prompt with `&`, `|` or line breaks reaches it whole; another batch file runs through an escaped cmd.exe
  * line, which refuses a prompt with a line break. For Claude Code and Codex that prompt is then sent through standard
  * input instead (stdinPromptArgs), so a multi-line prompt also works with a batch file that is not such a shim.
+ * Quitting the app ends a run (children.ts), and such a run never settles: a half answer must not be saved as the result
+ * of a pipeline step, so the run stays open on disk and the next start marks it as interrupted.
  */
 import { spawn } from 'node:child_process'
 import { withSessionMcp } from '@shared/session-mcp'
@@ -29,6 +31,7 @@ import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
 import { listProjects } from './projects'
 import { trackerEnv } from './trackers/env'
+import { isQuitting, startChild } from '../children'
 import { runsThroughCmd, windowsCommand } from '../env'
 import { stdinPromptArgs } from '@shared/win-cmd'
 
@@ -237,12 +240,15 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     runsThroughCmd(file) && /[\r\n]/.test(opts.prompt) ? stdinPromptArgs(opts.agent, args, opts.prompt) : undefined
   const command = windowsCommand(file, viaStdin ?? args)
   return new Promise((resolve, reject) => {
-    const child = spawn(command.file, command.args, {
-      cwd: opts.cwd,
-      env: { ...process.env, ...trackerVars, ...opts.env, NO_COLOR: '1', FORCE_COLOR: '0' },
-      windowsHide: true,
-      windowsVerbatimArguments: command.windowsVerbatimArguments
-    })
+    if (isQuitting()) return
+    const child = startChild(() =>
+      spawn(command.file, command.args, {
+        cwd: opts.cwd,
+        env: { ...process.env, ...trackerVars, ...opts.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+        windowsHide: true,
+        windowsVerbatimArguments: command.windowsVerbatimArguments
+      })
+    )
     if (viaStdin) child.stdin.end(opts.prompt)
     else child.stdin.end()
     let text = ''
@@ -292,6 +298,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     child.on('close', (code) => {
       clearTimeout(timer)
       dropAbort()
+      if (isQuitting()) return
       if (pending.trim()) handle(parseLine(pending, hide))
       if (code && !text.trim())
         opts.onEvent?.({ t: 'error', message: hide(stderr).trim().slice(-800) || `Agent zakończył się kodem ${code}` })
