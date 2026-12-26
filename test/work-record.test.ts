@@ -1,5 +1,5 @@
 /*
- * The pure part of the work record sent to Skribly Tracker (CR-M0-7): the difference between two totals of a conversation
+ * The pure part of the work record sent to Skribly Tracker: the difference between two totals of a conversation
  * by model, totals that fell and came back, the price of a difference with the day of the price table, and the answers
  * given with the app's buttons. A subscription, a model without a price and Copilot never carry an amount.
  */

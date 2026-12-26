@@ -3,7 +3,7 @@
  * Payloads and snake_case resources match `@skribly/core`'s `src/contracts/agent-sessions.ts` (W3-A-T01)
  * 1-to-1: `POST /api/v1/issues/:issue/agent-sessions`, `POST /api/v1/agent-sessions/:session/activity`,
  * `PUT /api/v1/agent-sessions/:session/plan`, and `POST /api/v1/agent-sessions/:session/finish`.
- * `postTrackerRecord` adds an entry of the work record (CR-M0-7) with its Idempotency-Key. An answer that is not a
+ * `postTrackerRecord` adds an entry of the work record with its Idempotency-Key. An answer that is not a
  * success is thrown as `TrackerRefusal` with its status, so a caller can tell a refusal from a lost connection.
  * Per-project opt-in (off by default) is persisted in the app store (`tracker-session-projects`), and
  * texts exceeding 64 KiB of UTF-8 are refused with a clear notice rather than truncated mid-codepoint.

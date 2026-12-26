@@ -1,5 +1,5 @@
 /*
- * Sends the work record of a pane's Tracker session (CR-M0-7, core ADR 0072): what the conversation used, the approvals
+ * Sends the work record of a pane's Tracker session (core ADR 0072): what the conversation used, the approvals
  * answered with the app's buttons and the project rules in force. The reporter (tracker-session-reporter.ts) calls it.
  *
  * - A project chooses it apart from the session reporting, off by default, together with how its agents are paid for, so
