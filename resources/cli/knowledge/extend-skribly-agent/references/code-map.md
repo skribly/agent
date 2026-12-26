@@ -441,7 +441,7 @@ Shared React components.
 - `AttentionInbox.tsx`: The attention inbox of the Agents view and the live region that announces its count.
 - `CardGrid.tsx`: This component lays out a collection of cards as a grid, or as the kit's swipe row in a narrow window.
 - `ChatFind.tsx`: The find bar of an open chat.
-- `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a paste becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
+- `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
 - `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
 - `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.
@@ -546,6 +546,7 @@ Zustand stores of the renderer.
 
 - `app.ts`: This module stores application-wide state such as projects, settings, agents, themes, and updates.
 - `chats.ts`: This module stores chat sessions, messages, and their active conversation state.
+- `composer-door.ts`: The one door for text that enters a chat composer without being typed: a paste, a quote, a prompt put back by a rewind, a saved prompt, a suggestion or a restored draft.
 - `layout.ts`: This module stores the renderer layout state, including panels, docking, and view dimensions.
 
 ## `src/renderer/src/lib/`
