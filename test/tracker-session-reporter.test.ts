@@ -2,7 +2,7 @@
  * Tests the wiring that posts agent session states and STATE.md hand-offs to Skribly Tracker (W3-A-T18) against a
  * fake Tracker reached through fetch: a pane of a task in a project that opted in opens a Tracker session, its
  * status changes arrive as activity (blocked as waiting), and its exit posts STATE.md as a handoff and finishes the
- * session. A project that also chose the work record (CR-M0-7) sends the hash of its AGENTS.md, what the conversation used
+ * session. A project that also chose the work record sends the hash of its AGENTS.md, what the conversation used
  * since the last report, with a resumed conversation's old tokens left out and a failed report sent again as it was (under
  * a new key after a refusal that can pass, not at all after one that cannot), and an approval with its keys hidden. A pane
  * restored after a restart goes on with its session, with keys the Tracker has not seen, when that is still open. A start
