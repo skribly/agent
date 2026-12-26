@@ -2,7 +2,8 @@
  * This component connects an xterm terminal to a session in the main process.
  * It restores buffered output, forwards input and resizing, and applies the current theme.
  *
- * Reopening a session replays its last output. Fitting is skipped while the element is hidden.
+ * Reopening a session replays its last output at the sizes it was printed at, and only then fits the terminal to the
+ * pane; output that arrives meanwhile waits for the end of the replay. Fitting is skipped while the element is hidden.
  * Ctrl/Cmd+Shift+F opens a search field over the pane: it finds the text in the scrollback, selects the match and
  * scrolls to it, and Enter or the arrows step to the next or previous match. Escape closes the search.
  */
@@ -12,6 +13,7 @@ import { Terminal } from '@xterm/xterm'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { findTerminalMatches, stepMatch, type TerminalMatch } from '@shared/terminal-search'
+import { replayTape } from '@shared/terminal-tape'
 import { IconButton } from '@skribly/ui/actions'
 import { api, on } from '../lib/api'
 import { xtermTheme } from '../lib/theme'
@@ -60,23 +62,28 @@ export function TerminalView({ id, onFocus }: { id: string; onFocus?: () => void
     term.open(element)
     termRef.current = term
     let ready = false
+    let live = true
     const queue: string[] = []
     const off = on('term:data', (p) => {
       if (p.id !== id) return
       if (ready) term.write(p.data)
       else queue.push(p.data)
     })
-    void api.termBuffer(id).then((buffer) => {
-      term.write(buffer)
-      ready = true
+    const replay = async () => {
+      const parts = await api.termBuffer(id).catch(() => [])
       queue.length = 0
-      return undefined
-    })
+      await replayTape(term, parts, () => live)
+      if (!live) return
+      for (const data of queue) term.write(data)
+      ready = true
+      doFit()
+    }
     term.onData((data) => void api.termWrite(id, data))
     const focusOff = term.textarea
       ? (term.textarea.addEventListener('focus', () => focused()), () => undefined)
       : () => undefined
     const doFit = () => {
+      if (!ready) return
       try {
         fit.fit()
         void api.termResize(id, term.cols, term.rows)
@@ -84,8 +91,9 @@ export function TerminalView({ id, onFocus }: { id: string; onFocus?: () => void
     }
     const observer = new ResizeObserver(() => requestAnimationFrame(doFit))
     observer.observe(element)
-    setTimeout(doFit, 30)
+    void replay()
     return () => {
+      live = false
       off()
       focusOff()
       observer.disconnect()

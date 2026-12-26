@@ -115,6 +115,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **A terminal keeps its text when it moves to another view.** Opening a session in its own window, bringing it back, or coming back to a pane replayed the output as if it had all been printed at one width, so after a change of the pane's size lines could be painted over and lost. The output is now replayed at the sizes it was printed at.
 - **A task the Tracker refused for now is still recorded.** When Skribly Tracker answered the start of an agent session with a refusal that can pass, such as a monthly limit, or could not be reached, nothing of that pane was reported any more. The app now tries again with the next change of the pane, at most every 30 seconds, and when the pane ends; the record then holds what was used and answered meanwhile. What waits is sent only with the token and the address it was recorded under: when the account gets another token, it is dropped and the pane starts a new record.
 - **On Linux no message goes to a shell.** Linux names the program in front of a pane with its whole path, such as `/bin/bash`, and the app did not take that for a shell. After the agent had ended, **Hand over now** was still offered and typed its line into the shell.
 - **Prices of Claude Opus 5.6 and Claude Sonnet 5.6.** The price table did not have them, so their tokens had no cost on the usage board and in the work record.

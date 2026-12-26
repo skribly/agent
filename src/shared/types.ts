@@ -145,6 +145,7 @@ import type { ReviewData, ReviewScope } from './review'
 import type { PermissionMode } from './permission-mode'
 import type { FindingsRead } from './skill-findings'
 import type { PaneMessage, PaneMessageAction } from './pane-message'
+import type { TapePart } from './terminal-tape'
 import type { UsageLimit } from './usage-limit'
 import type { AgentTodo } from './agent-todos'
 import type { SubagentCall, SubagentRun } from './subagents'
@@ -1335,7 +1336,7 @@ export interface Api {
   termWrite(id: string, data: string): Promise<void>
   termResize(id: string, cols: number, rows: number): Promise<void>
   termKill(id: string): Promise<void>
-  termBuffer(id: string): Promise<string>
+  termBuffer(id: string): Promise<TapePart[]>
   termPreviews(): Promise<TerminalPreview[]>
   termBroadcast(ids: string[], text: string): Promise<void>
   termSeen(id: string): Promise<void>

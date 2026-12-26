@@ -7073,7 +7073,8 @@ export const mockApi: Api = {
     if (sim) kill(sim)
   },
   async termBuffer(id) {
-    return sims.get(id)?.buffer || ''
+    const data = sims.get(id)?.buffer
+    return data ? [{ cols: 120, rows: 32, data }] : []
   },
   async chatsGet() {
     return []

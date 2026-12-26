@@ -4,9 +4,10 @@
  * dialog covers the view; the person's own profile is never read. Its settings (QUIET_SETTINGS) refuse reading the
  * agents' history files and turn off the system notifications, and the app starts with the end-to-end switch
  * (QUIET_ENV): the window shows without taking the focus and no native question or notification pops up over the
- * person's work (SKRIBLY_E2E_QUIET=0 in the environment turns the switch off). quitApp closes the app and, when it has
- * not quit after 30 seconds (seen on Windows with live terminal panes), ends its process tree so one stuck quit does
- * not fail a spec whose checks passed. Views are opened through the kit's sidebar by the
+ * person's work (SKRIBLY_E2E_QUIET=0 in the environment turns the switch off). quitApp closes the app and waits for the
+ * end of its process, because Playwright's close() returns as soon as the debugger connection is gone and a process left
+ * behind then blocks the end of the whole run. An app that has not ended after 30 seconds is reported with the list of
+ * its processes and its process group is ended, so one stuck quit does not fail a spec whose checks passed. Views are opened through the kit's sidebar by the
  * href of the link (/<view id>) and the id of its section (SECTION_OF, the sections of src/renderer/src/nav.ts), because
  * the labels change with the interface language: the rail's section button and the link in its panel from 900 px up,
  * the menu button, the section row and the link in the drawer below it.
@@ -25,21 +26,42 @@ export const root = path.resolve(import.meta.dirname, '..', '..')
 
 const QUIT_WAIT_MS = 30_000
 
-export async function quitApp(app: ElectronApplication): Promise<void> {
-  const pid = app.process().pid
+const within = async (ended: Promise<void>, ms: number): Promise<boolean> => {
   let timer: NodeJS.Timeout | undefined
-  const late = new Promise<boolean>((resolve) => (timer = setTimeout(() => resolve(true), QUIT_WAIT_MS)))
-  const stuck = await Promise.race([
-    app.close().then(
-      () => false,
-      () => false
-    ),
-    late
-  ])
+  const late = new Promise<boolean>((resolve) => (timer = setTimeout(() => resolve(false), ms)))
+  const done = await Promise.race([ended.then(() => true), late])
   clearTimeout(timer)
-  if (!stuck || pid === undefined) return
-  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' })
-  else app.process().kill('SIGKILL')
+  return done
+}
+
+const processList = (): string => {
+  if (process.platform === 'win32') return ''
+  const list = spawnSync('ps', ['-eo', 'pid,ppid,pgid,stat,etime,args'], { encoding: 'utf8' }).stdout ?? ''
+  return list
+    .split('\n')
+    .filter((line, i) => i === 0 || /electron|skribly|defunct/i.test(line))
+    .map((line) => line.slice(0, 220))
+    .join('\n')
+}
+
+export async function quitApp(app: ElectronApplication): Promise<void> {
+  const child = app.process()
+  const ended = new Promise<void>((resolve) => child.once('close', () => resolve()))
+  void app.close().catch(() => undefined)
+  if (await within(ended, QUIT_WAIT_MS)) return
+  const state = child.exitCode ?? child.signalCode ?? 'still running'
+  process.stderr.write(
+    `The app (pid ${child.pid}) did not end in ${QUIT_WAIT_MS / 1000} s: ${state}\n${processList()}\n`
+  )
+  if (child.pid === undefined) return
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+  else {
+    try {
+      process.kill(-child.pid, 'SIGKILL')
+    } catch {}
+  }
+  for (const stream of child.stdio) stream?.destroy()
+  await within(ended, 5000)
 }
 
 export const clickSwitch = (toggle: Locator): Promise<void> => toggle.locator('xpath=ancestor::label[1]').click()
