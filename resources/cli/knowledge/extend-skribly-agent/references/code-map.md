@@ -35,7 +35,6 @@ One module per feature of the main process.
 - `activity.ts`: Collects and aggregates local Git activity for the dashboard and activity views.
 - `additions-store.ts`: Plain-file store of the Extensions tab.
 - `additions.ts`: Glue of the Extensions tab between the plain-file store and the rest of the app: the folder in the app's data folder, the agent registry that decides which agent scopes exist, the projects, the file dialogs, the MCP integration code and the terminals.
-- `agent-consent.ts`: Whether the agent of a pane asks a person before it acts, so that a message somebody else wrote may reach it without a click (tracker-replies.ts).
 - `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): deeper changes than a plugin can make, done in the Agent's own source.
 - `agent-guard.ts`: The IO of the agent guard: it writes Skribly's rules into the configuration of other agents and takes exactly those rules out again.
 - `agent-hooks.ts`: The IO of agent state from hooks (shared/agent-hooks.ts holds the events, the payload and the settings edit).
@@ -154,7 +153,7 @@ One module per feature of the main process.
 - `tech-detect.ts`: Technology detection for the Extensions tab: reads the manifest files at the root of a project (package.json, composer.json, pyproject.toml, requirements.txt, go.mod, Cargo.toml, Gemfile, pom.xml, build.gradle, *.csproj) and a few marker files, and returns the technologies found with the entry that proved each one.
 - `themes.ts`: This service discovers editor themes from installed extensions and Open VSX.
 - `ticket-seen.ts`: The agent's "seen up to" marker and the "only what's new" text for it, kept in the task folder.
-- `tracker-replies.ts`: Brings the answers people write on the issue page of Skribly Tracker to the agent that runs in a pane, for a project whose person switched exactly that on.
+- `tracker-replies.ts`: Shows the answers people write on the issue page of Skribly Tracker under the pane of the agent they are for, in a project whose person switched exactly that on, and hands one over when the person at the app presses its button.
 - `tracker-session-reporter.ts`: Posts agent session states and STATE.md hand-offs to Skribly Tracker agent sessions (W3-A-T18), using the client of tracker-sessions.ts.
 - `tracker-sessions.ts`: Reports Skribly Agent session lifecycle, plans, and STATE.md handoffs to Skribly Tracker (W3-A-T18).
 - `tracker-target.ts`: The Skribly Tracker the session of a task is reported to: the address and the token of the account chosen in the project's settings.
@@ -164,7 +163,6 @@ One module per feature of the main process.
 - `tracker-work-records.ts`: Sends the work record of a pane's Tracker session (CR-M0-7, core ADR 0072): what the conversation used, the approvals answered with the app's buttons and the project rules in force.
 - `tray-state.ts`: Collects the state behind the tray menu and tells the tray when it must be rebuilt.
 - `turn-snapshots.ts`: The start of an agent's last turn, per working folder, for the "last turn" scope of the review page.
-- `typed-input.ts`: What the app knows about the prompt a person typed into a pane and did not send yet, from the keys that went to the terminal.
 - `ui-language.ts`: Display language in the main process.
 - `updater.ts`: This service checks for application releases and manages downloaded updates.
 - `usage-board.ts`: The usage board behind the usage window: token use per day, agent and project for a chosen period, and the statement of which agents could be measured at all.

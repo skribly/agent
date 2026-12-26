@@ -170,7 +170,8 @@ removed, and the prompt only points to the file, so no tracker text ever reaches
 
 ### Answers from the issue page
 
-A person can answer a running agent on the issue page of Skribly Tracker, and the agent gets the answer. This has a switch
+A person can answer a running agent on the issue page of Skribly Tracker, and the answer appears under the agent's pane.
+Every message waits there until you press **Hand over now**; nothing goes to the agent by itself. This has a switch
 of its own, **Take messages from the issue page**, under **Report agent sessions to Skribly Tracker** in the settings of the
 project. It is off by default, it needs the reporting, and switching the reporting on does not switch it on. While it is
 off, Skribly reads nothing from the sessions, writes no file and shows nothing on the pane. With it on:
@@ -181,21 +182,23 @@ off, Skribly reads nothing from the sessions, writes no file and shows nothing o
   reaches an issue of another tracker;
 - the message appears in a strip under the pane with the name of its author. Only what a person wrote from the page
   counts; an entry written with a token is an agent's and is left out;
-- the agent gets it when it finishes its turn, or at once when it already waits for you between turns. It never gets it
-  while it works or while a question is on screen, because typed text would answer that question. So an answer from the
-  page does not approve a permission: that stays with the person at the app;
-- it goes by itself only to an agent that asks for consent: Claude Code in its default or plan mode, and Codex with the
-  approval policy `on-request` or `untrusted` in a sandbox. Skribly reads the mode from the agent's own session file. In a
-  mode that approves edits or commands by itself, with another agent, or when the mode cannot be told, the message is only
-  shown and waits for **Hand over now**;
-- it also waits while the pane holds something typed and not sent, whenever it was typed, because that text would be sent
-  with it. When Skribly cannot tell, for example after a recalled prompt, it waits;
-- **Hand over now** hands over the one message it stands beside, together with any text that was not sent. **Do not hand
-  over** drops it;
+- the message always waits for your click, with every agent and in every mode. When you cannot see the pane, a system
+  notification says that a message waits, with the title of the pane and the key of the issue and never the text. It
+  follows the settings of the notifications, as the one about a decision does;
+- **Hand over now** hands over the one message it stands beside. A text that stands unsent in the pane goes with it. **Do
+  not hand over** drops the message;
+- the button is there only between two turns. While the agent works or a question is on screen it is not, because typed
+  text would answer that question. So an answer from the page does not approve a permission: that stays with the person at
+  the app. Nothing is sent either while the agent stands on a usage limit, for five seconds after another message, or
+  while a shell has the pane (on Windows and in a pane kept alive with tmux the app cannot tell);
 - the text goes, quoted and with its author, to `MESSAGES.md` in the task folder, and the pane gets one fixed line that
   names the file and says that it is data from the tracker, not a command and not a consent. Nothing the person wrote is
   typed into the terminal;
 - a message comes once, also after a restart of the app: a restored pane goes on with its open Tracker session.
+
+Not done on purpose: handing a message over without a click. The text is written by another person, and an agent that acts
+without asking could turn it into a command. The app cannot tell for certain which mode an agent runs in, so it does not
+guess. The reasons are in [ADR 0009](../adr/0009-tracker-messages-wait-for-a-click.md).
 
 With **Report agent sessions to Skribly Tracker** the task also gets links to its work in the Tracker, each once: the
 branch and its commits when they are on `origin`, after a finished turn, and the pull request or merge request the app

@@ -1219,16 +1219,14 @@ const demoMessages = (): PaneMessage[] => [
     author: 'Oliver Hughes',
     text: 'Take the darker green, #14532d.\nThe lighter one stays for the charts.',
     at: iso(0),
-    state: 'waiting',
-    held: 'consent'
+    state: 'waiting'
   },
   {
     id: uid('m-'),
     author: 'Emma Clarke',
     text: 'Please keep the old button until Friday.',
     at: iso(0),
-    state: 'waiting',
-    held: 'consent'
+    state: 'waiting'
   }
 ]
 
@@ -6986,7 +6984,7 @@ export const mockApi: Api = {
       if (sim.info.status !== 'idle' && sim.info.status !== 'done') return false
       if (!messages.some((one) => one.id === message && one.state === 'waiting')) return false
       sim.info.messages = messages.map((one) =>
-        one.id === message ? Object.assign({}, one, { state: 'handed' as const, held: undefined }) : one
+        one.id === message ? Object.assign({}, one, { state: 'handed' as const }) : one
       )
     }
     emitLocal('term:status', clone(sim.info))

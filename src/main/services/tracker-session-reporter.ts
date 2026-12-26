@@ -10,7 +10,7 @@
  * failed call is dropped quietly so reporting never disturbs the pane. A project that also chose the work record
  * (tracker-work-records.ts) sends its rules when the session opens, what the conversation used after every finished turn
  * and before the end, and each approval answered with the app's buttons. While the session is open,
- * tracker-replies.ts brings the messages people write on the issue page to the agent when the project also switched that
+ * tracker-replies.ts shows the messages people write on the issue page under the pane when the project also switched that
  * on; a pane restored after a restart goes on with its session when that is still open. After a finished turn and at the
  * end the pushed work of the task is linked to the issue (tracker-work-links.ts). A session is only ever told to the
  * tracker account it was opened with, and only for a task that came from that account (tracker-target.ts). Reporting is
@@ -24,7 +24,7 @@ import { getProject } from './projects'
 import { terminalEvents } from './pty'
 import { readTaskState } from './task-state-file'
 import { taskDir } from './tasks'
-import { endReplies, followReplies, forgetReplies, openSessionOf, repliesOnStatus } from './tracker-replies'
+import { endReplies, followReplies, forgetReplies, openSessionOf } from './tracker-replies'
 import {
   AGENT_ACTIVITY_TEXT_MAX_BYTES,
   createFileToggleStore,
@@ -144,7 +144,6 @@ function onStatus(info: TerminalInfo): void {
   }
   if (entry.ended || entry.last === info.status) return
   entry.last = info.status
-  repliesOnStatus(info)
   const activity = activityFor(info.status)
   if (!activity) return
   const current = entry

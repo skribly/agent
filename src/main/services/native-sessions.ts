@@ -6,7 +6,7 @@
  * ~/.claude/projects/<cwd with every char outside [a-zA-Z0-9] replaced by "-">/<uuid>.jsonl and shortens very long paths
  * with a hash, so the folder is found by prefix. Codex keeps ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<uuid>.jsonl,
  * matched by cwd and time; its first line is `{type:"session_meta", payload:{id, cwd, ...}}` (older versions have the
- * fields at the top level). sessionFile gives the file of one known session. A failed folder read must never stop a terminal.
+ * fields at the top level). A failed folder read must never stop a terminal.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -127,21 +127,6 @@ export function findCodexSession(cwd: string, since: number, taken: Set<string>)
     if (meta.id && !taken.has(meta.id) && meta.cwd && sameDir(meta.cwd, cwd)) return meta.id
   }
   return undefined
-}
-
-function codexFile(id: string): string | undefined {
-  const root = path.join(codexHome(), 'sessions')
-  const names = fs.readdirSync(root, { recursive: true, encoding: 'utf8' })
-  const found = names.filter((name) => /^rollout-.*\.jsonl$/u.test(path.basename(name)) && name.endsWith(`${id}.jsonl`))
-  return found.length === 1 ? path.join(root, found[0]) : undefined
-}
-
-export function sessionFile(agent: 'claude' | 'codex', cwd: string, id: string): string | undefined {
-  if (UUID.exec(id)?.[0] !== id) return undefined
-  if (agent === 'codex') return codexFile(id)
-  return claudeDirs(cwd)
-    .map((dir) => path.join(dir, `${id}.jsonl`))
-    .find((file) => fs.existsSync(file))
 }
 
 export const DISCOVERABLE: AgentId[] = ['claude', 'codex']
