@@ -53,6 +53,8 @@ export async function quitApp(app: ElectronApplication): Promise<void> {
   process.stderr.write(
     `The app (pid ${child.pid}) did not end in ${QUIT_WAIT_MS / 1000} s: ${state}\n${processList()}\n`
   )
+  const more = `ps -eo pid,ppid,pgid,sid,stat,etime,wchan:30,args --forest | cut -c1-260; for p in $(pgrep -g ${child.pid}); do echo "== $p"; cat /proc/$p/status | head -4; sudo cat /proc/$p/stack; for t in /proc/$p/task/*; do echo "$(cat $t/comm) $(cat $t/wchan)"; done; ls -l /proc/$p/fd | grep pipe; done; echo "== runner ${process.pid}"; ls -l /proc/${process.pid}/fd | grep pipe; for p in /proc/[0-9]*; do n=$(ls -l $p/fd 2>/dev/null | grep -c pipe); [ "$n" -gt 0 ] && echo "$p $(tr '\\0' ' ' < $p/cmdline | cut -c1-120) $(ls -l $p/fd 2>/dev/null | grep -o 'pipe:.*' | tr '\\n' ' ')"; done`
+  process.stderr.write(`DIAG ${spawnSync('bash', ['-c', more], { encoding: 'utf8' }).stdout}\n`)
   if (child.pid === undefined) return
   if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
   else {
