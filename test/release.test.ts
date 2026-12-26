@@ -279,6 +279,11 @@ describe('the release notes', () => {
     expect(() => changelogSection(CHANGELOG, '1.2.0')).toThrow('no section for 1.2.0')
   })
 
+  it('open with the short text in English and Polish when the version has one', () => {
+    const notes = releaseNotes(CHANGELOG, '1.1.0', '### In short\n\nHello.\n\n### W skrócie\n\nCześć.\n')
+    expect(notes.startsWith('### In short\n\nHello.\n\n### W skrócie\n\nCześć.\n\n### Added\n')).toBe(true)
+  })
+
   it('say plainly that the app is unsigned and how to check the checksums', () => {
     const notes = releaseNotes(CHANGELOG, '1.1.0')
     expect(notes.startsWith('### Added\n\n- The public release.\n')).toBe(true)
