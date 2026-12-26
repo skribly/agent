@@ -2,7 +2,8 @@
  * Tests on real panes that a text typed by the app itself waits for the agent's own prompt: a pane whose agent runs and
  * is at rest takes it, a pane whose agent ended and left the shell in front does not, although it is still an agent's
  * pane, and neither does a plain shell or a pane that is gone. The agents are stand-ins on a PATH of the test, started
- * by a bash without profiles, so no real agent runs. Windows and tmux do not tell which program is in front, so the test
+ * by a bash without profiles, so no real agent runs. The running one is a script that becomes cat, not a link to it: the
+ * coreutils of newer Ubuntu are one program that goes by its name and would end at once as `claude`. Windows and tmux do not tell which program is in front, so the test
  * is for macOS and Linux.
  */
 import fs from 'node:fs'
@@ -41,7 +42,7 @@ const open = async (kind: 'claude' | 'codex' | 'shell'): Promise<string> => {
 
 beforeAll(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-ready-'))
-  fs.symlinkSync('/bin/cat', path.join(dir, 'claude'))
+  script('claude', 'exec cat')
   script('codex', 'exit 0')
   process.env.SHELL = script('sh-test', 'exec /bin/bash --norc --noprofile')
   process.env.PATH = `${dir}:/usr/bin:/bin`

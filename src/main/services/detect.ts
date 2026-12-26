@@ -329,7 +329,7 @@ const BINARIES: Array<[RegExp, AgentId]> = [
 export const INTERPRETERS = /^(node|nodejs|bun|deno|python[\d.]*|Python|uv|npx|pnpm|ruby|\d+\.\d+\.\d+.*)$/
 
 export const SHELLS =
-  /^-?(zsh|bash|sh|fish|dash|ksh|tcsh|csh|nu|pwsh|powershell|powershell\.exe|pwsh\.exe|cmd\.exe|login)$/
+  /^(?:-|.*[\\/])?(zsh|bash|sh|fish|dash|ksh|tcsh|csh|nu|pwsh|powershell|powershell\.exe|pwsh\.exe|cmd\.exe|login)$/
 
 export function agentFromBinary(name: string | undefined): AgentId | undefined {
   if (!name) return undefined

@@ -208,6 +208,8 @@ describe('rozpoznanie agenta', () => {
     expect(agentFromBinary('codex-aarch64-apple-darwin')).toBe('codex')
     expect(agentFromBinary('zsh')).toBeUndefined()
     expect(SHELLS.test('-zsh')).toBe(true)
+    expect(['/bin/bash', '/usr/bin/zsh', 'bash'].every((name) => SHELLS.test(name))).toBe(true)
+    expect(['/bin/bash/claude', '/usr/bin/crash'].some((name) => SHELLS.test(name))).toBe(false)
     expect(INTERPRETERS.test('node')).toBe(true)
     expect(INTERPRETERS.test('2.0.30')).toBe(true)
   })

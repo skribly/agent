@@ -34,13 +34,18 @@ import { readInside } from './contained'
 import { currentPrices } from './cost'
 import { getHistoryConsent } from './history-consent'
 import { getSettings } from './settings'
-import { postTrackerRecord, TrackerRefusal, type TrackerSessionTarget } from './tracker-sessions'
+import {
+  postTrackerRecord,
+  refusedForGood,
+  refusedForNow,
+  TrackerRefusal,
+  type TrackerSessionTarget
+} from './tracker-sessions'
 import { usageSessionDetails } from './usage'
 
 const FILE = 'tracker-work-records'
 const RULES_FILE = 'AGENTS.md'
 const RULES_LIMIT = 1_000_000
-const CAN_PASS: ReadonlySet<number> = new Set([401, 403, 408, 409, 425, 429])
 
 export function workRecordMode(projectId: string): WorkRecordMode {
   const mode = readJson<Record<string, unknown>>(FILE, {})[projectId]
@@ -124,9 +129,8 @@ async function sendNext(
   try {
     await postTrackerRecord(target, session, next.kind, next.body, next.key)
   } catch (error) {
-    const status = error instanceof TrackerRefusal ? error.status : 0
-    if (CAN_PASS.has(status)) next.key = nextKey(state, session, next.kind)
-    if (status < 400 || status >= 500 || CAN_PASS.has(status)) return error
+    if (refusedForNow(error)) next.key = nextKey(state, session, next.kind)
+    if (!refusedForGood(error)) return error
   }
   state.waiting.splice(state.waiting.indexOf(next), 1)
   return undefined
