@@ -17,9 +17,8 @@
  * (limit, cleared when the agent works again), with the wish to continue after the reset (armLimitResume). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen
  * until the person types into the pane or 30 minutes pass, except that an approval prompt on screen always shows.
  * readyForText says whether a text typed by the app itself would reach the agent's prompt: between two turns, with no
- * question and no usage limit on screen, and with no shell in front. typedInput says whether the prompt holds something
- * typed and not sent, from every key that goes to the pane (typed-input.ts). Messages from the tracker (tracker-replies.ts) are
- * published with the pane and never saved.
+ * question and no usage limit on screen, and with no shell in front. Messages from the tracker (tracker-replies.ts)
+ * are published with the pane and never saved.
  */
 import { withLegacyEnv } from '../legacy'
 import { randomUUID } from 'node:crypto'
@@ -95,7 +94,6 @@ import {
 import { DISCOVERABLE, findSession } from './native-sessions'
 import { getProject } from './projects'
 import { getSettings } from './settings'
-import { TypedInput, type TypedState } from './typed-input'
 import { trackerEnv } from './trackers/env'
 import type * as NodePty from '@lydell/node-pty'
 import { eachSequential } from '../sequential'
@@ -112,8 +110,6 @@ interface Session {
   lastAny: number
   firstOutput?: number
   lastInput: number
-  typed: TypedInput
-  answered: boolean
   dirty: boolean
   busySince?: number
   turn: boolean
@@ -617,8 +613,6 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     lastOutput: now,
     lastAny: now,
     lastInput: 0,
-    typed: new TypedInput(Boolean(extra.attach)),
-    answered: false,
     dirty: true,
     turn: false,
     booted: false,
@@ -654,7 +648,6 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
       session.activity.add(data.length, t)
     }
     session.dirty = true
-    session.answered = false
     emit('term:data', { id, data })
     terminalEvents.emit('data', id)
   })
@@ -697,23 +690,10 @@ function get(id: string): Session {
   return session
 }
 
-function noteKeys(s: Session, data: string): void {
-  const { status } = s.info
-  const dialog = status === 'blocked' && !s.answered && classify(s.screen.screen(), s.info.agent)?.state === 'blocked'
-  const keys = s.typed.feed(data, { dialog, working: status === 'working' || status === 'starting' })
-  if (dialog && keys) s.answered = true
-}
-
 export function writeTerminal(id: string, data: string): void {
   const s = get(id)
   s.lastInput = Date.now()
-  noteKeys(s, data)
   s.pty.write(data)
-}
-
-export const typedInput = (id: string): TypedState => {
-  const typed = sessions.get(id)?.typed
-  return { pending: typed?.pending ?? true, at: typed?.at ?? 0, modeAt: typed?.modeAt ?? 0 }
 }
 
 export const lastInputAt = (id: string): number => sessions.get(id)?.lastInput ?? 0
@@ -728,13 +708,9 @@ export function armLimitResume(id: string, armed: boolean): void {
 export function sendText(id: string, text: string): void {
   const s = get(id)
   s.lastInput = Date.now()
-  const pasted = `\x1b[200~${text}\x1b[201~`
-  noteKeys(s, pasted)
-  s.pty.write(pasted)
+  s.pty.write(`\x1b[200~${text}\x1b[201~`)
   setTimeout(() => {
-    if (!sessions.has(id)) return
-    noteKeys(s, '\r')
-    s.pty.write('\r')
+    if (sessions.has(id)) s.pty.write('\r')
   }, 60)
 }
 

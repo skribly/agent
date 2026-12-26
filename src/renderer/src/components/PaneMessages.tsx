@@ -2,10 +2,10 @@
  * The strip under a pane with the messages people wrote to its session on the issue page of Skribly Tracker: who wrote
  * each one, when, and the text, as plain text that is never translated and never drawn as Markdown.
  *
- * The main process hands a message over by itself between two turns (services/tracker-replies.ts). Until then the strip
- * says what it waits for, and between turns each message has its own button that hands over that one message: when a text
- * in the pane was not sent, or when the agent may act without asking anybody. "Nie przekazuj" drops it. While the agent asks a question there is no such button, because typed text would answer
- * that question. A message the agent already got stays until it is hidden. The strip never takes focus.
+ * Nothing goes to the agent by itself (services/tracker-replies.ts). Between turns each message has its own button that
+ * hands over that one message, and the strip says that a text not sent in the pane goes with it. "Nie przekazuj" drops
+ * it. While the agent works or asks a question there is no such button, because typed text would answer that question. A
+ * message the agent already got stays until it is hidden. The strip never takes focus.
  */
 import { MessageSquare, X } from 'lucide-react'
 import type { PaneMessage, PaneMessageAction } from '@shared/pane-message'
@@ -20,15 +20,8 @@ const rests = (t: TerminalInfo): boolean => t.status === 'idle' || t.status === 
 function stateOf(t: TerminalInfo, message: PaneMessage): string {
   if (message.state === 'handed') return 'Przekazano agentowi'
   if (t.status === 'exited') return 'Agent skończył pracę i nie dostał tej wiadomości.'
-  if (!rests(t) && message.held === 'consent')
-    return 'Gdy agent skończy turę, możesz przekazać mu tę wiadomość. Sama do niego nie trafi.'
-  if (t.status === 'blocked') return 'Najpierw odpowiedz agentowi na pytanie. Dostanie tę wiadomość, gdy skończy turę.'
-  if (!rests(t)) return 'Agent dostanie tę wiadomość, gdy skończy turę.'
-  if (message.held === 'input')
-    return 'Czeka, bo w panelu jest niewysłany tekst. „Przekaż teraz” wyśle go razem z wiadomością.'
-  if (message.held === 'consent')
-    return 'Czeka na Twoją decyzję: ten agent może działać bez pytania o zgodę albo aplikacja nie umie tego sprawdzić.'
-  return 'Czeka, bo agent nie może teraz przyjąć wiadomości.'
+  if (!rests(t)) return 'Gdy agent skończy turę, możesz przekazać mu tę wiadomość. Sama do niego nie trafi.'
+  return 'Czeka na Ciebie. „Przekaż teraz” wyśle ją razem z niewysłanym tekstem, jeśli jakiś jest w panelu.'
 }
 
 function When({ at }: { at: string }) {

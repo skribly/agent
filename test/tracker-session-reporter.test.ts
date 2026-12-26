@@ -31,8 +31,6 @@ vi.mock('electron', () => import('./helpers/electron'))
 vi.mock('../src/main/services/pty', () => ({
   terminalEvents: events,
   readyForText: () => false,
-  typedInput: () => ({ pending: false, at: 0, modeAt: 0 }),
-  readTerminal: () => '',
   sendText: () => undefined,
   setPaneMessages: () => undefined,
   getTerminal: () => undefined

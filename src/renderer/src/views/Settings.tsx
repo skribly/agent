@@ -2532,12 +2532,12 @@ function TrackerMessages({ projectId }: { projectId: string }) {
       </div>
       <div className="meta">
         Osobny wybór, wyłączony domyślnie. Gdy ktoś odpisze agentowi w Trackerze na stronie zadania, wiadomość pojawi
-        się pod panelem z podpisem autora, a agent dostanie ją między turami w pliku MESSAGES.md. Aplikacja pyta
-        Trackera o nowe wiadomości co 20 s, a co 60 s, gdy jej okno jest ukryte.
+        się pod panelem z podpisem autora. Aplikacja pyta Trackera o nowe wiadomości co 20 s, a co 60 s, gdy jej okno
+        jest ukryte.
       </div>
       <div className="meta">
-        Wiadomość czeka na „Przekaż teraz”, gdy w panelu jest niewysłany tekst albo gdy agent może działać bez pytania o
-        zgodę. Sama trafia tylko do Claude Code i Codex w trybie, w którym pytają o zgodę.
+        Każda wiadomość czeka na Twoje „Przekaż teraz”, przy każdym agencie i w każdym trybie. Dopiero po kliknięciu
+        agent dostaje ją w pliku MESSAGES.md. Nic nie trafia do niego samo.
       </div>
     </div>
   )

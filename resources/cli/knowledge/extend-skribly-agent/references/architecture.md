@@ -98,10 +98,8 @@ as an exception with a readable message (the Electron prefix is stripped in `api
 | `commit.ts`                       | commit proposal, stripping AI trailers, `commit-msg` hook                                                                                                        |
 | `files.ts`, `search.ts`           | file tree, reading and writing within the project bounds, search (ripgrep or Node)                                                                               |
 | `tasks.ts`                        | `TASK.md`, `STATE.md`, task branch, local tasks                                                                                                                  |
-| `tracker-replies.ts`              | answers from the issue page of Skribly Tracker, behind a switch of their own, handed to the agent between turns                                                  |
+| `tracker-replies.ts`              | answers from the issue page of Skribly Tracker, behind a switch of their own, handed to the agent after a click                                                  |
 | `tracker-target.ts`               | the tracker account a task may be reported to: the one it came from, if the project still uses it                                                                |
-| `typed-input.ts`                  | whether a pane holds text a person typed and did not send                                                                                                        |
-| `agent-consent.ts`                | whether an agent asks before it acts, from the mode in its own session file                                                                                      |
 | `tracker-work-links.ts`           | branch, commits and pull request of a task as links in Skribly Tracker                                                                                           |
 | `trackers/*`                      | Jira, Redmine, GitHub, GitLab and Linear clients; shared `http.ts`; `env.ts` (variables for agents)                                                              |
 | `pipelines.ts`                    | pipelines, stages, `handoff.md`                                                                                                                                  |
