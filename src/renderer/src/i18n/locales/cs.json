@@ -4670,7 +4670,7 @@
   "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Tento projekt zatím nemá profil. Zapíše ho tlačítko instalace skillů v panelu projektu (agent-skills init).",
   "Sesje agenta w Skribly Tracker": "Relace agenta ve Skribly Tracker",
   "adres Twojego Skribly Trackera dodanego w Ustawieniach": "adresa vašeho Skribly Trackeru přidaného v Nastavení",
-  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte.": "Odesílá stav relace agenta, změny plánu a předávací text STATE.md (až 64 KiB) do úkolu ve Skribly Trackeru. Ve výchozím stavu vypnuto pro každý projekt. Když samostatně zapnete záznam práce, posílá také počet tokenů a cenu podle ceníku aplikace, otisk AGENTS.md a otázky agenta s vaší odpovědí. Z otázky a jejího příkazu se posílají jen běžná slova a názvy známých programů, podpříkazů a voleb; hodnoty, cesty a adresy jsou skryté.",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte. Gdy panel agenta działa, pobiera zmiany sesji tego zadania co 20 s, a co 60 s, gdy okno jest ukryte, żeby pokazać wiadomości, które ludzie do niej napisali, i przekazać je agentowi. Do zadania dopisuje też linki do wypchniętej gałęzi, jej commitów i pull requesta: adres repozytorium, nazwę gałęzi, identyfikatory commitów i adres pull requesta.": "Odesílá stav relace agenta, změny plánu a předávací text STATE.md (až 64 KiB) do úkolu ve Skribly Trackeru. Ve výchozím stavu vypnuto pro každý projekt. Když samostatně zapnete záznam práce, posílá také počet tokenů a cenu podle ceníku aplikace, otisk AGENTS.md a otázky agenta s vaší odpovědí. Z otázky a jejího příkazu se posílají jen běžná slova a názvy známých programů, podpříkazů a voleb; hodnoty, cesty a adresy jsou skryté. Dokud panel agenta běží, čte změny relací tohoto úkolu každých 20 s a každých 60 s, když je okno skryté, aby zobrazil zprávy, které lidé relaci napsali, a předal je agentovi. K úkolu také přidává odkazy na odeslanou větev, její commity a pull request: adresu repozitáře, název větve, identifikátory commitů a adresu pull requestu.",
   "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "Jen když pro projekt zapnete hlášení relací a spustíte úkol propojený se Skribly Trackerem.",
   "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "Aby tým viděl postup relace agenta a stavy čekání bez kopírování poznámek.",
   "Treść wpisu aktywności nie może być pusta.": "Text záznamu aktivity nesmí být prázdný.",
@@ -4751,5 +4751,18 @@
   "Przesuń wyżej w kolejce": "Posunout nahoru ve frontě",
   "Przesuń niżej w kolejce": "Posunout dolů ve frontě",
   "Wyślij teraz": "Odeslat hned",
-  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "Tento agent nepřijímá zprávy během odpovědi. Zpráva zůstává ve frontě."
+  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "Tento agent nepřijímá zprávy během odpovědi. Zpráva zůstává ve frontě.",
+  "Wiadomości ze Skribly Trackera": "Zprávy ze Skribly Trackeru",
+  "Przekazano agentowi": "Předáno agentovi",
+  "Agent skończył pracę i nie dostał tej wiadomości.": "Agent skončil a tuto zprávu nedostal.",
+  "Najpierw odpowiedz agentowi na pytanie. Dostanie tę wiadomość, gdy skończy turę.": "Nejprve odpovězte agentovi na otázku. Zprávu dostane, až dokončí tah.",
+  "Czeka, bo w panelu coś wpisano albo agent nie może teraz przyjąć wiadomości.": "Čeká, protože v panelu někdo něco napsal nebo agent teď nemůže přijmout zprávu.",
+  "Agent dostanie tę wiadomość, gdy skończy turę.": "Agent dostane tuto zprávu, až dokončí tah.",
+  "Agent nie może teraz przyjąć wiadomości. Nic nie wysłano.": "Agent teď nemůže přijmout zprávu. Nic se neodeslalo.",
+  "Osoba, której konta już nie ma": "Osoba, jejíž účet už neexistuje",
+  "w Skribly Trackerze": "ve Skribly Trackeru",
+  "To początek wiadomości. Agent dostaje ją w całości.": "Toto je začátek zprávy. Agent ji dostane celou.",
+  "Przekaż teraz": "Předat teď",
+  "Nie przekazuj": "Nepředávat",
+  "Gdy ktoś odpisze w Trackerze na stronie zadania, wiadomość pojawi się pod panelem z podpisem autora, a agent dostanie ją między turami w pliku MESSAGES.md. Do zadania trafią też linki do wypchniętej gałęzi, jej commitów i pull requesta.": "Když někdo odpoví v Trackeru na stránce úkolu, zpráva se objeví pod panelem se jménem autora a agent ji dostane mezi tahy v souboru MESSAGES.md. K úkolu se přidají také odkazy na odeslanou větev, její commity a pull request."
 }

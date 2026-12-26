@@ -15,6 +15,7 @@ import { useMarkSeen } from '../lib/mark-seen'
 import { attempt, useApp } from '../store/app'
 import { AcpComposer, AcpPaneBody } from './AcpPane'
 import { ApprovalBar } from './ApprovalBar'
+import { PaneMessages } from './PaneMessages'
 import { PaneChanges } from './PaneChanges'
 import { StateChip } from './StateChip'
 import { TerminalBar } from './TerminalBar'
@@ -142,6 +143,7 @@ export function SessionWindow({ id }: { id: string }) {
               {file && <FileDiffPanel key={file} id={t.id} file={file} onBack={back} />}
               {changes && <PaneChanges t={t} visible onOpen={setFile} />}
             </div>
+            <PaneMessages t={t} />
             <ApprovalBar t={t} />
             {t.acp && <AcpComposer t={t} />}
             {t.agent && t.status !== 'exited' && <TerminalBar t={t} />}

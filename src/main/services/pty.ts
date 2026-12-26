@@ -16,6 +16,9 @@
  * keeps its own. A usage limit on the bottom of the screen of a Claude Code or Codex pane is published with the pane
  * (limit, cleared when the agent works again), with the wish to continue after the reset (armLimitResume). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen
  * until the person types into the pane or 30 minutes pass, except that an approval prompt on screen always shows.
+ * readyForText says whether a text typed by the app itself would reach the agent's prompt: between two turns, with no
+ * question and no usage limit on screen, and with no shell in front. Messages from the tracker (tracker-replies.ts) are
+ * published with the pane and never saved.
  */
 import { withLegacyEnv } from '../legacy'
 import { randomUUID } from 'node:crypto'
@@ -35,6 +38,7 @@ import {
   type ApprovalResult
 } from '@shared/approval'
 import { meaningLine } from '@shared/attention'
+import type { PaneMessage } from '@shared/pane-message'
 import type {
   AgentId,
   DetectionExplain,
@@ -708,6 +712,27 @@ export function sendText(id: string, text: string): void {
   setTimeout(() => {
     if (sessions.has(id)) s.pty.write('\r')
   }, 60)
+}
+
+export function readyForText(id: string): boolean {
+  const s = sessions.get(id)
+  if (!s || s.exited || !s.info.agent || s.info.limit) return false
+  if (s.info.status !== 'idle' && s.info.status !== 'done') return false
+  const verdict = classify(s.screen.screen(), s.info.agent)
+  if (verdict && verdict.state !== 'idle') return false
+  if (isWin || s.kept) return true
+  try {
+    return !SHELLS.test(s.pty.process)
+  } catch {
+    return false
+  }
+}
+
+export function setPaneMessages(id: string, messages: PaneMessage[]): void {
+  const s = sessions.get(id)
+  if (!s || (!messages.length && !s.info.messages)) return
+  s.info.messages = messages.length ? messages : undefined
+  publish(s)
 }
 
 export function broadcast(ids: string[], text: string): void {

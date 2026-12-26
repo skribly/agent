@@ -4,7 +4,15 @@
  * the refusal of unknown hosts and of branch names that could be read as a flag.
  */
 import { describe, expect, it } from 'vitest'
-import { forgeOf, mergeRequestLink, mrNumber, mrUrl, parseRemote, splitDraft } from '../src/shared/merge-request'
+import {
+  forgeOf,
+  mergeRequestLink,
+  mrNumber,
+  mrUrl,
+  parseRemote,
+  repositoryUrl,
+  splitDraft
+} from '../src/shared/merge-request'
 
 describe('parseRemote', () => {
   it('reads https, scp-like and ssh remotes and drops credentials and the .git suffix', () => {
@@ -20,6 +28,21 @@ describe('parseRemote', () => {
     expect(parseRemote('')).toBeUndefined()
     expect(parseRemote('/local/path/repo')).toBeUndefined()
     expect(parseRemote('https://github.com/only-owner')).toBeUndefined()
+  })
+})
+
+describe('repositoryUrl', () => {
+  it.each([
+    ['git@github.com:acme/app.git', 'https://github.com/acme/app'],
+    ['ssh://git@git.example.com:2222/acme/app.git', 'https://git.example.com/acme/app'],
+    ['https://user:secret@git.example.com/acme/app.git/', 'https://git.example.com/acme/app'],
+    ['http://localhost:3000/acme/app', 'http://localhost:3000/acme/app'],
+    ['/srv/git/app.git', undefined],
+    ['file:///srv/git/app.git', undefined],
+    ['C:\\\\repos\\\\app', undefined],
+    ['', undefined]
+  ])('reads %s', (remote, url) => {
+    expect(repositoryUrl(remote)).toBe(url)
   })
 })
 

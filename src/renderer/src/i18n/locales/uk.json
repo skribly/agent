@@ -4670,7 +4670,7 @@
   "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "Цей проєкт ще не має профілю. Його запише кнопка встановлення скілів у панелі проєкту (agent-skills init).",
   "Sesje agenta w Skribly Tracker": "Сесії агента у Skribly Tracker",
   "adres Twojego Skribly Trackera dodanego w Ustawieniach": "адреса вашого Skribly Tracker, доданого в Налаштуваннях",
-  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte.": "Надсилає стан сесії агента, зміни плану та текст передачі зі STATE.md (до 64 KiB) до завдання у Skribly Tracker. Типово вимкнено для кожного проєкту. Якщо окремо ввімкнути запис роботи, надсилає також кількість токенів і вартість за прайсом застосунку, хеш AGENTS.md і запитання агента з вашою відповіддю. Із запитання та його команди надсилаються лише звичайні слова й назви відомих програм, підкоманд і параметрів; значення, шляхи й адреси приховані.",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte. Gdy panel agenta działa, pobiera zmiany sesji tego zadania co 20 s, a co 60 s, gdy okno jest ukryte, żeby pokazać wiadomości, które ludzie do niej napisali, i przekazać je agentowi. Do zadania dopisuje też linki do wypchniętej gałęzi, jej commitów i pull requesta: adres repozytorium, nazwę gałęzi, identyfikatory commitów i adres pull requesta.": "Надсилає стан сесії агента, зміни плану та текст передачі зі STATE.md (до 64 KiB) до завдання у Skribly Tracker. Типово вимкнено для кожного проєкту. Якщо окремо ввімкнути запис роботи, надсилає також кількість токенів і вартість за прайсом застосунку, хеш AGENTS.md і запитання агента з вашою відповіддю. Із запитання та його команди надсилаються лише звичайні слова й назви відомих програм, підкоманд і параметрів; значення, шляхи й адреси приховані. Поки панель агента працює, зчитує зміни сесій цього завдання кожні 20 с, а коли вікно приховане, кожні 60 с, щоб показати повідомлення, які люди написали до сесії, і передати їх агенту. Також додає до завдання посилання на надіслану гілку, її коміти та pull request: адресу репозиторію, назву гілки, ідентифікатори комітів і адресу pull request.",
   "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "Лише коли ви вмикаєте звіти про сесії для проєкту і запускаєте завдання, пов’язане зі Skribly Tracker.",
   "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "Щоб команда бачила поступ сесії агента та стани очікування без копіювання нотаток.",
   "Treść wpisu aktywności nie może być pusta.": "Текст запису активності не може бути порожнім.",
@@ -4751,5 +4751,18 @@
   "Przesuń wyżej w kolejce": "Перемістити вище в черзі",
   "Przesuń niżej w kolejce": "Перемістити нижче в черзі",
   "Wyślij teraz": "Надіслати зараз",
-  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "Цей агент не приймає повідомлень під час відповіді. Повідомлення залишається в черзі."
+  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "Цей агент не приймає повідомлень під час відповіді. Повідомлення залишається в черзі.",
+  "Wiadomości ze Skribly Trackera": "Повідомлення зі Skribly Tracker",
+  "Przekazano agentowi": "Передано агенту",
+  "Agent skończył pracę i nie dostał tej wiadomości.": "Агент завершив роботу і не отримав цього повідомлення.",
+  "Najpierw odpowiedz agentowi na pytanie. Dostanie tę wiadomość, gdy skończy turę.": "Спочатку дайте відповідь на запитання агента. Він отримає це повідомлення, коли завершить хід.",
+  "Czeka, bo w panelu coś wpisano albo agent nie może teraz przyjąć wiadomości.": "Очікує, бо в панелі щось набрано або агент зараз не може прийняти повідомлення.",
+  "Agent dostanie tę wiadomość, gdy skończy turę.": "Агент отримає це повідомлення, коли завершить хід.",
+  "Agent nie może teraz przyjąć wiadomości. Nic nie wysłano.": "Агент зараз не може прийняти повідомлення. Нічого не надіслано.",
+  "Osoba, której konta już nie ma": "Особа, облікового запису якої вже немає",
+  "w Skribly Trackerze": "у Skribly Tracker",
+  "To początek wiadomości. Agent dostaje ją w całości.": "Це початок повідомлення. Агент отримує його повністю.",
+  "Przekaż teraz": "Передати зараз",
+  "Nie przekazuj": "Не передавати",
+  "Gdy ktoś odpisze w Trackerze na stronie zadania, wiadomość pojawi się pod panelem z podpisem autora, a agent dostanie ją między turami w pliku MESSAGES.md. Do zadania trafią też linki do wypchniętej gałęzi, jej commitów i pull requesta.": "Коли хтось відповість у Tracker на сторінці завдання, повідомлення з'явиться під панеллю з іменем автора, а агент отримає його між ходами у файлі MESSAGES.md. До завдання також додаються посилання на надіслану гілку, її коміти та pull request."
 }

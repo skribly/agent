@@ -9,18 +9,21 @@
  * out, because their STATE.md is not on this computer. Every call of one pane runs after the previous one, and a
  * failed call is dropped quietly so reporting never disturbs the pane. A project that also chose the work record
  * (tracker-work-records.ts) sends its rules when the session opens, what the conversation used after every finished turn
- * and before the end, and each approval answered with the app's buttons. Reporting is off per project until a person
+ * and before the end, and each approval answered with the app's buttons. While the session is open,
+ * tracker-replies.ts brings the messages people write on the issue page to the agent; a pane restored after a restart
+ * goes on with its session when that is still open. After a finished turn and at the end the pushed work of the task is
+ * linked to the issue (tracker-work-links.ts). Reporting is off per project until a person
  * switches it on in the project's settings.
  */
 import path from 'node:path'
 import type { Approval, ApprovalKind } from '@shared/approval'
 import type { TerminalInfo, TerminalStatus } from '@shared/types'
-import { dataDir, getSecret } from '../store'
+import { dataDir } from '../store'
 import { getProject } from './projects'
 import { terminalEvents } from './pty'
 import { readTaskState } from './task-state-file'
 import { taskDir } from './tasks'
-import { listAccounts } from './trackers'
+import { endReplies, followReplies, forgetReplies, openSessionOf, repliesOnStatus } from './tracker-replies'
 import {
   AGENT_ACTIVITY_TEXT_MAX_BYTES,
   createFileToggleStore,
@@ -33,6 +36,8 @@ import {
   type TrackerAgentKind,
   type TrackerSessionTarget
 } from './tracker-sessions'
+import { trackerTarget } from './tracker-target'
+import { linkTaskWork } from './tracker-work-links'
 import {
   newWorkRecord,
   sendApproval,
@@ -80,16 +85,6 @@ export function cutToLimit(text: string, limit = AGENT_ACTIVITY_TEXT_MAX_BYTES):
   return out
 }
 
-async function targetOf(projectId: string): Promise<TrackerSessionTarget | undefined> {
-  if (!isTrackerSessionReportingEnabled(projectId)) return undefined
-  const trackerId = getProject(projectId).config.trackerId
-  const account = trackerId ? listAccounts().find((a) => a.id === trackerId) : undefined
-  if (!account || account.kind !== 'skribly') return undefined
-  const token = await getSecret(`tracker:${account.id}`)
-  if (!token) return undefined
-  return { baseUrl: account.url || 'http://localhost:8100', token, projectId }
-}
-
 const eligible = (info: TerminalInfo): boolean =>
   Boolean(info.agent && info.projectId && info.taskKey && !info.machine && !info.hidden)
 
@@ -104,28 +99,42 @@ function withSession(
 ): void {
   queue(entry, async () => {
     const id = await entry.session
-    const target = id && info.projectId ? await targetOf(info.projectId) : undefined
+    const target = id && info.projectId ? await trackerTarget(info.projectId) : undefined
     if (id && target) await job(target, id)
   })
 }
 
-async function openSession(info: TerminalInfo): Promise<string | null> {
+async function openSession(info: TerminalInfo, record: WorkRecordState): Promise<string | null> {
   if (!info.projectId || !info.taskKey) return null
-  const target = await targetOf(info.projectId)
+  const target = await trackerTarget(info.projectId)
   if (!target) return null
+  const open = await openSessionOf(info)
+  if (open) {
+    record.count = Date.now()
+    return open
+  }
   const started = await startTrackerAgentSession(target, info.taskKey, AGENT_KIND[info.agent ?? ''] ?? 'other')
   return started?.id ?? null
+}
+
+function linkWork(entry: Reported, info: TerminalInfo): void {
+  withSession(entry, info, (target) => linkTaskWork(target.projectId, info.taskKey ?? ''))
 }
 
 function onStatus(info: TerminalInfo): void {
   if (!eligible(info)) return
   let entry = reported.get(info.id)
   if (!entry) {
+    if (info.status === 'exited') return
     if (!info.projectId || !isTrackerSessionReportingEnabled(info.projectId)) return
     entry = { chain: Promise.resolve(), ended: false, record: newWorkRecord() }
     reported.set(info.id, entry)
-    const { record } = entry
-    entry.session = openSession(info).catch(() => null)
+    const opened = entry
+    const { record } = opened
+    entry.session = openSession(info, record).catch(() => null)
+    withSession(entry, { ...info }, async (_target, id) => {
+      if (!opened.ended) followReplies(lastInfo.get(info.id) ?? info, id)
+    })
     withSession(entry, { ...info }, async (target, id) => {
       await startFrom(record, info)
       await sendRules(record, getProject(target.projectId).path, target, id)
@@ -133,6 +142,7 @@ function onStatus(info: TerminalInfo): void {
   }
   if (entry.ended || entry.last === info.status) return
   entry.last = info.status
+  repliesOnStatus(info)
   const activity = activityFor(info.status)
   if (!activity) return
   const current = entry
@@ -143,6 +153,7 @@ function onStatus(info: TerminalInfo): void {
   if (info.status === 'done') {
     withSession(current, snapshot, (target, id) => sendUsage(current.record, snapshot, target, id))
   }
+  if (info.status === 'done' || info.status === 'idle') linkWork(current, snapshot)
 }
 
 function onApproval(answered: { id: string; approval: Approval; kind: ApprovalKind }): void {
@@ -158,12 +169,14 @@ function onExit(payload: { id: string; exitCode: number }): void {
   if (!entry || entry.ended) return
   entry.ended = true
   const info = lastInfo.get(payload.id)
+  const left = endReplies(payload.id)
+  if (info) linkWork(entry, info)
   queue(entry, async () => {
     reported.delete(payload.id)
     lastInfo.delete(payload.id)
     if (!info?.projectId || !info.taskKey) return
     const id = await entry.session
-    const target = id ? await targetOf(info.projectId) : undefined
+    const target = id ? await trackerTarget(info.projectId) : undefined
     if (!id || !target) return
     let state = ''
     try {
@@ -174,6 +187,7 @@ function onExit(payload: { id: string; exitCode: number }): void {
     await sendUsage(entry.record, info, target, id).catch(() => undefined)
     if (state.trim()) await postTrackerSessionActivity(target, id, 'handoff', cutToLimit(state.trim()))
     await finishTrackerSession(target, id, payload.exitCode === 0 ? 'completed' : 'failed')
+    if (!left) forgetReplies(payload.id)
   })
 }
 

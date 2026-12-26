@@ -99,7 +99,7 @@ export const NETWORK_CALLS = [
     title: 'Sesje agenta w Skribly Tracker',
     files: ['src/main/services/tracker-sessions.ts'],
     hosts: 'adres Twojego Skribly Trackera dodanego w Ustawieniach',
-    what: 'Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte.',
+    what: 'Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte. Gdy panel agenta działa, pobiera zmiany sesji tego zadania co 20 s, a co 60 s, gdy okno jest ukryte, żeby pokazać wiadomości, które ludzie do niej napisali, i przekazać je agentowi. Do zadania dopisuje też linki do wypchniętej gałęzi, jej commitów i pull requesta: adres repozytorium, nazwę gałęzi, identyfikatory commitów i adres pull requesta.',
     when: 'Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.',
     why: 'Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.',
     token: true

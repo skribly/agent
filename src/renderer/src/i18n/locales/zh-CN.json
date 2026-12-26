@@ -4670,7 +4670,7 @@
   "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "此项目还没有配置。项目面板中的安装技能按钮会写入它 (agent-skills init)。",
   "Sesje agenta w Skribly Tracker": "Skribly Tracker 中的智能体会话",
   "adres Twojego Skribly Trackera dodanego w Ustawieniach": "你在“设置”中添加的 Skribly Tracker 的地址",
-  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte.": "将智能体会话状态、计划更新和 STATE.md 交接文本（最多 64 KiB）发送到 Skribly Tracker 中的事项。每个项目默认关闭。 如果单独开启工作记录，还会发送令牌数和按应用价格表计算的费用、AGENTS.md 的哈希值，以及智能体的问题和你的回答。问题及其命令中只发送普通词语以及已知程序、子命令和选项的名称；值、路径和地址会被隐藏。",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte. Gdy panel agenta działa, pobiera zmiany sesji tego zadania co 20 s, a co 60 s, gdy okno jest ukryte, żeby pokazać wiadomości, które ludzie do niej napisali, i przekazać je agentowi. Do zadania dopisuje też linki do wypchniętej gałęzi, jej commitów i pull requesta: adres repozytorium, nazwę gałęzi, identyfikatory commitów i adres pull requesta.": "将智能体会话状态、计划更新和 STATE.md 交接文本（最多 64 KiB）发送到 Skribly Tracker 中的事项。每个项目默认关闭。 如果单独开启工作记录，还会发送令牌数和按应用价格表计算的费用、AGENTS.md 的哈希值，以及智能体的问题和你的回答。问题及其命令中只发送普通词语以及已知程序、子命令和选项的名称；值、路径和地址会被隐藏。智能体面板运行期间，每 20 秒读取一次该任务的会话变化，窗口隐藏时每 60 秒读取一次，以显示人们写给会话的消息并交给智能体。还会向任务添加指向已推送分支、其提交和拉取请求的链接：仓库地址、分支名称、提交 ID 和拉取请求地址。",
   "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "仅当你为项目开启会话报告并启动与 Skribly Tracker 关联的任务时。",
   "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "让团队无需复制笔记即可看到智能体会话的进展和等待状态。",
   "Treść wpisu aktywności nie może być pusta.": "活动条目的文本不能为空。",
@@ -4751,5 +4751,18 @@
   "Przesuń wyżej w kolejce": "在队列中上移",
   "Przesuń niżej w kolejce": "在队列中下移",
   "Wyślij teraz": "立即发送",
-  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "此代理在回答期间不接受消息。该消息仍留在队列中。"
+  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "此代理在回答期间不接受消息。该消息仍留在队列中。",
+  "Wiadomości ze Skribly Trackera": "来自 Skribly Tracker 的消息",
+  "Przekazano agentowi": "已交给智能体",
+  "Agent skończył pracę i nie dostał tej wiadomości.": "智能体已结束，没有收到这条消息。",
+  "Najpierw odpowiedz agentowi na pytanie. Dostanie tę wiadomość, gdy skończy turę.": "请先回答智能体的问题。它完成本轮后会收到这条消息。",
+  "Czeka, bo w panelu coś wpisano albo agent nie może teraz przyjąć wiadomości.": "正在等待，因为面板中输入了内容，或者智能体现在无法接收消息。",
+  "Agent dostanie tę wiadomość, gdy skończy turę.": "智能体完成本轮后会收到这条消息。",
+  "Agent nie może teraz przyjąć wiadomości. Nic nie wysłano.": "智能体现在无法接收消息。没有发送任何内容。",
+  "Osoba, której konta już nie ma": "账户已不存在的人",
+  "w Skribly Trackerze": "在 Skribly Tracker 中",
+  "To początek wiadomości. Agent dostaje ją w całości.": "这是消息的开头。智能体会收到全文。",
+  "Przekaż teraz": "立即交给智能体",
+  "Nie przekazuj": "不交给智能体",
+  "Gdy ktoś odpisze w Trackerze na stronie zadania, wiadomość pojawi się pod panelem z podpisem autora, a agent dostanie ją między turami w pliku MESSAGES.md. Do zadania trafią też linki do wypchniętej gałęzi, jej commitów i pull requesta.": "当有人在 Tracker 的任务页面上回复时，消息会连同作者姓名显示在面板下方，智能体会在两轮之间通过 MESSAGES.md 文件收到它。指向已推送分支、其提交和拉取请求的链接也会添加到任务中。"
 }

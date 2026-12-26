@@ -4670,7 +4670,7 @@
   "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "このプロジェクトにはまだプロファイルがありません。プロジェクトパネルのスキルのインストールボタンが作成します (agent-skills init)。",
   "Sesje agenta w Skribly Tracker": "Skribly Tracker のエージェントセッション",
   "adres Twojego Skribly Trackera dodanego w Ustawieniach": "設定で追加した Skribly Tracker のアドレス",
-  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte.": "エージェントセッションの状態、計画の更新、STATE.md の引き継ぎテキスト（最大 64 KiB）を Skribly Tracker の課題に送信します。どのプロジェクトでも既定ではオフです。 作業記録を別途オンにすると、トークン数とアプリの価格表に基づく費用、AGENTS.md のハッシュ、エージェントの質問とあなたの回答も送信します。質問とそのコマンドのうち送られるのは、一般的な単語と、既知のプログラム、サブコマンド、オプションの名前だけです。値、パス、アドレスは伏せられます。",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte. Gdy panel agenta działa, pobiera zmiany sesji tego zadania co 20 s, a co 60 s, gdy okno jest ukryte, żeby pokazać wiadomości, które ludzie do niej napisali, i przekazać je agentowi. Do zadania dopisuje też linki do wypchniętej gałęzi, jej commitów i pull requesta: adres repozytorium, nazwę gałęzi, identyfikatory commitów i adres pull requesta.": "エージェントセッションの状態、計画の更新、STATE.md の引き継ぎテキスト（最大 64 KiB）を Skribly Tracker の課題に送信します。どのプロジェクトでも既定ではオフです。 作業記録を別途オンにすると、トークン数とアプリの価格表に基づく費用、AGENTS.md のハッシュ、エージェントの質問とあなたの回答も送信します。質問とそのコマンドのうち送られるのは、一般的な単語と、既知のプログラム、サブコマンド、オプションの名前だけです。値、パス、アドレスは伏せられます。エージェントのペインが動作している間、そのタスクのセッションの変更を 20 秒ごと、ウィンドウが非表示のときは 60 秒ごとに読み取り、人がセッションに書いたメッセージを表示してエージェントに渡します。また、プッシュ済みのブランチ、そのコミット、プルリクエストへのリンク（リポジトリのアドレス、ブランチ名、コミット ID、プルリクエストのアドレス）をタスクに追加します。",
   "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "プロジェクトでセッションの報告を有効にし、Skribly Tracker に紐づいたタスクを開始したときだけです。",
   "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "メモをコピーしなくても、チームがエージェントセッションの進行と待機状態を確認できるようにするためです。",
   "Treść wpisu aktywności nie może być pusta.": "アクティビティ項目のテキストは空にできません。",
@@ -4751,5 +4751,18 @@
   "Przesuń wyżej w kolejce": "キューで上へ移動",
   "Przesuń niżej w kolejce": "キューで下へ移動",
   "Wyślij teraz": "今すぐ送信",
-  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "このエージェントは応答中にメッセージを受け付けません。メッセージはキューに残ります。"
+  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "このエージェントは応答中にメッセージを受け付けません。メッセージはキューに残ります。",
+  "Wiadomości ze Skribly Trackera": "Skribly Tracker からのメッセージ",
+  "Przekazano agentowi": "エージェントに渡しました",
+  "Agent skończył pracę i nie dostał tej wiadomości.": "エージェントは終了しており、このメッセージを受け取っていません。",
+  "Najpierw odpowiedz agentowi na pytanie. Dostanie tę wiadomość, gdy skończy turę.": "先にエージェントの質問に答えてください。ターンが終わるとこのメッセージを受け取ります。",
+  "Czeka, bo w panelu coś wpisano albo agent nie może teraz przyjąć wiadomości.": "ペインに入力があるか、エージェントが今メッセージを受け取れないため、待機しています。",
+  "Agent dostanie tę wiadomość, gdy skończy turę.": "ターンが終わると、エージェントはこのメッセージを受け取ります。",
+  "Agent nie może teraz przyjąć wiadomości. Nic nie wysłano.": "エージェントは今メッセージを受け取れません。何も送信していません。",
+  "Osoba, której konta już nie ma": "アカウントが削除された人",
+  "w Skribly Trackerze": "（Skribly Tracker）",
+  "To początek wiadomości. Agent dostaje ją w całości.": "これはメッセージの冒頭です。エージェントには全文が渡されます。",
+  "Przekaż teraz": "今すぐ渡す",
+  "Nie przekazuj": "渡さない",
+  "Gdy ktoś odpisze w Trackerze na stronie zadania, wiadomość pojawi się pod panelem z podpisem autora, a agent dostanie ją między turami w pliku MESSAGES.md. Do zadania trafią też linki do wypchniętej gałęzi, jej commitów i pull requesta.": "誰かが Tracker のタスクページで返信すると、メッセージが作成者の名前とともにペインの下に表示され、エージェントはターンの合間に MESSAGES.md ファイルで受け取ります。プッシュ済みのブランチ、そのコミット、プルリクエストへのリンクもタスクに追加されます。"
 }

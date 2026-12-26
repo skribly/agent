@@ -4670,7 +4670,7 @@
   "Ten projekt nie ma jeszcze profilu. Zapisze go przycisk instalacji skilli w panelu projektu (agent-skills init).": "لا يملك هذا المشروع ملف تعريف بعد. يكتبه زر تثبيت المهارات في لوحة المشروع (agent-skills init).",
   "Sesje agenta w Skribly Tracker": "جلسات الوكيل في Skribly Tracker",
   "adres Twojego Skribly Trackera dodanego w Ustawieniach": "عنوان Skribly Tracker الذي أضفته في الإعدادات",
-  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte.": "يرسل حالة جلسة الوكيل وتحديثات الخطة ونص التسليم من STATE.md (حتى 64 KiB) إلى مهمة في Skribly Tracker. معطّل افتراضيًا لكل مشروع. عند تشغيل سجل العمل على حدة، يرسل أيضًا عدد الرموز والتكلفة وفق جدول أسعار التطبيق، وبصمة AGENTS.md، وأسئلة الوكيل مع إجابتك. لا يُرسل من السؤال والأمر الخاص به إلا الكلمات العادية وأسماء البرامج المعروفة وأوامرها الفرعية وخياراتها، أما القيم والمسارات والعناوين فتُخفى.",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte. Gdy panel agenta działa, pobiera zmiany sesji tego zadania co 20 s, a co 60 s, gdy okno jest ukryte, żeby pokazać wiadomości, które ludzie do niej napisali, i przekazać je agentowi. Do zadania dopisuje też linki do wypchniętej gałęzi, jej commitów i pull requesta: adres repozytorium, nazwę gałęzi, identyfikatory commitów i adres pull requesta.": "يرسل حالة جلسة الوكيل وتحديثات الخطة ونص التسليم من STATE.md (حتى 64 KiB) إلى مهمة في Skribly Tracker. معطّل افتراضيًا لكل مشروع. عند تشغيل سجل العمل على حدة، يرسل أيضًا عدد الرموز والتكلفة وفق جدول أسعار التطبيق، وبصمة AGENTS.md، وأسئلة الوكيل مع إجابتك. لا يُرسل من السؤال والأمر الخاص به إلا الكلمات العادية وأسماء البرامج المعروفة وأوامرها الفرعية وخياراتها، أما القيم والمسارات والعناوين فتُخفى. أثناء عمل لوحة الوكيل، يقرأ تغييرات جلسات هذه المهمة كل 20 ثانية، وكل 60 ثانية عندما تكون النافذة مخفية، لعرض الرسائل التي كتبها الأشخاص إلى الجلسة وتسليمها إلى الوكيل. ويضيف إلى المهمة أيضًا روابط إلى الفرع المدفوع وإيداعاته وطلب السحب: عنوان المستودع واسم الفرع ومعرّفات الإيداعات وعنوان طلب السحب.",
   "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "فقط عندما تفعّل تقارير الجلسات لمشروع وتبدأ مهمة مرتبطة بـ Skribly Tracker.",
   "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "ليرى الفريق تقدّم جلسة الوكيل وحالات الانتظار دون نسخ الملاحظات.",
   "Treść wpisu aktywności nie może być pusta.": "لا يمكن أن يكون نص إدخال النشاط فارغًا.",
@@ -4751,5 +4751,18 @@
   "Przesuń wyżej w kolejce": "نقل لأعلى في قائمة الانتظار",
   "Przesuń niżej w kolejce": "نقل لأسفل في قائمة الانتظار",
   "Wyślij teraz": "إرسال الآن",
-  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "لا يقبل هذا الوكيل رسائل أثناء الرد. تبقى الرسالة في قائمة الانتظار."
+  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "لا يقبل هذا الوكيل رسائل أثناء الرد. تبقى الرسالة في قائمة الانتظار.",
+  "Wiadomości ze Skribly Trackera": "رسائل من Skribly Tracker",
+  "Przekazano agentowi": "سُلّمت إلى الوكيل",
+  "Agent skończył pracę i nie dostał tej wiadomości.": "انتهى الوكيل ولم يستلم هذه الرسالة.",
+  "Najpierw odpowiedz agentowi na pytanie. Dostanie tę wiadomość, gdy skończy turę.": "أجب أولًا عن سؤال الوكيل. سيستلم هذه الرسالة عندما ينهي الدور.",
+  "Czeka, bo w panelu coś wpisano albo agent nie może teraz przyjąć wiadomości.": "تنتظر لأن شيئًا كُتب في اللوحة أو لأن الوكيل لا يستطيع استلام رسالة الآن.",
+  "Agent dostanie tę wiadomość, gdy skończy turę.": "سيستلم الوكيل هذه الرسالة عندما ينهي الدور.",
+  "Agent nie może teraz przyjąć wiadomości. Nic nie wysłano.": "لا يستطيع الوكيل استلام رسالة الآن. لم يُرسل شيء.",
+  "Osoba, której konta już nie ma": "شخص لم يعد حسابه موجودًا",
+  "w Skribly Trackerze": "في Skribly Tracker",
+  "To początek wiadomości. Agent dostaje ją w całości.": "هذه بداية الرسالة. يستلمها الوكيل كاملة.",
+  "Przekaż teraz": "سلّم الآن",
+  "Nie przekazuj": "لا تسلّم",
+  "Gdy ktoś odpisze w Trackerze na stronie zadania, wiadomość pojawi się pod panelem z podpisem autora, a agent dostanie ją między turami w pliku MESSAGES.md. Do zadania trafią też linki do wypchniętej gałęzi, jej commitów i pull requesta.": "عندما يرد شخص في Tracker على صفحة المهمة، تظهر الرسالة أسفل اللوحة مع اسم كاتبها، ويستلمها الوكيل بين الأدوار في الملف MESSAGES.md. وتُضاف إلى المهمة أيضًا روابط إلى الفرع المدفوع وإيداعاته وطلب السحب."
 }

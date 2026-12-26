@@ -2489,6 +2489,11 @@ function TrackerSessionReporting({ projectId }: { projectId: string }) {
           Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z
           STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.
         </div>
+        <div className="meta">
+          Gdy ktoś odpisze w Trackerze na stronie zadania, wiadomość pojawi się pod panelem z podpisem autora, a agent
+          dostanie ją między turami w pliku MESSAGES.md. Do zadania trafią też linki do wypchniętej gałęzi, jej commitów
+          i pull requesta.
+        </div>
       </div>
       <Switch
         on={on}

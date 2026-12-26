@@ -96,6 +96,8 @@ as an exception with a readable message (the Electron prefix is stripped in `api
 | `commit.ts`                       | commit proposal, stripping AI trailers, `commit-msg` hook                                                                                                        |
 | `files.ts`, `search.ts`           | file tree, reading and writing within the project bounds, search (ripgrep or Node)                                                                               |
 | `tasks.ts`                        | `TASK.md`, `STATE.md`, task branch, local tasks                                                                                                                  |
+| `tracker-replies.ts`              | answers from the issue page of Skribly Tracker, handed to the agent between turns                                                                                |
+| `tracker-work-links.ts`           | branch, commits and pull request of a task as links in Skribly Tracker                                                                                           |
 | `trackers/*`                      | Jira, Redmine, GitHub, GitLab and Linear clients; shared `http.ts`; `env.ts` (variables for agents)                                                              |
 | `pipelines.ts`                    | pipelines, stages, `handoff.md`                                                                                                                                  |
 | `skills.ts`, `docs.ts`            | agent-skills repository, installation, adaptation, `.docs/`                                                                                                      |
@@ -143,6 +145,8 @@ via a temporary file and `rename`, so an interrupted write never leaves a trunca
 | `secrets.json`                | tracker keys encrypted with `safeStorage` (base64)                                               |
 | `layout.json`                 | tabs, splits, active area                                                                        |
 | `sessions.json`               | list of panes to restore after a restart (directory, kind, name, worktree, native agent session) |
+| `tracker-replies.json`        | the open Tracker session of each pane and the ids of the messages its agent already got          |
+| `tracker-work-links.json`     | links already written to Skribly Tracker, per task                                               |
 | `pipelines.json`, `runs.json` | custom pipelines, the last 30 runs                                                               |
 | `mcp-stash.json`              | configurations of disabled MCP servers                                                           |
 | `design-downloads.json`       | the last 30 downloads from Claude Design                                                         |

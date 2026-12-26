@@ -27,6 +27,7 @@ import { closePluginPage, focusPluginPage, movePluginPage } from './plugin-host/
 import { fork, forkSourcePick } from './plugin-host/fork'
 import { afterReady } from './startup'
 import { dataDir, readJson, writeJson } from './store'
+import { paneMessageAction } from './services/tracker-replies'
 import { setWorkRecordMode, workRecordMode } from './services/tracker-work-records'
 import { isTrackerSessionReportingEnabled, setTrackerSessionReporting } from './services/tracker-sessions'
 import { writeFresh } from './services/task-files'
@@ -431,6 +432,8 @@ const handlers: Api = {
 
   agentsDetect: async (force) => detectAgents(force),
   trackerSessionReportingGet: async (projectId) => isTrackerSessionReportingEnabled(String(projectId)),
+  termMessage: async (id, message, action) =>
+    paneMessageAction(String(id), String(message), action === 'now' ? 'now' : 'drop'),
   trackerWorkRecordGet: async (projectId) => workRecordMode(String(projectId)),
   trackerWorkRecordSet: async (projectId, mode) => setWorkRecordMode(String(projectId), mode),
   trackerSessionReportingSet: async (projectId, enabled) => {

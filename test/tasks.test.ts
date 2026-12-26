@@ -114,17 +114,17 @@ describe('taskMarkdown', () => {
         '',
         '## Opis',
         '',
-        'Dodać przycisk „Zaloguj przez Google”.',
+        '> Dodać przycisk „Zaloguj przez Google”.',
         '',
         '## Komentarze',
         '',
         '### Anna · 2026-10-02 08:15',
         '',
-        'Pamiętaj o PKCE.',
+        '> Pamiętaj o PKCE.',
         '',
         '### Jan · 2026-10-03 09:00',
         '',
-        'OK',
+        '> OK',
         ''
       ].join('\n')
     )

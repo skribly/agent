@@ -4,7 +4,8 @@
  * status changes arrive as activity (blocked as waiting), and its exit posts STATE.md as a handoff and finishes the
  * session. A project that also chose the work record (CR-M0-7) sends the hash of its AGENTS.md, what the conversation used
  * since the last report, with a resumed conversation's old tokens left out and a failed report sent again as it was (under
- * a new key after a refusal that can pass, not at all after one that cannot), and an approval with its keys hidden. A project that did not opt in, and a pane without a task, send nothing. The pure helpers map statuses
+ * a new key after a refusal that can pass, not at all after one that cannot), and an approval with its keys hidden. A pane
+ * restored after a restart goes on with its session, with keys the Tracker has not seen, when that is still open. A project that did not opt in, and a pane without a task, send nothing. The pure helpers map statuses
  * and cut a long STATE.md to 64 KiB without splitting a character.
  */
 import { writeFileSync } from 'node:fs'
@@ -26,7 +27,14 @@ const { events, files, root, used } = await vi.hoisted(async () => {
 })
 
 vi.mock('electron', () => import('./helpers/electron'))
-vi.mock('../src/main/services/pty', () => ({ terminalEvents: events }))
+vi.mock('../src/main/services/pty', () => ({
+  terminalEvents: events,
+  readyForText: () => false,
+  lastInputAt: () => 0,
+  sendText: () => undefined,
+  setPaneMessages: () => undefined,
+  getTerminal: () => undefined
+}))
 vi.mock('../src/main/store', () => ({
   dataDir: () => root,
   getSecret: async () => 'token',
@@ -40,7 +48,10 @@ vi.mock('../src/main/services/trackers', () => ({
   listAccounts: () => [{ id: 'acc-1', kind: 'skribly', name: 'Tracker', url: 'http://tracker.test', hasSecret: true }]
 }))
 vi.mock('../src/main/services/tasks', () => ({
-  taskDir: (projectPath: string, key: string) => path.join(projectPath, key)
+  taskDir: (projectPath: string, key: string) => path.join(projectPath, key),
+  safeKey: (key: string) => key,
+  localTasks: () => [],
+  readTaskMeta: () => undefined
 }))
 vi.mock('../src/main/services/usage', () => ({ usageSessionDetails: async () => used }))
 vi.mock('../src/main/services/cost', () => ({ currentPrices: () => [] }))
@@ -64,6 +75,7 @@ interface Call {
 const calls: Call[] = []
 let refuse = ''
 let refusal = 503
+let openSessions: object = {}
 
 beforeEach(() => {
   calls.length = 0
@@ -81,6 +93,7 @@ beforeEach(() => {
       key: new Headers(init?.headers).get('idempotency-key')
     })
     if (refused) return new Response('{}', { status: refusal })
+    if (url.pathname.startsWith('/api/v1/sync/')) return Response.json(openSessions)
     return new Response(JSON.stringify({ data: { id: 'sess-1' } }), { status: 200 })
   })
 })
@@ -289,6 +302,45 @@ describe('tracker session reporter', () => {
     stop()
     expect(calls.filter(({ path: to }) => /\/(usage|approvals|rules)$/u.test(to))).toEqual([])
     expect(setWorkRecordMode('proj-on', 'nonsense')).toBe('off')
+  })
+
+  it('goes on with the open session of a pane restored after a restart', async () => {
+    setTrackerSessionReporting('proj-rec', true)
+    setWorkRecordMode('proj-rec', 'subscription')
+    openSessions = { items: [{ id: 'sess-0', state: 'waiting', activity: [] }], deleted: [], syncId: 's1', more: false }
+    files.set('tracker-replies', {
+      p9: { session: 'sess-0', issue: 'WEB-9', project: 'proj-rec', at: Date.now(), handed: [] }
+    })
+    const stop = startTrackerSessionReporter()
+    total(10)
+    events.emit('status', recorded('working'))
+    await settle()
+    total(30)
+    events.emit('status', recorded('done'))
+    await settle()
+    events.emit('exit', { id: 'p9', exitCode: 0 })
+    await settle()
+    events.emit('status', recorded('exited'))
+    await settle()
+    stop()
+    expect(calls[0]?.path).toBe('/api/v1/sync/issues/WEB-9/agent-sessions')
+    expect(calls.filter((call) => call.path.endsWith('/agent-sessions') && call.method === 'POST')).toEqual([])
+    const usage = calls.find((call) => call.path === '/api/v1/agent-sessions/sess-0/usage')
+    expect(usage?.key).toMatch(/^"sess-0:usage:\d{13}"$/u)
+    expect(calls.at(-1)?.path).toBe('/api/v1/agent-sessions/sess-0/finish')
+    expect(files.get('tracker-replies')).toEqual({})
+  })
+
+  it('does not follow the answers for a pane that ended while its session was opening', async () => {
+    files.delete('tracker-replies')
+    setTrackerSessionReporting('proj-on', true)
+    const stop = startTrackerSessionReporter()
+    events.emit('status', pane('p11', 'proj-on', 'working', 'WEB-11'))
+    events.emit('exit', { id: 'p11', exitCode: 0 })
+    await settle()
+    stop()
+    expect(calls.at(-1)?.path).toBe('/api/v1/agent-sessions/sess-1/finish')
+    expect(files.has('tracker-replies')).toBe(false)
   })
 
   it('sends nothing for a project that did not opt in or a pane without a task', async () => {

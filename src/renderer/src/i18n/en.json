@@ -4665,7 +4665,7 @@
   "Nie można zmienić konfiguracji Codex: plik {0} zawiera niedomknięty napis w linii {1}.": "Cannot change the Codex configuration: the file {0} has an unclosed string on line {1}.",
   "Sesje agenta w Skribly Tracker": "Agent sessions in Skribly Tracker",
   "adres Twojego Skribly Trackera dodanego w Ustawieniach": "the address of your Skribly Tracker added in Settings",
-  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte.": "Sends agent session state, plan updates, and STATE.md hand-off text (up to 64 KiB) to a Skribly Tracker issue. Off by default for every project. When you switch on the work record separately, it also sends the number of tokens and the cost by the app's price table, the hash of AGENTS.md, and the agent's questions with your answer. Of a question and its command only plain words and the names of known programs, subcommands and options are sent; values, paths and addresses are hidden.",
+  "Wysyła stan sesji agenta, aktualizacje planu oraz treść przekazania STATE.md (do 64 KiB) do zadania w Skribly Trackerze. Domyślnie wyłączone dla każdego projektu. Gdy osobno włączysz zapis pracy, wysyła też liczbę tokenów i koszt według cennika aplikacji, skrót pliku AGENTS.md oraz pytania agenta z Twoją odpowiedzią. Z pytania i jego polecenia trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy są ukryte. Gdy panel agenta działa, pobiera zmiany sesji tego zadania co 20 s, a co 60 s, gdy okno jest ukryte, żeby pokazać wiadomości, które ludzie do niej napisali, i przekazać je agentowi. Do zadania dopisuje też linki do wypchniętej gałęzi, jej commitów i pull requesta: adres repozytorium, nazwę gałęzi, identyfikatory commitów i adres pull requesta.": "Sends agent session state, plan updates, and STATE.md hand-off text (up to 64 KiB) to a Skribly Tracker issue. Off by default for every project. When you switch on the work record separately, it also sends the number of tokens and the cost by the app's price table, the hash of AGENTS.md, and the agent's questions with your answer. Of a question and its command only plain words and the names of known programs, subcommands and options are sent; values, paths and addresses are hidden. While an agent pane runs, it reads the changes of the sessions of that task every 20 s, and every 60 s while the window is hidden, to show the messages people wrote to the session and hand them to the agent. It also adds links to the pushed branch, its commits and the pull request to the task: the repository address, the branch name, the commit ids and the address of the pull request.",
   "Tylko gdy włączysz raportowanie sesji dla projektu i uruchomisz zadanie powiązane ze Skribly Trackerem.": "Only when you enable session reporting for a project and start a task linked to Skribly Tracker.",
   "Żeby zespół widział postęp sesji agenta i stan oczekiwania bez kopiowania notatek.": "So the team can see agent session progress and waiting states without copying notes.",
   "Profil projektu": "Project profile",
@@ -4751,5 +4751,18 @@
   "Przesuń wyżej w kolejce": "Move up in the queue",
   "Przesuń niżej w kolejce": "Move down in the queue",
   "Wyślij teraz": "Send now",
-  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "This agent does not take messages during an answer. The message stays in the queue."
+  "Ten agent nie przyjmuje wiadomości w trakcie odpowiedzi. Wiadomość zostaje w kolejce.": "This agent does not take messages during an answer. The message stays in the queue.",
+  "Wiadomości ze Skribly Trackera": "Messages from Skribly Tracker",
+  "Przekazano agentowi": "Handed to the agent",
+  "Agent skończył pracę i nie dostał tej wiadomości.": "The agent has ended and did not get this message.",
+  "Najpierw odpowiedz agentowi na pytanie. Dostanie tę wiadomość, gdy skończy turę.": "Answer the agent's question first. It gets this message when it finishes the turn.",
+  "Czeka, bo w panelu coś wpisano albo agent nie może teraz przyjąć wiadomości.": "It waits, because something was typed in the pane or the agent cannot take a message now.",
+  "Agent dostanie tę wiadomość, gdy skończy turę.": "The agent gets this message when it finishes the turn.",
+  "Agent nie może teraz przyjąć wiadomości. Nic nie wysłano.": "The agent cannot take a message now. Nothing was sent.",
+  "Osoba, której konta już nie ma": "A person whose account is gone",
+  "w Skribly Trackerze": "in Skribly Tracker",
+  "To początek wiadomości. Agent dostaje ją w całości.": "This is the beginning of the message. The agent gets all of it.",
+  "Przekaż teraz": "Hand over now",
+  "Nie przekazuj": "Do not hand over",
+  "Gdy ktoś odpisze w Trackerze na stronie zadania, wiadomość pojawi się pod panelem z podpisem autora, a agent dostanie ją między turami w pliku MESSAGES.md. Do zadania trafią też linki do wypchniętej gałęzi, jej commitów i pull requesta.": "When somebody answers in the Tracker on the issue page, the message appears under the pane with the name of its author, and the agent gets it between turns in the file MESSAGES.md. Links to the pushed branch, its commits and the pull request go to the task too."
 }

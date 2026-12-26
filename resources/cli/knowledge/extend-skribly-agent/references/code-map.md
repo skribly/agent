@@ -153,10 +153,13 @@ One module per feature of the main process.
 - `tech-detect.ts`: Technology detection for the Extensions tab: reads the manifest files at the root of a project (package.json, composer.json, pyproject.toml, requirements.txt, go.mod, Cargo.toml, Gemfile, pom.xml, build.gradle, *.csproj) and a few marker files, and returns the technologies found with the entry that proved each one.
 - `themes.ts`: This service discovers editor themes from installed extensions and Open VSX.
 - `ticket-seen.ts`: The agent's "seen up to" marker and the "only what's new" text for it, kept in the task folder.
+- `tracker-replies.ts`: Brings the answers people write on the issue page of Skribly Tracker to the agent that runs in a pane.
 - `tracker-session-reporter.ts`: Posts agent session states and STATE.md hand-offs to Skribly Tracker agent sessions (W3-A-T18), using the client of tracker-sessions.ts.
 - `tracker-sessions.ts`: Reports Skribly Agent session lifecycle, plans, and STATE.md handoffs to Skribly Tracker (W3-A-T18).
+- `tracker-target.ts`: The Skribly Tracker a project reports its agent sessions to: the address and the token of the account chosen in the project's settings.
 - `tracker-watch-core.ts`: The logic of the tracker watcher, with its storage and its tracker calls passed in, so a test runs it without Electron, files or a network.
 - `tracker-watch.ts`: The tracker watcher of the app: the timer, the window state, the stored snapshots and the notification around the logic in tracker-watch-core.
+- `tracker-work-links.ts`: Links the work of a task to its issue in the work graph of Skribly Tracker, for a project whose session reporting is on: the branch of the task, its commits and its pull request (or merge request).
 - `tracker-work-records.ts`: Sends the work record of a pane's Tracker session (CR-M0-7, core ADR 0072): what the conversation used, the approvals answered with the app's buttons and the project rules in force.
 - `tray-state.ts`: Collects the state behind the tray menu and tells the tray when it must be rebuilt.
 - `turn-snapshots.ts`: The start of an agent's last turn, per working folder, for the "last turn" scope of the review page.
@@ -307,6 +310,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `own-method.ts`: Looks up a method by name in a fixed table of handlers: the IPC handlers of src/main/ipc.ts and the control API methods of src/main/services/control.ts.
 - `palette-session.ts`: Pure helper that finds the session the command palette acts on: the focused pane of the active tab of the Agents view, when that pane is a terminal or a chat that still exists.
 - `pane-changes.ts`: The change preview beside a pane: the files its working folder changed, with added and removed lines.
+- `pane-message.ts`: A message a person wrote to a running agent session on the issue page of Skribly Tracker, as a pane shows it: who wrote it, when, the text, and whether the agent already got it.
 - `path-pattern.ts`: Path patterns of a project, as the Plan and Documents views use them: `TODO.md`, `.docs/plan/**\/*.md`.
 - `permission-mode.ts`: The four permission modes of a session: supervised (the person is asked), accept edits, auto with the agent's own review, and full access.
 - `pipeline-layout.ts`: Pure layout logic for the pipeline canvas ("Potoki"), shared by the main process and the renderer.
@@ -336,6 +340,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `prompt-text.ts`: Cleans text that came from a project's files before it goes into an agent's terminal as a prompt.
 - `pull-request.ts`: Pure helpers for GitHub pull requests as GitHub CLI returns them: a list item, a detail, a short summary of status checks, and the saved-view filters of the pull requests panel.
 - `quiet.ts`: Rules of quiet notifications, shared by the main process, the settings screen and the tests.
+- `quote.ts`: Quotes a text another person typed, for the Markdown files an agent reads, the same way Skribly Tracker writes them.
 - `recent-searches.ts`: Pure helpers for the recent searches of the session history: the last searches, newest first, without repeats that differ only in case or spaces, at most MAX_RECENT_SEARCHES.
 - `recent-sessions.ts`: Keeps the sessions in the order they were used, for Ctrl+Tab between recently used sessions.
 - `recent-work.ts`: The pure rules of the "Recent work" card: which agent sessions belong to which task, which day counts as the last working day, and whether to offer the last session or a fresh one from the state file.
@@ -460,6 +465,7 @@ Shared React components.
 - `OpencodeProvider.tsx`: The OpenCode provider section in Settings: set up an OpenAI-compatible provider (name, API address, the name of the environment variable that holds the key, the models) so OpenCode can use other models.
 - `Palette.tsx`: This component provides the command palette for navigating and performing actions.
 - `PaneChanges.tsx`: The change preview beside an agent pane: the files that the pane's working folder changed, with added and removed lines, opened from the pane header.
+- `PaneMessages.tsx`: The strip under a pane with the messages people wrote to its session on the issue page of Skribly Tracker: who wrote each one, when, and the text, as plain text that is never translated and never drawn as Markdown.
 - `PermissionModePicker.tsx`: The four permission modes of a session: supervised, accept edits, auto (with the agent's own review) and full access.
 - `PlanLimits.tsx`: Subscription limits in the title bar, and the recorder setting in Settings → Cost.
 - `PolicySettings.tsx`: The managed policy section in Settings: the effective caps for the open project, the files they come from, and a form that writes only the machine file in the app data directory.

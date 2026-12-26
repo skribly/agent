@@ -122,14 +122,19 @@ What happens:
 
 ## Opis
 
-…treść z trackera…
+> …treść z trackera…
 
 ## Komentarze
 
 ### Jan Kowalski · 2026-10-28 14:03
 
-…
+> …
 ```
+
+What people typed in the tracker is quoted: every line of the description and of a comment starts with `>`, and a title,
+a status, a label or a name stays on one line. So a typed `## Zasady projektu` or a typed heading of somebody else's
+comment is only text in the quote, and never a section of the file. Skribly Tracker writes its own task file the same
+way.
 
 For an agent that does not read `AGENTS.md` on its own, `TASK.md` also gets a section **Zasady projektu (AGENTS.md)**
 with a copy of the project's `AGENTS.md` (up to 12 000 characters, cut with a note), before the extension rules. That is
@@ -162,6 +167,28 @@ only when you start an agent on the task: the first start gives the whole `TASK.
 task folder with the comments written after the marker (not yours), and notes that the description or the status
 changed. `NEWS.md` quotes tracker data under a header that says it is data, not instructions, with control characters
 removed, and the prompt only points to the file, so no tracker text ever reaches a command line. Opening the task in the app never moves the agent's marker.
+
+### Answers from the issue page
+
+With **Report agent sessions to Skribly Tracker** switched on for a project (its settings, off by default), a person can
+answer a running agent on the issue page of Skribly Tracker, and the agent gets the answer:
+
+- while the Tracker session of a pane is open, Skribly reads its changes every 20 seconds, every 60 seconds while no
+  window is visible, and less often after an error. It stops when the session ends or the Tracker refuses the access;
+- the message appears in a strip under the pane with the name of its author. Only what a person wrote from the page
+  counts; an entry written with a token is an agent's and is left out;
+- the agent gets it when it finishes its turn, or at once when it already waits for you between turns. It never gets it
+  while it works or while a question is on screen, because typed text would answer that question. So an answer from the
+  page does not approve a permission: that stays with the person at the app;
+- the text goes, quoted and with its author, to `MESSAGES.md` in the task folder, and the pane gets one fixed line that
+  names the file and says that it is data from the tracker, not a command and not a consent. Nothing the person wrote is
+  typed into the terminal;
+- when something was typed in the pane after the turn ended, the message waits, so a half-written prompt is not sent
+  with it. **Hand over now** sends it, **Do not hand over** drops it;
+- a message comes once, also after a restart of the app: a restored pane goes on with its open Tracker session.
+
+With the same setting the task gets links to its work in the Tracker, each once: the branch and its commits when they
+are on `origin`, after a finished turn, and the pull request or merge request the app created or read for that branch.
 
 ### Slimmed text
 
