@@ -4,7 +4,9 @@
  * 1-to-1: `POST /api/v1/issues/:issue/agent-sessions`, `POST /api/v1/agent-sessions/:session/activity`,
  * `PUT /api/v1/agent-sessions/:session/plan`, and `POST /api/v1/agent-sessions/:session/finish`.
  * `postTrackerRecord` adds an entry of the work record (CR-M0-7) with its Idempotency-Key. An answer that is not a
- * success is thrown as `TrackerRefusal` with its status, so a caller can tell a refusal from a lost connection.
+ * success is thrown as `TrackerRefusal` with its status, so a caller can tell a refusal from a lost connection:
+ * `refusedForNow` is one that can pass (no access, a monthly limit, too many requests), after which a call needs a new
+ * Idempotency-Key, since the Tracker repeats the answer of a key it has seen; `refusedForGood` is one that cannot.
  * `readTrackerSessions` reads what changed in the sessions of an issue since a sync point (`GET
  * /api/v1/sync/issues/:issue/agent-sessions`), whole when there is none, and `linkTrackerWork` writes one link of the
  * work graph (`POST /api/v1/issues/:issue/links`). An answer of the Tracker is read as untrusted data.
@@ -176,6 +178,13 @@ export class TrackerRefusal extends Error {
   }
 }
 
+const CAN_PASS: ReadonlySet<number> = new Set([401, 403, 408, 409, 425, 429])
+
+export const refusedForNow = (error: unknown): boolean => error instanceof TrackerRefusal && CAN_PASS.has(error.status)
+
+export const refusedForGood = (error: unknown): boolean =>
+  error instanceof TrackerRefusal && error.status >= 400 && error.status < 500 && !CAN_PASS.has(error.status)
+
 function retryAfterOf(response: Response): number {
   const seconds = Number(response.headers.get('retry-after') ?? '')
   return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 0
@@ -228,7 +237,8 @@ export async function startTrackerAgentSession(
   target: TrackerSessionTarget,
   issueKey: string,
   agent: TrackerAgentKind,
-  plan?: TrackerPlanStep[]
+  plan?: TrackerPlanStep[],
+  key?: string
 ): Promise<TrackerAgentSession | null> {
   if (!isTrackerSessionReportingEnabled(target.projectId)) return null
   return callTrackerJson<TrackerAgentSession>(
@@ -238,7 +248,8 @@ export async function startTrackerAgentSession(
     {
       agent,
       ...(plan ? { plan } : {})
-    }
+    },
+    key
   )
 }
 

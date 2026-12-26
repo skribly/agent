@@ -5,8 +5,12 @@
  * session. A project that also chose the work record (CR-M0-7) sends the hash of its AGENTS.md, what the conversation used
  * since the last report, with a resumed conversation's old tokens left out and a failed report sent again as it was (under
  * a new key after a refusal that can pass, not at all after one that cannot), and an approval with its keys hidden. A pane
- * restored after a restart goes on with its session, with keys the Tracker has not seen, when that is still open. A project that did not opt in, and a pane without a task, send nothing. The pure helpers map statuses
- * and cut a long STATE.md to 64 KiB without splitting a character.
+ * restored after a restart goes on with its session, with keys the Tracker has not seen, when that is still open. A start
+ * the Tracker refused for now (a monthly limit) or that did not arrive is tried again, and then the record holds what was
+ * used and answered meanwhile; one refused for good is not. A token put in later, for the same account of the app, gets only
+ * what came after it. Every body sent in these tests fits the inputs of core's API (the copy in
+ * `test/fixtures/core`), so the contract holds without a server. A project that did not opt in, and a pane without a task,
+ * send nothing. The pure helpers map statuses and cut a long STATE.md to 64 KiB without splitting a character.
  */
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -19,7 +23,7 @@ const { account, events, files, root, used } = await vi.hoisted(async () => {
   const { tmpdir: tmp } = await import('node:os')
   const { join } = await import('node:path')
   return {
-    account: { id: 'acc-1' },
+    account: { id: 'acc-1', token: 'token' },
     events: new EE(),
     files: new Map<string, unknown>(),
     used: new Map<string, unknown>(),
@@ -37,7 +41,7 @@ vi.mock('../src/main/services/pty', () => ({
 }))
 vi.mock('../src/main/store', () => ({
   dataDir: () => root,
-  getSecret: async () => 'token',
+  getSecret: async () => account.token,
   readJson: (name: string, fallback: unknown) => files.get(name) ?? fallback,
   writeJson: (name: string, value: unknown) => files.set(name, value)
 }))
@@ -65,12 +69,14 @@ vi.mock('../src/main/services/task-state-file', () => ({ readTaskState: () => '#
 import { activityFor, cutToLimit, startTrackerSessionReporter } from '../src/main/services/tracker-session-reporter'
 import { setTrackerMessages, setTrackerSessionReporting } from '../src/main/services/tracker-sessions'
 import { setWorkRecordMode } from '../src/main/services/tracker-work-records'
+import { contractMisfits } from './helpers/tracker-contract'
 
 interface Call {
   method: string
   path: string
   body: Record<string, unknown>
   key: string | null
+  token: string | null
 }
 
 const calls: Call[] = []
@@ -87,11 +93,13 @@ beforeEach(() => {
     const url = new URL(typeof input === 'string' ? input : input.href)
     const refused = refuse !== '' && url.pathname.endsWith(refuse)
     if (refused) refuse = ''
+    const headers = new Headers(init?.headers)
     calls.push({
       method: String(init?.method),
       path: url.pathname,
       body: JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>,
-      key: new Headers(init?.headers).get('idempotency-key')
+      key: headers.get('idempotency-key'),
+      token: headers.get('authorization')
     })
     if (refused) return new Response('{}', { status: refusal })
     if (url.pathname.startsWith('/api/v1/sync/')) return Response.json(openSessions)
@@ -99,7 +107,12 @@ beforeEach(() => {
   })
 })
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  const sent = calls.filter((call) => call.method === 'POST')
+  const wrong = sent.flatMap((call) => contractMisfits(call.path, call.body))
+  if (wrong.length > 0) throw new Error(wrong.join('\n'))
+})
 
 const pane = (id: string, projectId: string, status: TerminalInfo['status'], taskKey?: string): TerminalInfo => ({
   id,
@@ -291,6 +304,106 @@ describe('tracker session reporter', () => {
     await settle()
     stop()
     expect(calls.filter((call) => call.path.endsWith('/rules'))).toHaveLength(1)
+  })
+
+  it('starts later what was refused for now, with everything used and answered meanwhile', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-26T10:00:00Z'), toFake: ['Date'] })
+    writeFileSync(path.join(root, 'AGENTS.md'), '# Rules\n')
+    const approval = {
+      question: 'Run it?',
+      command: 'npm test',
+      options: [],
+      fingerprint: 'f',
+      complete: true,
+      questionWhole: true
+    }
+    const stop = startTrackerSessionReporter()
+    setTrackerSessionReporting('proj-rec', true)
+    setWorkRecordMode('proj-rec', 'api')
+    total(100)
+    ;[refuse, refusal] = ['/agent-sessions', 409]
+    events.emit('status', recorded('working'))
+    await settle()
+    events.emit('approval', { id: 'p9', approval, kind: 'yes' })
+    total(130)
+    events.emit('status', recorded('done'))
+    await settle()
+    expect(calls.map((call) => call.path)).toEqual(['/api/v1/issues/WEB-9/agent-sessions'])
+    vi.setSystemTime(new Date('2026-12-26T10:01:00Z'))
+    ;[refuse, refusal] = ['/agent-sessions', 503]
+    events.emit('status', recorded('working'))
+    await settle()
+    total(150)
+    vi.setSystemTime(new Date('2026-12-26T10:02:00Z'))
+    events.emit('status', recorded('done'))
+    await settle()
+    events.emit('exit', { id: 'p9', exitCode: 0 })
+    await settle()
+    stop()
+    vi.useRealTimers()
+    const starts = calls.filter((call) => call.path.endsWith('/agent-sessions'))
+    expect(starts).toHaveLength(3)
+    expect(starts[0]?.key).not.toBe(starts[1]?.key)
+    expect(starts[1]?.key).toBe(starts[2]?.key)
+    const sent = (kind: string) => calls.filter((call) => call.path === `/api/v1/agent-sessions/sess-1/${kind}`)
+    expect(sent('rules')).toHaveLength(1)
+    expect(sent('usage').map((call) => call.body['input_tokens'])).toEqual([50])
+    expect(sent('approvals').map((call) => [call.body['answer'], call.body['at']])).toEqual([
+      ['allowed', '2026-12-26T10:00:00.000Z']
+    ])
+    expect(sent('finish')).toHaveLength(1)
+  })
+
+  it('sends nothing with a token that was put in later but what came after it', async () => {
+    writeFileSync(path.join(root, 'AGENTS.md'), '# Rules\n')
+    const approval = { question: 'Run it?', options: [], fingerprint: 'f', complete: true, questionWhole: true }
+    const stop = startTrackerSessionReporter()
+    setTrackerSessionReporting('proj-rec', true)
+    setWorkRecordMode('proj-rec', 'api')
+    total(100)
+    ;[refuse, refusal] = ['/agent-sessions', 409]
+    events.emit('status', recorded('working'))
+    await settle()
+    events.emit('approval', { id: 'p9', approval, kind: 'yes' })
+    total(130)
+    account.token = 'second'
+    events.emit('status', recorded('blocked'))
+    await settle()
+    total(150)
+    events.emit('status', recorded('done'))
+    await settle()
+    account.token = 'third'
+    total(190)
+    events.emit('exit', { id: 'p9', exitCode: 0 })
+    await settle()
+    account.token = 'token'
+    stop()
+    expect(calls.map((call) => call.token)).toEqual(['Bearer token', ...calls.slice(1).map(() => 'Bearer second')])
+    const sent = (kind: string) => calls.filter((call) => call.path.endsWith(`/${kind}`))
+    expect(sent('approvals')).toEqual([])
+    expect(sent('usage').map((call) => call.body['input_tokens'])).toEqual([20])
+    expect(sent('agent-sessions')).toHaveLength(2)
+    expect(sent('finish')).toEqual([])
+  })
+
+  it('tries the start again when the pane ends, and never after a refusal for good', async () => {
+    const stop = startTrackerSessionReporter()
+    setTrackerSessionReporting('proj-on', true)
+    ;[refuse, refusal] = ['/agent-sessions', 503]
+    events.emit('status', pane('p14', 'proj-on', 'working', 'WEB-14'))
+    await settle()
+    events.emit('exit', { id: 'p14', exitCode: 0 })
+    await settle()
+    expect(calls.at(-1)?.path).toBe('/api/v1/agent-sessions/sess-1/finish')
+    calls.length = 0
+    ;[refuse, refusal] = ['/agent-sessions', 404]
+    events.emit('status', pane('p15', 'proj-on', 'working', 'WEB-15'))
+    await settle()
+    events.emit('status', pane('p15', 'proj-on', 'done', 'WEB-15'))
+    events.emit('exit', { id: 'p15', exitCode: 0 })
+    await settle()
+    stop()
+    expect(calls.map((call) => call.path)).toEqual(['/api/v1/issues/WEB-15/agent-sessions'])
   })
 
   it('keeps the work record apart from the session reporting', async () => {

@@ -7,15 +7,20 @@
  * STATE.md is posted as a handoff (cut to the contract's 64 KiB on a character boundary) and the Tracker session
  * is finished as completed, or failed when the pane exited with a non-zero code. Panes on an SSH machine are left
  * out, because their STATE.md is not on this computer. Every call of one pane runs after the previous one, and a
- * failed call is dropped quietly so reporting never disturbs the pane. A project that also chose the work record
- * (tracker-work-records.ts) sends its rules when the session opens, what the conversation used after every finished turn
- * and before the end, and each approval answered with the app's buttons. While the session is open,
- * tracker-replies.ts shows the messages people write on the issue page under the pane when the project also switched that
- * on; a pane restored after a restart goes on with its session when that is still open. After a finished turn and at the
- * end the pushed work of the task is linked to the issue (tracker-work-links.ts). A session is only ever told to the
- * tracker account it was opened with, and only for a task that came from that account (tracker-target.ts). Reporting is
- * off per project until a person switches it on in the project's settings.
+ * failed call is dropped quietly so reporting never disturbs the pane. Only the start of a session is tried again, with a
+ * later status (at most every 30 s) and at the end of the pane, when it did not arrive or the Tracker refused it for now
+ * (a monthly limit, no access): the approvals answered meanwhile wait for it, and what the conversation used is counted
+ * from the start of the pane. All of it belongs to the address and the token of that time. When the account gets another
+ * token or address, what was not sent is dropped, and the pane starts again from there. A project that also chose the
+ * work record (tracker-work-records.ts) sends its rules when the session opens, what the conversation used after every
+ * finished turn and before the end, and each approval answered with the app's buttons. While the session is open,
+ * tracker-replies.ts shows the messages people write on the issue page under the pane when the project also switched
+ * that on; a pane restored after a restart goes on with its session when that is still open. After a finished turn and
+ * at the end the pushed work of the task is linked to the issue (tracker-work-links.ts). A session is only ever told to
+ * the tracker account it was opened with, and only for a task that came from that account (tracker-target.ts).
+ * Reporting is off per project until a person switches it on in the project's settings.
  */
+import { randomUUID } from 'node:crypto'
 import path from 'node:path'
 import type { Approval, ApprovalKind } from '@shared/approval'
 import type { TerminalInfo, TerminalStatus } from '@shared/types'
@@ -31,6 +36,8 @@ import {
   finishTrackerSession,
   isTrackerSessionReportingEnabled,
   postTrackerSessionActivity,
+  refusedForGood,
+  refusedForNow,
   registerTrackerSessionStore,
   startTrackerAgentSession,
   type TrackerActivityKind,
@@ -47,14 +54,24 @@ import {
   type WorkRecordState
 } from './tracker-work-records'
 
+type SessionJob = (target: TaskTrackerTarget, id: string) => Promise<void>
+
 interface Reported {
-  session?: Promise<string | null>
+  session?: string
+  key: string
+  triedAt: number
+  closed: boolean
+  held: SessionJob[]
   last?: TerminalStatus
   chain: Promise<void>
   ended: boolean
   record: WorkRecordState
   account?: string
+  sender?: string
 }
+
+const RETRY_MS = 30_000
+const HELD_MAX = 200
 
 const reported = new Map<string, Reported>()
 
@@ -93,30 +110,64 @@ function queue(entry: Reported, job: () => Promise<void>): void {
   entry.chain = entry.chain.then(job).catch(() => undefined)
 }
 
-function withSession(
-  entry: Reported,
-  info: TerminalInfo,
-  job: (target: TaskTrackerTarget, id: string) => Promise<void>
-): void {
+const targetOf = async (info: TerminalInfo): Promise<TaskTrackerTarget | undefined> =>
+  info.projectId && info.taskKey ? trackerTarget(info.projectId, info.taskKey) : undefined
+
+function withSession(entry: Reported, info: TerminalInfo, job: SessionJob): void {
   queue(entry, async () => {
-    const id = await entry.session
-    const target = id && info.projectId && info.taskKey ? await trackerTarget(info.projectId, info.taskKey) : undefined
-    if (id && target && target.account === entry.account) await job(target, id)
+    const id = entry.session
+    const target = id ? await targetOf(info) : undefined
+    if (id && target && target.sender === entry.sender) await job(target, id)
   })
 }
 
-async function openSession(info: TerminalInfo, entry: Reported): Promise<string | null> {
-  if (!info.projectId || !info.taskKey) return null
-  const target = await trackerTarget(info.projectId, info.taskKey)
-  if (!target) return null
-  entry.account = target.account
+const fresh = () => ({ record: newWorkRecord(), key: randomUUID(), triedAt: 0, closed: false, held: [] })
+
+async function begin(entry: Reported, info: TerminalInfo, target?: TaskTrackerTarget): Promise<void> {
+  Object.assign(entry, fresh(), {
+    session: undefined,
+    account: target?.account,
+    sender: target?.sender
+  })
+  await startFrom(entry.record, info)
+}
+
+async function openSession(
+  info: TerminalInfo,
+  entry: Reported,
+  target: TaskTrackerTarget
+): Promise<string | undefined> {
+  if (!info.taskKey) return undefined
   const open = await openSessionOf(info)
   if (open) {
     entry.record.count = Date.now()
     return open
   }
-  const started = await startTrackerAgentSession(target, info.taskKey, AGENT_KIND[info.agent ?? ''] ?? 'other')
-  return started?.id ?? null
+  const agent = AGENT_KIND[info.agent ?? ''] ?? 'other'
+  return (await startTrackerAgentSession(target, info.taskKey, agent, undefined, entry.key))?.id
+}
+
+async function tryToOpen(entry: Reported, info: TerminalInfo, atEnd = false): Promise<void> {
+  const target = await targetOf(info)
+  if (target && target.sender !== entry.sender) {
+    if (atEnd || (entry.account && entry.account !== target.account)) return
+    await begin(entry, info, target)
+  }
+  if (entry.session || entry.closed || (!atEnd && Date.now() - entry.triedAt < RETRY_MS)) return
+  entry.triedAt = Date.now()
+  try {
+    entry.session = target && (await openSession(info, entry, target))
+    entry.closed = !entry.session
+  } catch (error) {
+    entry.closed = refusedForGood(error)
+    if (refusedForNow(error)) entry.key = randomUUID()
+  }
+  const id = entry.session
+  if (!id || !target) return
+  if (!entry.ended) followReplies(lastInfo.get(info.id) ?? info, id, target.account)
+  await sendRules(entry.record, getProject(target.projectId).path, target, id).catch(() => undefined)
+  const send = (done: Promise<void>, job: SessionJob) => done.then(() => job(target, id)).catch(() => undefined)
+  await entry.held.splice(0).reduce(send, Promise.resolve())
 }
 
 function linkWork(entry: Reported, info: TerminalInfo): void {
@@ -129,25 +180,18 @@ function onStatus(info: TerminalInfo): void {
   if (!entry) {
     if (info.status === 'exited') return
     if (!info.projectId || !isTrackerSessionReportingEnabled(info.projectId)) return
-    entry = { chain: Promise.resolve(), ended: false, record: newWorkRecord() }
+    entry = { chain: Promise.resolve(), ended: false, ...fresh() }
     reported.set(info.id, entry)
     const opened = entry
-    const { record } = opened
-    entry.session = openSession(info, entry).catch(() => null)
-    withSession(entry, { ...info }, async (target, id) => {
-      if (!opened.ended) followReplies(lastInfo.get(info.id) ?? info, id, target.account)
-    })
-    withSession(entry, { ...info }, async (target, id) => {
-      await startFrom(record, info)
-      await sendRules(record, getProject(target.projectId).path, target, id)
-    })
+    queue(entry, async () => begin(opened, info, await targetOf(info)))
   }
   if (entry.ended || entry.last === info.status) return
   entry.last = info.status
-  const activity = activityFor(info.status)
-  if (!activity) return
   const current = entry
   const snapshot = { ...info }
+  queue(current, () => tryToOpen(current, snapshot))
+  const activity = activityFor(info.status)
+  if (!activity) return
   withSession(current, snapshot, async (target, id) => {
     await postTrackerSessionActivity(target, id, activity.kind, activity.text)
   })
@@ -162,7 +206,11 @@ function onApproval(answered: { id: string; approval: Approval; kind: ApprovalKi
   const info = lastInfo.get(answered.id)
   if (!entry || entry.ended || !info) return
   const at = new Date()
-  withSession(entry, info, (target, id) => sendApproval(entry.record, { ...answered, at }, target, id))
+  const job: SessionJob = (target, id) => sendApproval(entry.record, { ...answered, at }, target, id)
+  queue(entry, async () => {
+    if (!entry.session && !entry.closed && entry.held.length < HELD_MAX) entry.held.push(job)
+  })
+  withSession(entry, info, job)
 }
 
 function onExit(payload: { id: string; exitCode: number }): void {
@@ -171,14 +219,17 @@ function onExit(payload: { id: string; exitCode: number }): void {
   entry.ended = true
   const info = lastInfo.get(payload.id)
   const left = endReplies(payload.id)
-  if (info) linkWork(entry, info)
+  if (info) {
+    queue(entry, () => tryToOpen(entry, info, true))
+    linkWork(entry, info)
+  }
   queue(entry, async () => {
     reported.delete(payload.id)
     lastInfo.delete(payload.id)
     if (!info?.projectId || !info.taskKey) return
-    const id = await entry.session
-    const target = id ? await trackerTarget(info.projectId, info.taskKey) : undefined
-    if (!id || !target || target.account !== entry.account) return
+    const id = entry.session
+    const target = id ? await targetOf(info) : undefined
+    if (!id || !target || target.sender !== entry.sender) return
     let state = ''
     try {
       state = readTaskState(getProject(info.projectId).path, taskDir(getProject(info.projectId).path, info.taskKey))

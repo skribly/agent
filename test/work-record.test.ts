@@ -1,13 +1,15 @@
 /*
  * The pure part of the work record sent to Skribly Tracker (CR-M0-7): the difference between two totals of a conversation
  * by model, totals that fell and came back, the price of a difference with the day of the price table, and the answers
- * given with the app's buttons. A subscription, a model without a price and Copilot never carry an amount.
+ * given with the app's buttons. A subscription, a model without a price and Copilot never carry an amount. The bodies fit
+ * the inputs of core's API.
  */
 import { describe, expect, it } from 'vitest'
 import { effectivePrices } from '../src/shared/cost'
 import { PRICES } from '../src/shared/prices'
 import { parseApproval } from '../src/shared/approval'
 import { approvalBody, highestUse, usageBody, usageSince } from '../src/shared/work-record'
+import { contractMisfits } from './helpers/tracker-contract'
 
 const at = new Date('2026-12-25T10:00:00Z')
 const counts = (input: number, output = 0, cacheWrite = 0, cacheRead = 0) => ({ input, output, cacheWrite, cacheRead })
@@ -87,6 +89,21 @@ const codexPrompt = (rows: string[]) => [
   '› 1. Yes, proceed (y)',
   '  2. No, and tell Codex what to do differently (esc)'
 ]
+
+describe('the contract with the Tracker', () => {
+  const approval = { question: 'Run it?', options: [], fingerprint: 'f', complete: true, questionWhole: true }
+
+  it('holds for a use with a price and without one, and for each answer', () => {
+    const prices = effectivePrices()
+    const use = { agent: 'claude', model, use: counts(1_000_000, 1, 2, 3), at } as const
+    const bodies = [usageBody({ ...use, paid: 'api' }, prices), usageBody({ ...use, paid: 'subscription' }, prices)]
+    expect(bodies.map((body) => body.amount === null)).toEqual([false, true])
+    expect(bodies.flatMap((body) => contractMisfits('usage', body))).toEqual([])
+    const answers = (['yes', 'always', 'no'] as const).map((kind) => approvalBody(approval, kind, at))
+    expect(answers.flatMap((body) => contractMisfits('approvals', body))).toEqual([])
+    expect(contractMisfits('usage', { ...bodies[1], cost: 1 })).toContain('usage: the API does not know cost')
+  })
+})
 
 describe('an answered approval', () => {
   const approval = {

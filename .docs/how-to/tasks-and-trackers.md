@@ -204,6 +204,27 @@ With **Report agent sessions to Skribly Tracker** the task also gets links to it
 branch and its commits when they are on `origin`, after a finished turn, and the pull request or merge request the app
 created or read for that branch.
 
+### The work record
+
+A project can also send what its agents used, so that the issue in Skribly Tracker (0.6.0 or newer) shows it on the page
+**Work record**. In the settings of the project switch on **Report agent sessions to Skribly Tracker**, then choose under
+**Work record of the agent in the Tracker** how the agents are paid for:
+
+- **Send, I have a subscription** sends the tokens and never an amount of money;
+- **Send, I pay for the API** also sends the cost by the app's price table, with the date of the prices. A model without a
+  price goes without an amount, and the Tracker says so.
+
+It is off by default for every project. A pane that belongs to a task then sends the number of tokens by model after every
+finished turn, the hash of `AGENTS.md`, and the approvals you answer with the app's buttons. Of a question and its command
+only plain words and the names of known programs, subcommands and options are sent; every value, path and address is
+hidden. An approval typed in the terminal is not in the record.
+
+A start that did not arrive, or that the Tracker refused for now (HTTP 409 when the project has reached its monthly
+limit for agents), is tried again with the next change of the pane, at most every 30 seconds, and once more when the
+pane ends. The record then holds what was used and answered meanwhile. When the account gets another token or address,
+what was not sent yet is dropped and the pane starts a new record from there, so nothing reaches somebody else's
+organisation. The app does not stop the agent and shows no notice about the limit.
+
 ### Slimmed text
 
 Mail replies that a tracker turns into comments carry the whole conversation again and again. When `TASK.md` is written,

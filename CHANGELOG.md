@@ -115,6 +115,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **A task the Tracker refused for now is still recorded.** When Skribly Tracker answered the start of an agent session with a refusal that can pass, such as a monthly limit, or could not be reached, nothing of that pane was reported any more. The app now tries again with the next change of the pane, at most every 30 seconds, and when the pane ends; the record then holds what was used and answered meanwhile. What waits is sent only with the token and the address it was recorded under: when the account gets another token, it is dropped and the pane starts a new record.
+- **Prices of Claude Opus 5.6 and Claude Sonnet 5.6.** The price table did not have them, so their tokens had no cost on the usage board and in the work record.
 - Nineteen texts that stayed Polish in every other language are translated, among them the description of free worktrees, the hint about the worktree folder, the questions before Docker images and containers are removed, and the notice that a pipeline has started. The check that finds missing translations took a sentence with a semicolon, an equals sign or a question mark after a bracket for code, and left out texts over 400 characters.
 - A private key is hidden whole while the screen is shared: the rows of its body are covered too, also when only a part of the key is on the screen or in the code editor, not just its first line.
 - A secret of a chat no longer shows in the title of a subagent, in the agent's task list, or as a half when a long command or error is shortened: it is replaced with its name before anything is cut.

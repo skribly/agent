@@ -83,6 +83,8 @@ describe('the price table', () => {
   it('maps the names in session files through the explicit alias list', () => {
     const cases: Array<[string, string | undefined]> = [
       ['claude-opus-5-5', 'claude-opus-5-5'],
+      ['claude-opus-5-6', 'claude-opus-5-6'],
+      ['claude-sonnet-5-6', 'claude-sonnet-5-6'],
       ['claude-opus-5[1m]', 'claude-opus-5'],
       ['claude-sonnet-4-5-20250929', 'claude-sonnet-4-5'],
       ['claude-haiku-4-5-20251001', 'claude-haiku-4-5'],
