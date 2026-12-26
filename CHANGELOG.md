@@ -115,6 +115,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- Nineteen texts that stayed Polish in every other language are translated, among them the description of free worktrees, the hint about the worktree folder, the questions before Docker images and containers are removed, and the notice that a pipeline has started. The check that finds missing translations took a sentence with a semicolon, an equals sign or a question mark after a bracket for code, and left out texts over 400 characters.
 - A private key is hidden whole while the screen is shared: the rows of its body are covered too, also when only a part of the key is on the screen or in the code editor, not just its first line.
 - A secret of a chat no longer shows in the title of a subagent, in the agent's task list, or as a half when a long command or error is shortened: it is replaced with its name before anything is cut.
 - A schedule whose action fails says so once and uses up that run. It used to start the failing action again every 30 seconds.
