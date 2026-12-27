@@ -4646,6 +4646,12 @@ html.sk-a11y-font body {
   max-width: 44ch;
 }
 
+.hand-over-keys {
+  margin: 0;
+  padding-inline-start: 18px;
+  overflow-wrap: anywhere;
+}
+
 .chat-mention {
   display: inline-flex;
   align-items: center;

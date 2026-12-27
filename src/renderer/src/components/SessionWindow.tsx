@@ -14,6 +14,7 @@ import { useAppearance } from '../lib/appearance'
 import { useMarkSeen } from '../lib/mark-seen'
 import { attempt, useApp } from '../store/app'
 import { AcpComposer, AcpPaneBody } from './AcpPane'
+import { HandOverNotice } from './HandOverNotice'
 import { ApprovalBar } from './ApprovalBar'
 import { PaneMessages } from './PaneMessages'
 import { PaneChanges } from './PaneChanges'
@@ -155,6 +156,7 @@ export function SessionWindow({ id }: { id: string }) {
         )}
       </main>
       <Toasts />
+      <HandOverNotice />
     </div>
   )
 }

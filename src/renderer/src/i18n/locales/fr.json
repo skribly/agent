@@ -4790,5 +4790,15 @@
   "np. npm ci (puste = nic)": "p. ex. npm ci (vide = rien)",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "Vide = github.com. GitHub Enterprise : https://github.example.com/api/v3.",
   "np. WEB, org/web, api-odjazdow": "p. ex. WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Un message de Skribly Tracker attend. Clique pour ouvrir le panneau."
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Un message de Skribly Tracker attend. Clique pour ouvrir le panneau.",
+  "W tekście jest klucz": "Le texte contient une clé",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "Rien n’a encore été envoyé. Avec le texte, l’agent recevrait",
+  "Wyślij mimo to": "Envoyer quand même",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "Cet accord ne vaut que pour ce message.",
+  "Klucz prywatny": "Clé privée",
+  "Konto usługi (JSON)": "Compte de service (JSON)",
+  "Znalezione klucze": "Clés trouvées",
+  "Tekst nie został cały sprawdzony": "Le texte n’a pas été vérifié en entier",
+  "Nic nie zostało jeszcze wysłane.": "Rien n’a encore été envoyé.",
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Le texte est très long : seul son début a été vérifié. Le reste peut aussi contenir une clé."
 }

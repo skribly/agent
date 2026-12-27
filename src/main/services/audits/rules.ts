@@ -4,15 +4,23 @@
  * The rules have no dependencies, so the audit works at once and offline (except the OSV vulnerability database).
  */
 import { KEY_SHAPES, maskKey } from '@shared/secret-text'
+import { webTokens } from '@shared/token-ranges'
 import type { AuditFinding, Severity } from '@shared/types'
 
 interface Rule {
   id: string
   title: string
   severity: Severity
-  re: RegExp
+  re: { exec: (line: string) => ArrayLike<string> | null }
   fix: string
   files?: RegExp
+}
+
+const WEB_TOKEN: Rule['re'] = {
+  exec: (line) => {
+    const [range] = webTokens(line)
+    return range ? [line.slice(...range)] : null
+  }
 }
 
 export const SECRET_RULES: Rule[] = [
@@ -83,7 +91,7 @@ export const SECRET_RULES: Rule[] = [
     id: 'jwt',
     title: 'Token JWT w kodzie',
     severity: 'medium',
-    re: KEY_SHAPES.JWT,
+    re: WEB_TOKEN,
     fix: 'Nie zapisuj tokenów w kodzie; pobieraj je w czasie działania.'
   },
   {

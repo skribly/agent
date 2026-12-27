@@ -3,11 +3,15 @@
  * a technology, their scopes, the checks every addition passes before it is stored, and the one-file bundle used by
  * export and import. Pure functions only, no Node and no DOM, because this file is compiled into both the main
  * process and the renderer. The rules that keep secrets out live here: text that looks like a key, a token or a
- * password is refused, and an MCP entry names the environment variable to read instead of holding a value. It also
+ * password is refused, and an MCP entry names the environment variable to read instead of holding a value.
+ * The screen mask and the work record use the same rules on texts of any length, so no rule may read a run of signs again
+ * from each of its places: a rule is a pattern that begins once in a run, or a search of token-ranges.ts. It also
  * holds the rough token estimate shown next to additions and the read-only check report that repeats the save checks.
  *
  * The tokens added to every task are rules and skills only, because a prompt is sent when the person asks for it.
  */
+import type { TextRange } from './pem-text'
+import { urlCredentials, webTokens } from './token-ranges'
 
 export type AdditionKind = 'prompt' | 'rule' | 'skill' | 'mcp' | 'command'
 
@@ -210,8 +214,9 @@ export const enabledTokens = (
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
 const MCP_NAME = /^[\w.-]{1,64}$/
 const PLACEHOLDER = '(?!\\$|\\{|<|%|process\\.|os\\.|env[:.]|your|example|changeme|xxx|\\*{3})'
+const KEY_WORD = '(?:token|secret|passw(?:or)?d|api[_-]?key|apikey|private[_-]?key|access[_-]?key)'
 
-const SECRET_PATTERNS: Array<[string, RegExp]> = [
+const SECRET_PATTERNS: Array<[label: string, rule: RegExp | ((text: string) => TextRange[])]> = [
   ['private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   ['api key', /\b(?:sk|pk|rk)-(?:ant-|proj-|live-|test-)?[A-Za-z0-9_-]{20,}/],
   ['github token', /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})/],
@@ -221,40 +226,40 @@ const SECRET_PATTERNS: Array<[string, RegExp]> = [
   ['aws key', /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
   ['slack token', /\bxox[abprs]-[A-Za-z0-9-]{10,}/],
   ['google key', /\bAIza[0-9A-Za-z_-]{35}/],
-  ['jwt', /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/],
+  ['jwt', (text) => webTokens(text, true)],
   ['bearer token', new RegExp(`\\bBearer\\s+${PLACEHOLDER}[A-Za-z0-9._~+/-]{20,}=*`)],
-  ['credentials in url', /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@$]+:(?!\$|\{)[^\s/@]+@/i],
+  ['credentials in url', urlCredentials],
   [
     'token in url',
     new RegExp(`[?&](?:access_)?(?:token|key|api_?key|secret|password|auth)=${PLACEHOLDER}[^&\\s]{8,}`, 'i')
   ],
   [
     'secret flag',
-    new RegExp(
-      `(?:^|\\s)--[\\w-]*(?:token|secret|passw(?:or)?d|api[_-]?key|apikey|private[_-]?key|access[_-]?key)[\\w-]*\\s+["']?(?!-)${PLACEHOLDER}[^\\s"',;]{8,}`,
-      'i'
-    )
+    new RegExp(`(?:^|\\s)--(?=[\\w-]*${KEY_WORD})[\\w-]*\\s+["']?(?!-)${PLACEHOLDER}[^\\s"',;]{8,}`, 'i')
   ],
   [
     'secret assignment',
     new RegExp(
-      `\\b[\\w.-]*(?:token|secret|passw(?:or)?d|api[_-]?key|apikey|private[_-]?key|access[_-]?key)[\\w.-]*["']?\\s*[:=]\\s*["']?${PLACEHOLDER}[^\\s"',;]{12,}`,
+      `\\b(?<=(?<![\\w.-])[.-]*)(?=[\\w.-]*${KEY_WORD})[\\w.-]*["']?\\s*[:=]\\s*["']?${PLACEHOLDER}[^\\s"',;]{12,}`,
       'i'
     )
   ]
 ]
 
 export function findSecret(text: string): string | undefined {
-  for (const [label, re] of SECRET_PATTERNS) if (re.test(text)) return label
+  for (const [label, rule] of SECRET_PATTERNS)
+    if (typeof rule === 'function' ? rule(text).length : rule.test(text)) return label
   return undefined
 }
 
-export function secretRanges(text: string): Array<[start: number, end: number]> {
-  return SECRET_PATTERNS.flatMap(([, re]) =>
-    Array.from(text.matchAll(new RegExp(re.source, `${re.flags}g`)), (m): [number, number] => [
-      m.index,
-      m.index + m[0].length
-    ])
+export function secretRanges(text: string): TextRange[] {
+  return SECRET_PATTERNS.flatMap(([, rule]) =>
+    typeof rule === 'function'
+      ? rule(text)
+      : Array.from(text.matchAll(new RegExp(rule.source, `${rule.flags}g`)), (m): TextRange => [
+          m.index,
+          m.index + m[0].length
+        ])
   )
 }
 

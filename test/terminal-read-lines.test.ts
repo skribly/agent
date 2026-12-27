@@ -1,7 +1,7 @@
 /*
  * Tests of the line count of readTerminal on a real shell pane: a count that is not a finite number (NaN, or text)
  * returns the default of 60 lines, because Math.min and Math.max keep NaN and the screen then returned its whole
- * scrollback. A valid count is kept.
+ * scrollback. A valid count is kept. The shell gets time to start, because its profile can be slow on a busy computer.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -27,8 +27,8 @@ beforeAll(async () => {
     await new Promise((r) => setTimeout(r, 100))
     return waitForOutput(until)
   }
-  await waitForOutput(Date.now() + 5000)
-})
+  await waitForOutput(Date.now() + 25_000)
+}, 30_000)
 
 afterAll(() => {
   killTerminal(id)

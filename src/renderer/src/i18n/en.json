@@ -4790,5 +4790,15 @@
   "np. npm ci (puste = nic)": "e.g. npm ci (empty = nothing)",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "Empty = github.com. GitHub Enterprise: https://github.example.com/api/v3.",
   "np. WEB, org/web, api-odjazdow": "e.g. WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "A message from Skribly Tracker waits. Click to go to the pane."
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "A message from Skribly Tracker waits. Click to go to the pane.",
+  "W tekście jest klucz": "The text holds a key",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "Nothing has been sent yet. With the text the agent would get",
+  "Wyślij mimo to": "Send anyway",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "This choice is for this one message only.",
+  "Klucz prywatny": "Private key",
+  "Konto usługi (JSON)": "Service account (JSON)",
+  "Znalezione klucze": "Keys found",
+  "Tekst nie został cały sprawdzony": "The text was not checked whole",
+  "Nic nie zostało jeszcze wysłane.": "Nothing has been sent yet.",
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "The text is very long, so only its beginning was checked. The rest may hold a key too."
 }

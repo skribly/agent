@@ -16,6 +16,7 @@ import type { AgentId } from '@shared/types'
 import { api } from '../../lib/api'
 import { formatShortcut } from '../../lib/shortcuts'
 import { attempt, useApp } from '../../store/app'
+import { mayHandOver } from '../../store/hand-over'
 import { useLayout } from '../../store/layout'
 import { AgentAvatar, AGENT_NAMES, Modal } from '../ui'
 import { avatarOf, liveAgents, norm, STATUS } from './AgentSend'
@@ -54,7 +55,7 @@ export function ReviewSend({ notes, onClose, onSent }: { notes: DiffNote[]; onCl
 
   const send = () =>
     attempt(async () => {
-      if (!target || !message || busy) return
+      if (!target || !message || busy || !(await mayHandOver(message))) return
       setBusy(true)
       try {
         if (target.type === 'term') {

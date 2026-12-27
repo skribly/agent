@@ -14,6 +14,7 @@ import { Button, IconButton } from '@skribly/ui/actions'
 import { api } from '../lib/api'
 import { dateTime } from '../lib/format'
 import { attempt, useApp } from '../store/app'
+import { mayHandOver } from '../store/hand-over'
 
 const rests = (t: TerminalInfo): boolean => t.status === 'idle' || t.status === 'done'
 
@@ -37,6 +38,7 @@ export function PaneMessages({ t }: { t: TerminalInfo }) {
   if (!t.messages?.length) return null
   const act = (message: PaneMessage, action: PaneMessageAction) =>
     void attempt(async () => {
+      if (action === 'now' && !(await mayHandOver(message.text, message.keys))) return
       const done = await api.termMessage(t.id, message.id, action)
       if (!done) useApp.getState().toast('info', 'Agent nie może teraz przyjąć wiadomości. Nic nie wysłano.')
     })
