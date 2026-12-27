@@ -3448,7 +3448,7 @@
   "Nazwa modelu zawiera niedozwolone znaki.": "Ein Modellname enthält nicht erlaubte Zeichen.",
   "Zaufaj magazynowi certyfikatów systemu": "Dem Zertifikatspeicher des Systems vertrauen",
   "Do certyfikatów wbudowanych w aplikację dodaje certyfikaty główne systemu (także firmowe), żeby trackery i serwisy za firmowym VPN albo proxy z inspekcją TLS działały. Certyfikaty są czytane z systemu i trzymane tylko w pamięci; połączenie z niezaufanym certyfikatem nadal jest odrzucane. Panele agentów dostają NODE_USE_SYSTEM_CA=1. Zmiana dotyczy agentów uruchomionych po niej. Domyślnie włączone.": "Fügt den in die App eingebauten Zertifikaten die Stammzertifikate des Systems hinzu (auch firmeneigene), damit Tracker und Dienste hinter einem Firmen-VPN oder einem Proxy mit TLS-Inspektion funktionieren. Die Zertifikate werden aus dem System gelesen und nur im Arbeitsspeicher gehalten; eine Verbindung mit einem nicht vertrauenswürdigen Zertifikat wird weiterhin abgelehnt. Agent-Bereiche erhalten NODE_USE_SYSTEM_CA=1. Eine Änderung gilt für Agents, die danach gestartet werden. Standardmäßig aktiv.",
-  "Nowa etykieta": "Neue Beschriftung",
+  "Nowa etykieta": "Neues Label",
   "Etykieta:": "Label:",
   "Edytuj tekst": "Text bearbeiten",
   "Edytuj własne zadanie": "Eigene Aufgabe bearbeiten",
