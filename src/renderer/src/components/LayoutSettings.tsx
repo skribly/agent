@@ -253,6 +253,23 @@ export function LayoutSettings({ settings }: { settings: Settings }) {
             ]}
           />
         </PrefRow>
+        <PrefRow
+          title="Szerokość czatu"
+          text="Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości."
+          setting="chatWidth"
+        >
+          <Segmented
+            label="Szerokość czatu"
+            size="sm"
+            value={settings.chatWidth}
+            onChange={(chatWidth) => save({ chatWidth })}
+            options={[
+              { value: 'standard', label: 'Standardowa' },
+              { value: 'wide', label: 'Szeroka' },
+              { value: 'full', label: 'Pełna' }
+            ]}
+          />
+        </PrefRow>
       </div>
       <h3 style={{ margin: '22px 0 8px' }}>Skróty klawiszowe</h3>
       <p className="small muted" style={{ marginBottom: 8 }}>

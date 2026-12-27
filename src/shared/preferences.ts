@@ -25,6 +25,8 @@ export type UiFont = (typeof UI_FONTS)[number]
 export const SIDEBAR_WIDTHS = ['narrow', 'normal', 'wide'] as const
 export type SidebarWidth = (typeof SIDEBAR_WIDTHS)[number]
 export const CHAT_OPENS = ['end', 'last-message'] as const
+export const CHAT_WIDTHS = ['standard', 'wide', 'full'] as const
+export type ChatWidth = (typeof CHAT_WIDTHS)[number]
 export type ChatOpens = (typeof CHAT_OPENS)[number]
 export const DATE_ORDERS = ['auto', 'dmy', 'mdy', 'iso'] as const
 export type DateOrder = (typeof DATE_ORDERS)[number]
@@ -87,6 +89,7 @@ export interface Preferences {
   startupView: string
   searchEngine: SearchEngine
   chatOpensAt: ChatOpens
+  chatWidth: ChatWidth
 }
 
 export type PreferenceKey = keyof Preferences
@@ -108,7 +111,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   tray: { show: true, closeToTray: false },
   startupView: 'home',
   searchEngine: 'duckduckgo',
-  chatOpensAt: 'end'
+  chatOpensAt: 'end',
+  chatWidth: 'standard'
 }
 
 export const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES) as PreferenceKey[]
@@ -261,7 +265,8 @@ export function normalizePreferences(value: unknown): Preferences {
     startupView:
       typeof raw.startupView === 'string' && /^[a-z]{2,20}$/.test(raw.startupView) ? raw.startupView : 'home',
     searchEngine: oneOf(SEARCH_ENGINES, raw.searchEngine, d.searchEngine),
-    chatOpensAt: oneOf(CHAT_OPENS, raw.chatOpensAt, d.chatOpensAt)
+    chatOpensAt: oneOf(CHAT_OPENS, raw.chatOpensAt, d.chatOpensAt),
+    chatWidth: oneOf(CHAT_WIDTHS, raw.chatWidth, d.chatWidth)
   }
 }
 

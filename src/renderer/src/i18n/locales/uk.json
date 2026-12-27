@@ -4800,5 +4800,10 @@
   "Znalezione klucze": "Знайдені ключі",
   "Tekst nie został cały sprawdzony": "Текст перевірено не повністю",
   "Nic nie zostało jeszcze wysłane.": "Ще нічого не надіслано.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Текст дуже довгий, тому перевірено лише його початок. У решті теж може бути ключ."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Текст дуже довгий, тому перевірено лише його початок. У решті теж може бути ключ.",
+  "Szerokość czatu": "Ширина чату",
+  "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "На широкій панелі повідомлення можуть займати більше місця, ніж нинішні 88% ширини.",
+  "Standardowa": "Стандартна",
+  "Szeroka": "Широка",
+  "Pełna": "Повна"
 }

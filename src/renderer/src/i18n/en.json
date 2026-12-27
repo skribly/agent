@@ -4800,5 +4800,10 @@
   "Znalezione klucze": "Keys found",
   "Tekst nie został cały sprawdzony": "The text was not checked whole",
   "Nic nie zostało jeszcze wysłane.": "Nothing has been sent yet.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "The text is very long, so only its beginning was checked. The rest may hold a key too."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "The text is very long, so only its beginning was checked. The rest may hold a key too.",
+  "Szerokość czatu": "Chat width",
+  "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "On a wide panel, messages can take more room than today's 88% of the width.",
+  "Standardowa": "Standard",
+  "Szeroka": "Wide",
+  "Pełna": "Full"
 }

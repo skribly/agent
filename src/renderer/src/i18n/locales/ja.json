@@ -4800,5 +4800,10 @@
   "Znalezione klucze": "見つかったキー",
   "Tekst nie został cały sprawdzony": "テキスト全体は確認されていません",
   "Nic nie zostało jeszcze wysłane.": "まだ何も送信されていません。",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "テキストが非常に長いため、先頭だけを確認しました。残りにもキーが含まれている可能性があります。"
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "テキストが非常に長いため、先頭だけを確認しました。残りにもキーが含まれている可能性があります。",
+  "Szerokość czatu": "チャットの幅",
+  "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "広いパネルでは、メッセージが現在の幅の 88% より広い範囲を使えます。",
+  "Standardowa": "標準",
+  "Szeroka": "広い",
+  "Pełna": "全幅"
 }
