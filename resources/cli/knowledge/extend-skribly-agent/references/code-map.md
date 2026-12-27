@@ -262,6 +262,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
 - `chat-queue.ts`: Pure helpers for the queue of a chat: moving a waiting message up or down, and taking one out to send it now.
 - `chat-quote.ts`: Pure helpers for quoting something in the next prompt: a span of an agent answer becomes a Markdown blockquote, and lines of a file or of a diff become a code block under their path and line range.
+- `chat-reply.ts`: Reply to one earlier answer: the Reply action on an agent answer marks that answer for the next message, and the sent message carries the answer as a Markdown blockquote under a short lead, so in a long chat it is clear which answer the message is about.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
 - `chat-scroll.ts`: When a chat thread follows its end.
 - `chat-secrets.ts`: Secrets of a chat message.

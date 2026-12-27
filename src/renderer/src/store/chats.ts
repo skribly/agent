@@ -35,6 +35,7 @@ import { endSubagent, isSubagentTool, startSubagent, stopSubagents, type Subagen
 import { parseIssueLink, type IssueLink } from '@shared/github-issues'
 import { api, on } from '../lib/api'
 import { quoteBlock } from '@shared/chat-quote'
+import { withReply } from '@shared/chat-reply'
 import { parseChatGoal, withGoal, type ChatGoal } from '@shared/chat-goal'
 import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@shared/chat-rewind'
 import { forkMessages, forkTitle } from '@shared/chat-fork'
@@ -123,6 +124,9 @@ interface ChatState {
   sendQueuedNow: (id: string, index: number) => Promise<boolean>
   close: (id: string) => void
   composerInsert?: ComposerInsert
+  replies: Record<string, string>
+  replyTo: (chatId: string, index: number) => void
+  clearReply: (chatId: string) => void
   projectQuote: { projectId: string; chunk: string } | undefined
   quoteInto: (chatId: string, span: string) => void
   quoteForProject: (projectId: string, chunk: string) => void
@@ -139,6 +143,19 @@ export const useChats = create<ChatState>((set, get) => ({
   chats: [],
   loaded: false,
   projectQuote: undefined,
+  replies: {},
+  replyTo: (chatId, index) => {
+    const chat = get().chats.find((c) => c.id === chatId)
+    const message = chat?.messages[index]
+    if (!message || message.role !== 'agent' || !message.text.trim()) return
+    set({ replies: { ...get().replies, [chatId]: message.text } })
+  },
+  clearReply: (chatId) => {
+    if (!(chatId in get().replies)) return
+    const replies = { ...get().replies }
+    delete replies[chatId]
+    set({ replies })
+  },
   load: async () => {
     if (get().loaded) return
     const saved = await api.chatsGet().catch(() => [])
@@ -158,8 +175,10 @@ export const useChats = create<ChatState>((set, get) => ({
   send: async (id, plain, files = [], extra) => {
     const chat = get().chats.find((c) => c.id === id)
     if (!chat || (!plain.trim() && !files.length)) return
-    let text = plain
-    if (chat.busy && extra?.context) text = `${plain}${extra.context}`
+    const answer = get().replies[id]
+    if (answer !== undefined) get().clearReply(id)
+    let text = withReply(plain, answer)
+    if (chat.busy && extra?.context) text = `${text}${extra.context}`
     if (chat.busy) {
       const state = await api.chatSteerState(id).catch(() => ({ busy: true, injectable: false }))
       const decision = decideSteer({ busy: true, steer: chat.steer, injectable: state.injectable })

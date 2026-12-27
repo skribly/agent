@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Reply to one earlier answer.** **Reply** on an agent answer puts a **Replying to** bar above the composer that names the answer, and the next message sent in that chat carries the answer as a quote, so in a long chat it is clear which answer a message is about. The bar can be cancelled.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

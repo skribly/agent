@@ -4800,5 +4800,8 @@
   "Znalezione klucze": "找到的密钥",
   "Tekst nie został cały sprawdzony": "文本未完整检查",
   "Nic nie zostało jeszcze wysłane.": "尚未发送任何内容。",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "文本很长，因此只检查了开头。其余部分也可能包含密钥。"
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "文本很长，因此只检查了开头。其余部分也可能包含密钥。",
+  "Odpowiedz": "回复",
+  "Odpowiadasz na": "回复",
+  "Anuluj odpowiedź": "取消回复"
 }
