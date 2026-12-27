@@ -3,7 +3,8 @@
  * from BEGIN to END, a BEGIN without its END with the rows of the body under it, and an END without its BEGIN with the
  * rows above it. pemBodies knows a body without either line by three full rows of base64, or by one long run of it when
  * a terminal wrapped the rows; that can also be a certificate or an image, so it suits hiding, not a claim about a key.
- * Rows may carry a line number, a quote mark or the edge of a box before them.
+ * Rows may carry a line number, a quote mark or the edge of a box before them. A row can hold many markers, so the rows
+ * below a BEGIN are read only as far as the next marker, and the rows above an END once for all markers of its row.
  */
 export type TextRange = [start: number, end: number]
 
@@ -47,9 +48,9 @@ function rowAt(rows: readonly Row[], at: number): number {
 const isMixed = (body: string): boolean => /[a-z]/.test(body) && /[A-Z]/.test(body) && /\d/.test(body)
 const isFull = ({ body }: Row): boolean => body.length >= PEM_ROW && PEM_BODY.test(body)
 
-function bodyBelow(rows: readonly Row[], from: number): number {
+function bodyBelow(rows: readonly Row[], from: number, to: number): number {
   let last = from - 1
-  for (let i = from; i < rows.length; i++) {
+  for (let i = from; i <= to; i++) {
     const { body } = rows[i]
     if (isFull(rows[i]) || PEM_HEADER.test(body)) last = i
     else if (body) return PEM_BODY.test(body) ? i : last
@@ -82,9 +83,10 @@ export function pemBlocks(text: string): TextRange[] {
   const found: TextRange[] = []
   const rows = rowsOf(text)
   let begin: RegExpExecArray | undefined
+  let above = { row: -1, start: 0 }
   const open = (edge: RegExpExecArray, limit: number): void => {
     const row = rowAt(rows, edge.index)
-    const last = bodyBelow(rows, row + 1)
+    const last = bodyBelow(rows, row + 1, rowAt(rows, limit))
     found.push([edge.index, Math.min(limit, Math.max(rows[Math.max(row, last)].end, edge.index + edge[0].length))])
   }
   for (const edge of text.matchAll(PEM_EDGE)) {
@@ -97,8 +99,8 @@ export function pemBlocks(text: string): TextRange[] {
       begin = undefined
     } else {
       const row = rowAt(rows, edge.index)
-      const first = bodyAbove(rows, row)
-      found.push([first < row ? rows[first].start : rows[row].start, end])
+      if (above.row !== row) above = { row, start: rows[bodyAbove(rows, row)].start }
+      found.push([above.start, end])
     }
   }
   if (begin) open(begin, text.length)
