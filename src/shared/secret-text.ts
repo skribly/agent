@@ -5,6 +5,7 @@
  * each, also when the end was cut off; the block has to hold a body, so a mention of its first line is not a key.
  * A web token (JWT) has no pattern here, because token-ranges.ts finds it.
  * A text can come from a guest or a tracker, so no pattern may read a long run of signs again from each of its places.
+ * Ranges of private keys that begin at one place are checked for a body only in the part that is new.
  * keysIn reads the first MAX_CHECKED characters of a text and says so when there is more.
  */
 import { pemBlocks } from './pem-text'
@@ -35,7 +36,8 @@ const EXAMPLE = /example|placeholder|changeme|your[_-]|xxxx|\*{3}|•{3}/i
 
 const ACCOUNT = /\\{0,3}"type\\{0,3}"\s{0,20}:\s{0,20}\\{0,3}"service_account\\{0,3}"/g
 const ACCOUNT_REACH = 10_000
-const KEY_BODY = /[A-Za-z0-9+/=]{30}/
+const BODY_LENGTH = 30
+const KEY_BODY = new RegExp(`[A-Za-z0-9+/=]{${BODY_LENGTH}}`)
 
 function accountAt(text: string, at: number): [start: number, end: number] | undefined {
   const from = Math.max(0, at - ACCOUNT_REACH)
@@ -57,7 +59,13 @@ function findBlocks(text: string): KeyHit[] {
     const range = accountAt(text, m.index)
     if (range) add(range[0], range[1], 'SERVICE_ACCOUNT')
   }
-  for (const [start, end] of pemBlocks(text)) if (KEY_BODY.test(text.slice(start, end))) add(start, end, 'PRIVATE_KEY')
+  const checked = new Map<number, number>()
+  for (const [start, end] of pemBlocks(text)) {
+    if (hits.some((h) => start < h.end && end > h.start)) continue
+    const from = Math.max(start, (checked.get(start) ?? 0) - BODY_LENGTH)
+    if (KEY_BODY.test(text.slice(from, end))) hits.push({ start, end, label: 'PRIVATE_KEY' })
+    else checked.set(start, end)
+  }
   return hits
 }
 

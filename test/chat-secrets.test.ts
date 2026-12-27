@@ -82,6 +82,7 @@ const account = (body: string) =>
   )
 const labels = (text: string) => findKeys(text).map((h) => h.label)
 
+const ranges = (text: string) => pemBlocks(text).map(([from, to]) => text.slice(from, to))
 const long = (part: string) => part.repeat(Math.ceil(400_000 / part.length))
 
 describe('keys of many lines', () => {
@@ -185,6 +186,35 @@ describe('keys of many lines', () => {
       }
     expect(slow).toEqual([])
   }, 60_000)
+
+  it('stays fast on many markers in one row, with long rows below or above them', () => {
+    const half = (part: string) => long(part).slice(0, 200_000)
+    const [begins, ends] = [half(edge('BEGIN')), half(edge('END'))]
+    const texts = {
+      'empty rows below': `${begins}${half('\n')}`,
+      'full rows below': `${begins}\n${half(`${rows[0]}\n`)}`,
+      'full rows above': `${half(`${rows[0]}\n`)}${ends}`,
+      'headers beside': long(`Key: ${edge('BEGIN')}\n`),
+      'no body at all': long(edge('END')),
+      'a body late in the row': `${edge('END')}${half('a-')}${'A'.repeat(31)}${ends}`
+    }
+    const slow: string[] = []
+    for (const [name, text] of Object.entries(texts))
+      for (const letter of ['', 'ż']) {
+        const started = performance.now()
+        findKeys(`${letter}${text}`)
+        if (performance.now() - started > 2500) slow.push(`${letter} ${name}`)
+      }
+    expect(slow).toEqual([])
+  }, 240_000)
+
+  it('gives each of several markers in one row its own range', () => {
+    const [begin, end] = [edge('BEGIN'), edge('END')]
+    expect(ranges(`${begin} ${begin}\n${rows[0]}\n\nThe end.`)).toEqual([`${begin} `, `${begin}\n${rows[0]}`])
+    expect(ranges(`x\n${rows[0]}\n${end} ${end}`)).toEqual([`${rows[0]}\n${end}`, `${rows[0]}\n${end} ${end}`])
+    expect(ranges(`${begin}\n${rows[0]}\n${rows[1]} ${begin}`)).toEqual([`${begin}\n${rows[0]}`, begin])
+    expect(ranges(`${begin}\n${rows[0]}\nKey: ${begin}`)).toEqual([`${begin}\n${rows[0]}\nKey: `, begin])
+  })
 
   it('finds a web token at the start of a diff line, after a sign and after a word with a hyphen', () => {
     const token = ['eyJhbGciOiJIUzI1', 'eyJzdWIiOiIxMjM0', 'c2lnbmF0dXJl'].join('.')
