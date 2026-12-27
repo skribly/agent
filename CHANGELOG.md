@@ -4,7 +4,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
-## [1.3.0]
+## [1.3.0] - 2026-12-27
 
 ### Added
 
