@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Shell commands from the chat.** A message that starts with `!` in the chat composer runs as a shell command in a terminal of the chat's folder, and the chat shows the command, its output and a non-zero exit code. The command is not sent to the agent. A command that runs longer than two minutes is stopped.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

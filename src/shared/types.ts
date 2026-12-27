@@ -233,6 +233,8 @@ export type AgentId =
   | 'goose'
   | 'crush'
   | 'kimi'
+import type { ShellResult } from './chat-shell'
+
 export type SessionKind = AgentId | 'shell' | `custom:${string}`
 
 export interface CustomAgent {
@@ -1352,6 +1354,7 @@ export interface Api {
   sessionSettleActions(id: string): Promise<SettleRun>
   termExplain(id: string): Promise<DetectionExplain>
   termRead(id: string, lines?: number): Promise<string>
+  chatShell(cwd: string, command: string, projectId?: string): Promise<ShellResult>
   termRename(id: string, title: string): Promise<TerminalInfo>
   layoutGet(): Promise<unknown>
   layoutSet(layout: unknown): Promise<void>

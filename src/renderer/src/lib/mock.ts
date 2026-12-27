@@ -7273,6 +7273,9 @@ export const mockApi: Api = {
     await tick()
     return explain(getSim(id))
   },
+  async chatShell(_cwd, command) {
+    return { output: `demo: ${command}`, exitCode: 0 }
+  },
   async termRead(id, lines = 40) {
     return screenLines(getSim(id).buffer).slice(-lines).join('\n')
   },

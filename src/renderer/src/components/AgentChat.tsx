@@ -56,6 +56,7 @@ import {
   Trash2,
   X
 } from 'lucide-react'
+import { shellCommand } from '@shared/chat-shell'
 import { modeWithinPolicy } from '@shared/agent-policy'
 import { quietRows, toolLog, type ActivityRow } from '@shared/chat-activity'
 import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
@@ -226,7 +227,7 @@ const MessageRow = memo(function MessageRow({
       <span>{m.text}</span>
     </div>
   ) : m.role === 'tool' ? (
-    <div className="tool-line">▸ {note ? <span>{m.text}</span> : m.text}</div>
+    <div className={`tool-line${m.shell ? ' chat-shell' : ''}`}>▸ {note ? <span>{m.text}</span> : m.text}</div>
   ) : m.role === 'error' ? (
     <div className="tool-line" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
       {m.text}
@@ -570,7 +571,7 @@ function ChatPrWatch({ chat }: { chat: Chat }) {
 }
 
 export function ChatComposer({ chat }: { chat: Chat }) {
-  const { send, stop, patch, composerInsert, freshContext } = useChats()
+  const { send, stop, patch, composerInsert, freshContext, runShell } = useChats()
   const { toolbox, loading, refresh } = useToolbox(chat.agent, chat.cwd)
   useChatAutoCompact(chat)
   const compactAt = useApp((s) => s.settings?.compactAt ?? 0)
@@ -800,6 +801,13 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     if (sending.current || (!value && !files.length)) return
     if (chat.busy && (value === '/clear' || value === '/new' || /^\/model\s/.test(value))) return
     if (value === '/clear' || value === '/new') return (newConversation(), setText(''))
+    const command = shellCommand(value)
+    if (command) {
+      setText('')
+      setHistoryAt(null)
+      void attempt(() => runShell(chat.id, command))
+      return
+    }
     const model = /^\/model\s+(\S+)$/.exec(value)?.[1]
     if (model) return (patch(chat.id, { model }), setText(''))
     if (thenNext === true) window.dispatchEvent(new CustomEvent('skribly:next-waiting', { detail: { from: chat.id } }))
