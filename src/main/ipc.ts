@@ -814,6 +814,7 @@ const handlers: Api = {
 
   filesTree: async (projectId) => files.tree(cwdOf(projectId)),
   fileRead: async (projectId, file) => files.read(cwdOf(projectId), file),
+  filePreview: async (projectId, file) => files.preview(cwdOf(projectId), file),
   fileWrite: async (projectId, file, content) => files.write(cwdOf(projectId), file, content),
   fileStat: async (projectId, file) => files.stat(cwdOf(projectId), file),
   searchText: async (projectId, query, opts) => searchText(cwdOf(projectId), query, isRecord(opts) ? opts : {}),

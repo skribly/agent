@@ -4800,5 +4800,7 @@
   "Znalezione klucze": "Clés trouvées",
   "Tekst nie został cały sprawdzony": "Le texte n’a pas été vérifié en entier",
   "Nic nie zostało jeszcze wysłane.": "Rien n’a encore été envoyé.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Le texte est très long : seul son début a été vérifié. Le reste peut aussi contenir une clé."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Le texte est très long : seul son début a été vérifié. Le reste peut aussi contenir une clé.",
+  "Plik jest za duży do podglądu": "Le fichier est trop volumineux pour l'aperçu",
+  "Nie udało się pokazać pliku": "Le fichier n'a pas pu être affiché"
 }

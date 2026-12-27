@@ -27,7 +27,7 @@ export const CONTENT_SECURITY_POLICY = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https://translate.googleapis.com https://api.mymemory.translated.net",
-  "frame-src 'self' https: http:",
+  "frame-src 'self' blob: https: http:",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'"

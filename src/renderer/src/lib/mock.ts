@@ -8119,6 +8119,10 @@ export const mockApi: Api = {
     const project = getProject(projectId)
     return { content: contentOf(project, path), language: languageOf(path) }
   },
+  async filePreview() {
+    await tick()
+    return null
+  },
   async fileWrite(projectId, path, content) {
     await tick()
     const project = getProject(projectId)

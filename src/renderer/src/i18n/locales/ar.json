@@ -4800,5 +4800,7 @@
   "Znalezione klucze": "المفاتيح التي عُثر عليها",
   "Tekst nie został cały sprawdzony": "لم يُفحص النص كاملًا",
   "Nic nie zostało jeszcze wysłane.": "لم يُرسل شيء بعد.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "النص طويل جدًا، لذلك فُحصت بدايته فقط. قد يحتوي الباقي على مفتاح أيضًا."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "النص طويل جدًا، لذلك فُحصت بدايته فقط. قد يحتوي الباقي على مفتاح أيضًا.",
+  "Plik jest za duży do podglądu": "الملف كبير جداً للمعاينة",
+  "Nie udało się pokazać pliku": "تعذر عرض الملف"
 }

@@ -4800,5 +4800,7 @@
   "Znalezione klucze": "Gefundene Schlüssel",
   "Tekst nie został cały sprawdzony": "Der Text wurde nicht ganz geprüft",
   "Nic nie zostało jeszcze wysłane.": "Es wurde noch nichts gesendet.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Der Text ist sehr lang, daher wurde nur sein Anfang geprüft. Auch der Rest kann einen Schlüssel enthalten."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Der Text ist sehr lang, daher wurde nur sein Anfang geprüft. Auch der Rest kann einen Schlüssel enthalten.",
+  "Plik jest za duży do podglądu": "Die Datei ist zu groß für die Vorschau",
+  "Nie udało się pokazać pliku": "Die Datei konnte nicht angezeigt werden"
 }

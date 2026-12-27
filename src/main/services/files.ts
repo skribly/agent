@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { FileNode } from '@shared/types'
 import { git, isRepo, languageOf } from './git'
+import { filePreviewKind, filePreviewMime, PREVIEW_LIMIT_BYTES, type FilePreviewKind } from '@shared/file-preview'
 
 const SKIP = new Set([
   'node_modules',
@@ -146,4 +147,18 @@ export function stat(root: string, rel: string): { mtimeMs: number; size: number
   } catch {
     return null
   }
+}
+
+export function preview(
+  root: string,
+  rel: string
+): { kind: FilePreviewKind; url: string } | { kind: FilePreviewKind; tooLarge: true } | null {
+  const kind = filePreviewKind(rel)
+  const mime = filePreviewMime(rel)
+  if (!kind || !mime) return null
+  const full = inside(root, rel)
+  const info = fs.statSync(full)
+  if (!info.isFile()) return null
+  if (info.size > PREVIEW_LIMIT_BYTES) return { kind, tooLarge: true }
+  return { kind, url: 'data:' + mime + ';base64,' + fs.readFileSync(full).toString('base64') }
 }

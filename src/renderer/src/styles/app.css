@@ -4662,3 +4662,10 @@ html.sk-a11y-font body {
   border-radius: 999px;
   font-size: 11px;
 }
+
+.file-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}

@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Preview images and PDF files.** An image (PNG, JPEG, GIF, WebP, BMP, SVG, ICO or AVIF) or a PDF opened from the file tree is shown in the Code view instead of the note that the file is too large or binary. Files over 25 MB are not previewed. An SVG is shown as an image, so a script in it does not run.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added
