@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Drag a file out of the app.** A file in the file tree of the Code view can be dragged into the file manager or another app. The other app gets a copy of the file, and the project file stays where it is.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added
