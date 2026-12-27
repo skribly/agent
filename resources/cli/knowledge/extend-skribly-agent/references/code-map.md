@@ -484,6 +484,7 @@ Shared React components.
 - `RemoteViewSettings.tsx`: The Settings card of the remote view in the "Sesje i sterowanie" section.
 - `SessionGroups.tsx`: Named groups of agent sessions in the sidebar of the Agents view, above the projects.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
+- `SessionLabels.tsx`: Labels of agent sessions in the sidebar of the Agents view.
 - `SessionParkAlarms.tsx`: When a timed snooze ends, refresh the attention inbox so the session is listed again without a click.
 - `SessionParkControls.tsx`: Pin and snooze controls for one agent session, used on the session list and the overview cards.
 - `SessionWindow.tsx`: One agent session in a window of its own: its terminal or ACP conversation, the approval bar and the toolbar, with the files its folder changed beside it.

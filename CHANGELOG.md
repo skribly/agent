@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Labels on sessions.** A session in the Agents view can get one short label from the tag button on its row. The label shows on the row, and the list of sessions can be filtered by it.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

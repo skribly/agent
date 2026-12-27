@@ -4800,5 +4800,8 @@
   "Znalezione klucze": "見つかったキー",
   "Tekst nie został cały sprawdzony": "テキスト全体は確認されていません",
   "Nic nie zostało jeszcze wysłane.": "まだ何も送信されていません。",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "テキストが非常に長いため、先頭だけを確認しました。残りにもキーが含まれている可能性があります。"
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "テキストが非常に長いため、先頭だけを確認しました。残りにもキーが含まれている可能性があります。",
+  "Etykieta sesji": "セッションのラベル",
+  "Usuń etykietę": "ラベルを削除",
+  "Filtruj sesje według etykiety": "ラベルでセッションを絞り込む"
 }
