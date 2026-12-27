@@ -66,7 +66,8 @@ describe('scanText — sekrety', () => {
     ['slack-token', `slack ${SLACK}`],
     ['stripe-key', `stripe(${'`'}${STRIPE}${'`'})`],
     ['openai-key', `OPENAI ${OPENAI}`],
-    ['jwt', `auth = ${JWT}`]
+    ['jwt', `auth = ${JWT}`],
+    ['jwt', `const id = 'session-${JWT}'`]
   ])('rozpoznaje %s', (rule, line) => {
     expect(secrets('config.txt', line)).toContain(rule)
   })

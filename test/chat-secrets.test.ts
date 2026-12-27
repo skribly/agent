@@ -186,10 +186,12 @@ describe('keys of many lines', () => {
     expect(slow).toEqual([])
   }, 60_000)
 
-  it('still finds a web token at the start of a diff line and after a sign', () => {
+  it('finds a web token at the start of a diff line, after a sign and after a word with a hyphen', () => {
     const token = ['eyJhbGciOiJIUzI1', 'eyJzdWIiOiIxMjM0', 'c2lnbmF0dXJl'].join('.')
-    for (const before of ['', '-', '+', 'Bearer ', 'token=', '"', '\n-'])
-      expect(labels(`${before}${token}`)).toEqual(['JWT'])
+    for (const before of ['', '-', '--', '+', 'Bearer ', 'token=', '"', '\n-', 'session-', 'token-', 'a.b-'])
+      expect([before, takeKeys(`${before}${token}`, []).text]).toEqual([before, `${before}$VAULT_JWT`])
+    expect(labels(`x_${token}`)).toEqual([])
+    expect(labels(`${token} ${token}`)).toEqual(['JWT', 'JWT'])
   })
 
   it('checks the start of a very long text and says that the rest was not checked', () => {

@@ -379,6 +379,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `themes.ts`: This module defines built-in themes and converts theme colors into renderer and terminal variables.
 - `ticket-diff.ts`: Pure comparison of a tracker ticket with what was seen before, shared by the main process, the renderer and the tests.
 - `ticket-slim.ts`: Slims the text of a tracker ticket before it is saved for an agent: quoted e-mail history, signatures and quotes that repeat what the ticket already says are cut, and a marker such as "[… cut: quoted history]" stays where text was cut, so a reader sees that something was removed.
+- `token-ranges.ts`: Finds web tokens (JWT) and a name with a password in an address, as character ranges, reading each sign of the text a fixed number of times.
 - `transfer.ts`: Types and pure helpers of "Import and export" in Settings.
 - `types.ts`: The contract between the main process and the interface.
 - `ui-language.ts`: Display language choice shared by the main process and the renderer.
