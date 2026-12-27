@@ -96,6 +96,12 @@ describe('folding', () => {
     expect(release(state, T0 + FOLD_MS)).toEqual({ kind: 'folded', count: 3 })
   })
 
+  it('does not let a message from the tracker replace a held question of its session', () => {
+    const state = hold(hold(undefined, notice('a', 'blocked'), T0), notice('a', 'message'), T0 + 500)
+    expect(state.held).toEqual([notice('a', 'blocked')])
+    expect(hold(state, notice('b', 'message'), T0 + 600).held).toHaveLength(2)
+  })
+
   it('counts a session once when it notices twice', () => {
     let state = hold(undefined, notice('a', 'done'), T0)
     state = hold(state, notice('a', 'blocked'), T0 + 500)

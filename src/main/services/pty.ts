@@ -2,7 +2,7 @@
  * Manages pseudo terminals used for shells and coding agent sessions.
  * It creates terminal processes, streams input and output, and tracks terminal lifecycle for renderer clients.
  * Terminals live in the main process, so switching a view or reloading the window does not stop them; the interface
- * gets the stream and the last output when it reconnects. detect.ts finds the pane state (working, waiting for a
+ * gets the stream and the last output, with the sizes it was printed at, when it reconnects. detect.ts finds the pane state (working, waiting for a
  * decision, done, ready) from a hidden copy of the screen. A foreground agent started through node or Python is found by
  * its command line and then by the banner on screen (for 30 s); another program such as vim, ssh or npm run keeps the
  * pane's agent and drops it from a shell. Native session files appear only after the first message, so they are
@@ -10,12 +10,17 @@
  * to keep shell aliases, or by full path. Remote panes use ssh, enter the folder and start a login shell. Echo of what
  * the user just typed is not work. Showing a pane to the person turns done into ready. Panes are saved on change and
  * restored after a start with the same ids: agents with a native session resume, the rest come back as a shell with a
- * hint; at quit the list is saved before the processes end, without overwriting it. One failing or already closed pane
- * never stops the others. The Resources view reads the process id of each pane whose program still runs. A new agent
- * session without a chosen model starts with the agent's default model from Settings (defaultModels); a resumed one
- * keeps its own. A usage limit on the bottom of the screen of a Claude Code or Codex pane is published with the pane
- * (limit, cleared when the agent works again), with the wish to continue after the reset (armLimitResume). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen
- * until the person types into the pane or 30 minutes pass, except that an approval prompt on screen always shows.
+ * hint; at quit the list is saved before the processes end, without overwriting it. Until the restore of a start is
+ * done (holdSavedSessions), a save keeps the panes that are not back yet, so quitting right after a start loses none.
+ * One failing or already closed pane never stops the others. The Resources view reads the process id of each pane
+ * whose program still runs. A new agent session without a chosen model starts with the agent's default model from
+ * Settings (defaultModels); a resumed one keeps its own. A usage limit on the bottom of the screen of a Claude Code or
+ * Codex pane is published with the pane (limit, cleared when the agent works again), with the wish to continue after
+ * the reset (armLimitResume). A state sent by the agent's own hook (agent-hooks.ts) wins over the screen until the
+ * person types into the pane or 30 minutes pass, except that an approval prompt on screen always shows. readyForText
+ * says whether a text typed by the app itself would reach the agent's prompt: between two turns, with no question and
+ * no usage limit on screen, and with no shell in front. Messages from the tracker (tracker-replies.ts) are published
+ * with the pane and never saved.
  */
 import { withLegacyEnv } from '../legacy'
 import { randomUUID } from 'node:crypto'
@@ -25,6 +30,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { IPty } from '@lydell/node-pty'
 import { workingFolderMissing } from '@shared/missing-folder'
+import { TerminalTape, type TapePart } from '@shared/terminal-tape'
 import { parseUsageLimit, resetTime, sameLimit } from '@shared/usage-limit'
 import {
   approvalBody,
@@ -35,6 +41,7 @@ import {
   type ApprovalResult
 } from '@shared/approval'
 import { meaningLine } from '@shared/attention'
+import type { PaneMessage } from '@shared/pane-message'
 import type {
   AgentId,
   DetectionExplain,
@@ -45,6 +52,7 @@ import type {
   TerminalStatus
 } from '@shared/types'
 import { emit } from '../bus'
+import { refuseWhenQuitting } from '../children'
 import {
   DEFAULT_AUTOMATION,
   automationEnv,
@@ -98,7 +106,7 @@ interface Session {
   info: TerminalInfo
   kept?: boolean
   pty: IPty
-  buffer: string
+  tape: TerminalTape
   received: number
   screen: ScreenTracker
   activity: ActivityWindow
@@ -123,7 +131,6 @@ interface Session {
 }
 
 const sessions = new Map<string, Session>()
-const BUFFER_LIMIT = 400_000
 const TICK_MS = 250
 const NAME_RE = /^[a-z][a-z0-9_-]{0,31}$/
 
@@ -596,13 +603,14 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
       }
     }
   }
+  refuseWhenQuitting()
   const pty = spawn(file, args, { name: 'xterm-256color', cols, rows, cwd, env })
   const now = Date.now()
   const session: Session = {
     info,
     kept,
     pty,
-    buffer: '',
+    tape: new TerminalTape(cols, rows),
     received: 0,
     screen: new ScreenTracker(cols, rows),
     activity: new ActivityWindow(),
@@ -626,14 +634,13 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
 
   if (extra.hint) {
     const text = `\x1b[2m${extra.hint}\x1b[0m\r\n`
-    session.buffer += text
+    session.tape.write(text)
     session.screen.write(text)
   }
 
   pty.onData((data) => {
     const t = Date.now()
-    session.buffer += data
-    if (session.buffer.length > BUFFER_LIMIT) session.buffer = session.buffer.slice(-BUFFER_LIMIT)
+    session.tape.write(data)
     session.received += data.length
     session.screen.write(data)
     session.firstOutput ??= t
@@ -710,6 +717,27 @@ export function sendText(id: string, text: string): void {
   }, 60)
 }
 
+export function readyForText(id: string): boolean {
+  const s = sessions.get(id)
+  if (!s || s.exited || !s.info.agent || s.info.limit) return false
+  if (s.info.status !== 'idle' && s.info.status !== 'done') return false
+  const verdict = classify(s.screen.screen(), s.info.agent)
+  if (verdict && verdict.state !== 'idle') return false
+  if (isWin || s.kept) return true
+  try {
+    return !SHELLS.test(s.pty.process)
+  } catch {
+    return false
+  }
+}
+
+export function setPaneMessages(id: string, messages: PaneMessage[]): void {
+  const s = sessions.get(id)
+  if (!s || (!messages.length && !s.info.messages)) return
+  s.info.messages = messages.length ? messages : undefined
+  publish(s)
+}
+
 export function broadcast(ids: string[], text: string): void {
   for (const id of ids) if (sessions.has(id)) sendText(id, text)
 }
@@ -722,6 +750,7 @@ export function resizeTerminal(id: string, cols: number, rows: number): void {
   try {
     s.pty.resize(cols, rows)
   } catch {}
+  s.tape.resize(cols, rows)
   s.screen.resize(cols, rows)
   s.dirty = true
 }
@@ -749,7 +778,7 @@ export const terminalPreviews = (): TerminalPreview[] =>
     .filter((s) => !s.info.hidden)
     .map((s) => ({ id: s.info.id, lines: previewLines(s.screen.screen().lines) }))
 
-export const terminalBuffer = (id: string): string => sessions.get(id)?.buffer || ''
+export const terminalBuffer = (id: string): TapePart[] => sessions.get(id)?.tape.parts() ?? []
 
 export function markSeen(id: string): void {
   const s = sessions.get(id)
@@ -809,8 +838,7 @@ const ANSI = new RegExp(
 
 export function outputSince(id: string, mark: number): string {
   const s = get(id)
-  const count = Math.min(s.received - mark, s.buffer.length)
-  return count > 0 ? s.buffer.slice(-count).replace(ANSI, '') : ''
+  return s.tape.tail(s.received - mark).replace(ANSI, '')
 }
 
 export function explainTerminal(id: string): DetectionExplain {
@@ -851,6 +879,16 @@ interface SavedSession {
 let persistTimer: NodeJS.Timeout | undefined
 let frozen = false
 let lastSaved = ''
+let unrestored = false
+
+export function holdSavedSessions(): void {
+  unrestored = true
+}
+
+function savedSessions(): SavedSession[] {
+  const saved = readJson<SavedSession[]>('sessions', [])
+  return Array.isArray(saved) ? saved : []
+}
 
 function persistNow(): void {
   if (frozen) return
@@ -870,6 +908,7 @@ function persistNow(): void {
       worktree: i.worktree,
       machine: i.machine
     }))
+  if (unrestored) list.push(...savedSessions().filter((s) => s?.id && !sessions.has(s.id)))
   const json = JSON.stringify(list)
   if (json === lastSaved) return
   try {
@@ -885,8 +924,9 @@ function persistSoon(): void {
 }
 
 export async function restoreSessions(): Promise<number> {
-  const saved = readJson<SavedSession[]>('sessions', [])
-  if (!Array.isArray(saved) || !saved.length) return 0
+  const saved = savedSessions()
+  if (!saved.length || !getSettings().restoreSessions) unrestored = false
+  if (!saved.length) return 0
   if (!getSettings().restoreSessions) {
     writeJson('sessions', [])
     return 0
@@ -957,6 +997,7 @@ export async function restoreSessions(): Promise<number> {
       count++
     } catch {}
   })
+  unrestored = false
   persistNow()
   return count
 }

@@ -109,7 +109,10 @@ function createFakeTracker() {
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-t18-'))
-  registerTrackerSessionStore(createFileToggleStore(path.join(dir, 'toggle.json')))
+  registerTrackerSessionStore(
+    createFileToggleStore(path.join(dir, 'toggle.json')),
+    createFileToggleStore(path.join(dir, 'messages.json'))
+  )
 })
 
 afterEach(() => {
@@ -122,7 +125,10 @@ describe('Tracker agent session reporting (W3-A-T18)', () => {
     setTrackerSessionReporting('proj-1', true)
     expect(isTrackerSessionReportingEnabled('proj-1')).toBe(true)
 
-    registerTrackerSessionStore(createFileToggleStore(path.join(dir, 'toggle.json')))
+    registerTrackerSessionStore(
+      createFileToggleStore(path.join(dir, 'toggle.json')),
+      createFileToggleStore(path.join(dir, 'messages.json'))
+    )
     expect(isTrackerSessionReportingEnabled('proj-1')).toBe(true)
   })
 

@@ -1,7 +1,8 @@
 /*
  * Chooses GitHub (gh) or GitLab (glab) for a project's origin remote and exposes one set of helpers to view or
  * create a pull request or merge request (also as a draft), read the open one, change its title and description and
- * mark a draft ready. The two CLIs keep their own logins; this file only dispatches.
+ * mark a draft ready. The two CLIs keep their own logins; this file only dispatches, and
+ * tells tracker-work-links.ts about a pull request it created or read.
  */
 import { forgeOf, parseRemote } from '@shared/merge-request'
 import type { Forge } from '@shared/merge-request'
@@ -11,6 +12,7 @@ import { ghInfo, ghPrAmend, ghPrCreate, ghPrCurrent, ghPrReady, ghPrView } from 
 import { glabInfo, glabMrAmend, glabMrCreate, glabMrCurrent, glabMrReady, glabMrView } from './gitlab'
 import { getProject } from './projects'
 import { checkedPrText } from './pr-text'
+import { notePullRequest } from './tracker-work-links'
 
 export async function projectForge(projectId?: string): Promise<Forge | undefined> {
   if (!projectId) return
@@ -37,12 +39,14 @@ export async function forgePrView(projectId: string): Promise<string | null> {
 
 export async function forgePrCreate(projectId: string, draft?: boolean): Promise<PrResult> {
   const forge = await projectForge(projectId)
-  return forge === 'gitlab' ? glabMrCreate(projectId, draft) : ghPrCreate(projectId, undefined, undefined, draft)
+  const created =
+    forge === 'gitlab' ? await glabMrCreate(projectId, draft) : await ghPrCreate(projectId, undefined, undefined, draft)
+  return notePullRequest(projectId, created)
 }
 
 export async function forgePrCurrent(projectId: string): Promise<PrCurrent | null> {
   const forge = await projectForge(projectId)
-  return forge === 'gitlab' ? glabMrCurrent(projectId) : ghPrCurrent(projectId)
+  return notePullRequest(projectId, forge === 'gitlab' ? await glabMrCurrent(projectId) : await ghPrCurrent(projectId))
 }
 
 export async function forgePrAmend(projectId: string, text: { title: string; body: string }): Promise<void> {

@@ -1,5 +1,6 @@
 /*
- * Release notes of one version: its section of CHANGELOG.md, followed by the install notes in Polish and English: the
+ * Release notes of one version: the short text in English and Polish of .docs/release-notes/<version>.md when there is
+ * one, its section of CHANGELOG.md, then the install notes in Polish and English: the
  * download names of scripts/release.mjs, the one-line installers of agent.skribly.pl, what macOS (Gatekeeper) and Windows (SmartScreen) say about an unsigned app
  * and how to get past it, and how to check SHA256SUMS.txt.
  * Usage: node scripts/release-notes.mjs <version> > notes.md
@@ -91,9 +92,10 @@ export const INSTALL_NOTES = [
   'An installed app updates itself; the .deb and .rpm packages ask for the administrator password to do it, and the portable version does not update (download the new one).'
 ]
 
-export function releaseNotes(changelog, version) {
+export function releaseNotes(changelog, version, summary = '') {
   const link = `Pełna lista zmian / full changelog: https://github.com/${RELEASE_HOME}/blob/v${version}/CHANGELOG.md`
-  return [changelogSection(changelog, version), '', link, '', ...INSTALL_NOTES].join('\n') + '\n'
+  const short = summary.trim() ? [summary.trim(), ''] : []
+  return [...short, changelogSection(changelog, version), '', link, '', ...INSTALL_NOTES].join('\n') + '\n'
 }
 
 if (isEntry(import.meta.url)) {
@@ -104,7 +106,9 @@ if (isEntry(import.meta.url)) {
   } else {
     try {
       const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-      process.stdout.write(releaseNotes(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), version))
+      const short = path.join(root, '.docs', 'release-notes', `${version.replace(/-.*$/, '')}.md`)
+      const summary = fs.existsSync(short) ? fs.readFileSync(short, 'utf8') : ''
+      process.stdout.write(releaseNotes(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), version, summary))
     } catch (error) {
       process.stderr.write(`release-notes: ${error instanceof Error ? error.message : String(error)}\n`)
       process.exitCode = 1

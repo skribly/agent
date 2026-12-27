@@ -28,6 +28,7 @@ import type {
   TerminalInfo
 } from '@shared/types'
 import { emit } from '../bus'
+import { isQuitting, startChild } from '../children'
 import { run, which, type RunResult } from '../env'
 import { readJson, writeJson } from '../store'
 import {
@@ -551,12 +552,14 @@ const LIFECYCLE = /^(create|start|restart|die|stop|kill|oom|pause|unpause|destro
 
 function startEvents(): void {
   const bin = dockerBin()
-  if (!bin || events || restartTimer || stopped) return
+  if (!bin || events || restartTimer || stopped || isQuitting()) return
   const key = watchKey()
-  const child = spawn(bin, [...globalArgs(), 'events', '--format', '{{json .}}', '--filter', 'type=container'], {
-    env: process.env,
-    windowsHide: true
-  })
+  const child = startChild(() =>
+    spawn(bin, [...globalArgs(), 'events', '--format', '{{json .}}', '--filter', 'type=container'], {
+      env: process.env,
+      windowsHide: true
+    })
+  )
   events = child
   eventsKey = key
   eventsSince = Date.now()
@@ -595,7 +598,7 @@ function startEvents(): void {
 }
 
 async function poll(): Promise<void> {
-  if (polling || stopped) return
+  if (polling || stopped || isQuitting()) return
   polling = true
   try {
     const d = dockerSettings()
@@ -630,6 +633,7 @@ async function poll(): Promise<void> {
 }
 
 export function startDockerWatcher(): void {
+  if (isQuitting()) return
   stopped = false
   watchWindows()
   void poll()

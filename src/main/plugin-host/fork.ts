@@ -6,7 +6,8 @@
  * worktree's own Electron binary (named by `node_modules/electron/path.txt`) started on the worktree with
  * `--user-data-dir`, SKRIBLY_DATA_DIR and the fork switch, without Electron's run-as switch or a renderer address of
  * the app that starts it, in a process group of its own on macOS and Linux so a stop
- * ends its helpers too (on Windows the whole process tree), first politely and after five seconds by force. A
+ * ends its helpers too (on Windows the whole process tree), first politely and after five seconds by force; when the
+ * build itself has ended, by a stop or on its own, whatever is left of its group is killed at once. A
  * development build (the end-to-end checks) may name a stand-in for the install and build steps in
  * SKRIBLY_E2E_FORK_BUILD, which an installed app ignores. Every change goes to the renderer as the event `ext:fork`.
  */
@@ -16,6 +17,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { FORK_ENV, FORK_UPSTREAM_URL } from '@shared/agent-fork'
 import { emit } from '../bus'
+import { refuseWhenQuitting } from '../children'
 import { run, which } from '../env'
 import { dataDir } from '../store'
 import { mt } from '../services/ui-language'
@@ -53,12 +55,20 @@ export function forkEnv(dataFolder: string, base: NodeJS.ProcessEnv = process.en
 
 export function launchDevBuild(opts: { electron: string; worktree: string; dataDir: string }): ForkProcess {
   const posix = process.platform !== 'win32'
+  refuseWhenQuitting()
   const child = spawn(opts.electron, [opts.worktree, `--user-data-dir=${opts.dataDir}`], {
     cwd: opts.worktree,
     env: forkEnv(opts.dataDir),
     detached: posix,
     stdio: ['ignore', 'pipe', 'pipe']
   })
+  const signal = (name: NodeJS.Signals) => {
+    if (!child.pid) return
+    try {
+      if (posix) process.kill(-child.pid, name)
+      else child.kill(name)
+    } catch {}
+  }
   let exitCode: number | null | undefined
   const exits: Array<(code: number | null) => void> = []
   const done = new Promise<void>((resolve) => {
@@ -68,16 +78,12 @@ export function launchDevBuild(opts: { electron: string; worktree: string; dataD
       for (const listener of exits) listener(code)
       resolve()
     }
-    child.once('exit', (code) => finish(code))
+    child.once('exit', (code) => {
+      if (posix) signal('SIGKILL')
+      finish(code)
+    })
     child.once('error', () => finish(null))
   })
-  const signal = (name: NodeJS.Signals) => {
-    if (!child.pid) return
-    try {
-      if (posix) process.kill(-child.pid, name)
-      else child.kill(name)
-    } catch {}
-  }
   return {
     onOutput: (listener) => {
       child.stdout?.on('data', (d) => listener(String(d)))

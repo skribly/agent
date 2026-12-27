@@ -5,6 +5,7 @@
  */
 import { strFromU8, unzipSync } from 'fflate'
 import { dropElements, stripComments, stripTags, trimLineEnds } from './linear-text'
+import { oneLine } from './quote'
 import type { TaskFile } from './types'
 
 export const ATTACHMENTS_HEADING = '## Załączniki'
@@ -141,7 +142,7 @@ export function attachmentsMarkdown(files: TaskFile[], prefix: string): string {
   ]
   for (const f of files) {
     if (f.error) {
-      lines.push(`- ${f.name} — nie pobrano: ${f.error}`)
+      lines.push(`- ${oneLine(f.name)} — nie pobrano: ${oneLine(f.error)}`)
       continue
     }
     const notes = [

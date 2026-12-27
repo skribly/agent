@@ -12,7 +12,8 @@
  *   counts twice; what still waits when the session ends is lost. After a refusal that can pass (no access, too many
  *   requests) it gets a new key, since the Tracker repeats the answer of a key it has seen; an entry the Tracker refuses
  *   for good is dropped, and an entry that waits holds up only the ones of its own kind. Switching the work record off
- *   empties the queue.
+ *   empties the queue. A session that goes on after a restart counts its keys from the time of the restart, so none of
+ *   them is one the Tracker has seen.
  * - A command and a question leave only in their shape, without the values given in them (`approvalBody`).
  */
 import { createHash } from 'node:crypto'
@@ -33,13 +34,18 @@ import { readInside } from './contained'
 import { currentPrices } from './cost'
 import { getHistoryConsent } from './history-consent'
 import { getSettings } from './settings'
-import { postTrackerRecord, TrackerRefusal, type TrackerSessionTarget } from './tracker-sessions'
+import {
+  postTrackerRecord,
+  refusedForGood,
+  refusedForNow,
+  TrackerRefusal,
+  type TrackerSessionTarget
+} from './tracker-sessions'
 import { usageSessionDetails } from './usage'
 
 const FILE = 'tracker-work-records'
 const RULES_FILE = 'AGENTS.md'
 const RULES_LIMIT = 1_000_000
-const CAN_PASS: ReadonlySet<number> = new Set([401, 403, 408, 409, 425, 429])
 
 export function workRecordMode(projectId: string): WorkRecordMode {
   const mode = readJson<Record<string, unknown>>(FILE, {})[projectId]
@@ -123,9 +129,8 @@ async function sendNext(
   try {
     await postTrackerRecord(target, session, next.kind, next.body, next.key)
   } catch (error) {
-    const status = error instanceof TrackerRefusal ? error.status : 0
-    if (CAN_PASS.has(status)) next.key = nextKey(state, session, next.kind)
-    if (status < 400 || status >= 500 || CAN_PASS.has(status)) return error
+    if (refusedForNow(error)) next.key = nextKey(state, session, next.kind)
+    if (!refusedForGood(error)) return error
   }
   state.waiting.splice(state.waiting.indexOf(next), 1)
   return undefined
@@ -179,6 +184,7 @@ export async function sendRules(
   if (!text) return
   const sha256 = createHash('sha256').update(text).digest('hex')
   const body = { name: RULES_FILE, version: sha256.slice(0, 12), sha256, at: new Date().toISOString() }
-  state.waiting.push({ kind: 'rules', key: `${session}:rules`, body })
+  const key = state.count ? `${session}:rules:${body.version}` : `${session}:rules`
+  state.waiting.push({ kind: 'rules', key, body })
   await sendWaiting(state, target, session)
 }

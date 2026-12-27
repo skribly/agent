@@ -23,6 +23,7 @@ import { api } from '../lib/api'
 import { ago, plural } from '../lib/format'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
+import { mayHandOver } from '../store/hand-over'
 import { AGENT_NAMES, AgentAvatar, Choice, Empty, focusOnMount, Modal, RefInput, Spinner, Switch } from './ui'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
@@ -677,9 +678,9 @@ export function AdditionsPanel({ projectId }: { projectId?: string }) {
   )
   const pane = panes.find((t) => t.id === target) || panes[0]
 
-  const send = (item: AdditionItem) => {
+  const send = async (item: AdditionItem) => {
     const text = item.text
-    if (!pane || !text) return
+    if (!pane || !text || !(await mayHandOver(text))) return
     void attempt(() => api.termSend(pane.id, text), `Wysłano do panelu ${pane.title}.`)
   }
   const runCheck = (item: AdditionItem) =>
@@ -856,7 +857,7 @@ export function AdditionsPanel({ projectId }: { projectId?: string }) {
                   </div>
                 </div>
                 {kind === 'prompt' && (
-                  <Button size="sm" isDisabled={!pane} onPress={() => send(i)}>
+                  <Button size="sm" isDisabled={!pane} onPress={() => void send(i)}>
                     <Send /> Wyślij
                   </Button>
                 )}

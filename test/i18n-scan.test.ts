@@ -4,7 +4,9 @@
  * and the scanner sees templates that read a property, JSX text that ends with a bracket, quoted sentences without
  * Polish letters, the label props of custom components, label fields of object literals and both words of a ternary.
  * It also sees a label with a colon after its first word, a one-word label with a colon and the message of attempt()
- * after an arrow function, and leaves product names such as Copilot CLI alone.
+ * after an arrow function, and leaves product names such as Copilot CLI alone. The signs of code that ordinary writing
+ * uses too (a semicolon, an equals sign, a question mark after a bracket, a placeholder in a path) do not hide a
+ * sentence, neither does its length, and code between two tags still stays out.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -33,6 +35,49 @@ fs.writeFileSync(
 )
 const { found } = scanRenderer(root)
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }))
+
+const scan = (...lines: string[]): string[] => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-prose-'))
+  fs.mkdirSync(path.join(dir, 'src/renderer/src'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'src/renderer/src/Probe.tsx'), lines.join('\n'))
+  const keys = [...scanRenderer(dir).found.keys()]
+  fs.rmSync(dir, { recursive: true, force: true })
+  return keys
+}
+
+describe('sentences with signs of code', () => {
+  it.each([
+    'Osobny worktree z własną gałęzią; folder główny zostaje.',
+    'Potok ruszył. Postęp widać na grafie; Skribly powiadomi o końcu.',
+    'Można tak (np. instalacja zależności; uruchomi się znowu).',
+    'Puste = wszystkie, do których token ma dostęp.',
+    'Zmienne środowiskowe (KLUCZ=wartość, jedna na linię)',
+    'np. npm ci (puste = nic)',
+    'np. WEB, org/web, api-odjazdow',
+    'Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.',
+    'Usunąć wiszące obrazy bez tagu (docker image prune)?',
+    'Kopie robocze agentów (pusty = ~/.skribly/worktrees/<repo>/<gałąź>).',
+    `Długi opis. ${'Zażółć gęślą jaźń. '.repeat(40)}Koniec.`
+  ])('reads: %s', (text) => {
+    expect(scan(`const a = { text: '${text}' }`)).toEqual([text])
+  })
+
+  it('reads them in JSX text and in a template', () => {
+    expect(scan('const a = <p>Osobna gałąź; folder zostaje.</p>')).toEqual(['Osobna gałąź; folder zostaje.'])
+    expect(scan('toast(ok, `Usunąć gałąź ${name} (git branch -d)? Zmiany zostaną.`)')).toEqual([
+      'Usunąć gałąź {0} (git branch -d)? Zmiany zostaną.'
+    ])
+  })
+
+  it('still leaves out code between two tags', () => {
+    expect(
+      scan(
+        'const a = (x: Array<string>) => x.length > 0; const żółć = f(x) ? 1 : 2; let b: Set<number>',
+        "if (a > b) return ok(c) ? d : 'ó'; else x = y <z"
+      )
+    ).toEqual([])
+  })
+})
 
 describe('i18n scanner', () => {
   it('reads a template that uses a property and turns it into a numbered key', () => {

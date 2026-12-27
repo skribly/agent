@@ -6,7 +6,8 @@
  * notices wait. A notification for one session opens that session, a folded one says how many sessions wait and opens
  * the attention inbox. Nothing here polls.
  * The renderer reports the panes on screen and the list replaces the previous one. A session that blocked or finished
- * a turn gets a notification, folded with its neighbours, or none; Settings (notifyEvents) can switch off either event.
+ * a turn gets a notification, folded with its neighbours, or none; Settings (notifyEvents) can switch off either event. A
+ * message from the tracker that waits for a click follows the event of a decision, and its text is never shown.
  */
 import { BrowserWindow, Notification, app } from 'electron'
 import { approvalBody, notificationOptions } from '@shared/approval'
@@ -56,13 +57,14 @@ function show(single: Notice | undefined, count: number): void {
   const actions = offered.map((o) => ({ type: 'button' as const, text: o.label }))
   const n = single
     ? new Notification({
-        title:
-          single.status === 'blocked' ? mt('{0} czeka na decyzję', single.title) : mt('{0} skończył', single.title),
+        title: single.status === 'done' ? mt('{0} skończył', single.title) : mt('{0} czeka na decyzję', single.title),
         body: approval
           ? approvalBody(approval)
           : single.status === 'blocked'
             ? mt('Agent prosi o zgodę albo odpowiedź. Kliknij, żeby przejść do panelu.')
-            : mt('Agent zakończył turę. Kliknij, żeby zobaczyć wynik.'),
+            : single.status === 'message'
+              ? mt('Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.')
+              : mt('Agent zakończył turę. Kliknij, żeby zobaczyć wynik.'),
         silent: !sound,
         ...(actions.length ? { actions } : {})
       })
@@ -95,6 +97,7 @@ function show(single: Notice | undefined, count: number): void {
 
 const stillWaits = (n: Notice): boolean => {
   if (onScreen(n.id)) return false
+  if (n.waits) return n.waits()
   return attentionSnapshot().entries.some((e) => e.id === n.id)
 }
 

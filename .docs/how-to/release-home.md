@@ -44,8 +44,8 @@ secret (`gh secret delete RELEASES_TOKEN -R skribly/agent`) and revoke the token
 ## Older installs
 
 An installed Skribly 1.0.x reads its former feed and does not see the releases of `skribly/agent` by itself. Install
-the latest release (1.2.0, 5 December 2026) once by hand from the [Releases](https://github.com/skribly/agent/releases/latest); it keeps your data, and
-every later version arrives by itself.
+the [latest release](https://github.com/skribly/agent/releases/latest) once by hand; it keeps your data, and every later
+version arrives by itself.
 
 Why, read from the code of tag `v1.0.37` and checked on 2026-12-03:
 

@@ -87,7 +87,8 @@ release numbered by CI was 1.0.37). A version with `-beta.<n>` (`1.1.0-beta.0`) 
 A release, step by step (the owner's; Actions run only for the tag):
 
 1. On `develop`: `npm version 1.1.0 --no-git-tag-version`, move the `Unreleased` part of `CHANGELOG.md` under
-   `## [1.1.0] - <date>`, commit `chore(release): 1.1.0`.
+   `## [1.1.0] - <date>`, write the short notes in English and Polish into `.docs/release-notes/1.1.0.md` (optional; they
+   open the release page), commit `chore(release): 1.1.0`.
 2. Merge `develop` into `main` and push `main`.
 3. Tag the merge on `main` and push the tag: `git tag v1.1.0 origin/main && git push origin v1.1.0`.
 4. The `Release` workflow builds and publishes; `gh release view v1.1.0 -R skribly/agent` shows the files.
@@ -132,7 +133,8 @@ flowchart LR
    as a workflow artifact.
 4. **Publish**: `node scripts/release.mjs files <version> dist` fails when any installer, zip or feed is missing,
    copies each installer to its fixed name and writes `SHA256SUMS.txt` over every file. The notes are the
-   `CHANGELOG.md` section of the version (`node scripts/release-notes.mjs <version>`) and end with the install notes
+   short text of `.docs/release-notes/<version>.md` when there is one and the `CHANGELOG.md` section of the version
+   (`node scripts/release-notes.mjs <version>`) and end with the install notes
    for an unsigned app. With the `GITHUB_TOKEN` of the run (`contents: write`, this job only) it creates a draft in
    the same repository, uploads every file, checks that the draft holds exactly those files and only then publishes
    it: as the latest release, or for a `-beta` tag as a prerelease that is not marked latest.

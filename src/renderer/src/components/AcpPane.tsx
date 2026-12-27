@@ -13,6 +13,7 @@ import { Button } from '@skribly/ui/actions'
 import { Select, Textarea } from '@skribly/ui/forms'
 import { api, on } from '../lib/api'
 import { attempt } from '../store/app'
+import { mayHandOver } from '../store/hand-over'
 import { tr } from '../i18n'
 
 const PLAN_MARK: Record<string, string> = { completed: '✓', in_progress: '›', pending: '·' }
@@ -87,7 +88,7 @@ export function AcpComposer({ t }: { t: TerminalInfo }) {
   const send = () =>
     attempt(async () => {
       const body = text.trim()
-      if (!body) return
+      if (!body || !(await mayHandOver(body))) return
       await api.acpPrompt(t.id, body)
       setText('')
     })
