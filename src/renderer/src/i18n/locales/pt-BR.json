@@ -4800,5 +4800,7 @@
   "Znalezione klucze": "Chaves encontradas",
   "Tekst nie został cały sprawdzony": "O texto não foi verificado por inteiro",
   "Nic nie zostało jeszcze wysłane.": "Nada foi enviado ainda.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "O texto é muito longo, por isso só o início foi verificado. O restante também pode conter uma chave."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "O texto é muito longo, por isso só o início foi verificado. O restante também pode conter uma chave.",
+  "Inny projekt…": "Outro projeto…",
+  "Odwołaj się do innego projektu": "Referenciar outro projeto"
 }

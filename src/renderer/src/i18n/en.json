@@ -4800,5 +4800,7 @@
   "Znalezione klucze": "Keys found",
   "Tekst nie został cały sprawdzony": "The text was not checked whole",
   "Nic nie zostało jeszcze wysłane.": "Nothing has been sent yet.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "The text is very long, so only its beginning was checked. The rest may hold a key too."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "The text is very long, so only its beginning was checked. The rest may hold a key too.",
+  "Inny projekt…": "Another project…",
+  "Odwołaj się do innego projektu": "Reference another project"
 }

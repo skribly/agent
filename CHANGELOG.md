@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Reference another project from the composer.** **Another project…** in the attach menu of the chat composer lists the other projects. The chosen project folder is attached to the draft as a folder, so the agent can read it; for Claude Code the folder is added to the folders the agent may read.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

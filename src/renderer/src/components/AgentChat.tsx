@@ -1090,7 +1090,11 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         }}
       />
       <div className="toolbar-row">
-        <AttachButton onFiles={addFiles} />
+        <AttachButton
+          onFiles={addFiles}
+          projectId={chat.projectId}
+          onProject={(folder) => setFiles((list) => [...new Set([...list, folder])])}
+        />
         {secrets.button}
         <Tooltip content="Nowy kontekst agenta w tym samym wątku">
           <IconButton
