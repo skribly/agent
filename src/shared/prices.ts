@@ -136,6 +136,19 @@ export const PRICES: readonly ModelPrice[] = [
     url: A
   },
   {
+    id: 'claude-opus-5-6',
+    provider: 'anthropic',
+    name: 'Claude Opus 5.6',
+    aliases: ['claude-opus-5-6', 'claude-opus-5.6'],
+    input: 4,
+    output: 20,
+    cacheRead: 0.2,
+    write: 5,
+    writeLong: 8,
+    checked: '2026-12-26',
+    url: A
+  },
+  {
     id: 'claude-opus-5-5',
     provider: 'anthropic',
     name: 'Claude Opus 5.5',
@@ -237,6 +250,19 @@ export const PRICES: readonly ModelPrice[] = [
     write: 18.75,
     writeLong: 30,
     checked: D,
+    url: A
+  },
+  {
+    id: 'claude-sonnet-5-6',
+    provider: 'anthropic',
+    name: 'Claude Sonnet 5.6',
+    aliases: ['claude-sonnet-5-6', 'claude-sonnet-5.6'],
+    input: 2,
+    output: 10,
+    cacheRead: 0.1,
+    write: 2.5,
+    writeLong: 4,
+    checked: '2026-12-26',
     url: A
   },
   {

@@ -12,6 +12,11 @@
  * passed to new Error('...'), also as the fallback of `new Error(x || '...')` and as a template literal (its values
  * become {0}, {1}). These are the strings that never reach the DOM translator on their own.
  *
+ * A regular expression also catches code between two tags, so a text with the signs of code is left out. In a text with
+ * Polish letters, or one that starts a hint with "np." or "puste =", a semicolon before a word, an equals sign between
+ * words, a question mark right after a bracket and a placeholder in a path (/<repo>) are ordinary writing and do not
+ * count as code. A long text is read like a short one.
+ *
  * en.json keys are the Polish sentences themselves, so a string found here must exist there.
  */
 import fs from 'node:fs'
@@ -38,12 +43,15 @@ const translatedI18nFiles = (root) =>
   TRANSLATED_I18N_FILES.map((f) => path.join(root, f)).filter((f) => fs.existsSync(f))
 
 const NOISE =
-  /\?\.|\s[?:]\s*$|^[|}?]|`|\.current\b|\.length\b|\bOmit<|\[\]\s*\)|^\w+\s+\.\w+|=>|<[A-Za-z]+ ?\/?>|\w\.\w+\(|\{\w+\.\w+|\(\w+: /
+  /\?\.|\s[?:]\s*$|^[|}?]|`|\.current\b|\.length\b|\bOmit<|\[\]\s*\)|^\w+\s+\.\w+|=>|(?<!\/)<[A-Za-z]+ ?\/?>|\w\.\w+\(|\{\w+\.\w+|\(\w+: /
 
 const isNoise = (s) => NOISE.test(s)
 const capitalised = (t) => Boolean(t) && /^[A-ZĄĆĘŁŃÓŚŹŻ]/.test(t)
 
 const norm = (s) => s.replace(/\s+/g, ' ').trim()
+const PROSE_SIGN = /;(?=\s+[„(]?\p{L})|(?<=[\p{L}\d”])(?:\s?=\s?)(?=[\p{L}\d~])/gu
+const PROSE = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]|(?:^|\()(?:np\. |puste = )/i
+const withoutProse = (s) => (PROSE.test(s) ? s.replace(PROSE_SIGN, ',') : s)
 const looksPolish = (s) => {
   if (!/[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]/.test(s)) return false
   const word = s.replace(/[:.…]+$/, '')
@@ -55,8 +63,8 @@ const looksPolish = (s) => {
     return false
   if (/[{}]|=>|\(\)|^\s*[.#]/.test(s) && !/[ąćęłńóśźż]/.test(s)) return false
   if (
-    /\b(const|let|useState|useEffect|void|Promise|Partial|Record|return|typeof|keyof|string|number|boolean)\b|[;=]|\)\s*\?|!\w|\)\)/.test(
-      s
+    /\b(const|let|useState|useEffect|void|Promise|Partial|Record|return|typeof|keyof|string|number|boolean)\b|[;=]|\)\s+\?|\)\?\.|!\w|\)\)/.test(
+      withoutProse(s)
     )
   )
     return false
@@ -73,7 +81,7 @@ export function scanRenderer(root) {
   const found = new Map()
   const add = (raw, file) => {
     const s = norm(raw)
-    if (!s || s.length > 400) return
+    if (!s || s.length > 4000) return
     let n = 0
     const asTemplate = s.replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, () => `{${n++}}`)
     if (isNoise(asTemplate)) return
@@ -85,7 +93,7 @@ export function scanRenderer(root) {
         !tpl.includes('${') &&
         /[A-Za-ząćęłńóśźż]{3}/.test(literal) &&
         looksPolish(literal.trim()) &&
-        !/\b(const|return|await)\b|=>|[;=]/.test(literal)
+        !/\b(const|return|await)\b|=>|[;=]/.test(withoutProse(literal))
       ) {
         const entry = found.get(tpl) || { count: 0, files: new Set() }
         entry.count++
@@ -163,6 +171,7 @@ export function scanRenderer(root) {
       addWord(m[1], file)
     for (const m of code.matchAll(/'([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]*:?(?: [\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ.,…:-]+)+)'/g))
       if (/ [a-ząćęłńóśźż]|[.:]$/.test(m[1])) add(m[1], file)
+    for (const m of code.matchAll(/'(np\. [^'\n]+)'|"(np\. [^"\n]+)"/g)) addWord(m[1] ?? m[2], file)
     for (const m of code.matchAll(/`([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+ [^`\n]*\$\{[^`\n]*)`/g)) add(m[1], file)
     for (const m of code.matchAll(/`([^`\n]*[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ][^`\n]*)`/g)) if (m[1].includes('${')) add(m[1], file)
     for (const m of code.matchAll(

@@ -56,8 +56,9 @@ export function projectRulesMarkdown(projectPath: string, agent: AgentId): strin
 }
 
 export function keptTail(old: string, headings: string[]): string {
-  const at = headings.map((h) => old.indexOf(h)).filter((i) => i >= 0)
-  return at.length ? old.slice(Math.min(...at)).trimEnd() : ''
+  const lines = old.split('\n')
+  const at = lines.findIndex((line) => headings.includes(line.trimEnd()))
+  return at < 0 ? '' : lines.slice(at).join('\n').trimEnd()
 }
 
 const PROFILE_READ_LIMIT = 256 * 1024

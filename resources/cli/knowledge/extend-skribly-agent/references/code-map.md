@@ -7,6 +7,7 @@ The first sentence of the header comment of every source file, by folder.
 Main process: window, tray, IPC, store and start-up.
 
 - `bus.ts`: Implements the main process event bus for broadcasting application events to renderer windows.
+- `children.ts`: The child processes that must not outlive the app, and the one flag that says it is quitting.
 - `cli-mode.ts`: The headless mode of the app binary: `<app> --skribly-cli <args>` runs the `skribly` command inside the app process, so the command needs no Node.js of its own while the RunAsNode fuse is off (.docs/adr/0001-cli-without-run-as-node.md).
 - `env.ts`: Provides process environment and command execution helpers for the main process.
 - `focus-wait.ts`: Waits for the person to come back to the app before it asks something in a native dialog.
@@ -153,10 +154,13 @@ One module per feature of the main process.
 - `tech-detect.ts`: Technology detection for the Extensions tab: reads the manifest files at the root of a project (package.json, composer.json, pyproject.toml, requirements.txt, go.mod, Cargo.toml, Gemfile, pom.xml, build.gradle, *.csproj) and a few marker files, and returns the technologies found with the entry that proved each one.
 - `themes.ts`: This service discovers editor themes from installed extensions and Open VSX.
 - `ticket-seen.ts`: The agent's "seen up to" marker and the "only what's new" text for it, kept in the task folder.
+- `tracker-replies.ts`: Shows the answers people write on the issue page of Skribly Tracker under the pane of the agent they are for, in a project whose person switched exactly that on, and hands one over when the person at the app presses its button.
 - `tracker-session-reporter.ts`: Posts agent session states and STATE.md hand-offs to Skribly Tracker agent sessions (W3-A-T18), using the client of tracker-sessions.ts.
 - `tracker-sessions.ts`: Reports Skribly Agent session lifecycle, plans, and STATE.md handoffs to Skribly Tracker (W3-A-T18).
+- `tracker-target.ts`: The Skribly Tracker the session of a task is reported to: the address and the token of the account chosen in the project's settings.
 - `tracker-watch-core.ts`: The logic of the tracker watcher, with its storage and its tracker calls passed in, so a test runs it without Electron, files or a network.
 - `tracker-watch.ts`: The tracker watcher of the app: the timer, the window state, the stored snapshots and the notification around the logic in tracker-watch-core.
+- `tracker-work-links.ts`: Links the work of a task to its issue in the work graph of Skribly Tracker, for a project whose session reporting is on: the branch of the task, its commits and its pull request (or merge request).
 - `tracker-work-records.ts`: Sends the work record of a pane's Tracker session (core ADR 0072): what the conversation used, the approvals answered with the app's buttons and the project rules in force.
 - `tray-state.ts`: Collects the state behind the tray menu and tells the tray when it must be rebuilt.
 - `turn-snapshots.ts`: The start of an agent's last turn, per working folder, for the "last turn" scope of the review page.
@@ -257,7 +261,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `chat-mentions.ts`: Mentions in the chat composer: typing `@` lists the other chat sessions and `#` lists the open pull requests, and a pick becomes a chip on the draft.
 - `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
 - `chat-queue.ts`: Pure helpers for the queue of a chat: moving a waiting message up or down, and taking one out to send it now.
-- `chat-quote.ts`: Pure helpers for quoting a span of an agent answer in the next prompt.
+- `chat-quote.ts`: Pure helpers for quoting something in the next prompt: a span of an agent answer becomes a Markdown blockquote, and lines of a file or of a diff become a code block under their path and line range.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
 - `chat-scroll.ts`: When a chat thread follows its end.
 - `chat-secrets.ts`: Secrets of a chat message.
@@ -307,7 +311,9 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `own-method.ts`: Looks up a method by name in a fixed table of handlers: the IPC handlers of src/main/ipc.ts and the control API methods of src/main/services/control.ts.
 - `palette-session.ts`: Pure helper that finds the session the command palette acts on: the focused pane of the active tab of the Agents view, when that pane is a terminal or a chat that still exists.
 - `pane-changes.ts`: The change preview beside a pane: the files its working folder changed, with added and removed lines.
+- `pane-message.ts`: A message a person wrote to a running agent session on the issue page of Skribly Tracker, as a pane shows it: who wrote it, when, the text, and whether the agent already got it.
 - `path-pattern.ts`: Path patterns of a project, as the Plan and Documents views use them: `TODO.md`, `.docs/plan/**\/*.md`.
+- `pem-text.ts`: Finds private keys in PEM in a piece of text, as character ranges.
 - `permission-mode.ts`: The four permission modes of a session: supervised (the person is asked), accept edits, auto with the agent's own review, and full access.
 - `pipeline-layout.ts`: Pure layout logic for the pipeline canvas ("Potoki"), shared by the main process and the renderer.
 - `pipeline-questions.ts`: Pure helpers for a pipeline step that asks a person a question: described choices, an optional required reason and links, a recorded answer, and a withdrawn question that no longer matters.
@@ -336,6 +342,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `prompt-text.ts`: Cleans text that came from a project's files before it goes into an agent's terminal as a prompt.
 - `pull-request.ts`: Pure helpers for GitHub pull requests as GitHub CLI returns them: a list item, a detail, a short summary of status checks, and the saved-view filters of the pull requests panel.
 - `quiet.ts`: Rules of quiet notifications, shared by the main process, the settings screen and the tests.
+- `quote.ts`: Quotes a text another person typed, for the Markdown files an agent reads, the same way Skribly Tracker writes them.
 - `recent-searches.ts`: Pure helpers for the recent searches of the session history: the last searches, newest first, without repeats that differ only in case or spaces, at most MAX_RECENT_SEARCHES.
 - `recent-sessions.ts`: Keeps the sessions in the order they were used, for Ctrl+Tab between recently used sessions.
 - `recent-work.ts`: The pure rules of the "Recent work" card: which agent sessions belong to which task, which day counts as the last working day, and whether to offer the last session or a fresh one from the state file.
@@ -368,9 +375,11 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `task-stages.ts`: The stages of a task that each start a fresh agent session (plan, start, implement per plan, review, end-to-end tests from the acceptance criteria, estimate, comment draft, merge request draft) and the model suggestion by task size.
 - `task-tokens.ts`: The per-task token view: the agent sessions that belong to one task, each with its tokens by model, the effort the app started it with, and the size of its current conversation, plus the advice to start fresh from the state file.
 - `terminal-search.ts`: Finds text in the lines of a terminal's scrollback, for the search in a terminal pane.
+- `terminal-tape.ts`: The recent output of a terminal together with the sizes it was printed at, and the replay of it into a new view.
 - `themes.ts`: This module defines built-in themes and converts theme colors into renderer and terminal variables.
 - `ticket-diff.ts`: Pure comparison of a tracker ticket with what was seen before, shared by the main process, the renderer and the tests.
 - `ticket-slim.ts`: Slims the text of a tracker ticket before it is saved for an agent: quoted e-mail history, signatures and quotes that repeat what the ticket already says are cut, and a marker such as "[… cut: quoted history]" stays where text was cut, so a reader sees that something was removed.
+- `token-ranges.ts`: Finds web tokens (JWT) and a name with a password in an address, as character ranges, reading each sign of the text a fixed number of times.
 - `transfer.ts`: Types and pure helpers of "Import and export" in Settings.
 - `types.ts`: The contract between the main process and the interface.
 - `ui-language.ts`: Display language choice shared by the main process and the renderer.
@@ -434,7 +443,7 @@ Shared React components.
 - `AttentionInbox.tsx`: The attention inbox of the Agents view and the live region that announces its count.
 - `CardGrid.tsx`: This component lays out a collection of cards as a grid, or as the kit's swipe row in a narrow window.
 - `ChatFind.tsx`: The find bar of an open chat.
-- `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a paste becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
+- `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
 - `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
 - `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.
@@ -447,6 +456,7 @@ Shared React components.
 - `ExtensionProfiles.tsx`: Extension profiles in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md, "Profiles"): a named set of plugins for a project (kept on this computer) or a team (kept in the repository), each plugin with the wish it was built from.
 - `GitGraph.tsx`: This component lays out Git commits into lanes and renders their history graph.
 - `GuestShare.tsx`: Sharing one chat thread with a guest on the local network, from the chat composer toolbar.
+- `HandOverNotice.tsx`: The dialog of store/hand-over.ts: a text on its way to an agent holds a key.
 - `HerdrPanel.tsx`: Tab of the Agents view that lists the workspaces and agents of Herdr with their states.
 - `HtmlPreview.tsx`: A sandboxed preview of HTML an agent wrote in a chat answer.
 - `ImageAnnotate.tsx`: A canvas editor for marking an image with a pen, arrows and boxes before it is sent to an agent.
@@ -460,6 +470,7 @@ Shared React components.
 - `OpencodeProvider.tsx`: The OpenCode provider section in Settings: set up an OpenAI-compatible provider (name, API address, the name of the environment variable that holds the key, the models) so OpenCode can use other models.
 - `Palette.tsx`: This component provides the command palette for navigating and performing actions.
 - `PaneChanges.tsx`: The change preview beside an agent pane: the files that the pane's working folder changed, with added and removed lines, opened from the pane header.
+- `PaneMessages.tsx`: The strip under a pane with the messages people wrote to its session on the issue page of Skribly Tracker: who wrote each one, when, and the text, as plain text that is never translated and never drawn as Markdown.
 - `PermissionModePicker.tsx`: The four permission modes of a session: supervised, accept edits, auto (with the agent's own review) and full access.
 - `PlanLimits.tsx`: Subscription limits in the title bar, and the recorder setting in Settings → Cost.
 - `PolicySettings.tsx`: The managed policy section in Settings: the effective caps for the open project, the files they come from, and a form that writes only the machine file in the app data directory.
@@ -529,6 +540,7 @@ Components of the Code and changes view.
 - `models.ts`: Maintains Monaco models, saved versions, editor access, and incremental file replacement.
 - `notes.ts`: The notes of the review that is open in the code view, for the active project.
 - `prompt.ts`: Defines code actions and builds bounded prompts for agents.
+- `quote.ts`: Quotes the selected lines of an editor or a diff in the chat of the project, in the agent panel on the right.
 - `store.ts`: Defines and persists the state of code tabs, searches, panels, and editor requests.
 
 ## `src/renderer/src/store/`
@@ -537,6 +549,8 @@ Zustand stores of the renderer.
 
 - `app.ts`: This module stores application-wide state such as projects, settings, agents, themes, and updates.
 - `chats.ts`: This module stores chat sessions, messages, and their active conversation state.
+- `composer-door.ts`: The one door for text that enters a chat composer without being typed: a paste, a quote, a prompt put back by a rewind, a saved prompt, a suggestion or a restored draft.
+- `hand-over.ts`: The check before a text goes to an agent without passing a chat composer: code and review notes sent from the Code view, a plan item or a document, audit findings, a guest's proposal, a tracker message, the first prompt of a new session, the broadcast field and the message field of an ACP pane.
 - `layout.ts`: This module stores the renderer layout state, including panels, docking, and view dimensions.
 
 ## `src/renderer/src/lib/`
@@ -611,7 +625,7 @@ Build, release, screenshot and documentation scripts.
 - `notices.mjs`: Writes THIRD_PARTY_NOTICES.md: the licence of every package Skribly Agent ships, with each licence text.
 - `privacy-doc.mjs`: Writes .docs/reference/privacy.md from the privacy sheet (src/shared/privacy.ts) and the English dictionary, so the page cannot say anything the code does not.
 - `recordings.mjs`: Short recordings for the README from the demo mode (data from src/renderer/src/lib/mock.ts), with the interface in English by default (SKRIBLY_DEMO_LANG=pl for Polish).
-- `release-notes.mjs`: Release notes of one version: its section of CHANGELOG.md, followed by the install notes in Polish and English: the download names of scripts/release.mjs, the one-line installers of agent.skribly.pl, what macOS (Gatekeeper) and Windows (SmartScreen) say about an unsigned app and how to get past it, and how to check SHA256SUMS.txt.
+- `release-notes.mjs`: Release notes of one version: the short text in English and Polish of .docs/release-notes/<version>.md when there is one, its section of CHANGELOG.md, then the install notes in Polish and English: the download names of scripts/release.mjs, the one-line installers of agent.skribly.pl, what macOS (Gatekeeper) and Windows (SmartScreen) say about an unsigned app and how to get past it, and how to check SHA256SUMS.txt.
 - `release-smoke.mjs`: Smoke test of a packaged Skribly Agent, run by the release workflow on each system after electron-builder.
 - `release.mjs`: The release files of Skribly Agent in one place: the release home (the GitHub Releases of the public repository skribly/agent itself), the fixed download names beside the versioned installers, the update feeds and the checks the release workflow runs on them.
 - `screenshots.mjs`: Screenshots for the README and .docs/how-to from the demo mode (the interface in a browser on the data of src/renderer/src/lib/mock.ts), with the interface in English by default (SKRIBLY_DEMO_LANG=pl for Polish).

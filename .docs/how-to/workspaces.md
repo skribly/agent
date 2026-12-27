@@ -174,7 +174,9 @@ What triggers a state change (`src/main/services/detect.ts`):
   _ready_.
 - **Process exit.** The session moves to _finished_.
 
-No plugins or hooks in the agent are needed for this.
+No plugins or hooks in the agent are needed for this. For Claude Code, Codex, Gemini CLI and Cursor, **Settings →
+Sessions & control → Agent state from hooks** can add hooks, so the state comes from the agent itself
+([Settings reference](../reference/settings.md)).
 
 ### Why this state?
 

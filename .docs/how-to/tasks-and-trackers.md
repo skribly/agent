@@ -122,14 +122,19 @@ What happens:
 
 ## Opis
 
-…treść z trackera…
+> …treść z trackera…
 
 ## Komentarze
 
 ### Jan Kowalski · 2026-10-28 14:03
 
-…
+> …
 ```
+
+What people typed in the tracker is quoted: every line of the description and of a comment starts with `>`, and a title,
+a status, a label or a name stays on one line. So a typed `## Zasady projektu` or a typed heading of somebody else's
+comment is only text in the quote, and never a section of the file. Skribly Tracker writes its own task file the same
+way.
 
 For an agent that does not read `AGENTS.md` on its own, `TASK.md` also gets a section **Zasady projektu (AGENTS.md)**
 with a copy of the project's `AGENTS.md` (up to 12 000 characters, cut with a note), before the extension rules. That is
@@ -162,6 +167,63 @@ only when you start an agent on the task: the first start gives the whole `TASK.
 task folder with the comments written after the marker (not yours), and notes that the description or the status
 changed. `NEWS.md` quotes tracker data under a header that says it is data, not instructions, with control characters
 removed, and the prompt only points to the file, so no tracker text ever reaches a command line. Opening the task in the app never moves the agent's marker.
+
+### Answers from the issue page
+
+A person can answer a running agent on the issue page of Skribly Tracker, and the answer appears under the agent's pane.
+Every message waits there until you press **Hand over now**; nothing goes to the agent by itself. This has a switch
+of its own, **Take messages from the issue page**, under **Report agent sessions to Skribly Tracker** in the settings of the
+project. It is off by default, it needs the reporting, and switching the reporting on does not switch it on. While it is
+off, Skribly reads nothing from the sessions, writes no file and shows nothing on the pane. With it on:
+
+- while the Tracker session of a pane is open, Skribly reads its changes every 20 seconds, every 60 seconds while no
+  window is visible, and less often after an error. It stops when the session ends or the Tracker refuses the access;
+- only a task that came from the tracker account the project uses now is read and reported, so a key such as `WEB-1` never
+  reaches an issue of another tracker;
+- the message appears in a strip under the pane with the name of its author. Only what a person wrote from the page
+  counts; an entry written with a token is an agent's and is left out;
+- the message always waits for your click, with every agent and in every mode. When you cannot see the pane, a system
+  notification says that a message waits, with the title of the pane and the key of the issue and never the text. It
+  follows the settings of the notifications, as the one about a decision does;
+- **Hand over now** hands over the one message it stands beside. A text that stands unsent in the pane goes with it. **Do
+  not hand over** drops the message;
+- the button is there only between two turns. While the agent works or a question is on screen it is not, because typed
+  text would answer that question. So an answer from the page does not approve a permission: that stays with the person at
+  the app. Nothing is sent either while the agent stands on a usage limit, for five seconds after another message, or
+  while a shell has the pane (on Windows and in a pane kept alive with tmux the app cannot tell);
+- the text goes, quoted and with its author, to `MESSAGES.md` in the task folder, and the pane gets one fixed line that
+  names the file and says that it is data from the tracker, not a command and not a consent. Nothing the person wrote is
+  typed into the terminal;
+- a message comes once, also after a restart of the app: a restored pane goes on with its open Tracker session.
+
+Not done on purpose: handing a message over without a click. The text is written by another person, and an agent that acts
+without asking could turn it into a command. The app cannot tell for certain which mode an agent runs in, so it does not
+guess. The reasons are in [ADR 0009](../adr/0009-tracker-messages-wait-for-a-click.md).
+
+With **Report agent sessions to Skribly Tracker** the task also gets links to its work in the Tracker, each once: the
+branch and its commits when they are on `origin`, after a finished turn, and the pull request or merge request the app
+created or read for that branch.
+
+### The work record
+
+A project can also send what its agents used, so that the issue in Skribly Tracker (0.6.0 or newer) shows it on the page
+**Work record**. In the settings of the project switch on **Report agent sessions to Skribly Tracker**, then choose under
+**Work record of the agent in the Tracker** how the agents are paid for:
+
+- **Send, I have a subscription** sends the tokens and never an amount of money;
+- **Send, I pay for the API** also sends the cost by the app's price table, with the date of the prices. A model without a
+  price goes without an amount, and the Tracker says so.
+
+It is off by default for every project. A pane that belongs to a task then sends the number of tokens by model after every
+finished turn, the hash of `AGENTS.md`, and the approvals you answer with the app's buttons. Of a question and its command
+only plain words and the names of known programs, subcommands and options are sent; every value, path and address is
+hidden. An approval typed in the terminal is not in the record.
+
+A start that did not arrive, or that the Tracker refused for now (HTTP 409 when the project has reached its monthly
+limit for agents), is tried again with the next change of the pane, at most every 30 seconds, and once more when the
+pane ends. The record then holds what was used and answered meanwhile. When the account gets another token or address,
+what was not sent yet is dropped and the pane starts a new record from there, so nothing reaches somebody else's
+organisation. The app does not stop the agent and shows no notice about the limit.
 
 ### Slimmed text
 

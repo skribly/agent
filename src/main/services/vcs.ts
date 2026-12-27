@@ -19,6 +19,7 @@ import {
   VCS_LABELS
 } from '@shared/vcs'
 import { emit } from '../bus'
+import { startChild } from '../children'
 import { run, which } from '../env'
 import { getSecret, hasSecret, readJson, setSecret, writeJson } from '../store'
 import { addProject } from './projects'
@@ -630,7 +631,7 @@ function spawnWithProgress(
 ): Promise<{ code: number; tail: string }> {
   guard('git-clone')
   return new Promise((resolve) => {
-    const child = spawn(file, args, { cwd, env: { ...process.env, ...env }, windowsHide: true })
+    const child = startChild(() => spawn(file, args, { cwd, env: { ...process.env, ...env }, windowsHide: true }))
     activeClone = { child, cancelled: false }
     let tail = ''
     let last = 0

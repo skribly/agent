@@ -7,8 +7,8 @@ Please do not open a public issue.
 
 | Version                                 | Supported |
 | --------------------------------------- | --------- |
-| the latest release (1.2.x from its tag) | yes       |
-| 1.1.x and older                         | no        |
+| the latest release (1.3.x from its tag) | yes       |
+| 1.2.x and older                         | no        |
 
 The app updates itself from the latest release, so a fix reaches installed copies through a new release. A 1.0.x
 install moves to the latest release once by hand ([Updates and releases](.docs/how-to/updates-and-releases.md)).

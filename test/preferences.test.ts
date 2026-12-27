@@ -194,6 +194,8 @@ describe('effects', () => {
     expect(notifiesOn('done', DEFAULT_PREFERENCES.notifyEvents)).toBe(true)
     expect(notifiesOn('done', { blocked: true, done: false, toasts: true })).toBe(false)
     expect(notifiesOn('blocked', { blocked: true, done: false, toasts: true })).toBe(true)
+    expect(notifiesOn('message', { blocked: true, done: false, toasts: true })).toBe(true)
+    expect(notifiesOn('message', { blocked: false, done: true, toasts: true })).toBe(false)
   })
 
   it('keeps the contrast theme at its own accent', () => {

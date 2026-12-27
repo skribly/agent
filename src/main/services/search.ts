@@ -13,6 +13,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { SearchMatch, SearchOptions } from '@shared/types'
+import { startChild } from '../children'
 import { which } from '../env'
 import { git, isRepo } from './git'
 import { untilSequential } from '../sequential'
@@ -151,7 +152,9 @@ export function splitGlobs(glob?: string): string[] {
 
 function searchRg(rg: string, root: string, query: string, opts: SearchOptions, max: number): Promise<SearchMatch[]> {
   return new Promise((resolve, reject) => {
-    const child = spawn(rg, rgArgs(query, opts), { cwd: root, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = startChild(() =>
+      spawn(rg, rgArgs(query, opts), { cwd: root, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    )
     const results: SearchMatch[] = []
     let rest = ''
     let stderr = ''

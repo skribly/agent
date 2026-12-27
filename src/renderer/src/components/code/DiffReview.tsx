@@ -5,11 +5,11 @@
  * A note is added from the keyboard (Ctrl or Cmd + Alt + M in the diff, or the add-note button, which takes the
  * selected lines or the line of the cursor) and written in a small form under the diff; Ctrl or Cmd + Enter keeps
  * it, Escape drops it and puts the focus back in the diff. A deleted file takes notes on its old lines, a binary file
- * takes one note on the whole file. Lines with a note carry a mark in the margin of the diff. Nothing leaves the
+ * takes one note on the whole file. The selected lines can also be quoted in the chat of the project (quote.ts). Lines with a note carry a mark in the margin of the diff. Nothing leaves the
  * app until the send dialog is confirmed.
  */
 
-import { FilePen, MessageSquarePlus, Send, Trash2, CornerDownRight, Pencil } from 'lucide-react'
+import { FilePen, MessageSquarePlus, Quote, Send, Trash2, CornerDownRight, Pencil } from 'lucide-react'
 import type { editor as MonacoEditor } from 'monaco-editor'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { rangeLabel, sortNotes, type DiffNote, type NoteSide } from '@shared/diff-notes'
@@ -19,6 +19,7 @@ import { DiffView } from '../CodeEditor'
 import { Empty } from '../ui'
 import { Confirm } from './Confirm'
 import { useNotes } from './notes'
+import { QUOTE_ACTION, QUOTE_KEYS, QUOTE_LABEL, quoteKeybinding, quoteLines, selectedLines } from './quote'
 import { ReviewSend } from './ReviewSend'
 import { useCode } from './store'
 import { Button, IconButton } from '@skribly/ui/actions'
@@ -50,23 +51,6 @@ interface Data {
 
 const MARK = 'diff-note-line'
 
-function selectedLines(ed: MonacoEditor.ICodeEditor): { start: number; end: number; quote: string } | undefined {
-  const model = ed.getModel()
-  const sel = ed.getSelection()
-  if (!model || !sel) return undefined
-  const start = sel.startLineNumber
-  let end = sel.endLineNumber
-  if (!sel.isEmpty() && sel.endColumn === 1 && end > start) end -= 1
-  return {
-    start,
-    end,
-    quote: model
-      .getLinesContent()
-      .slice(start - 1, end)
-      .join('\n')
-  }
-}
-
 const label = (n: Pick<DiffNote, 'file' | 'start' | 'end' | 'binary'>) =>
   n.binary ? n.file : `${n.file}:${rangeLabel(n)}`
 
@@ -84,20 +68,29 @@ export function DiffReview({ path, staged, data }: { path: string; staged: boole
   }>({})
   const field = useRef<HTMLTextAreaElement>(null)
   const startDraft = useRef<(side?: NoteSide) => void>(() => undefined)
+  const quoteSide = useRef<(side?: NoteSide) => void>(() => undefined)
   const here = useMemo(() => notes.filter((n) => n.file === path && !!n.staged === staged), [notes, path, staged])
   const sorted = useMemo(() => sortNotes(notes), [notes])
   const deleted = !!data.deleted
   const binary = !!data.binary
 
   useLayoutEffect(() => {
-    startDraft.current = (side) => {
-      if (binary) return setDraft({ side: 'new', start: 0, end: 0, quote: '', text: '' })
+    const pick = (side?: NoteSide) => {
       const which = deleted ? 'original' : side === 'old' ? 'original' : side === 'new' ? 'modified' : undefined
-      const ed =
+      return (
         (which && editors.current[which]) ||
         (editors.current.modified?.hasTextFocus() ? editors.current.modified : undefined) ||
         (editors.current.original?.hasTextFocus() ? editors.current.original : undefined) ||
         editors.current.modified
+      )
+    }
+    quoteSide.current = (side) => {
+      const ed = pick(side)
+      quoteLines(ed, path, { old: deleted || (!!ed && ed === editors.current.original) })
+    }
+    startDraft.current = (side) => {
+      if (binary) return setDraft({ side: 'new', start: 0, end: 0, quote: '', text: '' })
+      const ed = pick(side)
       const lines = ed && selectedLines(ed)
       if (!lines) return
       const old = ed === editors.current.original
@@ -130,6 +123,14 @@ export function DiffReview({ path, staged, data }: { path: string; staged: boole
         contextMenuOrder: 1,
         keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.KeyM],
         run: () => startDraft.current(side === 'original' ? 'old' : 'new')
+      })
+      sides[side].addAction({
+        id: QUOTE_ACTION,
+        label: QUOTE_LABEL,
+        contextMenuGroupId: '0_skribly',
+        contextMenuOrder: 2,
+        keybindings: [quoteKeybinding(monaco.KeyMod, monaco.KeyCode)],
+        run: () => quoteSide.current(side === 'original' ? 'old' : 'new')
       })
     }
     setReady((n) => n + 1)
@@ -251,6 +252,13 @@ export function DiffReview({ path, staged, data }: { path: string; staged: boole
             <MessageSquarePlus /> {binary ? 'Notatka do pliku' : 'Dodaj notatkę'}
           </Button>
         </Tooltip>
+        {!binary && (
+          <Tooltip content={`Wstaw zaznaczone linie do czatu projektu (${formatShortcut(QUOTE_KEYS)})`}>
+            <Button variant="outline" size="sm" onPress={() => quoteSide.current()}>
+              <Quote /> {QUOTE_LABEL}
+            </Button>
+          </Tooltip>
+        )}
         <span className="grow" />
         <span className="small muted" aria-live="polite">
           {notes.length ? `Notatki: ${notes.length}` : 'Brak notatek'}

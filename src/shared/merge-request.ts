@@ -2,7 +2,8 @@
  * The address of the "new merge request" page of a forge, for GitHub and GitLab alike. It is built from the origin
  * remote of the project, the task branch, the base branch and the merge request draft (the first line is the title,
  * the rest the description). Nothing is sent anywhere: the person opens the address, looks at the pre-filled page and
- * presses the forge's own button. Credentials in a remote address never reach the result, only the host and the path. Helpers also recognise an existing pull request or merge request URL from gh or glab output.
+ * presses the forge's own button. Credentials in a remote address never reach the result, only the host and the path. `repositoryUrl` is the web address of any origin remote, with its port and without a login, as Skribly Tracker names a repository.
+ * Helpers also recognise an existing pull request or merge request URL from gh or glab output.
  */
 
 export type Forge = 'github' | 'gitlab'
@@ -23,6 +24,28 @@ export function parseRemote(remote: string): RemoteRef | undefined {
   const path = m[2].replace(/\.git$/, '').replace(/^\/+|\/+$/g, '')
   if (!/^[\w.-]+(\/[\w.-]+)+$/.test(path)) return undefined
   return { host: m[1].toLowerCase(), path }
+}
+
+const bare = (path: string): string =>
+  path
+    .replace(/\/+$/, '')
+    .replace(/\.git$/, '')
+    .replace(/\/+$/, '')
+
+export function repositoryUrl(remote: string): string | undefined {
+  const text = remote.trim()
+  const scp = /^(?:[^@\s/]+@)?([A-Za-z0-9.-]{2,}):([^/\s].*)$/.exec(text)
+  if (scp && !text.includes('://')) return `https://${scp[1]}/${bare(scp[2])}`
+  let url: URL
+  try {
+    url = new URL(text)
+  } catch {
+    return undefined
+  }
+  const path = bare(url.pathname)
+  if (!url.hostname || !path) return undefined
+  if (url.protocol === 'ssh:' || url.protocol === 'git:') return `https://${url.hostname}${path}`
+  return url.protocol === 'https:' || url.protocol === 'http:' ? `${url.protocol}//${url.host}${path}` : undefined
 }
 
 export function forgeOf(host: string): Forge | undefined {

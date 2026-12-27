@@ -12,6 +12,7 @@ import type { AgentId, TerminalInfo } from '@shared/types'
 import { api } from '../../lib/api'
 import { formatShortcut } from '../../lib/shortcuts'
 import { attempt, useApp } from '../../store/app'
+import { mayHandOver } from '../../store/hand-over'
 import { useLayout } from '../../store/layout'
 import { AgentAvatar, AGENT_NAMES, Modal } from '../ui'
 import { ACTIONS, buildPrompt } from './prompt'
@@ -89,6 +90,7 @@ export function AgentSend({ request, onClose }: { request: AgentRequest; onClose
     attempt(async () => {
       if (!target || !prompt.trim() || !project) return
       if (request.action === 'ask' && !question.trim() && edited === null) return ask.current?.focus()
+      if (!(await mayHandOver(prompt))) return
       setBusy(true)
       try {
         save(TARGET_KEY, target)

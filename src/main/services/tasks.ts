@@ -10,12 +10,15 @@
  * written fresh (writeFresh of task-files.ts removes a file or link first), so a link planted by a cloned repository
  * never carries tracker text to a file outside the task folder. For an agent that does not read AGENTS.md itself, TASK.md
  * also carries a copy of the project's AGENTS.md, and every agent gets the project profile and the workflow file
- * (project-rules.ts).
+ * (project-rules.ts). What people typed in the tracker is quoted in TASK.md line by line (@shared/quote), as Skribly
+ * Tracker does, and titles, names and labels stay on one line, so a typed text never passes for a section of the file,
+ * such as the project rules, or for another person's comment.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import type { AgentId, LocalTask, Project, SetupResult, Task, TaskFile, TerminalInfo } from '@shared/types'
 import { attachmentsMarkdown } from '@shared/task-attachments'
+import { oneLine, quoted, unquoted } from '@shared/quote'
 import { notesBody, readSection, replaceSection, writeNotes } from '@shared/task-notes'
 import { slimTicket } from '@shared/ticket-slim'
 import { validEffort, validModel } from '@shared/task-stages'
@@ -61,6 +64,11 @@ export const slug = (text: string): string =>
     .slice(0, 80)
     .replace(/-+$/, '')
 
+const DESCRIPTION_HEADING = '## Opis'
+const NO_DESCRIPTION = '_(brak opisu)_'
+
+const descriptionBlock = (text: string | undefined): string => (text?.trim() ? quoted(text) : NO_DESCRIPTION)
+
 export function taskMarkdown(
   source: Task,
   rules: Array<{ name: string; text: string }> = [],
@@ -69,23 +77,23 @@ export function taskMarkdown(
 ): string {
   const task = slimTicket(source)
   const lines = [
-    `# ${task.key} — ${task.title}`,
+    `# ${oneLine(task.key)} — ${oneLine(task.title)}`,
     '',
-    `- Tracker: ${task.trackerKind} (${task.url})`,
-    `- Status: ${task.status}${task.priority ? ` · priorytet: ${task.priority}` : ''}`,
-    ...(task.assignee ? [`- Przypisane: ${task.assignee}`] : []),
-    ...(task.labels.length ? [`- Etykiety: ${task.labels.join(', ')}`] : []),
+    `- Tracker: ${task.trackerKind} (${oneLine(task.url)})`,
+    `- Status: ${oneLine(task.status)}${task.priority ? ` · priorytet: ${oneLine(task.priority)}` : ''}`,
+    ...(task.assignee ? [`- Przypisane: ${oneLine(task.assignee)}`] : []),
+    ...(task.labels.length ? [`- Etykiety: ${task.labels.map(oneLine).join(', ')}`] : []),
     `- Pobrano: ${new Date().toISOString()}`,
     '',
-    '## Opis',
+    DESCRIPTION_HEADING,
     '',
-    task.description?.trim() || '_(brak opisu)_',
+    descriptionBlock(task.description),
     ''
   ]
   if (task.comments?.length) {
     lines.push('## Komentarze', '')
     for (const c of task.comments)
-      lines.push(`### ${c.author} · ${c.date.slice(0, 16).replace('T', ' ')}`, '', c.body.trim(), '')
+      lines.push(`### ${oneLine(c.author)} · ${oneLine(c.date.slice(0, 16)).replace('T', ' ')}`, '', quoted(c.body), '')
   }
   if (attachments) lines.push(attachments, '')
   if (projectRules) lines.push(projectRules, '')
@@ -96,7 +104,9 @@ export function taskMarkdown(
   return lines.filter((l, i, all) => !(l === '' && all[i - 1] === '')).join('\n')
 }
 
-export const STATE_TEMPLATE = (task: Pick<Task, 'key' | 'title'>) => `# Stan: ${task.key} — ${task.title}
+export const STATE_TEMPLATE = (
+  task: Pick<Task, 'key' | 'title'>
+) => `# Stan: ${oneLine(task.key)} — ${oneLine(task.title)}
 
 Etap: analiza
 Następny krok: przeczytać TASK.md i zaproponować plan
@@ -375,8 +385,6 @@ export interface LocalTaskText {
   description: string
 }
 
-const DESCRIPTION_HEADING = '## Opis'
-
 export function localTaskText(opts: {
   projectId: string
   key: string
@@ -389,9 +397,10 @@ export function localTaskText(opts: {
   if (!meta || (meta.trackerId && meta.trackerId !== 'local'))
     throw new Error('Tekst można zmienić tylko we własnym zadaniu, które ma już folder.')
   const file = readTaskText(project.path, dir, 'TASK.md') ?? ''
+  const written = readSection(file, DESCRIPTION_HEADING) ?? ''
   const current: LocalTaskText = {
     title: meta.title,
-    description: (readSection(file, DESCRIPTION_HEADING) ?? '').replace(/^_\(brak opisu\)_$/, '')
+    description: written === NO_DESCRIPTION ? '' : unquoted(written)
   }
   if (opts.title === undefined && opts.description === undefined) return current
   const title = (opts.title ?? current.title).replace(/\s+/g, ' ').trim()
@@ -399,7 +408,7 @@ export function localTaskText(opts: {
   const description = (opts.description ?? current.description).replace(/\r\n/g, '\n').trim()
   const lines = file.split('\n')
   if (lines[0]?.startsWith('# ')) lines[0] = `# ${meta.key} — ${title}`
-  const next = replaceSection(lines.join('\n'), DESCRIPTION_HEADING, description || '_(brak opisu)_')
+  const next = replaceSection(lines.join('\n'), DESCRIPTION_HEADING, descriptionBlock(description))
   writeTaskText(project.path, dir, 'TASK.md', next)
   writeTaskMeta(dir, { title })
   return { title, description }

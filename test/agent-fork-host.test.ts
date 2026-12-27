@@ -77,7 +77,7 @@ describe('the environment of a development build', () => {
 })
 
 describe('a development build process', () => {
-  it('gets the worktree and its data folder, and a stop ends it with its helper', async () => {
+  it('gets the worktree and its data folder, and a stop ends it with a helper that ignores the polite signal', async () => {
     const worktree = path.join(tmp, 'dev-worktree')
     fs.mkdirSync(worktree)
     fs.writeFileSync(path.join(worktree, 'package.json'), JSON.stringify({ main: 'dev-build.cjs' }))
@@ -88,9 +88,11 @@ describe('a development build process', () => {
       [
         "const { spawn } = require('node:child_process')",
         "const fs = require('node:fs')",
-        "const helper = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })",
+        "const helper = spawn(process.execPath, ['-e', 'process.on(\"SIGTERM\", () => {}); console.log(1); setInterval(() => {}, 1000)'], { stdio: ['ignore', 'pipe', 'ignore'] })",
+        "helper.stdout.once('data', () => {",
         `fs.writeFileSync(${JSON.stringify(report)}, JSON.stringify({ argv: process.argv.slice(2), helper: helper.pid, fork: process.env.SKRIBLY_FORK_BUILD, data: process.env.SKRIBLY_DATA_DIR }))`,
         "console.log('dev build ready')",
+        '})',
         'setInterval(() => {}, 1000)'
       ].join('\n')
     )
@@ -109,5 +111,26 @@ describe('a development build process', () => {
     await vi.waitFor(() => expect(alive(seen.helper)).toBe(false), { timeout: 10_000 })
     await child.stop()
     expect(exits).toHaveLength(1)
+  })
+
+  it.skipIf(process.platform === 'win32')('takes its helper with it when it ends on its own', async () => {
+    const worktree = path.join(tmp, 'dev-ends')
+    fs.mkdirSync(worktree)
+    fs.writeFileSync(path.join(worktree, 'package.json'), JSON.stringify({ main: 'dev-build.cjs' }))
+    const report = path.join(tmp, 'ends.json')
+    fs.writeFileSync(
+      path.join(worktree, 'dev-build.cjs'),
+      [
+        "const helper = require('node:child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' })",
+        `require('node:fs').writeFileSync(${JSON.stringify(report)}, String(helper.pid))`,
+        'process.exit(0)'
+      ].join('\n')
+    )
+    const child = launchDevBuild({ electron: process.execPath, worktree, dataDir: path.join(tmp, 'ends-data') })
+    const exits: Array<number | null> = []
+    child.onExit((code) => exits.push(code))
+    await vi.waitFor(() => expect(exits).toEqual([0]), { timeout: 10_000 })
+    const helper = Number(fs.readFileSync(report, 'utf8'))
+    await vi.waitFor(() => expect(alive(helper)).toBe(false), { timeout: 10_000 })
   })
 })
