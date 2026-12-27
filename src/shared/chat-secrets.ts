@@ -4,8 +4,10 @@
  * process. Every name starts with `VAULT_`, so a stored secret can never replace a variable that an agent or the system
  * reads for itself (an `ANTHROPIC_API_KEY` in the environment would change how Claude Code signs in and is billed). `hideSecrets` puts the
  * name back in place of a value an agent repeats, as it is or escaped inside JSON, the longest value first; of a value
- * with many lines also a single long line. A block taken out of a quote is held without the quote marks of its lines.
+ * with many lines also a single long line, and of a private key its block and its rows, read with real line breaks also
+ * when the value was written with escaped ones. A block taken out of a quote is held without the quote marks of its lines.
  */
+import { pemBlocks } from './pem-text'
 import { findKeys } from './secret-text'
 
 export const SECRET_PREFIX = 'VAULT_'
@@ -69,21 +71,28 @@ export function withSecretNote(prompt: string, names: readonly string[] | undefi
   return `${prompt}\n\nSecrets for this chat are set as environment variables of your process: ${list}. Use them by name in commands. Never print a value or write it to a file.`
 }
 
-const linesOf = (value: string): string[] =>
-  value.includes('\n')
-    ? value
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line.length >= 40 && (/^[\w+/=-]+$/.test(line) || line.includes('PRIVATE KEY')))
-    : []
+const decoded = (value: string): string => value.replace(/\\{1,4}r/g, '').replace(/\\{1,4}n/g, '\n')
+
+const blocksOf = (text: string): string[] => pemBlocks(text).map(([start, end]) => text.slice(start, end))
+
+const rowsOf = (text: string, least: number): string[] =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length >= least && /^[\w+/=-]+$/.test(line))
+
+function partsOf(value: string): string[] {
+  const plain = decoded(value)
+  const blocks = blocksOf(plain)
+  const rows = [...blocks.flatMap((block) => rowsOf(block, 16)), ...rowsOf(plain, 40)]
+  return [...new Set([value, ...blocksOf(value), ...blocks, ...rows])]
+}
 
 export function hideSecrets(text: string, env: Readonly<Record<string, string>>): string {
   const values = Object.entries(env)
     .filter(([, value]) => value.length >= 6)
     .flatMap(([name, value]) =>
-      [value, ...linesOf(value)].flatMap((part) =>
-        [part, JSON.stringify(part).slice(1, -1)].map((form) => ({ name, form }))
-      )
+      partsOf(value).flatMap((part) => [part, JSON.stringify(part).slice(1, -1)].map((form) => ({ name, form })))
     )
     .toSorted((a, b) => b.form.length - a.form.length)
   return values.reduce((out, { name, form }) => out.replaceAll(form, () => `$${name}`), text)

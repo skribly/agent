@@ -4,6 +4,7 @@
  * holds for one text.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
+import { MAX_CHECKED } from '../../src/shared/secret-text'
 import { mayHandOver, useHandOver } from '../../src/renderer/src/store/hand-over'
 
 const key = 'ghp_' + 'a1B2'.repeat(9)
@@ -26,6 +27,13 @@ describe('mayHandOver', () => {
     ask()?.answer(false)
     expect(await second).toBe(false)
     expect(ask()).toBeUndefined()
+  })
+
+  it('asks about a text that is too long to check whole', async () => {
+    const answer = mayHandOver('a '.repeat(MAX_CHECKED))
+    expect(ask()?.keys).toEqual([{ label: 'UNCHECKED', masked: '' }])
+    ask()?.answer(false)
+    expect(await answer).toBe(false)
   })
 
   it('refuses the older text when a newer one asks', async () => {

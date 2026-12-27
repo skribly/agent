@@ -83,7 +83,8 @@ Some texts reach an agent from another place: code and review notes from the Cod
 findings, a guest's proposal, a message from Skribly Tracker, a saved prompt from the Extensions tab, the first prompt of
 a new session, the broadcast field and the message field of an ACP pane. When such a text holds a key, nothing is sent
 and a dialog names what was found, with the value masked. **Do not send** goes back to the text; **Send anyway** sends
-this one text and is not remembered.
+this one text and is not remembered. Of a text longer than 200,000 characters only that much is checked, and the dialog
+asks about it even when no key was found.
 
 - A terminal is left alone. What you type or paste there goes straight to the program that runs in it, and changing it
   would break that program.

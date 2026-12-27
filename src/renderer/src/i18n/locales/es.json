@@ -4797,5 +4797,8 @@
   "Zgoda dotyczy tylko tej jednej wiadomości.": "La autorización vale solo para este mensaje.",
   "Klucz prywatny": "Clave privada",
   "Konto usługi (JSON)": "Cuenta de servicio (JSON)",
-  "Znalezione klucze": "Claves encontradas"
+  "Znalezione klucze": "Claves encontradas",
+  "Tekst nie został cały sprawdzony": "El texto no se ha comprobado entero",
+  "Nic nie zostało jeszcze wysłane.": "Todavía no se ha enviado nada.",
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "El texto es muy largo, así que solo se ha comprobado el principio. El resto también puede contener una clave."
 }

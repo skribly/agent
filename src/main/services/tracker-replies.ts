@@ -26,7 +26,7 @@ import path from 'node:path'
 import { BrowserWindow } from 'electron'
 import type { PaneMessage, PaneMessageAction } from '@shared/pane-message'
 import { oneLine, quoted } from '@shared/quote'
-import { keysIn } from '@shared/secret-text'
+import { keysIn, type FoundKey } from '@shared/secret-text'
 import type { TerminalInfo } from '@shared/types'
 import { readJson, writeJson } from '../store'
 import { noticeSession } from './notices'
@@ -69,6 +69,7 @@ interface Message {
   id: string
   author: string | null
   text: string
+  keys?: FoundKey[]
   at: string
 }
 
@@ -122,10 +123,12 @@ function fromPeople(activity: TrackerSessionActivity[], known: ReadonlySet<strin
     if (known.has(entry.id)) continue
     const { name } = entry.author
     const author = typeof name === 'string' ? oneLine(clean(name)).slice(0, 200) : ''
+    const text = clean(entry.text.replace(/\r\n?/gu, '\n'), true)
     out.push({
       id: entry.id,
       author: author || null,
-      text: clean(entry.text.replace(/\r\n?/gu, '\n'), true),
+      text,
+      ...(text.length > SHOWN_CHARS ? { keys: keysIn(text) } : {}),
       at: String(entry.at)
     })
   }
@@ -136,7 +139,7 @@ const view = (message: Message, state: PaneMessage['state']): PaneMessage => ({
   id: message.id,
   author: message.author,
   text: message.text.slice(0, SHOWN_CHARS),
-  ...(message.text.length > SHOWN_CHARS ? { cut: true, keys: keysIn(message.text) } : {}),
+  ...(message.text.length > SHOWN_CHARS ? { cut: true, keys: message.keys } : {}),
   at: message.at,
   state
 })

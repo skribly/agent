@@ -3,6 +3,8 @@
  * rules use the same shapes. A line such as `SOME_API_KEY=value` counts as well, whatever the value looks like; examples
  * and references to a variable do not. A private key in PEM and the JSON of a Google service account count as one key
  * each, also when the end was cut off; the block has to hold a body, so a mention of its first line is not a key.
+ * A text can come from a guest or a tracker, so no pattern may read a long run of signs again from each of its places.
+ * keysIn reads the first MAX_CHECKED characters of a text and says so when there is more.
  */
 import { pemBlocks } from './pem-text'
 
@@ -17,7 +19,7 @@ export const KEY_SHAPES = {
   ANTHROPIC: /\bsk-ant-[A-Za-z0-9_-]{32,}\b/,
   NPM: /\bnpm_[A-Za-z0-9]{30,}\b/,
   HUGGINGFACE: /\bhf_[A-Za-z0-9]{30,}\b/,
-  JWT: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/
+  JWT: /(?<=(?:^|[^\w-])-?)eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/
 } as const
 
 export interface KeyHit {
@@ -40,7 +42,7 @@ function accountAt(text: string, at: number): [start: number, end: number] | und
   if (start < 0) return undefined
   const rest = text.slice(at, at + ACCOUNT_REACH)
   const close = rest.indexOf('}')
-  const fence = rest.search(/\n\s*```|\n\s*\n/)
+  const fence = rest.search(/\n[ \t\r]{0,40}(?:```|\n)/)
   const length = close >= 0 ? close + 1 : fence >= 0 ? fence : rest.length
   return /private_key\\{0,3}"/.test(text.slice(from + start, at + length)) ? [from + start, at + length] : undefined
 }
@@ -76,14 +78,18 @@ export interface FoundKey {
   masked: string
 }
 
-export function keysIn(text: string): FoundKey[] {
+export const MAX_CHECKED = 200_000
+
+export function keysIn(whole: string): FoundKey[] {
+  const text = whole.slice(0, MAX_CHECKED)
   const found = new Map<string, FoundKey>()
   for (const { start, end, label } of findKeys(text)) {
     const value = text.slice(start, end)
     const block = label === 'PRIVATE_KEY' || label === 'SERVICE_ACCOUNT'
     found.set(value, { label, masked: block ? '' : maskKey(value) })
   }
-  return [...found.values()]
+  const rest = whole.length > MAX_CHECKED ? [{ label: 'UNCHECKED', masked: '' }] : []
+  return [...found.values(), ...rest]
 }
 
 export const maskKey = (value: string): string =>

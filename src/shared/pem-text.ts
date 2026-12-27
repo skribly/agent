@@ -11,6 +11,7 @@ const PEM_EDGE = /-----(BEGIN|END) (?:[A-Z0-9]{1,12} ){0,4}PRIVATE KEY(?: BLOCK)
 const PEM_MARGIN = /^\s*(?:\d{1,6}(?:\s*[:|│┃]|\s)\s*)?(?:(?:[>|│┃:]|-(?!-))\s*)?/
 const PEM_BODY = /^[A-Za-z0-9+/]+={0,2}$/
 const PEM_HEADER = /^[A-Za-z-]{3,30}: \S/
+const PEM_TAIL = /[\s│┃|"'`]/
 const PEM_ROW = 40
 const PEM_RUN = /[A-Za-z0-9+/]{180,}={0,2}/g
 
@@ -26,9 +27,10 @@ function rowsOf(text: string): Row[] {
   return text.split('\n').map((line) => {
     const from = at
     const start = at + (PEM_MARGIN.exec(line)?.[0].length ?? 0)
+    let end = at + line.length
+    while (end > start && PEM_TAIL.test(text[end - 1])) end--
     at += line.length + 1
-    const body = text.slice(start, at - 1).replace(/[\s│┃|"'`]+$/, '')
-    return { line: from, start, end: start + body.length, body }
+    return { line: from, start, end, body: text.slice(start, end) }
   })
 }
 
