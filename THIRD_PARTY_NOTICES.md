@@ -6,7 +6,7 @@ licence, printed at the end of this file. Electron and Chromium bring their own 
 
 Written by `node scripts/notices.mjs` on every build; do not edit by hand.
 
-## Shipped packages (27)
+## Shipped packages (65)
 
 The runtime dependencies that the installer copies into the app (`npm ls --omit=dev --all`).
 
@@ -19,6 +19,43 @@ The runtime dependencies that the installer copies into the app (`npm ls --omit=
 | `@lydell/node-pty-linux-x64` | 1.2.0-beta.19 | MIT |
 | `@lydell/node-pty-win32-arm64` | 1.2.0-beta.19 | MIT |
 | `@lydell/node-pty-win32-x64` | 1.2.0-beta.19 | MIT |
+| `@mermaid-js/core` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-agentflow` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-architecture` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-block` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-c4` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-class` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-cynefin` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-er` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-eventmodeling` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-flowchart` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-gantt` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-gitgraph` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-info` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-ishikawa` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-journey` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-json` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-kanban` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-mindmap` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-packet` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-pie` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-quadrant` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-radar` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-railroad` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-requirement` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-sankey` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-sequence` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-state` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-timeline` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-treemap` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-treeview` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-usecase` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-venn` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-wardley` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-xychart` | 13.0.0 | MIT |
+| `@mermaid-js/diagram-zenuml` | 13.0.0 | MIT |
+| `@mermaid-js/mermaid-base` | 13.0.0 | MIT |
+| `@mermaid-js/shared` | 13.0.0 | MIT |
 | `@xterm/headless` | 6.0.0 | MIT |
 | `argparse` | 2.0.1 | Python-2.0 |
 | `axe-core` | 4.14.1 | MPL-2.0 |
@@ -34,6 +71,7 @@ The runtime dependencies that the installer copies into the app (`npm ls --omit=
 | `lazy-val` | 1.0.5 | MIT |
 | `lodash.escaperegexp` | 4.1.2 | MIT |
 | `lodash.isequal` | 4.5.0 | MIT |
+| `mermaid` | 13.0.0 | MIT |
 | `ms` | 2.1.3 | MIT |
 | `sax` | 1.6.1 | BlueOak-1.0.0 |
 | `semver` | 7.7.4 | ISC |
@@ -1135,6 +1173,71 @@ MIT License
 Copyright (c) 2026 Simon Lydell
 
 All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
+### MIT
+
+- @mermaid-js/core@13.0.0
+- @mermaid-js/diagram-agentflow@13.0.0
+- @mermaid-js/diagram-architecture@13.0.0
+- @mermaid-js/diagram-block@13.0.0
+- @mermaid-js/diagram-c4@13.0.0
+- @mermaid-js/diagram-class@13.0.0
+- @mermaid-js/diagram-cynefin@13.0.0
+- @mermaid-js/diagram-er@13.0.0
+- @mermaid-js/diagram-eventmodeling@13.0.0
+- @mermaid-js/diagram-flowchart@13.0.0
+- @mermaid-js/diagram-gantt@13.0.0
+- @mermaid-js/diagram-gitgraph@13.0.0
+- @mermaid-js/diagram-info@13.0.0
+- @mermaid-js/diagram-ishikawa@13.0.0
+- @mermaid-js/diagram-journey@13.0.0
+- @mermaid-js/diagram-json@13.0.0
+- @mermaid-js/diagram-kanban@13.0.0
+- @mermaid-js/diagram-mindmap@13.0.0
+- @mermaid-js/diagram-packet@13.0.0
+- @mermaid-js/diagram-pie@13.0.0
+- @mermaid-js/diagram-quadrant@13.0.0
+- @mermaid-js/diagram-radar@13.0.0
+- @mermaid-js/diagram-railroad@13.0.0
+- @mermaid-js/diagram-requirement@13.0.0
+- @mermaid-js/diagram-sankey@13.0.0
+- @mermaid-js/diagram-sequence@13.0.0
+- @mermaid-js/diagram-state@13.0.0
+- @mermaid-js/diagram-timeline@13.0.0
+- @mermaid-js/diagram-treemap@13.0.0
+- @mermaid-js/diagram-treeview@13.0.0
+- @mermaid-js/diagram-usecase@13.0.0
+- @mermaid-js/diagram-venn@13.0.0
+- @mermaid-js/diagram-wardley@13.0.0
+- @mermaid-js/diagram-xychart@13.0.0
+- @mermaid-js/diagram-zenuml@13.0.0
+- @mermaid-js/mermaid-base@13.0.0
+- @mermaid-js/shared@13.0.0
+- mermaid@13.0.0
+
+````text
+The MIT License (MIT)
+
+Copyright (c) 2014 - 2026 Knut Sveidqvist
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

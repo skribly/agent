@@ -4800,5 +4800,6 @@
   "Znalezione klucze": "Знайдені ключі",
   "Tekst nie został cały sprawdzony": "Текст перевірено не повністю",
   "Nic nie zostało jeszcze wysłane.": "Ще нічого не надіслано.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Текст дуже довгий, тому перевірено лише його початок. У решті теж може бути ключ."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Текст дуже довгий, тому перевірено лише його початок. У решті теж може бути ключ.",
+  "Diagram Mermaid: {0}": "Діаграма Mermaid: {0}"
 }

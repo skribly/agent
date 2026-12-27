@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Mermaid diagrams.** A code block marked `mermaid` in a Markdown preview or in a document is drawn as a diagram. Mermaid is loaded only when a page has such a block. A block with a syntax error stays a code block, with the error under it.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

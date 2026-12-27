@@ -13,6 +13,7 @@
  */
 
 import {
+  useMemo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -25,6 +26,7 @@ import {
 import { Input, Select as KitSelect, Switch as KitSwitch, type InputProps } from '@skribly/ui/forms'
 import type { AgentId, Severity } from '@shared/types'
 import { renderMarkdown } from '../lib/markdown'
+import { drawMermaidBlocks } from '../lib/mermaid'
 import { Modal as KitModal } from '@skribly/ui/overlays'
 
 const FOCUSABLE =
@@ -254,9 +256,14 @@ export function Choice<V extends string = string>({
   )
 }
 
-export const Markdown = ({ text }: { text: string }) => (
-  <div className="markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(text) }} />
-)
+export function Markdown({ text }: { text: string }) {
+  const root = useRef<HTMLDivElement>(null)
+  const html = useMemo(() => renderMarkdown(text), [text])
+  useEffect(() => {
+    if (root.current && html.includes('language-mermaid')) void drawMermaidBlocks(root.current)
+  }, [html])
+  return <div ref={root} className="markdown" dangerouslySetInnerHTML={{ __html: html }} />
+}
 
 export const Spinner = () => <span className="spinner" role="status" aria-label="Ładowanie" />
 
