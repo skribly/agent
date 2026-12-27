@@ -4790,5 +4790,12 @@
   "np. npm ci (puste = nic)": "مثل npm ci (فارغ = لا شيء)",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "فارغ = github.com. GitHub Enterprise: https://github.example.com/api/v3.",
   "np. WEB, org/web, api-odjazdow": "مثل WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "هناك رسالة من Skribly Tracker تنتظر. انقر للانتقال إلى اللوحة."
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "هناك رسالة من Skribly Tracker تنتظر. انقر للانتقال إلى اللوحة.",
+  "W tekście jest klucz": "يحتوي النص على مفتاح",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "لم يُرسل شيء بعد. مع النص سيحصل الوكيل على",
+  "Wyślij mimo to": "الإرسال على أي حال",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "تسري الموافقة على هذه الرسالة وحدها.",
+  "Klucz prywatny": "مفتاح خاص",
+  "Konto usługi (JSON)": "حساب خدمة (JSON)",
+  "Znalezione klucze": "المفاتيح التي عُثر عليها"
 }

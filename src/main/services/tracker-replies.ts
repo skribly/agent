@@ -26,6 +26,7 @@ import path from 'node:path'
 import { BrowserWindow } from 'electron'
 import type { PaneMessage, PaneMessageAction } from '@shared/pane-message'
 import { oneLine, quoted } from '@shared/quote'
+import { keysIn } from '@shared/secret-text'
 import type { TerminalInfo } from '@shared/types'
 import { readJson, writeJson } from '../store'
 import { noticeSession } from './notices'
@@ -135,7 +136,7 @@ const view = (message: Message, state: PaneMessage['state']): PaneMessage => ({
   id: message.id,
   author: message.author,
   text: message.text.slice(0, SHOWN_CHARS),
-  ...(message.text.length > SHOWN_CHARS ? { cut: true } : {}),
+  ...(message.text.length > SHOWN_CHARS ? { cut: true, keys: keysIn(message.text) } : {}),
   at: message.at,
   state
 })

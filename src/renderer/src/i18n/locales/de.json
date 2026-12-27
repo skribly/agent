@@ -4790,5 +4790,12 @@
   "np. npm ci (puste = nic)": "z. B. npm ci (leer = nichts)",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "Leer = github.com. GitHub Enterprise: https://github.example.com/api/v3.",
   "np. WEB, org/web, api-odjazdow": "z. B. WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Eine Nachricht aus Skribly Tracker wartet. Klicke, um zum Bereich zu wechseln."
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Eine Nachricht aus Skribly Tracker wartet. Klicke, um zum Bereich zu wechseln.",
+  "W tekście jest klucz": "Der Text enthält einen Schlüssel",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "Es wurde noch nichts gesendet. Mit dem Text bekäme der Agent",
+  "Wyślij mimo to": "Trotzdem senden",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "Die Zustimmung gilt nur für diese eine Nachricht.",
+  "Klucz prywatny": "Privater Schlüssel",
+  "Konto usługi (JSON)": "Dienstkonto (JSON)",
+  "Znalezione klucze": "Gefundene Schlüssel"
 }

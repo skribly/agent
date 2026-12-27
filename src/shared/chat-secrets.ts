@@ -3,7 +3,8 @@
  * `$VAULT_GITHUB`; the value is stored apart from the chat and reaches the agent only as an environment variable of its
  * process. Every name starts with `VAULT_`, so a stored secret can never replace a variable that an agent or the system
  * reads for itself (an `ANTHROPIC_API_KEY` in the environment would change how Claude Code signs in and is billed). `hideSecrets` puts the
- * name back in place of a value an agent repeats, as it is or escaped inside JSON, the longest value first.
+ * name back in place of a value an agent repeats, as it is or escaped inside JSON, the longest value first; of a value
+ * with many lines also a single long line. A block taken out of a quote is held without the quote marks of its lines.
  */
 import { findKeys } from './secret-text'
 
@@ -36,12 +37,15 @@ export function freeName(label: string, taken: readonly string[]): string {
   return name
 }
 
+const unquoted = (value: string): string =>
+  /\n/.test(value) && !/\n(?!>)/.test(value) ? value.replace(/\n> ?/g, '\n') : value
+
 export function takeKeys(text: string, taken: readonly string[]): { text: string; secrets: DraftSecret[] } {
   const secrets: DraftSecret[] = []
   let out = ''
   let from = 0
   for (const hit of findKeys(text)) {
-    const value = text.slice(hit.start, hit.end)
+    const value = unquoted(text.slice(hit.start, hit.end))
     let secret = secrets.find((s) => s.value === value)
     if (!secret) {
       secret = { name: freeName(hit.label, [...taken, ...secrets.map((s) => s.name)]), value }
@@ -65,10 +69,22 @@ export function withSecretNote(prompt: string, names: readonly string[] | undefi
   return `${prompt}\n\nSecrets for this chat are set as environment variables of your process: ${list}. Use them by name in commands. Never print a value or write it to a file.`
 }
 
+const linesOf = (value: string): string[] =>
+  value.includes('\n')
+    ? value
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.length >= 40 && (/^[\w+/=-]+$/.test(line) || line.includes('PRIVATE KEY')))
+    : []
+
 export function hideSecrets(text: string, env: Readonly<Record<string, string>>): string {
   const values = Object.entries(env)
     .filter(([, value]) => value.length >= 6)
-    .flatMap(([name, value]) => [value, JSON.stringify(value).slice(1, -1)].map((form) => ({ name, form })))
+    .flatMap(([name, value]) =>
+      [value, ...linesOf(value)].flatMap((part) =>
+        [part, JSON.stringify(part).slice(1, -1)].map((form) => ({ name, form }))
+      )
+    )
     .toSorted((a, b) => b.form.length - a.form.length)
   return values.reduce((out, { name, form }) => out.replaceAll(form, () => `$${name}`), text)
 }

@@ -12,6 +12,7 @@ import { AgentAvatar, Empty, Modal, SeverityBadge, Spinner } from '../components
 import { VisualRegression } from '../components/VisualRegression'
 import { api } from '../lib/api'
 import { attempt, useApp } from '../store/app'
+import { mayHandOver } from '../store/hand-over'
 import { Button } from '@skribly/ui/actions'
 import { Checkbox, Input } from '@skribly/ui/forms'
 import { Segmented } from '@skribly/ui/navigation'
@@ -81,9 +82,10 @@ function SendToAgent({ report, ids, onClose }: { report: AuditReport; ids: strin
     `new:${installed.find((a) => a.id === settings?.defaultAgent)?.id || installed[0]?.id || 'claude'}`
   )
   const live = terminals.filter((t) => t.status !== 'exited' && t.kind !== 'shell')
-  const go = () =>
-    attempt(async () => {
-      const prompt = await api.auditToPrompt(report, ids)
+  const go = async () => {
+    const prompt = await attempt(() => api.auditToPrompt(report, ids))
+    if (!prompt || !(await mayHandOver(prompt))) return
+    await attempt(async () => {
       if (target.startsWith('new:')) {
         const project = projects.find((p) => p.id === projectId)
         if (!project) throw new Error('Wybierz projekt.')
@@ -102,6 +104,7 @@ function SendToAgent({ report, ids, onClose }: { report: AuditReport; ids: strin
       }
       onClose()
     }, `Wysłano ${ids.length} znalezisk do agenta.`)
+  }
   return (
     <Modal
       title={`Popraw ${ids.length} znalezisk`}

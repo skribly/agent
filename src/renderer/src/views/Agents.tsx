@@ -88,6 +88,7 @@ import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '.
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
 import { regenerateTitle, useChats, type Chat } from '../store/chats'
+import { mayHandOver } from '../store/hand-over'
 import { pruneRecent, stepRecent, touchRecent } from '@shared/recent-sessions'
 import { leaves, useLayout, type Dir, type Node, type PaneRef, type TabLayout } from '../store/layout'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
@@ -171,6 +172,7 @@ function NewSession({
   const start = () =>
     attempt(async () => {
       if (!proj) throw new Error('Wybierz projekt.')
+      if ((mode === 'acp' || kind !== 'shell') && !(await mayHandOver(prompt))) return
       setBusy(true)
       try {
         let cwd = proj.path
@@ -1261,9 +1263,9 @@ export default function Agents() {
   })
 
   const toggleSelect = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
-  const sendBroadcast = () => {
+  const sendBroadcast = async () => {
     const live = selected.filter((id) => termById.get(id)?.status !== 'exited')
-    if (!live.length || !broadcastText.trim()) return
+    if (!live.length || !broadcastText.trim() || !(await mayHandOver(broadcastText))) return
     void api.termBroadcast(live, broadcastText)
     setBroadcastText('')
   }
@@ -1574,14 +1576,14 @@ export default function Agents() {
                 placeholder={
                   selected.length ? `Do ${selected.length} zaznaczonych…` : 'Zaznacz panele (☑), żeby wysłać im to samo'
                 }
-                onKeyDown={(e) => e.key === 'Enter' && sendBroadcast()}
+                onKeyDown={(e) => e.key === 'Enter' && void sendBroadcast()}
               />
               <Tooltip content="Wyślij do zaznaczonych paneli">
                 <Button
                   variant="outline"
                   size="sm"
                   isDisabled={!selected.length || !broadcastText.trim()}
-                  onPress={sendBroadcast}
+                  onPress={() => void sendBroadcast()}
                   aria-label="Wyślij do zaznaczonych paneli"
                 >
                   <Send /> {selected.length || ''}

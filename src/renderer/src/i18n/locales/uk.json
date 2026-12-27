@@ -4790,5 +4790,12 @@
   "np. npm ci (puste = nic)": "напр. npm ci (порожньо = нічого)",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "Порожньо = github.com. GitHub Enterprise: https://github.example.com/api/v3.",
   "np. WEB, org/web, api-odjazdow": "напр. WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Чекає повідомлення зі Skribly Tracker. Натисніть, щоб перейти до панелі."
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Чекає повідомлення зі Skribly Tracker. Натисніть, щоб перейти до панелі.",
+  "W tekście jest klucz": "У тексті є ключ",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "Ще нічого не надіслано. Разом із текстом агент отримав би",
+  "Wyślij mimo to": "Усе одно надіслати",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "Згода стосується лише цього одного повідомлення.",
+  "Klucz prywatny": "Приватний ключ",
+  "Konto usługi (JSON)": "Обліковий запис служби (JSON)",
+  "Znalezione klucze": "Знайдені ключі"
 }

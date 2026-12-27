@@ -74,7 +74,21 @@ a chip to stop giving that secret to the chat.
 - A terminal session is a running program, so it does not get new variables; the chips are in the chat composer only.
 - Codex can be set to leave names with `KEY`, `SECRET` or `TOKEN` out of the commands it runs
   (`shell_environment_policy` in its configuration). Choose a name without these words there.
-- Only keys in a shape of a known service, or a line such as `SOME_API_KEY=value`, are recognised.
+- Only keys in a shape of a known service, a line such as `SOME_API_KEY=value`, a private key in PEM and the JSON file of a
+  Google service account are recognised. The last two count as one secret each, also when their end was cut off.
+
+### Text that goes to an agent without the composer
+
+Some texts reach an agent from another place: code and review notes from the Code view, a plan item or a document, audit
+findings, a guest's proposal, a message from Skribly Tracker, a saved prompt from the Extensions tab, the first prompt of
+a new session, the broadcast field and the message field of an ACP pane. When such a text holds a key, nothing is sent
+and a dialog names what was found, with the value masked. **Do not send** goes back to the text; **Send anyway** sends
+this one text and is not remembered.
+
+- A terminal is left alone. What you type or paste there goes straight to the program that runs in it, and changing it
+  would break that program.
+- Work that runs without you, such as a pipeline, a schedule or a review by a one-shot agent, does not ask. The same goes
+  for the task files the app writes from a tracker, and for files an agent reads by itself.
 
 ## Rewind to a message
 

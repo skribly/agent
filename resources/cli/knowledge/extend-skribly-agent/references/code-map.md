@@ -313,6 +313,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `pane-changes.ts`: The change preview beside a pane: the files its working folder changed, with added and removed lines.
 - `pane-message.ts`: A message a person wrote to a running agent session on the issue page of Skribly Tracker, as a pane shows it: who wrote it, when, the text, and whether the agent already got it.
 - `path-pattern.ts`: Path patterns of a project, as the Plan and Documents views use them: `TODO.md`, `.docs/plan/**\/*.md`.
+- `pem-text.ts`: Finds private keys in PEM in a piece of text, as character ranges.
 - `permission-mode.ts`: The four permission modes of a session: supervised (the person is asked), accept edits, auto with the agent's own review, and full access.
 - `pipeline-layout.ts`: Pure layout logic for the pipeline canvas ("Potoki"), shared by the main process and the renderer.
 - `pipeline-questions.ts`: Pure helpers for a pipeline step that asks a person a question: described choices, an optional required reason and links, a recorded answer, and a withdrawn question that no longer matters.
@@ -454,6 +455,7 @@ Shared React components.
 - `ExtensionProfiles.tsx`: Extension profiles in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md, "Profiles"): a named set of plugins for a project (kept on this computer) or a team (kept in the repository), each plugin with the wish it was built from.
 - `GitGraph.tsx`: This component lays out Git commits into lanes and renders their history graph.
 - `GuestShare.tsx`: Sharing one chat thread with a guest on the local network, from the chat composer toolbar.
+- `HandOverNotice.tsx`: The dialog of store/hand-over.ts: a text on its way to an agent holds a key.
 - `HerdrPanel.tsx`: Tab of the Agents view that lists the workspaces and agents of Herdr with their states.
 - `HtmlPreview.tsx`: A sandboxed preview of HTML an agent wrote in a chat answer.
 - `ImageAnnotate.tsx`: A canvas editor for marking an image with a pen, arrows and boxes before it is sent to an agent.
@@ -547,6 +549,7 @@ Zustand stores of the renderer.
 - `app.ts`: This module stores application-wide state such as projects, settings, agents, themes, and updates.
 - `chats.ts`: This module stores chat sessions, messages, and their active conversation state.
 - `composer-door.ts`: The one door for text that enters a chat composer without being typed: a paste, a quote, a prompt put back by a rewind, a saved prompt, a suggestion or a restored draft.
+- `hand-over.ts`: The check before a text goes to an agent without passing a chat composer: code and review notes sent from the Code view, a plan item or a document, audit findings, a guest's proposal, a tracker message, the first prompt of a new session, the broadcast field and the message field of an ACP pane.
 - `layout.ts`: This module stores the renderer layout state, including panels, docking, and view dimensions.
 
 ## `src/renderer/src/lib/`

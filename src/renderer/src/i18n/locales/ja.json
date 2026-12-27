@@ -4790,5 +4790,12 @@
   "np. npm ci (puste = nic)": "例: npm ci (空欄 = なし)",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "空欄 = github.com。GitHub Enterprise: https://github.example.com/api/v3",
   "np. WEB, org/web, api-odjazdow": "例: WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Skribly Tracker からのメッセージが待っています。クリックするとペインに移動します。"
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Skribly Tracker からのメッセージが待っています。クリックするとペインに移動します。",
+  "W tekście jest klucz": "テキストにキーが含まれています",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "まだ何も送信されていません。テキストと一緒にエージェントに渡るもの",
+  "Wyślij mimo to": "それでも送信",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "この許可はこのメッセージ1件だけに適用されます。",
+  "Klucz prywatny": "秘密鍵",
+  "Konto usługi (JSON)": "サービスアカウント (JSON)",
+  "Znalezione klucze": "見つかったキー"
 }

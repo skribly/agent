@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { freeName, hideSecrets, secretName, swapReference, takeKeys, withSecretNote } from '../src/shared/chat-secrets'
 import type { parseLine } from '../src/main/services/headless'
-import { findKeys, maskKey } from '../src/shared/secret-text'
+import { findKeys, keysIn, maskKey } from '../src/shared/secret-text'
 
 const files = new Map<string, unknown>()
 const secrets = new Map<string, string>()
@@ -69,6 +69,81 @@ describe('finding keys', () => {
       { name: 'VAULT_ANTHROPIC', value: claude }
     ])
     expect(takeKeys('nothing here', [])).toEqual({ text: 'nothing here', secrets: [] })
+  })
+})
+
+const rows = Array.from({ length: 6 }, (_, i) => `${'MIIEvA1b'.repeat(8).slice(0, 63)}${i}`)
+const edge = (name: string, kind = '') => ['-----', name, ` ${kind}PRIVATE `, 'KEY-----'].join('')
+const pem = (kind = '') => [edge('BEGIN', kind), ...rows, edge('END', kind)].join('\n')
+const account = (body: string) =>
+  ['{', '  "type": "service_account",', '  "project_id": "example-demo",', `  "private_key": "${body}",`, '}'].join(
+    '\n'
+  )
+const labels = (text: string) => findKeys(text).map((h) => h.label)
+
+describe('keys of many lines', () => {
+  it('takes a private key as one secret, from BEGIN to END', () => {
+    for (const kind of ['', 'RSA ', 'EC ', 'OPENSSH ', 'ENCRYPTED ']) {
+      const found = takeKeys(`before\n${pem(kind)}\nafter`, [])
+      expect(found.text).toBe('before\n$VAULT_PRIVATE_KEY\nafter')
+      expect(found.secrets).toEqual([{ name: 'VAULT_PRIVATE_KEY', value: pem(kind) }])
+    }
+    expect(labels(`KEY="${pem().replaceAll('\n', String.raw`\n`)}"`)).toEqual(['PRIVATE_KEY'])
+    expect(labels(`${pem()}\n${pem('RSA ')}`)).toEqual(['PRIVATE_KEY', 'PRIVATE_KEY'])
+  })
+
+  it('takes a private key that was cut at either end', () => {
+    const cut = pem().split('\n').slice(0, 4)
+    expect(takeKeys(`\`\`\`\n${cut.join('\n')}\n\`\`\`\n\nWhy?`, []).text).toBe('```\n$VAULT_PRIVATE_KEY\n```\n\nWhy?')
+    expect(takeKeys(`${rows.join('\n')}\n${edge('END')}\nend`, []).text).toBe('$VAULT_PRIVATE_KEY\nend')
+  })
+
+  it('holds a quoted key without the quote marks', () => {
+    const quote = pem()
+      .split('\n')
+      .map((line) => `> ${line}`)
+      .join('\n')
+    expect(takeKeys(quote, [])).toEqual({
+      text: '> $VAULT_PRIVATE_KEY',
+      secrets: [{ name: 'VAULT_PRIVATE_KEY', value: pem() }]
+    })
+  })
+
+  it('takes the JSON of a service account as one secret, also when it was cut', () => {
+    const json = account(pem().replaceAll('\n', String.raw`\n`))
+    expect(takeKeys(`see ${json} here`, [])).toEqual({
+      text: 'see $VAULT_SERVICE_ACCOUNT here',
+      secrets: [{ name: 'VAULT_SERVICE_ACCOUNT', value: json }]
+    })
+    expect(labels(JSON.stringify({ json }))).toEqual(['SERVICE_ACCOUNT'])
+    const half = json.slice(0, json.indexOf('MIIE') + 100)
+    expect(takeKeys(`\`\`\`\n${half}\n\`\`\``, []).text).toBe('```\n$VAULT_SERVICE_ACCOUNT\n```')
+  })
+
+  it('leaves a mention, a public certificate and an account without its key', () => {
+    expect(labels(`The file starts with ${edge('BEGIN')} and a body.`)).toEqual([])
+    expect(labels(`${edge('BEGIN')}\n...\n${edge('END')}`)).toEqual([])
+    expect(labels(['-----BEGIN CERTIFICATE-----', ...rows, '-----END CERTIFICATE-----'].join('\n'))).toEqual([])
+    expect(labels('{"type": "service_account", "project_id": "demo"}')).toEqual([])
+  })
+
+  it('names what it found without its value', () => {
+    expect(keysIn(`${pem()} ${github} ${github}`)).toEqual([
+      { label: 'PRIVATE_KEY', masked: '' },
+      { label: 'GITHUB', masked: 'ghp_••••B2' }
+    ])
+  })
+
+  it('hides one long line of a key as well', () => {
+    expect(hideSecrets(`tail: ${rows[2]}`, { VAULT_PRIVATE_KEY: pem() })).toBe('tail: $VAULT_PRIVATE_KEY')
+  })
+
+  it('stays fast on a long hostile text', () => {
+    const started = performance.now()
+    findKeys('"type":"service_account" '.repeat(20_000))
+    findKeys(`${edge('BEGIN')}\n`.repeat(20_000))
+    findKeys('{'.repeat(300_000))
+    expect(performance.now() - started).toBeLessThan(3000)
   })
 })
 
