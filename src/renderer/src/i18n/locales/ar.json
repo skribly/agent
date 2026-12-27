@@ -4800,5 +4800,8 @@
   "Znalezione klucze": "المفاتيح التي عُثر عليها",
   "Tekst nie został cały sprawdzony": "لم يُفحص النص كاملًا",
   "Nic nie zostało jeszcze wysłane.": "لم يُرسل شيء بعد.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "النص طويل جدًا، لذلك فُحصت بدايته فقط. قد يحتوي الباقي على مفتاح أيضًا."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "النص طويل جدًا، لذلك فُحصت بدايته فقط. قد يحتوي الباقي على مفتاح أيضًا.",
+  "Instrukcja do tytułów czatów": "تعليمات عناوين المحادثات",
+  "Własna wskazówka dodawana do polecenia, które pisze tytuł czatu, na przykład „zacznij od nazwy projektu” albo „po angielsku”. Działa, gdy ustawiony jest model do krótkich tekstów. Puste pole nic nie dodaje.": "تلميح خاص بك يُضاف إلى التعليمات التي تكتب عنوان المحادثة، مثل «ابدأ باسم المشروع» أو «بالإنجليزية». يعمل عند تعيين نموذج للنصوص القصيرة. الحقل الفارغ لا يضيف شيئًا.",
+  "na przykład: zacznij od nazwy projektu": "مثل: ابدأ باسم المشروع"
 }

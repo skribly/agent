@@ -4800,5 +4800,8 @@
   "Znalezione klucze": "Claves encontradas",
   "Tekst nie został cały sprawdzony": "El texto no se ha comprobado entero",
   "Nic nie zostało jeszcze wysłane.": "Todavía no se ha enviado nada.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "El texto es muy largo, así que solo se ha comprobado el principio. El resto también puede contener una clave."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "El texto es muy largo, así que solo se ha comprobado el principio. El resto también puede contener una clave.",
+  "Instrukcja do tytułów czatów": "Instrucción para los títulos de los chats",
+  "Własna wskazówka dodawana do polecenia, które pisze tytuł czatu, na przykład „zacznij od nazwy projektu” albo „po angielsku”. Działa, gdy ustawiony jest model do krótkich tekstów. Puste pole nic nie dodaje.": "Tu propia indicación añadida a la instrucción que escribe el título de un chat, por ejemplo «empieza por el nombre del proyecto» o «en inglés». Funciona cuando hay un modelo para textos cortos. Un campo vacío no añade nada.",
+  "na przykład: zacznij od nazwy projektu": "por ejemplo: empieza por el nombre del proyecto"
 }

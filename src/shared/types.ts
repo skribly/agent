@@ -1199,6 +1199,7 @@ export interface Settings extends Preferences {
   historyConsent: HistoryConsent
   historyTranscript: boolean
   shortText?: ShortTextModel
+  titleInstruction?: string
   trackerWatch: boolean
   systemCertificates: boolean
   restoreSessions: boolean

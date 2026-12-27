@@ -15,7 +15,7 @@ export async function shortTextTitle(question: string, answer: string): Promise<
   const res = await netFetch('short-text', completionsUrl(model), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(titleRequest(model, question, answer)),
+    body: JSON.stringify(titleRequest(model, question, answer, getSettings().titleInstruction)),
     signal: AbortSignal.timeout(20_000)
   })
   if (!res.ok) throw new Error(`Model do krótkich tekstów odpowiedział ${res.status}.`)

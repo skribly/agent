@@ -18,6 +18,13 @@ export interface ShortTextModel {
 
 export const TITLE_MAX = 60
 export const TITLE_INPUT_CHARS = 600
+export const TITLE_INSTRUCTION_MAX = 500
+
+export function normalizeTitleInstruction(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined
+  const text = raw.replace(/\s+/g, ' ').trim().slice(0, TITLE_INSTRUCTION_MAX)
+  return text || undefined
+}
 
 export function isLocalHost(hostname: string): boolean {
   const h = hostname.toLowerCase().replace(/^\[|\]$/g, '')
@@ -49,7 +56,12 @@ export function completionsUrl(m: ShortTextModel): string {
 const cut = (text: string): string =>
   text.length > TITLE_INPUT_CHARS ? `${clipUnits(text, TITLE_INPUT_CHARS)}…` : text
 
-export function titleRequest(m: ShortTextModel, question: string, answer: string): Record<string, unknown> {
+export function titleRequest(
+  m: ShortTextModel,
+  question: string,
+  answer: string,
+  instruction?: string
+): Record<string, unknown> {
   return {
     model: m.model,
     max_tokens: 24,
@@ -59,7 +71,8 @@ export function titleRequest(m: ShortTextModel, question: string, answer: string
       {
         role: 'system',
         content:
-          'Write a title of at most six words for this conversation, in the language of the question. Reply with the title only.'
+          'Write a title of at most six words for this conversation, in the language of the question. Reply with the title only.' +
+          (normalizeTitleInstruction(instruction) ? ` ${normalizeTitleInstruction(instruction)}` : '')
       },
       { role: 'user', content: `Question: ${cut(question)}\n\nAnswer: ${cut(answer)}` }
     ]

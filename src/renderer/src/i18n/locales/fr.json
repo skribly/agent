@@ -4800,5 +4800,8 @@
   "Znalezione klucze": "Clés trouvées",
   "Tekst nie został cały sprawdzony": "Le texte n’a pas été vérifié en entier",
   "Nic nie zostało jeszcze wysłane.": "Rien n’a encore été envoyé.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Le texte est très long : seul son début a été vérifié. Le reste peut aussi contenir une clé."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Le texte est très long : seul son début a été vérifié. Le reste peut aussi contenir une clé.",
+  "Instrukcja do tytułów czatów": "Consigne pour les titres des chats",
+  "Własna wskazówka dodawana do polecenia, które pisze tytuł czatu, na przykład „zacznij od nazwy projektu” albo „po angielsku”. Działa, gdy ustawiony jest model do krótkich tekstów. Puste pole nic nie dodaje.": "Votre propre indication ajoutée à la consigne qui écrit le titre d’un chat, par exemple « commencer par le nom du projet » ou « en anglais ». Fonctionne lorsqu’un modèle pour les textes courts est défini. Un champ vide n’ajoute rien.",
+  "na przykład: zacznij od nazwy projektu": "par exemple : commencer par le nom du projet"
 }

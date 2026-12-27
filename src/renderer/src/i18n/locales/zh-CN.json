@@ -4800,5 +4800,8 @@
   "Znalezione klucze": "找到的密钥",
   "Tekst nie został cały sprawdzony": "文本未完整检查",
   "Nic nie zostało jeszcze wysłane.": "尚未发送任何内容。",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "文本很长，因此只检查了开头。其余部分也可能包含密钥。"
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "文本很长，因此只检查了开头。其余部分也可能包含密钥。",
+  "Instrukcja do tytułów czatów": "聊天标题说明",
+  "Własna wskazówka dodawana do polecenia, które pisze tytuł czatu, na przykład „zacznij od nazwy projektu” albo „po angielsku”. Działa, gdy ustawiony jest model do krótkich tekstów. Puste pole nic nie dodaje.": "添加到编写聊天标题的指令中的自定义提示，例如“以项目名称开头”或“用英语”。设置了短文本模型时生效。留空则不添加任何内容。",
+  "na przykład: zacznij od nazwy projektu": "例如：以项目名称开头"
 }

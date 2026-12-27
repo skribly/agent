@@ -4800,5 +4800,8 @@
   "Znalezione klucze": "Знайдені ключі",
   "Tekst nie został cały sprawdzony": "Текст перевірено не повністю",
   "Nic nie zostało jeszcze wysłane.": "Ще нічого не надіслано.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Текст дуже довгий, тому перевірено лише його початок. У решті теж може бути ключ."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Текст дуже довгий, тому перевірено лише його початок. У решті теж може бути ключ.",
+  "Instrukcja do tytułów czatów": "Інструкція для назв чатів",
+  "Własna wskazówka dodawana do polecenia, które pisze tytuł czatu, na przykład „zacznij od nazwy projektu” albo „po angielsku”. Działa, gdy ustawiony jest model do krótkich tekstów. Puste pole nic nie dodaje.": "Власна підказка, що додається до інструкції, яка пише назву чату, наприклад «почни з назви проєкту» або «англійською». Діє, коли задано модель для коротких текстів. Порожнє поле нічого не додає.",
+  "na przykład: zacznij od nazwy projektu": "наприклад: почни з назви проєкту"
 }

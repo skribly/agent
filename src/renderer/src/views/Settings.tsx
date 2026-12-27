@@ -807,6 +807,7 @@ function Agents() {
             </div>
           </Option>
           <ShortTextSettings settings={settings} />
+          <TitleInstructionSettings settings={settings} />
         </div>
       )}
       {library && <PromptLibrary onClose={() => setLibrary(false)} />}
@@ -903,6 +904,33 @@ function ShortTextSettings({ settings }: { settings: Settings }) {
           style={{ fontFamily: 'var(--mono)', fontSize: 12, width: 140 }}
         />
       </div>
+    </Option>
+  )
+}
+
+function TitleInstructionSettings({ settings }: { settings: Settings }) {
+  const saveSettings = useApp((s) => s.saveSettings)
+  const [instruction, setInstruction] = useState(settings.titleInstruction || '')
+  const save = () =>
+    void attempt(async () => {
+      const next = instruction.trim() || undefined
+      if ((next || '') === (useApp.getState().settings?.titleInstruction || '')) return
+      await saveSettings({ titleInstruction: next })
+    })
+  return (
+    <Option
+      title="Instrukcja do tytułów czatów"
+      text="Własna wskazówka dodawana do polecenia, które pisze tytuł czatu, na przykład „zacznij od nazwy projektu” albo „po angielsku”. Działa, gdy ustawiony jest model do krótkich tekstów. Puste pole nic nie dodaje."
+    >
+      <Input
+        aria-label="Instrukcja do tytułów czatów"
+        placeholder="na przykład: zacznij od nazwy projektu"
+        value={instruction}
+        maxLength={500}
+        onChange={(e) => setInstruction(e.target.value)}
+        onBlur={save}
+        style={{ fontSize: 12, minWidth: 320 }}
+      />
     </Option>
   )
 }

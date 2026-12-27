@@ -4800,5 +4800,8 @@
   "Znalezione klucze": "Gefundene Schlüssel",
   "Tekst nie został cały sprawdzony": "Der Text wurde nicht ganz geprüft",
   "Nic nie zostało jeszcze wysłane.": "Es wurde noch nichts gesendet.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Der Text ist sehr lang, daher wurde nur sein Anfang geprüft. Auch der Rest kann einen Schlüssel enthalten."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Der Text ist sehr lang, daher wurde nur sein Anfang geprüft. Auch der Rest kann einen Schlüssel enthalten.",
+  "Instrukcja do tytułów czatów": "Anweisung für Chat-Titel",
+  "Własna wskazówka dodawana do polecenia, które pisze tytuł czatu, na przykład „zacznij od nazwy projektu” albo „po angielsku”. Działa, gdy ustawiony jest model do krótkich tekstów. Puste pole nic nie dodaje.": "Ein eigener Hinweis, der zur Anweisung für Chat-Titel hinzugefügt wird, zum Beispiel „mit dem Projektnamen beginnen“ oder „auf Englisch“. Funktioniert, wenn ein Modell für kurze Texte eingestellt ist. Ein leeres Feld fügt nichts hinzu.",
+  "na przykład: zacznij od nazwy projektu": "zum Beispiel: mit dem Projektnamen beginnen"
 }
