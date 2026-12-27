@@ -4,6 +4,50 @@ Finished work that has left `.docs/TODO.md`, newest first, one dated line each. 
 
 ## Local tasks
 
+- 2026-12-27 **ACP session mode in a pane.** Start an agent from the registry list in a pane through `AcpClient`, beside the PTY sessions.
+- 2026-12-27 **Approvals from ACP.** Bridge `session/request_permission` to the approval queue under the pane, with the same buttons as PTY approvals.
+- 2026-12-27 **Pane state from ACP.** Map `session/update` (plan, tool calls, `stopReason`) to the pane's working, waiting and finished states.
+- 2026-12-27 **The ACP Registry page in Settings.** List the registry's agents with their read-only install text, and install only after a confirmation.
+- 2026-12-27 **Pasted API keys as chips, and a secret from the composer.** When a pasted draft holds something that looks like an API key, show it as a chip that can be reviewed and stored securely instead of leaving the key in the text, and let a person add a secret to a message from the composer.
+- 2026-12-27 **Resume after a usage-limit reset.** When an agent stops on a usage limit, offer to continue the session after the reset time instead of only showing the badge with the reset time.
+- 2026-12-27 **Settle a session automatically.** Settle a finished session after a chosen number of days without activity, or when its pull request is merged.
+- 2026-12-27 **Mask secrets while the screen is shared.** Hide API keys, account details and pairing codes in the window while it is shared or recorded.
+- 2026-12-27 **Warn when a session's working folder is missing.** When the folder of a session no longer exists, say so instead of starting the pane in the home folder without a word.
+- 2026-12-27 **Notify only when a session needs a person.** Desktop notifications skip turns that only finished and fire when a session waits for an approval, an answer or another decision.
+- 2026-12-27 **Reorder the chat queue and send now.** Queued messages can be moved up or down, and one of them can be sent into the running turn now; today a queued message can only be removed.
+- 2026-12-27 **Recall earlier prompts with the up arrow.** In an empty composer, Up and Down step through the prompts sent earlier.
+- 2026-12-27 **Send and go to the next session that waits.** A shortcut sends the message and opens the next session that waits for a person.
+- 2026-12-27 **Session groups across projects.** Group related sessions from different projects under a name, and pin, settle or fold a whole group together.
+- 2026-12-27 **A file too large to attach inserts its path.** When an attachment is over the size limit, put the local file path into the draft instead of refusing the file.
+- 2026-12-27 **Text in an image annotation.** Besides the pen, arrows and boxes, write a short text on an image before it is sent.
+- 2026-12-27 **Search in a terminal.** Find text in the scrollback of a terminal pane and step through the matches.
+- 2026-12-27 **A subagent panel with a list.** List the subagents of a session with their state, not only their count.
+- 2026-12-27 **Ctrl+Tab between recently used sessions.** Switch to the previous session and step through the recently used ones, like recent windows.
+- 2026-12-27 **Update agent CLIs automatically.** An optional setting installs a newer version of an agent's CLI; today the Agent shows the new version and updates only after a confirmation.
+- 2026-12-27 **A session in its own window.** Open one session, with its files, diff or terminal, in a separate window.
+- 2026-12-27 **Gate scripts for scheduled tasks.** A scheduled run first runs a small script and starts the agent only when the script says there is work, so an idle run spends no tokens.
+- 2026-12-27 **Choose the GitHub account of a repository.** To verify: when `gh` is signed in to several accounts, use the one that belongs to the repository.
+- 2026-12-27 **Artifacts of a pull request.** To verify: show the build artifacts of a pull request beside its changes.
+- 2026-12-27 **Install and sign in to agents from the welcome screen.** To verify: the welcome screen offers to install a missing agent CLI and to sign in to it; the ACP Registry page in Settings is a separate task.
+- 2026-12-27 **Quote selected lines of a file into the composer.** Selecting lines in a file or a diff offers "Quote", which puts the lines with their path and line range into the chat composer, so a comment can be written about them; today a selection in the editor is sent to a session through a dialog, and only a selected span of an agent answer can be quoted (#52099, #44977).
+- 2026-12-27 **A shortcut to quote the selected text.** A key quotes the selected span of an agent answer into the composer; today this takes the "Quote the selection" button (#52017).
+- 2026-12-27 **Jump to the previous or next turn.** Shortcuts scroll the chat to the previous or next message of the person (#57270).
+- 2026-12-27 **Find in the current chat.** A find bar searches the messages of the open chat and steps through the matches (#10439).
+- 2026-12-27 **Open a chat at your last message.** An optional setting opens a chat with your last message at the top, so a long answer can be read from its start; today a chat always scrolls to its end (#54974).
+- 2026-12-27 **Remember recent session searches.** The session history search keeps the last searches, so one of them can be picked again or cleared (#45130).
+- 2026-12-27 **Exact phrase search.** A search query in double quotes finds only the words together and in order (#37700).
+- 2026-12-27 **Mark a session as unread.** A seen session can be marked as unseen again, from its menu or with a shortcut, so it comes back to the attention inbox (#56430).
+- 2026-12-27 **Session actions from the command palette.** The palette can pin, snooze or settle the current session (#40742).
+- 2026-12-27 **Regenerate a chat title.** A chat title written by the short-text model can be generated again (#33987).
+- 2026-12-27 **Keep the computer awake while agents work.** An optional setting keeps the computer from sleeping while a session works (#34128).
+- 2026-12-27 **Actions on a file in the file tree.** A menu on a file tree row copies its path, opens it in a new tab or shows it in the file manager (#43360, #57771, #63576).
+- 2026-12-27 **Reopen a closed editor tab.** A shortcut reopens the editor tab that was closed last (#15207).
+- 2026-12-27 **Review the diff of a local commit.** Choosing a commit in the git history shows its diff; today it shows only the subject, hash, author and parents (#19941).
+- 2026-12-27 **Linked issues beside a pull request.** A pull request shows the issues it closes or mentions, with a link to each (#38282, #38294).
+- 2026-12-27 **Pace on the usage limits.** A limit bar shows whether the usage is ahead of or behind an even pace until the reset (#14477, #38789).
+- 2026-12-27 **Examples for scheduled tasks.** An empty list of schedules offers a few example tasks to start from (#53221).
+- 2026-12-27 **Choose the search engine of the browser view.** The browser view searches with a search engine chosen in Settings; today it always uses DuckDuckGo (#17688).
+- 2026-12-27 **Duplicate a browser tab.** A browser tab can be duplicated (#29681).
 - 2026-12-26 **End-to-end tests from an issue.** For an issue, the Agent drafts Playwright tests from its acceptance criteria, runs them in a worktree and attaches the result with screenshots and steps as evidence; a person decides what is merged.
 - 2026-12-26 **Visual regression after a deploy.** Screenshots of a site's key pages before and after a release, compared with a tolerance; the report shows only the areas that changed.
 - 2026-12-26 **Capture a window with its on-screen text.** A snapshot of a desktop window plus the text the system can already read from it, attached to the draft, so the agent can see a UI you cannot paste.

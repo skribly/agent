@@ -2,13 +2,13 @@
 
 The desktop workbench for AI coding agents. Repository `skribly/agent`, an app repository.
 
-Generated on 2026-12-26 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
+Generated on 2026-12-27 from the Skribly roadmap. Everything above "Local tasks" is generated and replaced on the next run. Finished work is listed in `.docs/archive/DONE.md`.
 
 ## State
 
 - Skribly Agent 1.2.0 was released on 2026-12-05 for macOS, Windows and Linux: extensions built from a description, the one-command install, Homebrew and Scoop. The repository is public under the MIT licence since 1.1.0.
-- Work after 1.2.0 is on `develop`.
-- Progress, estimated: 64% (140 of 220 tasks done: plan 47 of 57, local 93 of 163; every task counts as one).
+- Skribly Agent 1.3.0 was released on 2026-12-27: the state of agents from their own hooks, sessions in their own windows, agents of the ACP registry, keys kept out of chats, and a view for a phone on the local network.
+- Progress, estimated: 84% (184 of 220 tasks done: plan 47 of 57, local 137 of 163; every task counts as one).
 
 ## Next
 
@@ -42,11 +42,6 @@ Generated on 2026-12-26 from the Skribly roadmap. Everything above "Local tasks"
 The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two sentences.` under `###` headings. A ticked task moves to `.docs/archive/DONE.md` with the date on the next run.
 
 ### ACP, what is left after the transport
-
-- [x] **ACP session mode in a pane.** Start an agent from the registry list in a pane through `AcpClient`, beside the PTY sessions.
-- [x] **Approvals from ACP.** Bridge `session/request_permission` to the approval queue under the pane, with the same buttons as PTY approvals.
-- [x] **Pane state from ACP.** Map `session/update` (plan, tool calls, `stopReason`) to the pane's working, waiting and finished states.
-- [x] **The ACP Registry page in Settings.** List the registry's agents with their read-only install text, and install only after a confirmation.
 
 ### Skills
 
@@ -88,28 +83,7 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 
 Ideas from the December 2026 commits of T3 Code (https://t3.codes/, MIT) that the Agent does not have yet.
 
-- [x] **Pasted API keys as chips, and a secret from the composer.** When a pasted draft holds something that looks like an API key, show it as a chip that can be reviewed and stored securely instead of leaving the key in the text, and let a person add a secret to a message from the composer.
-- [x] **Resume after a usage-limit reset.** When an agent stops on a usage limit, offer to continue the session after the reset time instead of only showing the badge with the reset time.
-- [x] **Settle a session automatically.** Settle a finished session after a chosen number of days without activity, or when its pull request is merged.
-- [x] **Mask secrets while the screen is shared.** Hide API keys, account details and pairing codes in the window while it is shared or recorded.
-- [x] **Warn when a session's working folder is missing.** When the folder of a session no longer exists, say so instead of starting the pane in the home folder without a word.
-- [x] **Notify only when a session needs a person.** Desktop notifications skip turns that only finished and fire when a session waits for an approval, an answer or another decision.
-- [x] **Reorder the chat queue and send now.** Queued messages can be moved up or down, and one of them can be sent into the running turn now; today a queued message can only be removed.
-- [x] **Recall earlier prompts with the up arrow.** In an empty composer, Up and Down step through the prompts sent earlier.
-- [x] **Send and go to the next session that waits.** A shortcut sends the message and opens the next session that waits for a person.
-- [x] **Session groups across projects.** Group related sessions from different projects under a name, and pin, settle or fold a whole group together.
-- [x] **A file too large to attach inserts its path.** When an attachment is over the size limit, put the local file path into the draft instead of refusing the file.
-- [x] **Text in an image annotation.** Besides the pen, arrows and boxes, write a short text on an image before it is sent.
-- [x] **Search in a terminal.** Find text in the scrollback of a terminal pane and step through the matches.
-- [x] **A subagent panel with a list.** List the subagents of a session with their state, not only their count.
-- [x] **Ctrl+Tab between recently used sessions.** Switch to the previous session and step through the recently used ones, like recent windows.
-- [x] **Update agent CLIs automatically.** An optional setting installs a newer version of an agent's CLI; today the Agent shows the new version and updates only after a confirmation.
-- [x] **A session in its own window.** Open one session, with its files, diff or terminal, in a separate window.
-- [x] **Gate scripts for scheduled tasks.** A scheduled run first runs a small script and starts the agent only when the script says there is work, so an idle run spends no tokens.
-- [x] **Choose the GitHub account of a repository.** To verify: when `gh` is signed in to several accounts, use the one that belongs to the repository.
 - [ ] **Expand a skill into the prompt with a colon.** To verify: typing `:` in the composer inserts the text of a local skill.
-- [x] **Artifacts of a pull request.** To verify: show the build artifacts of a pull request beside its changes.
-- [x] **Install and sign in to agents from the welcome screen.** To verify: the welcome screen offers to install a missing agent CLI and to sign in to it; the ACP Registry page in Settings is a separate task.
 
 ### Ideas from T3 Code (last 3 months review)
 
@@ -117,12 +91,7 @@ Ideas from the commits of T3 Code (https://t3.codes/, MIT) from 2026-09-24 to 20
 
 #### Chat and composer
 
-- [x] **Quote selected lines of a file into the composer.** Selecting lines in a file or a diff offers "Quote", which puts the lines with their path and line range into the chat composer, so a comment can be written about them; today a selection in the editor is sent to a session through a dialog, and only a selected span of an agent answer can be quoted (#52099, #44977).
-- [x] **A shortcut to quote the selected text.** A key quotes the selected span of an agent answer into the composer; today this takes the "Quote the selection" button (#52017).
 - [ ] **Reply to one earlier answer.** A reply action on an agent answer puts a "Replying to" bar above the composer that names the answer, and the sent message carries the quoted answer, so in a long chat it is clear which answer a message is about (#33124, #34181, #15703).
-- [x] **Jump to the previous or next turn.** Shortcuts scroll the chat to the previous or next message of the person (#57270).
-- [x] **Find in the current chat.** A find bar searches the messages of the open chat and steps through the matches (#10439).
-- [x] **Open a chat at your last message.** An optional setting opens a chat with your last message at the top, so a long answer can be read from its start; today a chat always scrolls to its end (#54974).
 - [ ] **Reference another project from the composer.** The composer can attach the folder of another project, so the agent can read it (#44864).
 - [ ] **Run a shell command from the chat.** A command typed in the chat composer runs in a terminal of the same folder, and its output is shown with the chat (#13060).
 - [ ] **Show when the model or the effort changes.** The chat shows a small row where the model or the reasoning effort was switched (#28995).
@@ -130,34 +99,19 @@ Ideas from the commits of T3 Code (https://t3.codes/, MIT) from 2026-09-24 to 20
 
 #### Sessions and search
 
-- [x] **Remember recent session searches.** The session history search keeps the last searches, so one of them can be picked again or cleared (#45130).
-- [x] **Exact phrase search.** A search query in double quotes finds only the words together and in order (#37700).
-- [x] **Mark a session as unread.** A seen session can be marked as unseen again, from its menu or with a shortcut, so it comes back to the attention inbox (#56430).
-- [x] **Session actions from the command palette.** The palette can pin, snooze or settle the current session (#40742).
-- [x] **Regenerate a chat title.** A chat title written by the short-text model can be generated again (#33987).
 - [ ] **Instructions for chat titles.** A setting adds your own instruction to how chat titles are written (#21882).
 - [ ] **Labels on sessions.** A session can get a label, and the session list can be filtered by it (#29053).
-- [x] **Keep the computer awake while agents work.** An optional setting keeps the computer from sleeping while a session works (#34128).
 
 #### Files and layout
 
 - [ ] **Preview images and other files.** An image, PDF or similar file opened from the file tree is shown instead of unreadable text (#21363, #21362, #21467).
-- [x] **Actions on a file in the file tree.** A menu on a file tree row copies its path, opens it in a new tab or shows it in the file manager (#43360, #57771, #63576).
 - [ ] **Save a file from the app.** A file from the file panel or a file the agent made can be saved to a chosen folder (#33827, #43833).
 - [ ] **Drag a file out of the app.** A file shown in the app can be dragged into the file manager or another app (#37768, #38096).
-- [x] **Reopen a closed editor tab.** A shortcut reopens the editor tab that was closed last (#15207).
 - [ ] **Back and forward between views.** Buttons or shortcuts go back to the previous view and forward again (#27430).
 - [ ] **Hide unused navigation entries.** Views that are not used can be hidden from the sidebar (#45136).
 - [ ] **Chat width on wide screens.** A setting makes the chat column wider than today's fixed width (#11594).
 
 #### Git, pull requests and schedules
-
-- [x] **Review the diff of a local commit.** Choosing a commit in the git history shows its diff; today it shows only the subject, hash, author and parents (#19941).
-- [x] **Linked issues beside a pull request.** A pull request shows the issues it closes or mentions, with a link to each (#38282, #38294).
-- [x] **Pace on the usage limits.** A limit bar shows whether the usage is ahead of or behind an even pace until the reset (#14477, #38789).
-- [x] **Examples for scheduled tasks.** An empty list of schedules offers a few example tasks to start from (#53221).
-- [x] **Choose the search engine of the browser view.** The browser view searches with a search engine chosen in Settings; today it always uses DuckDuckGo (#17688).
-- [x] **Duplicate a browser tab.** A browser tab can be duplicated (#29681).
 
 ### Ideas from Herdr (to verify whether we want to add)
 
