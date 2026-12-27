@@ -4800,5 +4800,7 @@
   "Znalezione klucze": "Chiavi trovate",
   "Tekst nie został cały sprawdzony": "Il testo non è stato controllato per intero",
   "Nic nie zostało jeszcze wysłane.": "Non è stato ancora inviato nulla.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Il testo è molto lungo, quindi è stato controllato solo l’inizio. Anche il resto può contenere una chiave."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Il testo è molto lungo, quindi è stato controllato solo l’inizio. Anche il resto può contenere una chiave.",
+  "Widoki w pasku bocznym": "Viste nella barra laterale",
+  "Widok, którego nie używasz, możesz schować z paska bocznego. Nadal otworzysz go z palety poleceń i skrótem. Pulpit i Ustawienia zostają zawsze.": "Una vista che non usi può essere nascosta dalla barra laterale. Puoi comunque aprirla dalla palette dei comandi e con la sua scorciatoia. Home e Impostazioni restano sempre."
 }

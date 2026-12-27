@@ -39,6 +39,7 @@ export interface SidebarPrefs {
   docked: boolean
   labels: boolean
   width: SidebarWidth
+  hidden: string[]
 }
 
 export interface PanelPrefs {
@@ -99,7 +100,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   accent: 'theme',
   density: 'compact',
   uiFont: 'kit',
-  sidebar: { docked: false, labels: true, width: 'normal' },
+  sidebar: { docked: false, labels: true, width: 'normal', hidden: [] },
   panels: { perTab: 3, split: 'row', dockAtStart: 'last', dockWidth: 400 },
   notifyEvents: { blocked: true, done: true, toasts: true },
   shortcuts: { palette: 'mod+k', dock: 'mod+shift+a', inbox: 'mod+shift+u', sidebar: '[', viewDigits: true },
@@ -128,6 +129,19 @@ export function legacyDockWidth(raw: string | null, current: number): number | u
   if (raw === null || !raw.trim() || current !== DEFAULT_PREFERENCES.panels.dockWidth) return undefined
   const width = within(Number(raw), DOCK_WIDTH.min, DOCK_WIDTH.max, Number.NaN)
   return Number.isNaN(width) || width === current ? undefined : width
+}
+
+export const PINNED_VIEWS = ['home', 'settings'] as const
+
+export function hiddenViews(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const out: string[] = []
+  for (const v of value) {
+    if (typeof v !== 'string' || !/^[a-z]{2,20}$/.test(v)) continue
+    if ((PINNED_VIEWS as readonly string[]).includes(v) || out.includes(v)) continue
+    out.push(v)
+  }
+  return out.slice(0, 40)
 }
 
 const MODIFIERS = ['mod', 'ctrl', 'alt', 'shift'] as const
@@ -237,7 +251,8 @@ export function normalizePreferences(value: unknown): Preferences {
     sidebar: {
       docked: bool(sidebar.docked, d.sidebar.docked),
       labels: bool(sidebar.labels, d.sidebar.labels),
-      width: oneOf(SIDEBAR_WIDTHS, sidebar.width, d.sidebar.width)
+      width: oneOf(SIDEBAR_WIDTHS, sidebar.width, d.sidebar.width),
+      hidden: hiddenViews(sidebar.hidden)
     },
     panels: {
       perTab: within(panels.perTab, PANELS_PER_TAB.min, PANELS_PER_TAB.max, d.panels.perTab),

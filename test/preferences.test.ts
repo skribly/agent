@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   accentShown,
   DEFAULT_PREFERENCES,
+  hiddenViews,
   isDefault,
   keepsRunning,
   legacyDockWidth,
@@ -69,7 +70,7 @@ describe('normalizePreferences', () => {
     })
     expect(prefs.accent).toBe('violet')
     expect(prefs.density).toBe('compact')
-    expect(prefs.sidebar).toEqual({ docked: true, labels: true, width: 'normal' })
+    expect(prefs.sidebar).toEqual({ docked: true, labels: true, width: 'normal', hidden: [] })
     expect(prefs.panels).toEqual({ perTab: 6, split: 'col', dockAtStart: 'last', dockWidth: 320 })
     expect(prefs.shortcuts.palette).toBe('mod+k')
     expect(prefs.shortcuts.dock).toBe('ctrl+alt+d')
@@ -91,7 +92,9 @@ describe('resetPatch and isDefault', () => {
     const prefs = normalizePreferences({ accent: 'green', sidebar: { docked: true, labels: false, width: 'wide' } })
     expect(isDefault(prefs, 'accent')).toBe(false)
     expect(resetPatch(prefs, 'accent')).toEqual({ accent: 'theme' })
-    expect(resetPatch(prefs, 'sidebar', 'width')).toEqual({ sidebar: { docked: true, labels: false, width: 'normal' } })
+    expect(resetPatch(prefs, 'sidebar', 'width')).toEqual({
+      sidebar: { docked: true, labels: false, width: 'normal', hidden: [] }
+    })
     expect(isDefault({ ...prefs, ...resetPatch(prefs, 'sidebar', 'width') }, 'sidebar', 'width')).toBe(true)
     expect(isDefault(prefs, 'sidebar', 'labels')).toBe(false)
   })
@@ -266,5 +269,14 @@ describe('Settings search and reference', () => {
     expect(searchSettings('gestosc', label).map((e) => e.key)).toEqual(['density'])
     expect(searchSettings('formats.date', label).map((e) => e.key)).toEqual(['formats.date'])
     expect(searchSettings('', label)).toEqual([])
+  })
+})
+
+describe('hidden sidebar views', () => {
+  it('keeps known view ids, drops home, settings, duplicates and junk', async () => {
+    expect(hiddenViews(['docker', 'home', 'settings', 'docker', 'Bad', 3, 'plan'])).toEqual(['docker', 'plan'])
+    expect(hiddenViews('docker')).toEqual([])
+    expect(normalizePreferences({}).sidebar.hidden).toEqual([])
+    expect(normalizePreferences({ sidebar: { hidden: ['browser', 'settings'] } }).sidebar.hidden).toEqual(['browser'])
   })
 })

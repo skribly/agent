@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Hide unused views from the sidebar.** Settings → Layout and shortcuts → **Views in the sidebar** hides a view you do not use. The view stays reachable from the command palette and its shortcut. Dashboard and Settings cannot be hidden.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added
