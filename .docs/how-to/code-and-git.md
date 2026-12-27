@@ -53,6 +53,12 @@ In the dialog you choose the target: a running agent pane or a new agent, adjust
 The prompt includes the path and line range; a short snippet goes in the body. When the file has unsaved changes, the
 code is pasted into the prompt (the agent can't see them on disk). The last chosen target is remembered.
 
+To write about some lines in the project's chat instead, select them and press `Ctrl+Shift+Q`, or choose **Quote in the
+chat** in the context menu or under **Agent**. The whole lines land in the message field of the agent panel, in a code
+block under their path and line range, and you write your comment after them; without a selection it is the line of the
+cursor. Nothing is sent. The same works in a diff, where lines of the old version are marked as old. Changes that are not
+saved yet are marked too, and of a very long selection only the first 200 lines are quoted.
+
 ## Changes and the index
 
 The **Changes** tab shows the branch, staged changes and working changes.

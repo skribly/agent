@@ -261,7 +261,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `chat-mentions.ts`: Mentions in the chat composer: typing `@` lists the other chat sessions and `#` lists the open pull requests, and a pick becomes a chip on the draft.
 - `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
 - `chat-queue.ts`: Pure helpers for the queue of a chat: moving a waiting message up or down, and taking one out to send it now.
-- `chat-quote.ts`: Pure helpers for quoting a span of an agent answer in the next prompt.
+- `chat-quote.ts`: Pure helpers for quoting something in the next prompt: a span of an agent answer becomes a Markdown blockquote, and lines of a file or of a diff become a code block under their path and line range.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
 - `chat-scroll.ts`: When a chat thread follows its end.
 - `chat-secrets.ts`: Secrets of a chat message.
@@ -441,7 +441,7 @@ Shared React components.
 - `AttentionInbox.tsx`: The attention inbox of the Agents view and the live region that announces its count.
 - `CardGrid.tsx`: This component lays out a collection of cards as a grid, or as the kit's swipe row in a narrow window.
 - `ChatFind.tsx`: The find bar of an open chat.
-- `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a paste becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
+- `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
 - `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
 - `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.
@@ -537,6 +537,7 @@ Components of the Code and changes view.
 - `models.ts`: Maintains Monaco models, saved versions, editor access, and incremental file replacement.
 - `notes.ts`: The notes of the review that is open in the code view, for the active project.
 - `prompt.ts`: Defines code actions and builds bounded prompts for agents.
+- `quote.ts`: Quotes the selected lines of an editor or a diff in the chat of the project, in the agent panel on the right.
 - `store.ts`: Defines and persists the state of code tabs, searches, panels, and editor requests.
 
 ## `src/renderer/src/store/`
@@ -545,6 +546,7 @@ Zustand stores of the renderer.
 
 - `app.ts`: This module stores application-wide state such as projects, settings, agents, themes, and updates.
 - `chats.ts`: This module stores chat sessions, messages, and their active conversation state.
+- `composer-door.ts`: The one door for text that enters a chat composer without being typed: a paste, a quote, a prompt put back by a rewind, a saved prompt, a suggestion or a restored draft.
 - `layout.ts`: This module stores the renderer layout state, including panels, docking, and view dimensions.
 
 ## `src/renderer/src/lib/`

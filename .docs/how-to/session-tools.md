@@ -58,6 +58,8 @@ a draft and send it. An empty draft cannot be stashed.
 An API key in a message ends up in the agent's history and in the saved chat. The composer keeps it out:
 
 1. Paste text with a key in it. The key turns into a chip such as `$VAULT_GITHUB`, and only that name stays in the text.
+   The same happens with lines quoted from a file, a diff or an answer, a saved or suggested prompt, a restored draft
+   and a prompt put back by a rewind. A key you type yourself stays as typed.
 2. Press the chip to check the masked value and change the name, then **Store and attach**. **Leave it in the text**
    puts the key back when it was not a secret. Sending or stashing the draft stores new chips by itself.
 3. The key button in the composer toolbar adds a secret by hand, attaches one stored earlier, or deletes it.
