@@ -4116,6 +4116,9 @@
   "Cofnij do tego miejsca": "Voltar a esta mensagem",
   "Cofnij i przywróć pliki": "Voltar e restaurar arquivos",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "Restaurar os arquivos desta pasta ao estado de antes desta mensagem? As alterações não salvas depois desse ponto serão perdidas.",
+  "Cytuj w czacie": "Citar no chat",
+  "Wstaw zaznaczone linie do czatu projektu ({0})": "Inserir as linhas selecionadas no chat do projeto ({0})",
+  "Zaznacz linie, które chcesz zacytować.": "Selecione as linhas que deseja citar.",
   "Cytuj zaznaczenie": "Citar a seleção",
   "Duży wklejony tekst trafił do pliku. Żeby wkleić go w pole, użyj Shift+wklej.": "O texto colado longo foi salvo como arquivo. Segure Shift ao colar para colocá-lo no campo.",
   "Nie udało się schować pustego szkicu.": "Não é possível guardar um rascunho vazio.",
@@ -4787,5 +4790,15 @@
   "np. npm ci (puste = nic)": "p. ex., npm ci (vazio = nada)",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "Vazio = github.com. GitHub Enterprise: https://github.example.com/api/v3.",
   "np. WEB, org/web, api-odjazdow": "p. ex., WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Uma mensagem do Skribly Tracker está esperando. Clique para ir ao painel."
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Uma mensagem do Skribly Tracker está esperando. Clique para ir ao painel.",
+  "W tekście jest klucz": "O texto contém uma chave",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "Nada foi enviado ainda. Com o texto, o agente receberia",
+  "Wyślij mimo to": "Enviar mesmo assim",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "A autorização vale só para esta mensagem.",
+  "Klucz prywatny": "Chave privada",
+  "Konto usługi (JSON)": "Conta de serviço (JSON)",
+  "Znalezione klucze": "Chaves encontradas",
+  "Tekst nie został cały sprawdzony": "O texto não foi verificado por inteiro",
+  "Nic nie zostało jeszcze wysłane.": "Nada foi enviado ainda.",
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "O texto é muito longo, por isso só o início foi verificado. O restante também pode conter uma chave."
 }

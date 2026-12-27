@@ -5,8 +5,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { freeName, hideSecrets, secretName, swapReference, takeKeys, withSecretNote } from '../src/shared/chat-secrets'
+import { pemBlocks, pemBodies } from '../src/shared/pem-text'
 import type { parseLine } from '../src/main/services/headless'
-import { findKeys, maskKey } from '../src/shared/secret-text'
+import { findKeys, keysIn, maskKey, MAX_CHECKED } from '../src/shared/secret-text'
 
 const files = new Map<string, unknown>()
 const secrets = new Map<string, string>()
@@ -69,6 +70,135 @@ describe('finding keys', () => {
       { name: 'VAULT_ANTHROPIC', value: claude }
     ])
     expect(takeKeys('nothing here', [])).toEqual({ text: 'nothing here', secrets: [] })
+  })
+})
+
+const rows = Array.from({ length: 6 }, (_, i) => `${'MIIEvA1b'.repeat(8).slice(0, 63)}${i}`)
+const edge = (name: string, kind = '') => ['-----', name, ` ${kind}PRIVATE `, 'KEY-----'].join('')
+const pem = (kind = '') => [edge('BEGIN', kind), ...rows, edge('END', kind)].join('\n')
+const account = (body: string) =>
+  ['{', '  "type": "service_account",', '  "project_id": "example-demo",', `  "private_key": "${body}",`, '}'].join(
+    '\n'
+  )
+const labels = (text: string) => findKeys(text).map((h) => h.label)
+
+const long = (part: string) => part.repeat(Math.ceil(400_000 / part.length))
+
+describe('keys of many lines', () => {
+  it('takes a private key as one secret, from BEGIN to END', () => {
+    for (const kind of ['', 'RSA ', 'EC ', 'OPENSSH ', 'ENCRYPTED ']) {
+      const found = takeKeys(`before\n${pem(kind)}\nafter`, [])
+      expect(found.text).toBe('before\n$VAULT_PRIVATE_KEY\nafter')
+      expect(found.secrets).toEqual([{ name: 'VAULT_PRIVATE_KEY', value: pem(kind) }])
+    }
+    expect(labels(`KEY="${pem().replaceAll('\n', String.raw`\n`)}"`)).toEqual(['PRIVATE_KEY'])
+    expect(labels(`${pem()}\n${pem('RSA ')}`)).toEqual(['PRIVATE_KEY', 'PRIVATE_KEY'])
+  })
+
+  it('takes a private key that was cut at either end', () => {
+    const cut = pem().split('\n').slice(0, 4)
+    expect(takeKeys(`\`\`\`\n${cut.join('\n')}\n\`\`\`\n\nWhy?`, []).text).toBe('```\n$VAULT_PRIVATE_KEY\n```\n\nWhy?')
+    expect(takeKeys(`${rows.join('\n')}\n${edge('END')}\nend`, []).text).toBe('$VAULT_PRIVATE_KEY\nend')
+  })
+
+  it('holds a quoted key without the quote marks', () => {
+    const quote = pem()
+      .split('\n')
+      .map((line) => `> ${line}`)
+      .join('\n')
+    expect(takeKeys(quote, [])).toEqual({
+      text: '> $VAULT_PRIVATE_KEY',
+      secrets: [{ name: 'VAULT_PRIVATE_KEY', value: pem() }]
+    })
+  })
+
+  it('takes the JSON of a service account as one secret, also when it was cut', () => {
+    const json = account(pem().replaceAll('\n', String.raw`\n`))
+    expect(takeKeys(`see ${json} here`, [])).toEqual({
+      text: 'see $VAULT_SERVICE_ACCOUNT here',
+      secrets: [{ name: 'VAULT_SERVICE_ACCOUNT', value: json }]
+    })
+    expect(labels(JSON.stringify({ json }))).toEqual(['SERVICE_ACCOUNT'])
+    const half = json.slice(0, json.indexOf('MIIE') + 100)
+    expect(takeKeys(`\`\`\`\n${half}\n\`\`\``, []).text).toBe('```\n$VAULT_SERVICE_ACCOUNT\n```')
+  })
+
+  it('leaves a mention, a public certificate and an account without its key', () => {
+    expect(labels(`The file starts with ${edge('BEGIN')} and a body.`)).toEqual([])
+    expect(labels(`${edge('BEGIN')}\n...\n${edge('END')}`)).toEqual([])
+    expect(labels(['-----BEGIN CERTIFICATE-----', ...rows, '-----END CERTIFICATE-----'].join('\n'))).toEqual([])
+    expect(labels('{"type": "service_account", "project_id": "demo"}')).toEqual([])
+  })
+
+  it('names what it found without its value', () => {
+    expect(keysIn(`${pem()} ${github} ${github}`)).toEqual([
+      { label: 'PRIVATE_KEY', masked: '' },
+      { label: 'GITHUB', masked: 'ghp_••••B2' }
+    ])
+  })
+
+  it('hides one long line of a key as well', () => {
+    expect(hideSecrets(`tail: ${rows[2]}`, { VAULT_PRIVATE_KEY: pem() })).toBe('tail: $VAULT_PRIVATE_KEY')
+  })
+
+  it('hides a key that was written with escaped line breaks when it comes back decoded', () => {
+    const escaped = pem().replaceAll('\n', String.raw`\n`)
+    const forms = {
+      VAULT_ACCOUNT: account(`${escaped}${String.raw`\n`}`),
+      VAULT_LINE: escaped,
+      VAULT_TWICE: escaped.replaceAll('\\', '\\\\'),
+      VAULT_CUT: account(escaped).slice(0, 250)
+    }
+    for (const [name, value] of Object.entries(forms)) {
+      const hide = (text: string) => hideSecrets(text, { [name]: value })
+      expect(hide(`row ${rows[1]} end`)).toBe(`row $${name} end`)
+      expect(hide(`  ${rows[0]}\r\n`)).toBe(`  $${name}\r\n`)
+    }
+    for (const value of [forms.VAULT_ACCOUNT, forms.VAULT_LINE, forms.VAULT_TWICE]) {
+      expect(hideSecrets(`file:\n${pem()}\nend`, { VAULT_A: value })).toBe('file:\n$VAULT_A\nend')
+      expect(hideSecrets(JSON.stringify({ out: pem() }), { VAULT_A: value })).toBe('{"out":"$VAULT_A"}')
+    }
+    expect(hideSecrets(escaped, { VAULT_A: forms.VAULT_ACCOUNT })).toBe('$VAULT_A')
+  })
+
+  it('hides the short last row of a key, but no ordinary short line of a secret', () => {
+    const tail = 'Zm9vYmFyYmF6cXV4QQ=='
+    const value = pem().replace(rows[5], tail)
+    expect(hideSecrets(`x ${tail}`, { VAULT_A: value })).toBe('x $VAULT_A')
+    expect(hideSecrets('deploy to production', { VAULT_A: 'first line of it\nproduction' })).toBe(
+      'deploy to production'
+    )
+  })
+
+  it('stays fast on a long hostile text, also with a letter outside Latin-1', () => {
+    const begin = edge('BEGIN')
+    const hostile = [' ', '"', '| `', `${begin}${' '.repeat(20_000)}`, 'eyJ-', 'eyJ--', 'KEY ', `${begin}\n`]
+    hostile.push('{"type":"service_account" ', `{"type":"service_account"${'\n'.repeat(5000)}`)
+    const slow: string[] = []
+    for (const part of hostile)
+      for (const text of [`${long(part)}x`, `ż${long(part)}x`]) {
+        const started = performance.now()
+        findKeys(text)
+        pemBlocks(text)
+        pemBodies(text)
+        if (performance.now() - started > 2500) slow.push(part.slice(0, 40))
+      }
+    expect(slow).toEqual([])
+  }, 60_000)
+
+  it('finds a web token at the start of a diff line, after a sign and after a word with a hyphen', () => {
+    const token = ['eyJhbGciOiJIUzI1', 'eyJzdWIiOiIxMjM0', 'c2lnbmF0dXJl'].join('.')
+    for (const before of ['', '-', '--', '+', 'Bearer ', 'token=', '"', '\n-', 'session-', 'token-', 'a.b-'])
+      expect([before, takeKeys(`${before}${token}`, []).text]).toEqual([before, `${before}$VAULT_JWT`])
+    expect(labels(`x_${token}`)).toEqual([])
+    expect(labels(`${token} ${token}`)).toEqual(['JWT', 'JWT'])
+  })
+
+  it('checks the start of a very long text and says that the rest was not checked', () => {
+    const rest = { label: 'UNCHECKED', masked: '' }
+    expect(keysIn('a '.repeat(MAX_CHECKED / 2))).toEqual([])
+    expect(keysIn('a '.repeat(MAX_CHECKED))).toEqual([rest])
+    expect(keysIn(`${github} ${'a '.repeat(MAX_CHECKED)}`)).toEqual([{ label: 'GITHUB', masked: 'ghp_••••B2' }, rest])
   })
 })
 

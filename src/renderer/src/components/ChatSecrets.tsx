@@ -1,5 +1,5 @@
 /*
- * Secrets of the chat composer: a key found in a paste becomes a chip and leaves its reference in the text, and the key
+ * Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the key
  * button adds a secret by hand or attaches a stored one. A chip opens a dialog where the person checks the masked value,
  * changes the name, stores it or puts it back into the text. A new value stays in the memory of this window until it is
  * stored; sending or stashing the draft stores it first. A stored value never comes back from the main process, so a
@@ -7,20 +7,23 @@
  */
 import { KeyRound, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { freeName, secretName, swapReference, takeKeys, type DraftSecret } from '@shared/chat-secrets'
+import { useStore } from 'zustand'
+import { freeName, secretName, swapReference, type DraftSecret } from '@shared/chat-secrets'
 import { maskKey } from '@shared/secret-text'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { TextField } from '@skribly/ui/forms'
 import { Tooltip } from '@skribly/ui/overlays'
 import { api } from '../lib/api'
-import { attempt, useApp } from '../store/app'
+import { attempt } from '../store/app'
 import { useChats, type Chat } from '../store/chats'
+import { createComposerDoor, type ComposerDoor } from '../store/composer-door'
 import { Modal } from './ui'
 
 export interface ChatSecretsTools {
   chips: React.JSX.Element | null
   button: React.JSX.Element
-  take: (pasted: string) => string
+  take: ComposerDoor['take']
+  deliver: ComposerDoor['deliver']
   keep: () => Promise<void>
 }
 
@@ -52,17 +55,16 @@ function SecretChip({ name, onOpen, onRemove }: SecretChipProps) {
 }
 
 export function useChatSecrets(chat: Chat, setText: Dispatch<SetStateAction<string>>): ChatSecretsTools {
-  const [drafts, setDrafts] = useState<DraftSecret[]>([])
-  const [stored, setStored] = useState<string[]>([])
+  const [door] = useState(createComposerDoor)
+  const { drafts, stored, load, take, deliver } = useStore(door)
   const [dialog, setDialog] = useState<{ draft?: DraftSecret }>()
   const attached = chat.secrets ?? []
 
-  useEffect(() => {
-    void api
-      .chatSecrets()
-      .then(setStored)
-      .catch(() => undefined)
-  }, [])
+  useEffect(() => void load(), [load])
+
+  const setStored = (names: string[]) => door.setState({ stored: names })
+  const release = (draft: DraftSecret) =>
+    door.setState((state) => ({ drafts: state.drafts.filter((item) => item !== draft) }))
 
   const attach = (names: string[]) => {
     const now = useChats.getState().chats.find((c) => c.id === chat.id)?.secrets ?? []
@@ -75,17 +77,9 @@ export function useChatSecrets(chat: Chat, setText: Dispatch<SetStateAction<stri
     attach([secret.name])
   }
 
-  const take = (pasted: string): string => {
-    const found = takeKeys(pasted, [...stored, ...drafts.map((d) => d.name)])
-    if (!found.secrets.length) return pasted
-    setDrafts((list) => [...list, ...found.secrets])
-    useApp.getState().toast('info', 'Klucz nie trafił do tekstu. Sprawdź go i zapisz pod polem wiadomości.')
-    return found.text
-  }
-
   const keep = async (): Promise<void> => {
     await Promise.all(drafts.map((draft) => store(draft)))
-    setDrafts([])
+    door.setState({ drafts: [] })
   }
 
   const chips =
@@ -97,7 +91,7 @@ export function useChatSecrets(chat: Chat, setText: Dispatch<SetStateAction<stri
             name={draft.name}
             onOpen={() => setDialog({ draft })}
             onRemove={() => {
-              setDrafts((list) => list.filter((item) => item !== draft))
+              release(draft)
               setText((text) => swapReference(text, draft.name, ''))
             }}
           />
@@ -125,12 +119,12 @@ export function useChatSecrets(chat: Chat, setText: Dispatch<SetStateAction<stri
             await store(secret)
             const { draft } = dialog
             if (draft) {
-              setDrafts((list) => list.filter((item) => item !== draft))
+              release(draft)
               setText((text) => swapReference(text, draft.name, `$${secret.name}`))
             } else setText((text) => `${text}${text && !/\s$/.test(text) ? ' ' : ''}$${secret.name} `)
           }}
           onText={(draft) => {
-            setDrafts((list) => list.filter((item) => item !== draft))
+            release(draft)
             setText((text) => swapReference(text, draft.name, draft.value))
           }}
           onAttach={(name) => {
@@ -146,7 +140,7 @@ export function useChatSecrets(chat: Chat, setText: Dispatch<SetStateAction<stri
     </>
   )
 
-  return { chips, button, take, keep }
+  return { chips, button, take, deliver, keep }
 }
 
 interface SecretDialogProps {

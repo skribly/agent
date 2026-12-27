@@ -4116,6 +4116,9 @@
   "Cofnij do tego miejsca": "Vrátit se k této zprávě",
   "Cofnij i przywróć pliki": "Vrátit a obnovit soubory",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "Obnovit soubory v této složce do stavu před touto zprávou? Neuložené změny po tomto bodě budou ztraceny.",
+  "Cytuj w czacie": "Citovat v chatu",
+  "Wstaw zaznaczone linie do czatu projektu ({0})": "Vložit vybrané řádky do chatu projektu ({0})",
+  "Zaznacz linie, które chcesz zacytować.": "Vyberte řádky, které chcete citovat.",
   "Cytuj zaznaczenie": "Citovat výběr",
   "Duży wklejony tekst trafił do pliku. Żeby wkleić go w pole, użyj Shift+wklej.": "Dlouhý vložený text se uložil jako soubor. Při vkládání držte Shift, chcete-li ho dát do pole.",
   "Nie udało się schować pustego szkicu.": "Prázdný koncept nelze odložit.",
@@ -4787,5 +4790,15 @@
   "np. npm ci (puste = nic)": "např. npm ci (prázdné = nic)",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "Prázdné = github.com. GitHub Enterprise: https://github.example.com/api/v3.",
   "np. WEB, org/web, api-odjazdow": "např. WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Čeká zpráva ze Skribly Trackeru. Kliknutím přejdeš do panelu."
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Čeká zpráva ze Skribly Trackeru. Kliknutím přejdeš do panelu.",
+  "W tekście jest klucz": "V textu je klíč",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "Zatím se nic neodeslalo. S textem by agent dostal",
+  "Wyślij mimo to": "Přesto odeslat",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "Souhlas platí jen pro tuto jednu zprávu.",
+  "Klucz prywatny": "Soukromý klíč",
+  "Konto usługi (JSON)": "Servisní účet (JSON)",
+  "Znalezione klucze": "Nalezené klíče",
+  "Tekst nie został cały sprawdzony": "Text nebyl zkontrolován celý",
+  "Nic nie zostało jeszcze wysłane.": "Zatím se nic neodeslalo.",
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Text je velmi dlouhý, proto byl zkontrolován jen jeho začátek. Klíč může být i ve zbytku."
 }

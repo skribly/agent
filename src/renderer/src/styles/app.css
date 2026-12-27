@@ -3168,7 +3168,8 @@ html.sk-a11y-font body {
   outline-offset: -4px;
 }
 .composer-box textarea {
-  min-height: 44px;
+  field-sizing: content;
+  min-height: 60px;
   max-height: 180px;
   resize: none;
 }
@@ -4643,6 +4644,12 @@ html.sk-a11y-font body {
 
 .chat-mention.chat-secret {
   max-width: 44ch;
+}
+
+.hand-over-keys {
+  margin: 0;
+  padding-inline-start: 18px;
+  overflow-wrap: anywhere;
 }
 
 .chat-mention {

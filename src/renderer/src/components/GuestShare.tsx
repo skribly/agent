@@ -12,6 +12,7 @@ import type { GuestShareInfo } from '@shared/remote-view'
 import { api, on } from '../lib/api'
 import { useChats } from '../store/chats'
 import { attempt, useApp } from '../store/app'
+import { mayHandOver } from '../store/hand-over'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 
@@ -103,6 +104,7 @@ export function GuestProposals({ chatId }: { chatId: string }) {
   const proposals = info.proposals.filter((p) => p.chatId === chatId)
   if (!proposals.length) return null
   const send = async (id: string, text: string) => {
+    if (!(await mayHandOver(text))) return
     await useChats.getState().send(chatId, text)
     await attempt(() => api.guestProposalResolve(id))
   }

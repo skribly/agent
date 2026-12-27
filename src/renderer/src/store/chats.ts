@@ -95,6 +95,14 @@ export interface ChatStats {
   todos?: AgentTodo[]
 }
 
+export interface ComposerInsert {
+  chatId: string
+  chunk: string
+  at: number
+  replace?: boolean
+  focus?: boolean
+}
+
 interface ChatState {
   chats: Chat[]
   loaded: boolean
@@ -114,9 +122,12 @@ interface ChatState {
   moveQueued: (id: string, index: number, delta: -1 | 1) => void
   sendQueuedNow: (id: string, index: number) => Promise<boolean>
   close: (id: string) => void
-  composerInsert?: { chatId: string; chunk: string; at: number; replace?: boolean }
+  composerInsert?: ComposerInsert
+  projectQuote: { projectId: string; chunk: string } | undefined
   quoteInto: (chatId: string, span: string) => void
-  clearComposerInsert: () => void
+  quoteForProject: (projectId: string, chunk: string) => void
+  deliverQuote: (chatId: string) => void
+  claimInsert: (chatId: string) => ComposerInsert | undefined
   rewind: (id: string, index: number, restoreTree?: boolean) => Promise<void>
   fork: (id: string, index: number) => string | undefined
   openSide: (id: string) => string | undefined
@@ -127,6 +138,7 @@ interface ChatState {
 export const useChats = create<ChatState>((set, get) => ({
   chats: [],
   loaded: false,
+  projectQuote: undefined,
   load: async () => {
     if (get().loaded) return
     const saved = await api.chatsGet().catch(() => [])
@@ -289,7 +301,24 @@ export const useChats = create<ChatState>((set, get) => ({
     if (!chunk) return
     set({ composerInsert: { chatId, chunk, at: Date.now() } })
   },
-  clearComposerInsert: () => set({ composerInsert: undefined }),
+  quoteForProject: (projectId, chunk) => {
+    if (chunk) set({ projectQuote: { projectId, chunk } })
+  },
+  deliverQuote: (chatId) => {
+    const quote = get().projectQuote
+    if (!quote) return
+    set({
+      projectQuote: undefined,
+      focusId: chatId,
+      composerInsert: { chatId, chunk: quote.chunk, at: Date.now(), focus: true }
+    })
+  },
+  claimInsert: (chatId) => {
+    const insert = get().composerInsert
+    if (insert?.chatId !== chatId) return undefined
+    set({ composerInsert: undefined })
+    return insert
+  },
   rewind: async (id, index, restoreTree = false) => {
     const chats = get().chats
     const chat = chats.find((c) => c.id === id)

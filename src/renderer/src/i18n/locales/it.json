@@ -4116,6 +4116,9 @@
   "Cofnij do tego miejsca": "Torna a questo messaggio",
   "Cofnij i przywróć pliki": "Torna e ripristina i file",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "Ripristinare i file di questa cartella allo stato precedente a questo messaggio? Le modifiche non salvate successive andranno perse.",
+  "Cytuj w czacie": "Cita nella chat",
+  "Wstaw zaznaczone linie do czatu projektu ({0})": "Inserisci le righe selezionate nella chat del progetto ({0})",
+  "Zaznacz linie, które chcesz zacytować.": "Seleziona le righe da citare.",
   "Cytuj zaznaczenie": "Cita la selezione",
   "Duży wklejony tekst trafił do pliku. Żeby wkleić go w pole, użyj Shift+wklej.": "Il testo incollato lungo è stato salvato come file. Tieni premuto Maiusc mentre incolli per metterlo nel campo.",
   "Nie udało się schować pustego szkicu.": "Non si può mettere da parte una bozza vuota.",
@@ -4787,5 +4790,15 @@
   "np. npm ci (puste = nic)": "ad es. npm ci (vuoto = niente)",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "Vuoto = github.com. GitHub Enterprise: https://github.example.com/api/v3.",
   "np. WEB, org/web, api-odjazdow": "ad es. WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Un messaggio da Skribly Tracker è in attesa. Fai clic per andare al pannello."
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Un messaggio da Skribly Tracker è in attesa. Fai clic per andare al pannello.",
+  "W tekście jest klucz": "Il testo contiene una chiave",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "Non è stato ancora inviato nulla. Con il testo l’agente riceverebbe",
+  "Wyślij mimo to": "Invia comunque",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "Il consenso vale solo per questo messaggio.",
+  "Klucz prywatny": "Chiave privata",
+  "Konto usługi (JSON)": "Account di servizio (JSON)",
+  "Znalezione klucze": "Chiavi trovate",
+  "Tekst nie został cały sprawdzony": "Il testo non è stato controllato per intero",
+  "Nic nie zostało jeszcze wysłane.": "Non è stato ancora inviato nulla.",
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Il testo è molto lungo, quindi è stato controllato solo l’inizio. Anche il resto può contenere una chiave."
 }

@@ -4116,6 +4116,9 @@
   "Cofnij do tego miejsca": "Zu dieser Nachricht zurückgehen",
   "Cofnij i przywróć pliki": "Zurückgehen und Dateien wiederherstellen",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "Dateien in diesem Ordner auf den Stand vor dieser Nachricht zurücksetzen? Nicht gespeicherte Änderungen danach gehen verloren.",
+  "Cytuj w czacie": "Im Chat zitieren",
+  "Wstaw zaznaczone linie do czatu projektu ({0})": "Markierte Zeilen in den Chat des Projekts einfügen ({0})",
+  "Zaznacz linie, które chcesz zacytować.": "Markiere die Zeilen, die du zitieren möchtest.",
   "Cytuj zaznaczenie": "Auswahl zitieren",
   "Duży wklejony tekst trafił do pliku. Żeby wkleić go w pole, użyj Shift+wklej.": "Der große eingefügte Text wurde als Datei gespeichert. Halte beim Einfügen die Umschalttaste, um ihn ins Feld zu setzen.",
   "Nie udało się schować pustego szkicu.": "Ein leerer Entwurf kann nicht zurückgelegt werden.",
@@ -4787,5 +4790,15 @@
   "np. npm ci (puste = nic)": "z. B. npm ci (leer = nichts)",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "Leer = github.com. GitHub Enterprise: https://github.example.com/api/v3.",
   "np. WEB, org/web, api-odjazdow": "z. B. WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Eine Nachricht aus Skribly Tracker wartet. Klicke, um zum Bereich zu wechseln."
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "Eine Nachricht aus Skribly Tracker wartet. Klicke, um zum Bereich zu wechseln.",
+  "W tekście jest klucz": "Der Text enthält einen Schlüssel",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "Es wurde noch nichts gesendet. Mit dem Text bekäme der Agent",
+  "Wyślij mimo to": "Trotzdem senden",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "Die Zustimmung gilt nur für diese eine Nachricht.",
+  "Klucz prywatny": "Privater Schlüssel",
+  "Konto usługi (JSON)": "Dienstkonto (JSON)",
+  "Znalezione klucze": "Gefundene Schlüssel",
+  "Tekst nie został cały sprawdzony": "Der Text wurde nicht ganz geprüft",
+  "Nic nie zostało jeszcze wysłane.": "Es wurde noch nichts gesendet.",
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Der Text ist sehr lang, daher wurde nur sein Anfang geprüft. Auch der Rest kann einen Schlüssel enthalten."
 }

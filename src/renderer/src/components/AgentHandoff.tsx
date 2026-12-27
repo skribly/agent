@@ -13,6 +13,7 @@ import type { AgentId } from '@shared/types'
 import { api } from '../lib/api'
 import { formatShortcut } from '../lib/shortcuts'
 import { attempt, useApp } from '../store/app'
+import { mayHandOver } from '../store/hand-over'
 import { useLayout } from '../store/layout'
 import { avatarOf, liveAgents, norm, STATUS } from './code/AgentSend'
 import { AgentAvatar, AGENT_NAMES, Modal } from './ui'
@@ -49,7 +50,7 @@ export function AgentHandoff({
   const send = () =>
     attempt(async () => {
       const text = cleanPromptText(prompt)
-      if (!target || !text.trim() || !project) return
+      if (!target || !text.trim() || !project || !(await mayHandOver(text))) return
       setBusy(true)
       try {
         if (target.startsWith('term:')) {

@@ -117,7 +117,7 @@ Ideas from the commits of T3 Code (https://t3.codes/, MIT) from 2026-09-24 to 20
 
 #### Chat and composer
 
-- [ ] **Quote selected lines of a file into the composer.** Selecting lines in a file or a diff offers "Quote", which puts the lines with their path and line range into the chat composer, so a comment can be written about them; today a selection in the editor is sent to a session through a dialog, and only a selected span of an agent answer can be quoted (#52099, #44977).
+- [x] **Quote selected lines of a file into the composer.** Selecting lines in a file or a diff offers "Quote", which puts the lines with their path and line range into the chat composer, so a comment can be written about them; today a selection in the editor is sent to a session through a dialog, and only a selected span of an agent answer can be quoted (#52099, #44977).
 - [x] **A shortcut to quote the selected text.** A key quotes the selected span of an agent answer into the composer; today this takes the "Quote the selection" button (#52017).
 - [ ] **Reply to one earlier answer.** A reply action on an agent answer puts a "Replying to" bar above the composer that names the answer, and the sent message carries the quoted answer, so in a long chat it is clear which answer a message is about (#33124, #34181, #15703).
 - [x] **Jump to the previous or next turn.** Shortcuts scroll the chat to the previous or next message of the person (#57270).

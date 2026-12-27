@@ -4116,6 +4116,9 @@
   "Cofnij do tego miejsca": "الرجوع إلى هذه الرسالة",
   "Cofnij i przywróć pliki": "الرجوع واستعادة الملفات",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "استعادة الملفات في هذا المجلد إلى حالتها قبل هذه الرسالة؟ ستُفقد التغييرات غير المحفوظة بعد هذه النقطة.",
+  "Cytuj w czacie": "اقتبس في المحادثة",
+  "Wstaw zaznaczone linie do czatu projektu ({0})": "ضع الأسطر المحددة في محادثة المشروع ({0})",
+  "Zaznacz linie, które chcesz zacytować.": "حدد الأسطر التي تريد اقتباسها.",
   "Cytuj zaznaczenie": "اقتباس التحديد",
   "Duży wklejony tekst trafił do pliku. Żeby wkleić go w pole, użyj Shift+wklej.": "تم حفظ النص الطويل الذي لصقته كملف. اضغط Shift أثناء اللصق لوضعه في الحقل.",
   "Nie udało się schować pustego szkicu.": "لا يمكن حفظ مسودة فارغة.",
@@ -4787,5 +4790,15 @@
   "np. npm ci (puste = nic)": "مثل npm ci (فارغ = لا شيء)",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "فارغ = github.com. GitHub Enterprise: https://github.example.com/api/v3.",
   "np. WEB, org/web, api-odjazdow": "مثل WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "هناك رسالة من Skribly Tracker تنتظر. انقر للانتقال إلى اللوحة."
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "هناك رسالة من Skribly Tracker تنتظر. انقر للانتقال إلى اللوحة.",
+  "W tekście jest klucz": "يحتوي النص على مفتاح",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "لم يُرسل شيء بعد. مع النص سيحصل الوكيل على",
+  "Wyślij mimo to": "الإرسال على أي حال",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "تسري الموافقة على هذه الرسالة وحدها.",
+  "Klucz prywatny": "مفتاح خاص",
+  "Konto usługi (JSON)": "حساب خدمة (JSON)",
+  "Znalezione klucze": "المفاتيح التي عُثر عليها",
+  "Tekst nie został cały sprawdzony": "لم يُفحص النص كاملًا",
+  "Nic nie zostało jeszcze wysłane.": "لم يُرسل شيء بعد.",
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "النص طويل جدًا، لذلك فُحصت بدايته فقط. قد يحتوي الباقي على مفتاح أيضًا."
 }

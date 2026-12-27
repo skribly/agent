@@ -33,8 +33,9 @@
  * a project; the next message then carries the earlier turns into the project folder. Typing `@` lists the other chat
  * sessions and `#` the open pull requests; a pick becomes a chip, and on send the chips add a short context block to
  * the prompt (src/shared/chat-mentions.ts). The arrow keys move through the list, Enter or Tab picks, and Escape drops
- * the trigger. An API key in a paste becomes a chip and only its name stays in the text (ChatSecrets.tsx). The thread
- * follows its end only while the person is there (lib/chat-scroll.ts).
+ * the trigger. An API key in a text that is not typed here (a paste, a quote, a suggestion, a restored draft) becomes a
+ * chip and only its name stays in the text (ChatSecrets.tsx, store/composer-door.ts). The up arrow shows prompts already
+ * sent in this chat as they were sent. The thread follows its end only while the person is there (lib/chat-scroll.ts).
  */
 import {
   Archive,
@@ -569,7 +570,7 @@ function ChatPrWatch({ chat }: { chat: Chat }) {
 }
 
 export function ChatComposer({ chat }: { chat: Chat }) {
-  const { send, stop, patch, composerInsert, clearComposerInsert, freshContext } = useChats()
+  const { send, stop, patch, composerInsert, freshContext } = useChats()
   const { toolbox, loading, refresh } = useToolbox(chat.agent, chat.cwd)
   useChatAutoCompact(chat)
   const compactAt = useApp((s) => s.settings?.compactAt ?? 0)
@@ -686,7 +687,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   }
   const suggest = usePromptSuggest({
     text,
-    setText,
+    setText: (next) => setText(secrets.take(next)),
     agent: chat.agent,
     projectId: chat.projectId,
     cwd: chat.cwd,
@@ -733,14 +734,30 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       .catch(() => setStashes([]))
   }, [])
 
-  const [seenInsert, setSeenInsert] = useState(0)
-  if (composerInsert && composerInsert.chatId === chat.id && seenInsert !== composerInsert.at) {
-    setSeenInsert(composerInsert.at)
-    const chunk = composerInsert.chunk
-    const replace = composerInsert.replace === true
-    clearComposerInsert()
-    setText((current) => (replace || !current.trim() ? chunk : `${current.trimEnd()}\n\n${chunk}`))
-  }
+  const [focusInsert, setFocusInsert] = useState(0)
+  const { deliver } = secrets
+  useEffect(() => {
+    if (composerInsert?.chatId !== chat.id) return
+    let alive = true
+    void deliver(
+      chat.id,
+      () => alive,
+      (chunk, { at, replace, focus }) => {
+        if (focus) setFocusInsert(at)
+        setText((current) => (replace || !current.trim() ? chunk : `${current.trimEnd()}\n\n${chunk}`))
+      }
+    )
+    return () => {
+      alive = false
+    }
+  }, [composerInsert, chat.id, deliver])
+  useEffect(() => {
+    const field = input.current
+    if (!focusInsert || !field) return
+    field.focus()
+    field.setSelectionRange(field.value.length, field.value.length)
+    field.scrollTop = field.scrollHeight
+  }, [focusInsert])
 
   const addFiles = (paths: string[]) =>
     void attempt(async () => {
@@ -753,7 +770,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       .then(setStashes)
       .catch(() => setStashes([]))
   const applyStash = (stash: ChatStash) => {
-    setText(stash.text)
+    setText(secrets.take(stash.text))
     setFiles(stash.files)
     setStashOpen(false)
     requestAnimationFrame(() => input.current?.focus())
@@ -996,7 +1013,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
             size="sm"
             variant="outline"
             onPress={() => {
-              setText(shownIdea)
+              setText(secrets.take(shownIdea))
               setIdea(undefined)
               input.current?.focus()
             }}
@@ -1357,7 +1374,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         <PromptLibrary
           projectId={chat.projectId}
           initial={library === 'save' ? text : undefined}
-          onInsert={(value) => (setText(value), requestAnimationFrame(() => input.current?.focus()))}
+          onInsert={(value) => (setText(secrets.take(value)), requestAnimationFrame(() => input.current?.focus()))}
           onClose={() => setLibrary(undefined)}
         />
       )}

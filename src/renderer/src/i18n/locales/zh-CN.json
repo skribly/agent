@@ -4116,6 +4116,9 @@
   "Cofnij do tego miejsca": "回退到此消息",
   "Cofnij i przywróć pliki": "回退并还原文件",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "要将此文件夹中的文件恢复到本条消息之前的状态吗？该时间点之后的未保存更改将会丢失。",
+  "Cytuj w czacie": "在聊天中引用",
+  "Wstaw zaznaczone linie do czatu projektu ({0})": "将选中的行插入项目聊天（{0}）",
+  "Zaznacz linie, które chcesz zacytować.": "请选择要引用的行。",
   "Cytuj zaznaczenie": "引用所选内容",
   "Duży wklejony tekst trafił do pliku. Żeby wkleić go w pole, użyj Shift+wklej.": "这段较长的粘贴已存为文件。若要放入输入框，请在粘贴时按住 Shift。",
   "Nie udało się schować pustego szkicu.": "不能暂存空草稿。",
@@ -4787,5 +4790,15 @@
   "np. npm ci (puste = nic)": "例如 npm ci（留空 = 不执行）",
   "Puste = github.com. GitHub Enterprise: https://github.firma.pl/api/v3.": "留空 = github.com。GitHub Enterprise：https://github.example.com/api/v3。",
   "np. WEB, org/web, api-odjazdow": "例如 WEB, org/web, api-departures",
-  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "有一条来自 Skribly Tracker 的消息在等待。点击前往面板。"
+  "Czeka wiadomość ze Skribly Trackera. Kliknij, żeby przejść do panelu.": "有一条来自 Skribly Tracker 的消息在等待。点击前往面板。",
+  "W tekście jest klucz": "文本中包含密钥",
+  "Nic nie zostało jeszcze wysłane. Razem z tekstem agent dostałby": "尚未发送任何内容。随文本一起，代理会收到：",
+  "Wyślij mimo to": "仍然发送",
+  "Zgoda dotyczy tylko tej jednej wiadomości.": "此许可仅适用于这一条消息。",
+  "Klucz prywatny": "私钥",
+  "Konto usługi (JSON)": "服务账号 (JSON)",
+  "Znalezione klucze": "找到的密钥",
+  "Tekst nie został cały sprawdzony": "文本未完整检查",
+  "Nic nie zostało jeszcze wysłane.": "尚未发送任何内容。",
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "文本很长，因此只检查了开头。其余部分也可能包含密钥。"
 }

@@ -45,6 +45,7 @@ import { Empty, Markdown, Spinner } from '../ui'
 import { ensureModel, getEditor, getModel, isDirty, markSaved, replaceContent, versionOf } from './models'
 import { MonacoEditor, revealIn } from './MonacoEditor'
 import { ACTIONS, crumbs, type AgentAction } from './prompt'
+import { QUOTE_KEYS, QUOTE_LABEL, quoteLines } from './quote'
 import { ReviewPage } from './ReviewPage'
 import { useCode, type Tab } from './store'
 import { Button, IconButton } from '@skribly/ui/actions'
@@ -231,6 +232,12 @@ export function EditorArea({
     [projectId]
   )
 
+  const quote = useCallback(() => {
+    const { tabs: all, active: act } = useCode.getState()
+    const t = all.find((x) => x.id === act)
+    if (t?.kind === 'file') quoteLines(getEditor(), t.path, { unsaved: isDirty(projectId, t.path) })
+  }, [projectId])
+
   const names = useMemo(() => {
     const count = new Map<string, number>()
     for (const t of tabs)
@@ -347,6 +354,13 @@ export function EditorArea({
                     {a.label}
                   </MenuItem>
                 ))}
+                <MenuItem
+                  id="quote"
+                  description={`Wstaw zaznaczone linie do czatu projektu (${formatShortcut(QUOTE_KEYS)})`}
+                  onAction={quote}
+                >
+                  {QUOTE_LABEL}
+                </MenuItem>
               </DropdownMenu>
               <IconButton
                 label="Otwórz w zewnętrznym edytorze"
@@ -448,7 +462,7 @@ export function EditorArea({
             visibility: model && !(tab?.kind === 'file' && tab.preview) ? 'visible' : 'hidden'
           }}
         >
-          <MonacoEditor model={model} onAgent={agent} />
+          <MonacoEditor model={model} onAgent={agent} onQuote={quote} />
         </div>
         {tab?.kind === 'file' &&
           tab.preview &&
