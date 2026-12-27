@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Save a file from the app.** The context menu of a file in the file tree has **Save as…**, which copies the file, including a binary file, to a folder you choose.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

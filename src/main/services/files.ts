@@ -147,3 +147,9 @@ export function stat(root: string, rel: string): { mtimeMs: number; size: number
     return null
   }
 }
+
+export function copyOut(root: string, rel: string, target: string): void {
+  const full = inside(root, rel)
+  if (!fs.statSync(full).isFile()) throw new Error('To nie jest plik.')
+  fs.copyFileSync(full, target)
+}

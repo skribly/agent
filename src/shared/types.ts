@@ -1315,6 +1315,7 @@ export interface Api {
   openInEditor(path: string, editor?: Settings['editor']): Promise<void>
   openExternal(url: string): Promise<void>
   revealPath(path: string): Promise<void>
+  fileSaveAs(projectId: string, file: string): Promise<string | null>
 
   agentsDetect(force?: boolean): Promise<AgentInfo[]>
   trackerSessionReportingGet(projectId: string): Promise<boolean>

@@ -6971,6 +6971,10 @@ export const mockApi: Api = {
     if (!/^https?:\/\//.test(url)) throw new Error('Tylko adresy http(s).')
     window.open(url, '_blank', 'noopener,noreferrer')
   },
+  async fileSaveAs() {
+    await tick()
+    return null
+  },
   async revealPath() {
     await tick()
   },
