@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Back and forward between views.** Two buttons in the title bar, and Alt+Shift+← and Alt+Shift+→, go back to the previous view and forward again.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added
