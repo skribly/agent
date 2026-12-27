@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **A row where the model or the effort changes.** When the model or the reasoning effort of a chat is switched, the chat shows a small row at that place that names the old and the new value.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

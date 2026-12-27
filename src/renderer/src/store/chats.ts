@@ -35,6 +35,7 @@ import { endSubagent, isSubagentTool, startSubagent, stopSubagents, type Subagen
 import { parseIssueLink, type IssueLink } from '@shared/github-issues'
 import { api, on } from '../lib/api'
 import { quoteBlock } from '@shared/chat-quote'
+import { modelChangeText } from '@shared/model-change'
 import { parseChatGoal, withGoal, type ChatGoal } from '@shared/chat-goal'
 import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@shared/chat-rewind'
 import { forkMessages, forkTitle } from '@shared/chat-fork'
@@ -48,6 +49,7 @@ export interface ChatMessage {
   text: string
   head?: string
   fresh?: boolean
+  change?: boolean
 }
 
 export interface QueuedMessage {
@@ -117,6 +119,7 @@ interface ChatState {
   switchAgent: (id: string, agent: AgentId) => boolean
   freshContext: (id: string) => boolean
   patch: (id: string, patch: Partial<Chat>) => void
+  changeModel: (id: string, change: { model?: string; effort?: string }) => void
   stop: (id: string) => void
   unqueue: (id: string, index: number) => void
   moveQueued: (id: string, index: number, delta: -1 | 1) => void
@@ -253,6 +256,15 @@ export const useChats = create<ChatState>((set, get) => ({
     return true
   },
   patch: (id, patch) => update(id, (c) => ({ ...c, ...patch })),
+  changeModel: (id, change) =>
+    update(id, (c) => {
+      const text = modelChangeText(c, change)
+      return {
+        ...c,
+        ...change,
+        messages: text && c.messages.length ? [...c.messages, { role: 'tool', text, change: true }] : c.messages
+      }
+    }),
   stop: (id) => {
     void api.chatStop(id)
     update(id, (c) => ({
