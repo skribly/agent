@@ -7,6 +7,7 @@
  * as a snoozed one, but for good and with its own mark, until the person reopens it; a snooze comes back by itself.
  * A session can also belong to one named group. The name is part of its record, so a group is simply every session with
  * that name, whatever project it works in: it needs no list of its own and ends with its last session.
+ * The place that a person gave a session by hand is in its record too (session-order.ts).
  * Stored records that are not well formed are dropped, so a damaged file cannot break the lists. An empty record is removed. Nothing here reads the clock except the helpers
  * that take `now` as an argument.
  */
@@ -19,6 +20,7 @@ export interface SessionPark {
   settledAt?: number
   group?: string
   label?: string
+  order?: number
 }
 
 export interface SessionGroup<T> {
@@ -36,6 +38,7 @@ export interface SessionParkPatch {
   settledAt?: number | null
   group?: string | null
   label?: string | null
+  order?: number | null
 }
 
 const GROUP_NAME_MAX = 60
@@ -65,6 +68,7 @@ export function isSnoozed(park: SessionPark | undefined, now: number): boolean {
 }
 
 const validTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value > 0
+const validPlace = (value: unknown): value is number => validTime(value) && Number.isInteger(value)
 
 export const isSettled = (park: SessionPark | undefined): boolean => validTime(park?.settledAt)
 
@@ -125,6 +129,7 @@ export function compactPark(park: SessionPark): SessionPark | undefined {
   if (group) next.group = group
   const label = sessionLabel(park.label)
   if (label) next.label = label
+  if (validPlace(park.order)) next.order = park.order
   return Object.keys(next).length ? next : undefined
 }
 
@@ -137,6 +142,8 @@ export function patchPark(parks: SessionParks, id: string, patch: SessionParkPat
   else if (patch.snoozeUntil !== undefined) merged.snoozeUntil = patch.snoozeUntil
   if (patch.settledAt === null) delete merged.settledAt
   else if (patch.settledAt !== undefined) merged.settledAt = patch.settledAt
+  if (patch.order === null) delete merged.order
+  else if (patch.order !== undefined) merged.order = patch.order
   if (patch.group === null) delete merged.group
   else if (patch.group !== undefined) merged.group = patch.group
   if (patch.label === null) delete merged.label
@@ -164,7 +171,8 @@ export function sanitizeParks(raw: unknown): SessionParks {
             : undefined,
       settledAt: validTime(rec.settledAt) ? rec.settledAt : undefined,
       group: groupName(rec.group),
-      label: sessionLabel(rec.label)
+      label: sessionLabel(rec.label),
+      order: validPlace(rec.order) ? rec.order : undefined
     })
     if (park) out[id] = park
   }

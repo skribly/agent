@@ -26,13 +26,28 @@ terminal are left alone. The `settle` command of `.skribly/actions.json` runs on
 
 ## Group sessions from several projects
 
-1. In the sidebar of the Agents view, point at a session and press **Session group**.
+1. In the sidebar of the Agents view, point at a session and press **Order and group of the session**.
 2. Type a name under **New group** and press Enter, or pick a group you already have.
 
 The session moves from its project to the group, above the projects. The header of a group folds it, and its buttons pin
 the whole group, settle it (with the same trusted settle command as for one session), rename it or take it apart. Taking
 a group apart closes nothing: its sessions go back under their projects. A group ends with its last session, and it is
 kept in `session-park.json` too.
+
+## Order sessions by hand
+
+In the sidebar of the Agents view, drag a session above or below another one in the same list. A list is one group, or
+the sessions of one workspace that are in no group. A line shows where the session will land.
+
+Without dragging:
+
+- press `Alt+↑` or `Alt+↓` while a button of the session's row has the focus, or
+- press **Order and group of the session** and choose **Move up** or **Move down**.
+
+The order stays after a restart; it is kept in `session-park.json`. Pinned sessions stay at the top and snoozed or settled
+ones at the bottom, each in their own chosen order, and a new session is added at the end. A session that joins or leaves
+a group goes to the end of its new list. **Restore the default order** in the same menu forgets the order of that list.
+The overview of all agents keeps its own order: the sessions that need you first.
 
 ## Open a session in its own window
 

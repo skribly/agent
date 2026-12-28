@@ -1885,6 +1885,22 @@ kbd {
 .ag-row.active {
   box-shadow: inset 2px 0 0 var(--accent);
 }
+.ag-row[data-drop] {
+  position: relative;
+}
+.ag-row[data-drop]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  border-top: 2px solid var(--accent);
+  pointer-events: none;
+}
+.ag-row[data-drop='before']::after {
+  top: -1px;
+}
+.ag-row[data-drop='after']::after {
+  bottom: -1px;
+}
 .ag-row .state {
   font-size: 10.5px;
 }
@@ -3254,6 +3270,10 @@ html.sk-a11y-font body {
   font-size: 12.5px;
   text-align: start;
   cursor: pointer;
+}
+.tb-item:disabled {
+  color: var(--muted);
+  cursor: default;
 }
 .tb-item:hover,
 .tb-item.on {

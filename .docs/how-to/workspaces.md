@@ -42,7 +42,7 @@ On the left is the **Workspaces** sidebar (hide it with its button or `Ctrl+B b`
 - one group per project (colored dot, collapsible on click), containing a **main** row and one row per worktree
   (branch name),
 - under each workspace, a list of its sessions: agent avatar, name (`@name`, if the session has one) and state;
-  clicking one takes you to its pane,
+  clicking one takes you to its pane, and dragging one [changes the order](session-tools.md#order-sessions-by-hand),
 - next to a workspace, a dot with the "rolled-up" state and the number of sessions,
 - in the header, a badge with the number of sessions waiting for you (_waiting for a decision_ or _done_),
 - **+** next to a project (on hover) creates a worktree, and the trash icon next to a worktree removes it.

@@ -92,7 +92,7 @@ import {
 import { addProject, detectConfig, getProject, listProjects, removeProject, updateProject } from './services/projects'
 import { attentionSnapshot } from './services/attention'
 import { limitResume } from './services/limit-resume'
-import { listParks, setPark } from './services/session-park'
+import { listParks, orderSessions, setPark } from './services/session-park'
 import { sessionReopened } from './services/session-settle'
 import { closeSessionWindow, openSessionWindow, sessionWindows } from './session-windows'
 import { setVisiblePanes } from './services/notices'
@@ -506,6 +506,11 @@ const handlers: Api = {
     if (typeof id !== 'string' || !id || id.length > 200 || !isRecord(patch)) throw new Error('Niepoprawne dane sesji.')
     if (patch.settledAt === null) sessionReopened(id)
     return setPark(id, patch)
+  },
+  sessionOrder: async (ids) => {
+    if (!Array.isArray(ids) || ids.length > 1000 || ids.some((id) => typeof id !== 'string' || !id || id.length > 200))
+      throw new Error('Niepoprawne dane sesji.')
+    return orderSessions(ids)
   },
   sessionSettleActions: async (id) => {
     const info = getTerminal(id)

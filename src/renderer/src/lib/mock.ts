@@ -59,6 +59,7 @@ import {
   type AttentionMarks
 } from '@shared/attention'
 import { hideSnoozed, patchPark, type SessionParks } from '@shared/session-park'
+import { orderParks } from '@shared/session-order'
 import { DEFAULT_ACCESSIBILITY, migrateSettings, normalizeAccessibility } from '@shared/accessibility'
 import { sanitizeNote, sortNotes, type DiffNote } from '@shared/diff-notes'
 import { EMPTY_SNAPSHOT } from '@shared/agent-policy'
@@ -7233,6 +7234,10 @@ export const mockApi: Api = {
   },
   async sessionPark(id, patch) {
     parks = patchPark(parks, id, patch)
+    return parks
+  },
+  async sessionOrder(ids) {
+    parks = orderParks(parks, ids)
     return parks
   },
   async sessionSettleActions() {

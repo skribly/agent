@@ -49,6 +49,13 @@ describe('session park service', () => {
     expect(files.has('session-park')).toBe(false)
   })
 
+  it('saves the order of a whole list as one change', () => {
+    svc.orderSessions(['b', 'a'])
+    expect(emit).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(600)
+    expect(files.get('session-park')).toEqual({ a: { order: 2 }, b: { order: 1 } })
+  })
+
   it('saves a pending change at once on freeze', () => {
     svc.setPark('a', { snoozeUntil: 1_700_000_000_000 })
     svc.freezeParks()

@@ -1352,6 +1352,7 @@ export interface Api {
   sessionWindow(id: string, open: boolean): Promise<void>
   sessionParks(): Promise<SessionParks>
   sessionPark(id: string, patch: SessionParkPatch): Promise<SessionParks>
+  sessionOrder(ids: string[]): Promise<SessionParks>
   sessionSettleActions(id: string): Promise<SettleRun>
   termExplain(id: string): Promise<DetectionExplain>
   termRead(id: string, lines?: number): Promise<string>
