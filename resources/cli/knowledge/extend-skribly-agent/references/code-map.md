@@ -579,6 +579,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `mark-seen.ts`: Marks a finished or unseen session as looked at while its pane is on screen and the window has the focus, unless the person marked it as unseen and has not opened it anew (unread.ts).
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions.
 - `mask.ts`: Hides secrets, account details and pairing codes in the window while the person shares or records the screen (setting maskPrivate).
+- `mermaid.ts`: Draws Mermaid diagrams in rendered Markdown: a code block marked `mermaid` in a Markdown preview or a document is replaced by the diagram.
 - `mock-cast.ts`: The shared demo cast of Skribly as the demo mode uses it: the people, projects and labels of demo-cast.json, the Agent's copy of core's cast (scripts/demo-cast.mjs writes it, test/demo-cast.test.ts compares it with core).
 - `mock-docs.ts`: Demo data of the Documents view: the demo project's README (the one the Code view shows), a changelog with its unreleased part below a release, a small `.docs/` folder with a how-to page, a reference page with a diagram and three decision records.
 - `mock-drafts.ts`: Demo data of the task drafts and the background start queue: WEB-142 comes with an estimate and a merge request draft, saved drafts are kept in memory, and queued starts finish after a short pause, as the app's queue would.

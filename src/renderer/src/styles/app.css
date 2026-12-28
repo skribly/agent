@@ -4711,3 +4711,19 @@ html.sk-a11y-font body {
   gap: 4px;
   padding: 2px 4px 6px;
 }
+
+.mermaid-diagram {
+  display: flex;
+  justify-content: center;
+  overflow-x: auto;
+  padding: 8px 0;
+}
+
+.mermaid-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.mermaid-error {
+  color: var(--danger);
+}

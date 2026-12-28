@@ -16,6 +16,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Reference another project from the composer.** **Another project…** in the attach menu of the chat composer lists the other projects. The chosen project folder is attached to the draft as a folder, so the agent can read it; for Claude Code the folder is added to the folders the agent may read.
 - **Shell commands from the chat.** A message that starts with `!` in the chat composer runs as a shell command in a terminal of the chat's folder, and the chat shows the command, its output and a non-zero exit code. The command is not sent to the agent. A command that runs longer than two minutes is stopped.
 - **A row where the model or the effort changes.** When the model or the reasoning effort of a chat is switched, the chat shows a small row at that place that names the old and the new value.
+- **Mermaid diagrams.** A code block marked `mermaid` in a Markdown preview or in a document is drawn as a diagram. Mermaid is loaded only when a page has such a block. A block with a syntax error stays a code block, with the error under it.
 
 ## [1.3.0] - 2026-12-27
 

@@ -10,8 +10,9 @@
 
 import { ExternalLink } from 'lucide-react'
 import { Marked, type Token, type Tokens } from 'marked'
-import { createElement, Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createElement, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { resolveDocLink, slugify } from '@shared/documents'
+import { drawMermaidBlocks } from './mermaid'
 
 export interface DocContext {
   from: string
@@ -281,5 +282,14 @@ export function renderDocument(text: string, ctx: DocContext): ReactNode {
 }
 
 export function DocMarkdown({ text, ctx }: { text: string; ctx: DocContext }) {
-  return useMemo(() => renderDocument(text, ctx), [text, ctx])
+  const root = useRef<HTMLDivElement>(null)
+  const body = useMemo(() => renderDocument(text, ctx), [text, ctx])
+  useEffect(() => {
+    if (root.current?.querySelector('code.language-mermaid')) void drawMermaidBlocks(root.current)
+  })
+  return (
+    <div ref={root} style={{ display: 'contents' }}>
+      {body}
+    </div>
+  )
 }
