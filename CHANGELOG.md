@@ -12,6 +12,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Preview images and PDF files.** An image (PNG, JPEG, GIF, WebP, BMP, SVG, ICO or AVIF) or a PDF opened from the file tree is shown in the Code view instead of the note that the file is too large or binary. Files over 25 MB are not previewed. An SVG is shown as an image, so a script in it does not run.
 - **Save a file from the app.** The context menu of a file in the file tree has **Save as…**, which copies the file, including a binary file, to a folder you choose.
 - **Labels on sessions.** A session in the Agents view can get one short label from the tag button on its row. The label shows on the row, and the list of sessions can be filtered by it.
+- **Reply to one earlier answer.** **Reply** on an agent answer puts a **Replying to** bar above the composer that names the answer, and the next message sent in that chat carries the answer as a quote, so in a long chat it is clear which answer a message is about. The bar can be cancelled.
 
 ## [1.3.0] - 2026-12-27
 

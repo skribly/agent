@@ -48,6 +48,7 @@ import {
   GitPullRequest,
   Lightbulb,
   MessagesSquare,
+  Reply,
   RotateCcw,
   Send,
   Slash,
@@ -56,6 +57,7 @@ import {
   Trash2,
   X
 } from 'lucide-react'
+import { replyLabel } from '@shared/chat-reply'
 import { modeWithinPolicy } from '@shared/agent-policy'
 import { quietRows, toolLog, type ActivityRow } from '@shared/chat-activity'
 import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
@@ -193,6 +195,7 @@ interface MessageRowProps {
   turn: number | undefined
   restoreHead: string | undefined
   note: boolean
+  replyable: boolean
 }
 
 const forkFrom = (chatId: string, index: number, dock: boolean): void => {
@@ -218,7 +221,8 @@ const MessageRow = memo(function MessageRow({
   streaming,
   turn,
   restoreHead,
-  note
+  note,
+  replyable
 }: MessageRowProps) {
   const rewind = (files?: boolean) => void useChats.getState().rewind(chatId, i, files)
   return m.fresh ? (
@@ -261,6 +265,21 @@ const MessageRow = memo(function MessageRow({
           <Button size="sm" variant="outline" onPress={() => forkFrom(chatId, i, dock)}>
             Rozwidl sesję
           </Button>
+          {replyable ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onPress={() => {
+                useChats.getState().replyTo(chatId, i)
+                const boxes = Array.from(document.querySelectorAll<HTMLElement>('.composer-box'))
+                const box = boxes.find((b) => b.dataset.chat === chatId) ?? (boxes.length === 1 ? boxes[0] : undefined)
+                box?.querySelector('textarea')?.focus()
+              }}
+            >
+              <Reply size={13} aria-hidden />
+              Odpowiedz
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -362,6 +381,7 @@ export function ChatThread({ chat }: { chat: Chat }) {
         turn={turn}
         restoreHead={turn === undefined || sharedTree ? undefined : chat.messages[turn]?.head}
         note={i === 0 && m.role === 'tool' && !!chat.side && m.text === sideNote(chat.side.title)}
+        replyable={m.role === 'agent' && !!m.text.trim() && !(chat.busy && i === last)}
       />
     )
   }
@@ -566,6 +586,25 @@ function ChatPrWatch({ chat }: { chat: Chat }) {
         </Button>
       ))}
     </>
+  )
+}
+
+function ReplyBar({ chatId }: { chatId: string }) {
+  const answer = useChats((s) => s.replies[chatId])
+  const clearReply = useChats((s) => s.clearReply)
+  if (answer === undefined) return null
+  const label = replyLabel(answer)
+  return (
+    <div className="toolbar-row chat-reply" style={{ padding: '0 2px' }} role="status">
+      <Reply size={13} aria-hidden />
+      <span className="small muted">Odpowiadasz na:</span>
+      <span className="small grow ellipsis" title={label} data-no-i18n>
+        {label}
+      </span>
+      <IconButton label="Anuluj odpowiedź" size="sm" onPress={() => clearReply(chatId)}>
+        <X size={12} />
+      </IconButton>
+    </div>
   )
 }
 
@@ -910,6 +949,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   return (
     <div
       className={`composer-box ${dragging ? 'dragging' : ''}`}
+      data-chat={chat.id}
       onDragOver={(e) => (e.preventDefault(), setDragging(true))}
       onDragLeave={() => setDragging(false)}
       onDrop={(e) => (e.preventDefault(), setDragging(false), addFiles(droppedPaths(e)))}
@@ -1003,6 +1043,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       })()}
       {secrets.chips}
       <GuestProposals chatId={chat.id} />
+      <ReplyBar chatId={chat.id} />
       {shownIdea && (
         <div className="toolbar-row chat-idea" style={{ padding: '0 2px' }}>
           <span className="small muted">Propozycja:</span>
