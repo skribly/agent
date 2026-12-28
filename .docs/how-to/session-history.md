@@ -22,12 +22,30 @@ app never reads a file.
 
 - **Search** looks in the first line, the folder, the branch, the project name, the agent name and the session id. Every
   word has to match.
+- **Search in messages**, next to the search box, also looks for the words in what you and the agent wrote. It is off by
+  default and the choice is remembered on this computer. The sessions found that way come after the others and show the
+  part of the message with the hit; see [Searching in messages](#searching-in-messages).
 - **Agent** filters the list to one agent. It offers the agents that have sessions.
 - **This project / All projects** limits the list to the project that is open, or shows everything.
 - **Keyboard:** the search box has the focus when the window opens. `↑` and `↓` move through the list, `Ctrl+Home` and
   `Ctrl+End` jump to the ends, `Enter` resumes the marked session, `Esc` closes the window. The filters are ordinary
   controls in the tab order.
 - Newest first. The list holds the sessions of the last 90 days, at most 500, and says when it was cut.
+
+## Searching in messages
+
+With **Search in messages** on, a session is also listed when a word is missing from its row but stands in one of its
+messages. Every word still has to match, each of them in the row or in any message of the session. When nothing matches
+and the switch is off, the empty list offers to turn it on.
+
+- The search starts when you stop typing for a moment and needs a word of at least two characters. Changing the text or
+  a filter, or closing the window, stops the search before it.
+- Only the messages of you and the agent count. Commands, their output and other tool calls do not.
+- The app goes through the files of the listed sessions, newest first, each time you search. It keeps no index and no
+  copy. One search reads at most the last 64 MB of a file and 1 GB in all, and takes at most 20 seconds; when it stops
+  earlier, the window says how many sessions it got through. Narrow the list by agent or project to reach the older
+  ones.
+- A part of a message is shown only in this window, with keys and tokens masked. It is not logged and not sent anywhere.
 
 ## Resuming
 
@@ -67,8 +85,8 @@ Skribly only reads these files and never writes into them (see also the [privacy
 | Copilot CLI | `<COPILOT_HOME or ~/.copilot>/session-state/<id>/events.jsonl`  |
 
 - Only the **first 256 KB** of each file is read, so a huge session costs the same as a small one. From it the app takes
-  the id, the start time, the folder, the branch and the first line of the first message you wrote. The rest of the
-  conversation is not read for the history.
+  the id, the start time, the folder, the branch and the first line of the first message you wrote. The list needs
+  nothing more; the rest of a file is read only while you [search in messages](#searching-in-messages).
 - The end time is the time the file was last changed.
 - The **first line** is cut to one plain line of 140 characters and is shown only in this window. It is not logged, not
   sent anywhere and not part of any command.

@@ -62,7 +62,7 @@ import { HOOK_AGENTS } from '@shared/agent-hooks'
 import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
 import { getHistoryConsent } from './services/history-consent'
 import { codexRoots } from './services/usage'
-import { historyList, historyResume, historyTranscript } from './services/session-history'
+import { historyList, historyResume, historySearch, historyTranscript } from './services/session-history'
 import { docsGenerate } from './services/docs'
 import * as files from './services/files'
 import * as git from './services/git'
@@ -958,6 +958,7 @@ const handlers: Api = {
         : hooksState(guardEnv())
   },
   historyList: async () => historyList(),
+  historySearch: async (filter) => historySearch(filter),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
   shotSave: async (projectId, dataUrl) => {

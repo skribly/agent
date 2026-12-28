@@ -84,6 +84,7 @@ One module per feature of the main process.
 - `headless.ts`: Runs coding agents in headless child processes and streams their chat output.
 - `herdr.ts`: Herdr panel service: reads the Herdr terminal workspace manager through its command line as JSON.
 - `history-consent.ts`: Stores and asks the per-agent consent that gates reads of an agent's history files.
+- `history-search.ts`: Reads the session files of the history for words in their messages (Claude Code, Codex, Copilot CLI).
 - `i18n.ts`: Manages application language settings and translation of renderer text.
 - `install.ts`: Plans and executes installation of tools required by coding agents.
 - `integrations.ts`: Manages external application integrations and their local configuration.
@@ -294,6 +295,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `hash.ts`: A short hash of a piece of text, to tell two versions of it apart: the diff of a file in the review page and the approval question that is on a pane's screen.
 - `history-consent.ts`: Per-agent consent before the app reads an agent's history files, shared by the main process, the renderer and the tests.
 - `history-import.ts`: Opens a past agent session from the session history as an in-app chat instead of a terminal pane.
+- `history-search.ts`: Rules of the search in the message text of the session history, shared by the main process, the renderer and the demo.
 - `history.ts`: Rules of the session history, shared by the main process, the renderer and the demo.
 - `html-preview.ts`: Which HTML files of the Code view open as a sandboxed preview, and helpers for a preview of HTML an agent wrote in a chat answer.
 - `i18n-check.ts`: Checks a language file against the source and reads and writes the files a translator exchanges.
@@ -465,6 +467,7 @@ Shared React components.
 - `GuestShare.tsx`: Sharing one chat thread with a guest on the local network, from the chat composer toolbar.
 - `HandOverNotice.tsx`: The dialog of store/hand-over.ts: a text on its way to an agent holds a key.
 - `HerdrPanel.tsx`: Tab of the Agents view that lists the workspaces and agents of Herdr with their states.
+- `HistoryMessages.tsx`: The search in the message text of the session history window (SessionHistory.tsx).
 - `HtmlPreview.tsx`: A sandboxed preview of HTML an agent wrote in a chat answer.
 - `ImageAnnotate.tsx`: A canvas editor for marking an image with a pen, arrows and boxes before it is sent to an agent.
 - `Install.tsx`: This module manages agent and tool installation jobs from the renderer.
