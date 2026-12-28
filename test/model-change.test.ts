@@ -6,15 +6,17 @@ import { describe, expect, it } from 'vitest'
 import { modelChangeText } from '../src/shared/model-change'
 import { quietRows } from '../src/shared/chat-activity'
 
+const WORDS = { model: 'Model', effort: 'Effort', fallback: 'default' }
+
 describe('model and effort change row', () => {
   it('names the switch', () => {
-    expect(modelChangeText({ model: 'sonnet' }, { model: 'opus' })).toBe('Model: sonnet → opus')
-    expect(modelChangeText({}, { model: 'opus' })).toBe('Model: domyślny → opus')
-    expect(modelChangeText({ effort: 'high' }, { effort: undefined })).toBe('Wysiłek: high → domyślny')
+    expect(modelChangeText({ model: 'sonnet' }, { model: 'opus' }, WORDS)).toBe('Model: sonnet → opus')
+    expect(modelChangeText({}, { model: 'opus' }, WORDS)).toBe('Model: default → opus')
+    expect(modelChangeText({ effort: 'high' }, { effort: undefined }, WORDS)).toBe('Effort: high → default')
   })
   it('says nothing when nothing changed', () => {
-    expect(modelChangeText({ model: 'opus' }, { model: 'opus' })).toBeUndefined()
-    expect(modelChangeText({ model: 'opus' }, {})).toBeUndefined()
+    expect(modelChangeText({ model: 'opus' }, { model: 'opus' }, WORDS)).toBeUndefined()
+    expect(modelChangeText({ model: 'opus' }, {}, WORDS)).toBeUndefined()
   })
   it('stays visible when the agent work is hidden', () => {
     expect(

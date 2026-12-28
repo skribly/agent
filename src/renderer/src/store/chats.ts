@@ -33,6 +33,7 @@ import { agentLabel, handoffPrompt, hasTranscript } from '@shared/session-handof
 import { todosFromTool, type AgentTodo } from '@shared/agent-todos'
 import { endSubagent, isSubagentTool, startSubagent, stopSubagents, type SubagentRun } from '@shared/subagents'
 import { parseIssueLink, type IssueLink } from '@shared/github-issues'
+import { tr } from '../i18n/current'
 import { api, on } from '../lib/api'
 import { quoteBlock } from '@shared/chat-quote'
 import { withReply } from '@shared/chat-reply'
@@ -295,7 +296,11 @@ ${(error as Error).message}`
   patch: (id, patch) => update(id, (c) => ({ ...c, ...patch })),
   changeModel: (id, change) =>
     update(id, (c) => {
-      const text = modelChangeText(c, change)
+      const text = modelChangeText(c, change, {
+        model: 'Model',
+        effort: tr('Wysiłek'),
+        fallback: tr('domyślny')
+      })
       return {
         ...c,
         ...change,
@@ -444,7 +449,14 @@ const withStoppedSubagents = (stats?: ChatStats): ChatStats | undefined =>
 function restoreMessage(m: ChatMessage): ChatMessage | undefined {
   if (!m || !m.text) return undefined
   const head = parseHead(m.head)
-  return { role: m.role, text: m.text, ...(head ? { head } : {}), ...(m.fresh === true ? { fresh: true } : {}) }
+  return {
+    role: m.role,
+    text: m.text,
+    ...(head ? { head } : {}),
+    ...(m.fresh === true ? { fresh: true } : {}),
+    ...(m.shell === true ? { shell: true } : {}),
+    ...(m.change === true ? { change: true } : {})
+  }
 }
 
 export const chatsToSave = (chats: Chat[]): Chat[] =>
