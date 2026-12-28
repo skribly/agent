@@ -45,7 +45,7 @@ import { HelpMenu, ThemeToggle, THEME_MODES, useThemeMode } from './components/T
 import { TitleLimits } from './components/PlanLimits'
 import { HandOverNotice } from './components/HandOverNotice'
 import { InstallHost } from './components/Install'
-import { formatShortcut } from './lib/shortcuts'
+import { formatShortcut, inTextField } from './lib/shortcuts'
 import { Spinner } from './components/ui'
 import { DockerStatus } from './components/DockerStatus'
 import { api, isDemo, isMac, on, platform } from './lib/api'
@@ -440,7 +440,13 @@ export function App() {
         e.preventDefault()
         useApp.getState().setView(NAV[Number(e.key) - 1].id)
       }
-      if (e.altKey && e.shiftKey && !meta && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      if (
+        e.altKey &&
+        e.shiftKey &&
+        !meta &&
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+        !inTextField(e.target)
+      ) {
         e.preventDefault()
         if (e.key === 'ArrowLeft') useApp.getState().goViewBack()
         else useApp.getState().goViewForward()
