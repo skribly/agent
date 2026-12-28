@@ -4,9 +4,12 @@
  *
  * When the side chat opens, the last turns of the main thread are kept as a small read-only context. The first message
  * of the side chat (and every message of an agent that cannot resume a session) carries that context, so the agent
- * knows what the question is about; nothing from the side chat is ever written into the main thread.
+ * knows what the question is about. Nothing from the side chat goes into the main thread by itself: the person can put
+ * one of its answers, as a quote, into the message field of the main thread (SideResult.tsx) or mention the side chat
+ * there with `@`. isSideNote also knows the note of side chats saved before that was possible.
  */
 
+import { quoteBlock } from './chat-quote'
 import { clipUnits } from './clip'
 
 export interface SideTurn {
@@ -39,7 +42,17 @@ export function sideTitle(title: string): string {
 }
 
 export function sideNote(title: string): string {
-  return `Czat poboczny do „${title}”. Nic stąd nie trafia do głównej rozmowy.`
+  return `Czat poboczny do „${title}”. Nic stąd nie trafia samo do głównej rozmowy.`
+}
+
+const earlierNote = (title: string): string => `Czat poboczny do „${title}”. Nic stąd nie trafia do głównej rozmowy.`
+
+export const isSideNote = (text: string, title: string): boolean =>
+  text === sideNote(title) || text === earlierNote(title)
+
+export function sideResult(answer: string, lead: string): string {
+  const quoted = quoteBlock(answer)
+  return quoted ? `${lead}\n${quoted}` : ''
 }
 
 export function sidePrompt(side: SideOf, question: string): string {

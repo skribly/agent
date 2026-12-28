@@ -435,8 +435,14 @@ end of the thread, so it does not pull you away from the place where you read.
 **Czat poboczny** in the composer toolbar opens a short chat in the agent panel next to the session, for a question
 that should not mix into the main history. It starts in the supervised permission mode, keeps the last six user and
 agent turns of the main thread (each cut to 1200 characters) as read-only context, and sends that context with its
-first message (with every message for an agent that cannot resume a session). Nothing from the side chat is written
-into the main thread.
+first message (with every message for an agent that cannot resume a session). Nothing from the side chat goes into the
+main thread by itself.
+
+To bring a result back, press **Dodaj do głównej rozmowy** under an answer of the side chat. The app shows the main
+thread, in the agent panel or in its pane, and puts the answer as a quote into its message field, after the text that is
+already there. Nothing is sent until you send it, so you can shorten the quote or add a comment. The button is there while
+the main thread is open. Typing `@` in the main thread and picking the side chat adds the end of the side chat to the
+next message instead ([mentions](#mention-a-session-or-a-pull-request)).
 
 ### Mention a session or a pull request
 
