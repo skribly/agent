@@ -1,8 +1,10 @@
 /*
  * Which files of the Code view open as a preview instead of as text: images (PNG, JPEG, GIF, WebP, BMP, SVG, ICO and
- * AVIF) and PDF files. Today such a file is binary, so the editor only says it is too large or binary. The preview is
- * a data URL read by the main process from inside the project folder, at most PREVIEW_LIMIT_BYTES. An SVG is shown
- * through an image element, which runs no script in it.
+ * AVIF) and PDF files. The preview of an image is a data URL read by the main process from inside the project folder,
+ * at most PREVIEW_LIMIT_BYTES. An SVG is shown through an image element, which runs no script in it, and is also text,
+ * so its tab switches between the picture and the source. A PDF is not drawn in the window: Chromium blocks its PDF
+ * viewer in a sandboxed frame, and a frame without the sandbox would need plugins switched on in the main window. Its
+ * tab offers to open it in the system's PDF reader.
  */
 
 export const PREVIEW_LIMIT_BYTES = 25 * 1024 * 1024
@@ -33,8 +35,12 @@ export function filePreviewKind(path: string): FilePreviewKind | undefined {
   return Object.hasOwn(IMAGE_TYPES, ext) ? 'image' : undefined
 }
 
-export function filePreviewMime(path: string): string | undefined {
+export const isSvgFile = (path: string): boolean => extension(path) === 'svg'
+
+export const filePreviewOnOpen = (path: string, alreadyOpen: boolean, jump?: boolean): boolean =>
+  Boolean(filePreviewKind(path)) && !alreadyOpen && !jump
+
+export function imageMime(path: string): string | undefined {
   const ext = extension(path)
-  if (ext === 'pdf') return 'application/pdf'
   return Object.hasOwn(IMAGE_TYPES, ext) ? IMAGE_TYPES[ext] : undefined
 }

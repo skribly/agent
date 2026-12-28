@@ -1538,10 +1538,8 @@ export interface Api {
 
   filesTree(projectId: string): Promise<FileNode[]>
   fileRead(projectId: string, file: string): Promise<{ content: string; language: string; tooLarge?: boolean }>
-  filePreview(
-    projectId: string,
-    file: string
-  ): Promise<{ kind: 'image' | 'pdf'; url: string } | { kind: 'image' | 'pdf'; tooLarge: true } | null>
+  filePreview(projectId: string, file: string): Promise<{ url: string } | { tooLarge: true } | null>
+  filePdfOpen(projectId: string, file: string): Promise<void>
   fileWrite(projectId: string, file: string, content: string): Promise<void>
   fileStat(projectId: string, file: string): Promise<{ mtimeMs: number; size: number } | null>
   searchText(projectId: string, query: string, opts?: SearchOptions): Promise<SearchMatch[]>

@@ -37,7 +37,7 @@ import { api } from '../../lib/api'
 import { formatShortcut } from '../../lib/shortcuts'
 import { isMarkdownFile } from '@shared/markdown-preview'
 import { htmlSandbox, isHtmlFile } from '@shared/html-preview'
-import { filePreviewKind } from '@shared/file-preview'
+import { filePreviewKind, isSvgFile } from '@shared/file-preview'
 import { attempt } from '../../store/app'
 import { CommitDiffTab } from './CommitFiles'
 import { DiffReview } from './DiffReview'
@@ -127,49 +127,28 @@ export function EditorArea({
   const { tabs, active, reveal, cursor, activate, patch, set } = useCode()
   const tab = tabs.find((t) => t.id === active)
   const model = tab?.kind === 'file' && tab.loaded && !tab.tooLarge ? getModel(projectId, tab.path) || null : null
-  const media = tab?.kind === 'file' ? filePreviewKind(tab.path) : undefined
-  const mediaPath = tab?.kind === 'file' ? tab.path : ''
+  const mediaKind = tab?.kind === 'file' ? filePreviewKind(tab.path) : undefined
+  const media = tab?.kind === 'file' && isSvgFile(tab.path) && !tab.preview ? undefined : mediaKind
+  const mediaPath = tab?.kind === 'file' && media === 'image' ? tab.path : ''
+  const mediaVersion = tab?.kind === 'file' ? tab.stat?.mtimeMs : undefined
   const [mediaPreview, setMediaPreview] = useState<{
     path: string
+    version?: number
     url?: string
     tooLarge?: boolean
-    missing?: boolean
   }>()
   useEffect(() => {
-    if (!media || !mediaPath) return undefined
+    if (!mediaPath) return undefined
     let alive = true
     api.filePreview(projectId, mediaPath).then(
-      (result) => {
-        if (!alive) return
-        if (!result) setMediaPreview({ path: mediaPath, missing: true })
-        else if ('tooLarge' in result) setMediaPreview({ path: mediaPath, tooLarge: true })
-        else if (result.kind === 'pdf') {
-          const comma = result.url.indexOf(',')
-          const binary = atob(result.url.slice(comma + 1))
-          const bytes = new Uint8Array(binary.length)
-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-          setMediaPreview({
-            path: mediaPath,
-            url: URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }))
-          })
-        } else setMediaPreview({ path: mediaPath, url: result.url })
-        return undefined
-      },
-      () => {
-        if (alive) setMediaPreview({ path: mediaPath, missing: true })
-        return undefined
-      }
+      (result) => alive && setMediaPreview({ path: mediaPath, version: mediaVersion, ...result }),
+      () => alive && setMediaPreview({ path: mediaPath, version: mediaVersion })
     )
     return () => {
       alive = false
     }
-  }, [media, mediaPath, projectId])
-  const mediaShown = media && mediaPreview?.path === mediaPath ? mediaPreview : undefined
-  const blobUrl = mediaPreview?.url?.startsWith('blob:') ? mediaPreview.url : undefined
-  useEffect(() => {
-    if (!blobUrl) return undefined
-    return () => URL.revokeObjectURL(blobUrl)
-  }, [blobUrl])
+  }, [mediaPath, mediaVersion, projectId])
+  const mediaShown = mediaPreview?.path === mediaPath ? mediaPreview : undefined
 
   useEffect(() => {
     if (!tab || tab.kind !== 'file' || tab.loaded) return
@@ -415,7 +394,7 @@ export function EditorArea({
               >
                 <ExternalLink />
               </IconButton>
-              {(isMarkdownFile(tab.path) || isHtmlFile(tab.path)) && (
+              {(isMarkdownFile(tab.path) || isHtmlFile(tab.path) || isSvgFile(tab.path)) && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -510,6 +489,7 @@ export function EditorArea({
         </div>
         {tab?.kind === 'file' &&
           tab.preview &&
+          !mediaKind &&
           tab.loaded &&
           !tab.tooLarge &&
           tab.external !== 'deleted' &&
@@ -539,23 +519,19 @@ export function EditorArea({
         )}
         {tab?.kind === 'file' && media && (
           <div className="file-preview" style={{ position: 'absolute', inset: 0, background: 'var(--bg)' }}>
-            {mediaShown?.url && media === 'image' && (
+            {mediaShown?.url && (
               <img
                 src={mediaShown.url}
                 alt={tab.path}
                 style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
               />
             )}
-            {mediaShown?.url && media === 'pdf' && (
-              <iframe
-                className="pdf-preview"
-                sandbox=""
-                title={tab.path}
-                src={mediaShown.url}
-                style={{ width: '100%', height: '100%', border: 0 }}
-              />
+            {media === 'pdf' && (
+              <Empty icon={<File />} title={tab.path} text="Dokument PDF otwiera się w programie do plików PDF.">
+                <Button onPress={() => void attempt(() => api.filePdfOpen(projectId, tab.path))}>Otwórz PDF</Button>
+              </Empty>
             )}
-            {!mediaShown && (
+            {media === 'image' && !mediaShown && (
               <div className="empty">
                 <Spinner />
               </div>

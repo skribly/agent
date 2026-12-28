@@ -8133,6 +8133,9 @@ export const mockApi: Api = {
   async fileWrite(projectId, path, content) {
     await tick()
     const project = getProject(projectId)
+  async filePdfOpen() {
+    await tick()
+  },
     edits.set(`${project.id}:${path}`, content)
     if (!filesOf(project).includes(path)) createdFiles.set(project.id, [...(createdFiles.get(project.id) || []), path])
   },

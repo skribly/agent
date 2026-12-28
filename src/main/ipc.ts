@@ -828,6 +828,10 @@ const handlers: Api = {
   fileRead: async (projectId, file) => files.read(cwdOf(projectId), file),
   filePreview: async (projectId, file) => files.preview(cwdOf(projectId), file),
   fileWrite: async (projectId, file, content) => files.write(cwdOf(projectId), file, content),
+  filePdfOpen: async (projectId, file) => {
+    const problem = await shell.openPath(files.pdfToOpen(cwdOf(projectId), file))
+    if (problem) throw new Error(problem)
+  },
   fileStat: async (projectId, file) => files.stat(cwdOf(projectId), file),
   searchText: async (projectId, query, opts) => searchText(cwdOf(projectId), query, isRecord(opts) ? opts : {}),
 

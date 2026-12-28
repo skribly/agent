@@ -16,7 +16,7 @@ import type { SearchMatch } from '@shared/types'
 import type { CommitDiff, CommitFile } from '@shared/commit-files'
 import { markdownPreviewOnOpen } from '@shared/markdown-preview'
 import { htmlPreviewOnOpen } from '@shared/html-preview'
-import { filePreviewKind } from '@shared/file-preview'
+import { filePreviewOnOpen } from '@shared/file-preview'
 import { pushClosed } from '@shared/closed-tabs'
 import type { AgentAction } from './prompt'
 
@@ -216,7 +216,7 @@ export const useCode = create<CodeState>((set, get) => {
       const preview =
         markdownPreviewOnOpen(path, alreadyOpen, Boolean(at)) ||
         htmlPreviewOnOpen(path, alreadyOpen, Boolean(at)) ||
-        Boolean(filePreviewKind(path))
+        filePreviewOnOpen(path, alreadyOpen, Boolean(at))
       update({
         tabs: insert(fileTab(path, preview)),
         active: id,
