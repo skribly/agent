@@ -4668,3 +4668,17 @@ html.sk-a11y-font body {
   border-radius: 999px;
   font-size: 11px;
 }
+
+.hidden-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: flex-end;
+  max-width: 520px;
+}
+.hidden-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}

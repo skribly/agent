@@ -65,6 +65,7 @@ export function AppSidebar() {
   const waiting = useApp((s) => s.attentionCount)
   const working = useApp((s) => s.terminals.filter((t) => t.kind !== 'shell' && t.status === 'working').length)
   const prefs = useApp((s) => s.settings?.sidebar) ?? DEFAULT_PREFERENCES.sidebar
+  const hidden = new Set(prefs.hidden ?? [])
   const toggleKey = useApp((s) => s.settings?.shortcuts.sidebar) ?? DEFAULT_PREFERENCES.shortcuts.sidebar
 
   const attention = waiting + working
@@ -73,12 +74,17 @@ export function AppSidebar() {
     const base = { id: s.id, label: tr(s.label), icon: <Icon name={s.icon satisfies IconName} /> }
     const [only] = sectionViews(s)
     if (sectionViews(s).length === 1 && only) return { ...base, href: viewHref(only) }
+    const groups = s.groups
+      .map((g) => {
+        const views = g.views.filter((id) => !hidden.has(id))
+        return g.label ? { label: g.label, views } : { views }
+      })
+      .filter((g) => g.views.length > 0)
     return {
       ...base,
       ...(s.id === 'content' && attention > 0 ? { count: waiting || working, countLabel: attentionLabel } : {}),
-      groups: s.groups.map((g) => ({
-        ...(g.label ? { label: tr(g.label) } : {}),
-        links: g.views
+      groups: groups.map((g) => {
+        const links = g.views
           .map((id) =>
             link(
               id,
@@ -86,10 +92,13 @@ export function AppSidebar() {
             )
           )
           .filter((l) => l !== undefined)
-      }))
+        return g.label ? { label: tr(g.label), links } : { links }
+      })
     }
   }
-  const sections = SECTIONS.map(section)
+  const sections = SECTIONS.map(section).filter(
+    (s) => s.href !== undefined || (s.groups ?? []).some((g) => g.links.length > 0)
+  )
   const desktop = platform === 'darwin' ? 'mac' : platform === 'win32' ? 'windows' : 'linux'
 
   return (

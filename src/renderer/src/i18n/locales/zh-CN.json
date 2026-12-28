@@ -4801,6 +4801,8 @@
   "Tekst nie został cały sprawdzony": "文本未完整检查",
   "Nic nie zostało jeszcze wysłane.": "尚未发送任何内容。",
   "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "文本很长，因此只检查了开头。其余部分也可能包含密钥。",
+  "Widoki w pasku bocznym": "侧边栏中的视图",
+  "Widok, którego nie używasz, możesz schować z paska bocznego. Nadal otworzysz go z palety poleceń i skrótem. Pulpit i Ustawienia zostają zawsze.": "不用的视图可以从侧边栏隐藏。仍可通过命令面板和快捷键打开。主页和设置始终保留。",
   "Szerokość czatu": "聊天宽度",
   "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "在较宽的面板中，消息可以使用比当前 88% 宽度更多的空间。",
   "Standardowa": "标准",

@@ -4801,6 +4801,8 @@
   "Tekst nie został cały sprawdzony": "Le texte n’a pas été vérifié en entier",
   "Nic nie zostało jeszcze wysłane.": "Rien n’a encore été envoyé.",
   "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Le texte est très long : seul son début a été vérifié. Le reste peut aussi contenir une clé.",
+  "Widoki w pasku bocznym": "Vues dans la barre latérale",
+  "Widok, którego nie używasz, możesz schować z paska bocznego. Nadal otworzysz go z palety poleceń i skrótem. Pulpit i Ustawienia zostają zawsze.": "Une vue que vous n'utilisez pas peut être masquée de la barre latérale. Vous pouvez toujours l'ouvrir depuis la palette de commandes et avec son raccourci. Accueil et Paramètres restent toujours visibles.",
   "Szerokość czatu": "Largeur du chat",
   "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "Dans un panneau large, les messages peuvent occuper plus de place que les 88 % de la largeur actuels.",
   "Standardowa": "Standard",

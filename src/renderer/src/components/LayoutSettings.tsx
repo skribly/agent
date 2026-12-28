@@ -11,6 +11,7 @@ import { useState } from 'react'
 import {
   DOCK_WIDTH,
   normalizeShortcut,
+  PINNED_VIEWS,
   PANELS_PER_TAB,
   shortcutTaken,
   type Preferences,
@@ -21,7 +22,7 @@ import { IconButton } from '@skribly/ui/actions'
 import { Input } from '@skribly/ui/forms'
 import { Segmented } from '@skribly/ui/navigation'
 import { formatShortcut } from '../lib/shortcuts'
-import { NAV } from '../nav'
+import { NAV, NAV_BOTTOM } from '../nav'
 import { attempt, useApp } from '../store/app'
 import { tr } from '../i18n/current'
 import { Switch } from './ui'
@@ -174,6 +175,37 @@ export function LayoutSettings({ settings }: { settings: Settings }) {
               { value: 'wide', label: 'Szeroki' }
             ]}
           />
+        </PrefRow>
+        <PrefRow
+          title="Widoki w pasku bocznym"
+          text="Widok, którego nie używasz, możesz schować z paska bocznego. Nadal otworzysz go z palety poleceń i skrótem. Pulpit i Ustawienia zostają zawsze."
+          setting="sidebar"
+          field="hidden"
+        >
+          <div className="hidden-views">
+            {[...NAV, ...NAV_BOTTOM]
+              .filter((n) => !(PINNED_VIEWS as readonly string[]).includes(n.id))
+              .map((n) => {
+                const shown = !sidebar.hidden.includes(n.id)
+                return (
+                  <label key={n.id} className="hidden-view">
+                    <Switch
+                      on={shown}
+                      label={tr(n.label)}
+                      onChange={(on) =>
+                        save({
+                          sidebar: {
+                            ...sidebar,
+                            hidden: on ? sidebar.hidden.filter((id) => id !== n.id) : [...sidebar.hidden, n.id]
+                          }
+                        })
+                      }
+                    />
+                    <span>{tr(n.label)}</span>
+                  </label>
+                )
+              })}
+          </div>
         </PrefRow>
       </div>
       <div className="card" style={{ padding: '4px 16px', marginBottom: 14 }}>

@@ -31,6 +31,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { key: 'sidebar.docked', label: 'Panel boczny przypięty na start', section: 'layout' },
   { key: 'sidebar.labels', label: 'Podpisy pod ikonami paska', section: 'layout' },
   { key: 'sidebar.width', label: 'Szerokość panelu bocznego', section: 'layout' },
+  { key: 'sidebar.hidden', label: 'Widoki w pasku bocznym', section: 'layout' },
   { key: 'panels.perTab', label: 'Panele w jednej karcie', section: 'layout' },
   { key: 'panels.split', label: 'Nowy panel staje', section: 'layout' },
   { key: 'panels.dockAtStart', label: 'Panel agenta na start', section: 'layout' },

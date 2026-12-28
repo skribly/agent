@@ -4801,6 +4801,8 @@
   "Tekst nie został cały sprawdzony": "El texto no se ha comprobado entero",
   "Nic nie zostało jeszcze wysłane.": "Todavía no se ha enviado nada.",
   "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "El texto es muy largo, así que solo se ha comprobado el principio. El resto también puede contener una clave.",
+  "Widoki w pasku bocznym": "Vistas en la barra lateral",
+  "Widok, którego nie używasz, możesz schować z paska bocznego. Nadal otworzysz go z palety poleceń i skrótem. Pulpit i Ustawienia zostają zawsze.": "Una vista que no usas se puede ocultar de la barra lateral. Aún puedes abrirla desde la paleta de comandos y con su atajo. Inicio y Ajustes siempre permanecen.",
   "Szerokość czatu": "Ancho del chat",
   "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "En un panel ancho, los mensajes pueden ocupar más espacio que el 88 % del ancho actual.",
   "Standardowa": "Estándar",
