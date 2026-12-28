@@ -848,7 +848,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       return
     }
     const model = /^\/model\s+(\S+)$/.exec(value)?.[1]
-    if (model) return (patch(chat.id, { model }), setText(''))
+    if (model) return (useChats.getState().changeModel(chat.id, { model }), setText(''))
     if (thenNext === true) window.dispatchEvent(new CustomEvent('skribly:next-waiting', { detail: { from: chat.id } }))
     const sessions = Object.fromEntries(
       allChats.filter((c) => mentions.some((m) => m.kind === 'session' && m.id === c.id)).map((c) => [c.id, c.messages])
@@ -1256,8 +1256,8 @@ export function ChatComposer({ chat }: { chat: Chat }) {
             effort={chat.effort}
             loading={loading}
             onRefresh={() => void refresh()}
-            onModel={(model) => patch(chat.id, { model })}
-            onEffort={(effort) => patch(chat.id, { effort })}
+            onModel={(model) => useChats.getState().changeModel(chat.id, { model })}
+            onEffort={(effort) => useChats.getState().changeModel(chat.id, { effort })}
           />
           {toolbox?.plugins && <PluginsMenu projectId={chat.projectId} afterChange={() => void refresh()} />}
           <PermissionModePicker

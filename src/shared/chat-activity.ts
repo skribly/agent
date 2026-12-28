@@ -11,6 +11,7 @@ export interface ActivityMessage {
   role: string
   text: string
   shell?: boolean
+  change?: boolean
 }
 
 export type ActivityRow = { kind: 'message'; index: number } | { kind: 'tools'; from: number; count: number }
@@ -24,7 +25,7 @@ export interface ToolLogEntry {
 export function quietRows(messages: readonly ActivityMessage[]): ActivityRow[] {
   const rows: ActivityRow[] = []
   for (const [index, message] of messages.entries()) {
-    if (message.role !== 'tool' || message.shell) {
+    if (message.role !== 'tool' || message.shell || message.change) {
       rows.push({ kind: 'message', index })
       continue
     }
