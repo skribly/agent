@@ -1112,6 +1112,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  user-select: text;
 }
 .bubble {
   max-width: var(--chat-bubble-max, 88%);
