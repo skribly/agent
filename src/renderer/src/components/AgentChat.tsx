@@ -15,7 +15,8 @@
  * attachments, with dependency and build folders skipped. HTML an agent writes in an answer can be opened as a
  * sandboxed preview under the message, with scripts off until they are allowed. A half-written prompt and its
  * attachments can be stashed in the app data folder and restored later; Ctrl or Cmd+S stashes when the composer
- * has content, or restores the latest stash when it is empty. A large paste becomes a text file unless you hold
+ * has content, or restores the latest stash when it is empty. A file over the size limit is not attached; its path goes
+ * into the draft, however it was added (lib/pasted-files.ts). A large paste becomes a text file unless you hold
  * Shift, so the prompt stays short. A selected span of an agent answer can be quoted into the next prompt, with the button or with Ctrl/Cmd+Shift+Q; a selection made with the keyboard (Shift and the arrow keys) also shows the button. A
  * message can rewind later turns and put that prompt back in the composer; the worktree can be restored to the
  * checkpoint from before that message when no other chat uses the same folder. A message can also open a new
@@ -70,7 +71,7 @@ import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/comp
 import { todosFromMessages } from '@shared/agent-todos'
 import { canSuggest } from '@shared/next-prompt'
 import { promptHistory, stepPromptHistory } from '@shared/prompt-history'
-import { draftWithPath, tooLargeToAttach } from '@shared/large-attachment'
+import { draftWithPath, splitLarge } from '@shared/large-attachment'
 import { attachPatch } from '@shared/scratch-chat'
 import { Select } from '@skribly/ui/forms'
 import {
@@ -120,6 +121,7 @@ import { PromptLibrary, usePromptSuggest } from './PromptSuggest'
 import { HtmlMessagePreview } from './HtmlPreview'
 import { PermissionModePicker } from './PermissionModePicker'
 import { useCost } from '../lib/cost'
+import { pastedFiles } from '../lib/pasted-files'
 import { copyTable, type TableFormat } from '../lib/table-copy'
 import { markdownTables, type MarkdownTable } from '@shared/markdown-table'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
@@ -802,8 +804,19 @@ export function ChatComposer({ chat }: { chat: Chat }) {
 
   const addFiles = (paths: string[]) =>
     void attempt(async () => {
-      const next = await expandPicked(paths)
-      if (next.length) setFiles((list) => [...new Set([...list, ...next])])
+      const expanded = await expandPicked(paths)
+      const { attach, draft } = splitLarge(expanded.files, expanded.large)
+      if (attach.length) setFiles((list) => [...new Set([...list, ...attach])])
+      if (!draft.length) return
+      setText((current) => draft.reduce(draftWithPath, current))
+      useApp
+        .getState()
+        .toast(
+          'info',
+          draft.length > 1
+            ? 'Pliki są za duże, żeby je dołączyć (limit 25 MB). Do szkicu trafiły ich ścieżki.'
+            : 'Plik jest za duży, żeby go dołączyć (limit 25 MB). Do szkicu trafiła jego ścieżka.'
+        )
     })
   const refreshStashes = () =>
     void api
@@ -895,21 +908,17 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   }
 
   const paste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const image = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'))
-    if (image) {
+    const clipboard = Array.from(e.clipboardData.files)
+    if (clipboard.length) {
       e.preventDefault()
-      const localPath = tooLargeToAttach(image.size) ? window.skribly?.pathForFile(image) || '' : ''
-      if (localPath) {
-        setText((current) => draftWithPath(current, localPath))
-        useApp
-          .getState()
-          .toast('info', 'Obraz jest za duży, żeby go dołączyć (limit 25 MB). Do szkicu trafiła jego ścieżka.')
-        return
-      }
       void attempt(async () => {
-        const buffer = new Uint8Array(await image.arrayBuffer())
-        const binary = Array.from(buffer, (b) => String.fromCharCode(b)).join('')
-        addFiles([await api.attachmentSave(image.name || 'image.png', btoa(binary))])
+        const { paths, refused } = await pastedFiles(
+          clipboard,
+          (file) => window.skribly?.pathForFile(file) || '',
+          (name, base64) => api.attachmentSave(name, base64)
+        )
+        if (paths.length) addFiles(paths)
+        if (refused) useApp.getState().toast('error', 'Plik jest za duży (limit 25 MB).')
       })
       return
     }

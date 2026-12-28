@@ -473,10 +473,14 @@ project keeps its own conversations, and they return after a restart. Drag the l
 | Effort        | Claude Code only: `--effort` from low to max.                                                   |
 | `/`           | Commands from the agent, the project, your home folder and plugins. `/clear` starts over.       |
 | Plugins       | Turns Claude Code plugins on and off; the next message uses the change.                         |
-| Paperclip     | Attaches files, a folder or a window snapshot. You can also drop files or paste an image.       |
+| Paperclip     | Attaches files, a folder or a window snapshot. You can also drop or paste files.                |
 | Edit / Plan   | Whether the agent may change files.                                                             |
 | Remote        | Starts a Claude Code session with Remote Control, in the Agents view.                           |
 | Terminal icon | Continues the same conversation in a terminal.                                                  |
+
+A file over 25 MB is not attached: its path goes into the draft instead, whether you picked, dropped or pasted it, and
+the agent can read it from there. Only something without a path on this computer, such as a large screenshot on the
+clipboard, is refused.
 
 Under the message box you see the session time, subagents, context and cost, as far as the agent reports them.
 

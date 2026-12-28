@@ -1,12 +1,17 @@
 /*
  * Tests the chat service of the main process: the events of a call reach the renderer, and a call that was stopped or
  * replaced by a newer message for the same chat says nothing more, so the error and the end its killed process reports
- * cannot close the next turn.
+ * cannot close the next turn. A file over the attachment limit that a message names gets its folder like an attached one.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-type Run = { onEvent: (event: { t: string; message?: string }) => void; signal: AbortSignal; finish: () => void }
+type Run = {
+  onEvent: (event: { t: string; message?: string }) => void
+  signal: AbortSignal
+  addDirs?: string[]
+  finish: () => void
+}
 const runs: Run[] = []
 const emitted: { chatId: string; event: { t: string } }[] = []
 
@@ -14,9 +19,14 @@ vi.mock('../src/main/bus', () => ({
   emit: (_name: string, payload: { chatId: string; event: { t: string } }) => void emitted.push(payload)
 }))
 vi.mock('../src/main/services/agent-tools', () => ({ rememberCommands: () => undefined }))
+vi.mock('../src/main/services/attach-folder', () => ({
+  namedLargeFiles: (text: string) => (text.includes('/logs/big.log') ? ['/logs/big.log'] : [])
+}))
 vi.mock('../src/main/services/headless', () => ({
-  runHeadless: (opts: { onEvent: Run['onEvent']; signal: AbortSignal }) =>
-    new Promise<void>((resolve) => runs.push({ onEvent: opts.onEvent, signal: opts.signal, finish: resolve }))
+  runHeadless: (opts: Pick<Run, 'onEvent' | 'signal' | 'addDirs'>) =>
+    new Promise<void>((resolve) =>
+      runs.push({ onEvent: opts.onEvent, signal: opts.signal, addDirs: opts.addDirs, finish: resolve })
+    )
 }))
 
 const { chatSend, chatStop } = await import('../src/main/services/chat')
@@ -37,6 +47,14 @@ describe('chat service', () => {
     runs[0].finish()
     await done
     expect(emitted.map((e) => e.event.t)).toEqual(['text', 'done'])
+  })
+
+  it('lets the agent read the folder of a too large file the message names', async () => {
+    const named = send('read /logs/big.log')
+    const plain = send('hi')
+    expect(runs.map((r) => r.addDirs)).toEqual([['/logs'], []])
+    for (const run of runs) run.finish()
+    await Promise.all([named, plain])
   })
 
   it('drops the late error and end of a stopped call', async () => {
