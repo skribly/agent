@@ -35,7 +35,7 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **To:** translate.googleapis.com, api.mymemory.translated.net
 - **What:** Sends the sentences of the app's interface to free machine translators, never your projects, tasks or code, and checks whether the internet is reachable.
-- **When:** Only when the chosen interface language is neither Polish nor English and the translation is not in the cache yet.
+- **When:** Only when the chosen interface language is not one of the twelve built-in languages and the translation is not in the cache yet.
 - **Why:** To show the interface in another language. Once downloaded, the translation works without a network.
 - **Carries a token:** no
 - **Code:** `src/main/services/i18n.ts`
