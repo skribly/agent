@@ -15,6 +15,7 @@ interface Bridge {
   invoke: (method: string, ...args: unknown[]) => Promise<unknown>
   on: (listener: (name: string, payload: unknown) => void) => () => void
   pathForFile: (file: File) => string
+  dragFile?: (projectId: string, file: string) => void
   setZoomFactor: (factor: number) => void
   platform: string
 }

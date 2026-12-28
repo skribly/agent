@@ -11,6 +11,7 @@ import path from 'node:path'
 import type { Api, ApiMethod } from '@shared/types'
 import { PROJECT_DIR } from './legacy'
 import { isAppUrl } from './window-security'
+import { startFileDrag } from './services/drag-out'
 import { plugins, pluginSandbox, showPage } from './plugin-host/app'
 import { build } from './plugin-host/build'
 import {
@@ -1305,6 +1306,10 @@ export function registerIpc(appUrl: string, ready: Promise<void> = Promise.resol
     } catch {}
     void resumeHookEndpoint(guardEnv(), applyHookState).catch(() => undefined)
     return undefined
+  })
+  ipcMain.on('skribly:drag-file', (event, projectId: unknown, file: unknown) => {
+    if (!isAppUrl(event.senderFrame?.url ?? '', appUrl)) return
+    void startFileDrag(event.sender, projectId, file)
   })
   ipcMain.handle('skribly:invoke', async (event, method: ApiMethod, args: unknown[]) => {
     if (!isAppUrl(event.senderFrame?.url ?? '', appUrl)) throw new Error('Odmowa: to okno nie jest stroną aplikacji.')

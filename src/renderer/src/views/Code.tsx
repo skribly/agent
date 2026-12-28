@@ -394,6 +394,11 @@ export default function Code() {
             <div className="tree pane" style={{ flex: 1 }} role="tree" aria-label="Pliki projektu">
               <FileTree
                 nodes={tree}
+                onDragFile={
+                  projectId && !isDemo && window.skribly?.dragFile
+                    ? (file) => window.skribly?.dragFile?.(projectId, file)
+                    : undefined
+                }
                 open={open}
                 active={activeTab?.kind === 'file' ? activeTab.path : undefined}
                 onOpen={(p) => openFile(p)}

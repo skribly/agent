@@ -33,7 +33,8 @@ export function FileTree({
   active,
   onOpen,
   menuItems,
-  menu
+  menu,
+  onDragFile
 }: {
   nodes: FileNode[]
   depth?: number
@@ -43,6 +44,7 @@ export function FileTree({
   onOpen: (p: string) => void
   menuItems?: (node: FileNode) => TreeMenuItem[]
   menu?: [MenuState | undefined, (m: MenuState | undefined) => void]
+  onDragFile?: (path: string) => void
 }) {
   const [ownMenu, setOwnMenu] = useState<MenuState>()
   const state = menu ?? [ownMenu, setOwnMenu]
@@ -90,6 +92,15 @@ export function FileTree({
               }
             }}
             title={n.path}
+            draggable={!n.dir && !!onDragFile}
+            onDragStart={
+              !n.dir && onDragFile
+                ? (e) => {
+                    e.preventDefault()
+                    onDragFile(n.path)
+                  }
+                : undefined
+            }
             role="treeitem"
             aria-expanded={n.dir ? open.has(n.path) : undefined}
             tabIndex={0}
@@ -109,6 +120,7 @@ export function FileTree({
               onOpen={onOpen}
               menuItems={menuItems}
               menu={[shown, setShown]}
+              onDragFile={onDragFile}
             />
           )}
         </div>
