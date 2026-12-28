@@ -4,6 +4,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+- Chat: Shift with paste inserts a large block as text instead of attaching it as a file.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added
