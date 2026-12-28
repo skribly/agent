@@ -93,6 +93,7 @@ import { useFollowEnd } from '../lib/chat-scroll'
 import { fitAbove } from '../lib/fit'
 import { formatShortcut } from '../lib/shortcuts'
 import { useTurnJump } from '../lib/chat-turns'
+import { useWaitingFiles } from '../store/composer-files'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
 import { otherChatUsesTree, userTurns } from '@shared/chat-rewind'
@@ -805,6 +806,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       const next = await expandPicked(paths)
       if (next.length) setFiles((list) => [...new Set([...list, ...next])])
     })
+  useWaitingFiles(chat.id, addFiles)
   const refreshStashes = () =>
     void api
       .chatStashList()

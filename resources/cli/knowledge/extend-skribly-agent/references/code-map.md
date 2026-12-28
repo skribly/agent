@@ -559,6 +559,7 @@ Zustand stores of the renderer.
 - `app.ts`: This module stores application-wide state such as projects, settings, agents, themes, and updates.
 - `chats.ts`: This module stores chat sessions, messages, and their active conversation state.
 - `composer-door.ts`: The one door for text that enters a chat composer without being typed: a paste, a quote, a prompt put back by a rewind, a saved prompt, a suggestion or a restored draft.
+- `composer-files.ts`: Files that another view left for the composer of a session: files dropped on its row in the sidebar of the Agents view.
 - `hand-over.ts`: The check before a text goes to an agent without passing a chat composer: code and review notes sent from the Code view, a plan item or a document, audit findings, a guest's proposal, a tracker message, the first prompt of a new session, the broadcast field and the message field of an ACP pane.
 - `layout.ts`: This module stores the renderer layout state, including panels, docking, and view dimensions.
 
@@ -603,7 +604,9 @@ Renderer helpers, the IPC proxy and the demo API.
 - `mock.ts`: Implements the in-browser mock of the main process API with realistic project data.
 - `monaco.ts`: Configures Monaco workers, editor motion options, and application themes.
 - `narrow.ts`: This hook tells the renderer whether the window is narrower than the kit's 48rem breakpoint.
+- `paste-paths.ts`: File paths as one paste for the input line of an agent in a terminal: no Enter, so a message can follow them, and a path with a space goes in quotes.
 - `prompt-starters.ts`: The context starters of the agent composer: the prompts offered while the input is empty, built from what the app knows about the folder the agent works in.
+- `session-drop.ts`: Files dragged from the computer onto a session row in the sidebar of the Agents view: the session opens and gets them.
 - `session.ts`: Matches agent slash commands and formats durations and token counts.
 - `settings-index.ts`: The index behind the search field of Settings: every stored setting with the title it has on screen and the section that holds it.
 - `settings-section.ts`: Opens one section of the Settings view from anywhere in the renderer: the remembered section is set first, so a Settings view that mounts now starts on it, and the skribly:settings-section event moves a view that is already open.

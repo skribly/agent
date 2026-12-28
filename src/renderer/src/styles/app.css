@@ -1885,6 +1885,10 @@ kbd {
 .ag-row.active {
   box-shadow: inset 2px 0 0 var(--accent);
 }
+.ag-row[data-files-over] {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
 .ag-row .state {
   font-size: 10.5px;
 }

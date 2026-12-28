@@ -76,6 +76,7 @@ import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
 import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
+import { useSessionDrop } from '../lib/session-drop'
 import { TerminalView } from '../components/TerminalView'
 import { PaneChanges } from '../components/PaneChanges'
 import { STATUS_LABEL, StateChip } from '../components/StateChip'
@@ -1362,10 +1363,13 @@ export default function Agents() {
     if (!layout.tabs.some((t) => t.workspace === key)) layout.addTab(key)
   }
   const attention = terminals.filter((t) => isWaiting(t, parks, now)).length
+  const drop = useSessionDrop({ chats: chatById, terminals: termById }, openFromInbox)
 
   const agRow = (i: (typeof rows)[number], place?: string) => (
     <div
       key={i.id}
+      data-session={i.id}
+      data-files-over={drop.over === i.id || undefined}
       className={`ag-row ${tab?.focused === i.id && workspace === i.ws ? 'active' : ''} ${isSettled(parks[i.id]) ? 'settled' : ''}`}
       role="presentation"
       onClick={() => jump(i.id)}
@@ -1455,7 +1459,7 @@ export default function Agents() {
                 <PanelLeftClose />
               </IconButton>
             </div>
-            <div style={{ padding: '6px 6px 12px' }}>
+            <div style={{ padding: '6px 6px 12px' }} {...drop.list}>
               <SessionLabelFilter value={labelFilter} onChange={setLabelFilter} />
               <SessionGroups rows={shownRows} stateOf={(list) => roll(list.map((i) => i.status))}>
                 {(i) => agRow(i, i.ws)}

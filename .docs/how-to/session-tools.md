@@ -34,6 +34,18 @@ the whole group, settle it (with the same trusted settle command as for one sess
 a group apart closes nothing: its sessions go back under their projects. A group ends with its last session, and it is
 kept in `session-park.json` too.
 
+## Give files to a session from its row
+
+Drag files or a folder from the computer onto a session in the sidebar of the Agents view. The session opens and gets
+them, also when its pane was not on screen:
+
+- a chat attaches them to its composer, as if they were dropped there,
+- an ACP agent gets their paths in its message field,
+- an agent in a terminal gets their paths on its input line, without Enter. While it starts or waits for your answer the
+  app adds nothing and says so.
+
+Nothing is sent until you send it. A plain terminal and a session that has ended take no files.
+
 ## Open a session in its own window
 
 Press **Open in its own window** in the header of a pane. The new window shows the terminal of that session (or its ACP
