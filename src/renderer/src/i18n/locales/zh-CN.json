@@ -2178,7 +2178,7 @@
   "Żebyś dostawał poprawki bez ręcznego pobierania.": "让你无需手动下载即可获得修复。",
   "Tłumaczenie interfejsu": "界面翻译",
   "Wysyła do darmowych tłumaczy maszynowych zdania interfejsu aplikacji, nigdy Twoje projekty, zadania ani kod, i sprawdza, czy jest internet.": "将应用界面的句子发送给免费的机器翻译服务，绝不发送你的项目、任务或代码，并检查是否可以访问互联网。",
-  "Tylko gdy wybrany język interfejsu nie jest polski ani angielski, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "仅当所选界面语言既不是波兰语也不是英语，且缓存中还没有该翻译时。",
+  "Tylko gdy wybrany język interfejsu nie jest jednym z dwunastu wbudowanych języków, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "仅当所选界面语言不是十二种内置语言之一，且缓存中还没有该翻译时。",
   "Żeby pokazać interfejs w innym języku. Po pobraniu tłumaczenie działa bez sieci.": "以便用其他语言显示界面。下载之后，翻译无需网络即可使用。",
   "Motywy z Open VSX": "来自 Open VSX 的主题",
   "Szuka motywów w otwartym rejestrze rozszerzeń i pobiera wybrany motyw. Kod rozszerzenia nigdy się nie uruchamia.": "在开放的扩展注册表中搜索主题，并下载你选择的主题。扩展的代码绝不会运行。",

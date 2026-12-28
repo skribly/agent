@@ -2178,7 +2178,7 @@
   "Żebyś dostawał poprawki bez ręcznego pobierania.": "Abyste dostávali opravy bez ručního stahování.",
   "Tłumaczenie interfejsu": "Překlad rozhraní",
   "Wysyła do darmowych tłumaczy maszynowych zdania interfejsu aplikacji, nigdy Twoje projekty, zadania ani kod, i sprawdza, czy jest internet.": "Posílá věty rozhraní aplikace bezplatným strojovým překladačům, nikdy vaše projekty, úkoly ani kód, a kontroluje, zda je dostupný internet.",
-  "Tylko gdy wybrany język interfejsu nie jest polski ani angielski, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "Jen když zvolený jazyk rozhraní není polština ani angličtina a překlad ještě není v mezipaměti.",
+  "Tylko gdy wybrany język interfejsu nie jest jednym z dwunastu wbudowanych języków, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "Jen když zvolený jazyk rozhraní není jedním z dvanácti vestavěných jazyků a překlad ještě není v mezipaměti.",
   "Żeby pokazać interfejs w innym języku. Po pobraniu tłumaczenie działa bez sieci.": "Aby se rozhraní zobrazilo v jiném jazyce. Po stažení překlad funguje bez sítě.",
   "Motywy z Open VSX": "Motivy z Open VSX",
   "Szuka motywów w otwartym rejestrze rozszerzeń i pobiera wybrany motyw. Kod rozszerzenia nigdy się nie uruchamia.": "Hledá motivy v otevřeném registru rozšíření a stahuje ten, který vyberete. Kód rozšíření se nikdy nespouští.",

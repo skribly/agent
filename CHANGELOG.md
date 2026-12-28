@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Privacy sheet: interface translation.** The privacy sheet and the generated privacy reference said interface translation happens only when the chosen language is neither Polish nor English. The app skips the translators for every one of the twelve built-in languages.
 - **Shift with paste.** Shift with paste puts a large block into the message as text instead of attaching it as a file, as the shortcuts page says.
 
 ## [1.3.0] - 2026-12-27

@@ -2178,7 +2178,7 @@
   "Żebyś dostawał poprawki bez ręcznego pobierania.": "لتحصل على الإصلاحات دون تنزيل يدوي.",
   "Tłumaczenie interfejsu": "ترجمة الواجهة",
   "Wysyła do darmowych tłumaczy maszynowych zdania interfejsu aplikacji, nigdy Twoje projekty, zadania ani kod, i sprawdza, czy jest internet.": "يرسل جمل واجهة التطبيق إلى مترجمات آلية مجانية، ولا يرسل أبدًا مشاريعك أو مهامك أو الكود، ويتحقق من توفر الإنترنت.",
-  "Tylko gdy wybrany język interfejsu nie jest polski ani angielski, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "فقط عندما لا تكون لغة الواجهة المختارة البولندية أو الإنجليزية ولا تكون الترجمة في الذاكرة المؤقتة بعد.",
+  "Tylko gdy wybrany język interfejsu nie jest jednym z dwunastu wbudowanych języków, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "فقط عندما لا تكون لغة الواجهة المختارة واحدة من اللغات الاثنتي عشرة المضمّنة ولا تكون الترجمة في الذاكرة المؤقتة بعد.",
   "Żeby pokazać interfejs w innym języku. Po pobraniu tłumaczenie działa bez sieci.": "لعرض الواجهة بلغة أخرى. بعد التنزيل تعمل الترجمة دون شبكة.",
   "Motywy z Open VSX": "السمات من Open VSX",
   "Szuka motywów w otwartym rejestrze rozszerzeń i pobiera wybrany motyw. Kod rozszerzenia nigdy się nie uruchamia.": "يبحث عن السمات في سجل امتدادات مفتوح وينزّل السمة التي تختارها. لا يُشغَّل كود الامتداد أبدًا.",

@@ -2178,7 +2178,7 @@
   "Żebyś dostawał poprawki bez ręcznego pobierania.": "Pour que vous receviez les correctifs sans les télécharger à la main.",
   "Tłumaczenie interfejsu": "Traduction de l'interface",
   "Wysyła do darmowych tłumaczy maszynowych zdania interfejsu aplikacji, nigdy Twoje projekty, zadania ani kod, i sprawdza, czy jest internet.": "Envoie les phrases de l'interface de l'application à des traducteurs automatiques gratuits, jamais vos projets, tâches ou code, et vérifie si Internet est accessible.",
-  "Tylko gdy wybrany język interfejsu nie jest polski ani angielski, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "Seulement lorsque la langue d'interface choisie n'est ni le polonais ni l'anglais et que la traduction n'est pas encore dans le cache.",
+  "Tylko gdy wybrany język interfejsu nie jest jednym z dwunastu wbudowanych języków, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "Seulement lorsque la langue d'interface choisie n'est pas l'une des douze langues intégrées et que la traduction n'est pas encore dans le cache.",
   "Żeby pokazać interfejs w innym języku. Po pobraniu tłumaczenie działa bez sieci.": "Pour afficher l'interface dans une autre langue. Une fois téléchargée, la traduction fonctionne sans réseau.",
   "Motywy z Open VSX": "Thèmes d'Open VSX",
   "Szuka motywów w otwartym rejestrze rozszerzeń i pobiera wybrany motyw. Kod rozszerzenia nigdy się nie uruchamia.": "Recherche des thèmes dans un registre d'extensions ouvert et télécharge celui que vous choisissez. Le code de l'extension n'est jamais exécuté.",

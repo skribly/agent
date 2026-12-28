@@ -2178,7 +2178,7 @@
   "Żebyś dostawał poprawki bez ręcznego pobierania.": "Щоб ви отримували виправлення без ручного завантаження.",
   "Tłumaczenie interfejsu": "Переклад інтерфейсу",
   "Wysyła do darmowych tłumaczy maszynowych zdania interfejsu aplikacji, nigdy Twoje projekty, zadania ani kod, i sprawdza, czy jest internet.": "Надсилає безкоштовним машинним перекладачам речення інтерфейсу застосунку, ніколи ваші проєкти, завдання чи код, і перевіряє, чи є інтернет.",
-  "Tylko gdy wybrany język interfejsu nie jest polski ani angielski, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "Лише коли вибрана мова інтерфейсу не польська й не англійська, а перекладу ще немає в кеші.",
+  "Tylko gdy wybrany język interfejsu nie jest jednym z dwunastu wbudowanych języków, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "Лише коли вибрана мова інтерфейсу не є однією з дванадцяти вбудованих мов, а перекладу ще немає в кеші.",
   "Żeby pokazać interfejs w innym języku. Po pobraniu tłumaczenie działa bez sieci.": "Щоб показати інтерфейс іншою мовою. Після завантаження переклад працює без мережі.",
   "Motywy z Open VSX": "Теми з Open VSX",
   "Szuka motywów w otwartym rejestrze rozszerzeń i pobiera wybrany motyw. Kod rozszerzenia nigdy się nie uruchamia.": "Шукає теми у відкритому реєстрі розширень і завантажує вибрану тему. Код розширення ніколи не запускається.",

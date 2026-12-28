@@ -2179,7 +2179,7 @@
   "Żebyś dostawał poprawki bez ręcznego pobierania.": "So that you get fixes without downloading them by hand.",
   "Tłumaczenie interfejsu": "Interface translation",
   "Wysyła do darmowych tłumaczy maszynowych zdania interfejsu aplikacji, nigdy Twoje projekty, zadania ani kod, i sprawdza, czy jest internet.": "Sends the sentences of the app's interface to free machine translators, never your projects, tasks or code, and checks whether the internet is reachable.",
-  "Tylko gdy wybrany język interfejsu nie jest polski ani angielski, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "Only when the chosen interface language is neither Polish nor English and the translation is not in the cache yet.",
+  "Tylko gdy wybrany język interfejsu nie jest jednym z dwunastu wbudowanych języków, a tłumaczenia nie ma jeszcze w pamięci podręcznej.": "Only when the chosen interface language is not one of the twelve built-in languages and the translation is not in the cache yet.",
   "Żeby pokazać interfejs w innym języku. Po pobraniu tłumaczenie działa bez sieci.": "To show the interface in another language. Once downloaded, the translation works without a network.",
   "Motywy z Open VSX": "Themes from Open VSX",
   "Szuka motywów w otwartym rejestrze rozszerzeń i pobiera wybrany motyw. Kod rozszerzenia nigdy się nie uruchamia.": "Searches an open extension registry for themes and downloads the one you choose. The extension's code never runs.",
