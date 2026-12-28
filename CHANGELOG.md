@@ -17,6 +17,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Shell commands from the chat.** A message that starts with `!` in the chat composer runs as a shell command in a terminal of the chat's folder, and the chat shows the command, its output and a non-zero exit code. The command is not sent to the agent. A command that runs longer than two minutes is stopped.
 - **A row where the model or the effort changes.** When the model or the reasoning effort of a chat is switched, the chat shows a small row at that place that names the old and the new value.
 - **Mermaid diagrams.** A code block marked `mermaid` in a Markdown preview or in a document is drawn as a diagram. Mermaid is loaded only when a page has such a block. A block with a syntax error stays a code block, with the error under it.
+- **Instructions for chat titles.** A setting next to the model for short texts adds your own instruction to how chat titles are written, for example to start with the project name or to write in English.
 
 ## [1.3.0] - 2026-12-27
 
