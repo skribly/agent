@@ -148,6 +148,7 @@ import type { PaneMessage, PaneMessageAction } from './pane-message'
 import type { TapePart } from './terminal-tape'
 import type { UsageLimit } from './usage-limit'
 import type { AgentTodo } from './agent-todos'
+import type { ShellResult } from './chat-shell'
 import type { SubagentCall, SubagentRun } from './subagents'
 import type { AgentCliUpdate } from './cli-update'
 import type { PrArtifact } from './pr-artifacts'
@@ -1199,6 +1200,7 @@ export interface Settings extends Preferences {
   historyConsent: HistoryConsent
   historyTranscript: boolean
   shortText?: ShortTextModel
+  titleInstruction?: string
   trackerWatch: boolean
   systemCertificates: boolean
   restoreSessions: boolean
@@ -1315,6 +1317,7 @@ export interface Api {
   openInEditor(path: string, editor?: Settings['editor']): Promise<void>
   openExternal(url: string): Promise<void>
   revealPath(path: string): Promise<void>
+  fileSaveAs(projectId: string, file: string): Promise<string | null>
 
   agentsDetect(force?: boolean): Promise<AgentInfo[]>
   trackerSessionReportingGet(projectId: string): Promise<boolean>
@@ -1352,6 +1355,8 @@ export interface Api {
   sessionSettleActions(id: string): Promise<SettleRun>
   termExplain(id: string): Promise<DetectionExplain>
   termRead(id: string, lines?: number): Promise<string>
+  chatShell(chatId: string, cwd: string, command: string, projectId?: string): Promise<ShellResult>
+  chatShellStop(chatId: string): Promise<void>
   termRename(id: string, title: string): Promise<TerminalInfo>
   layoutGet(): Promise<unknown>
   layoutSet(layout: unknown): Promise<void>
@@ -1533,6 +1538,8 @@ export interface Api {
 
   filesTree(projectId: string): Promise<FileNode[]>
   fileRead(projectId: string, file: string): Promise<{ content: string; language: string; tooLarge?: boolean }>
+  filePreview(projectId: string, file: string): Promise<{ url: string } | { tooLarge: true } | null>
+  filePdfOpen(projectId: string, file: string): Promise<void>
   fileWrite(projectId: string, file: string, content: string): Promise<void>
   fileStat(projectId: string, file: string): Promise<{ mtimeMs: number; size: number } | null>
   searchText(projectId: string, query: string, opts?: SearchOptions): Promise<SearchMatch[]>

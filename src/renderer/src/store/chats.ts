@@ -33,8 +33,13 @@ import { agentLabel, handoffPrompt, hasTranscript } from '@shared/session-handof
 import { todosFromTool, type AgentTodo } from '@shared/agent-todos'
 import { endSubagent, isSubagentTool, startSubagent, stopSubagents, type SubagentRun } from '@shared/subagents'
 import { parseIssueLink, type IssueLink } from '@shared/github-issues'
+import { tr } from '../i18n/current'
 import { api, on } from '../lib/api'
 import { quoteBlock } from '@shared/chat-quote'
+import { withReply } from '@shared/chat-reply'
+import { shellBlock, withoutShell } from '@shared/chat-shell'
+import { hideKeys } from '@shared/secret-text'
+import { modelChangeText } from '@shared/model-change'
 import { parseChatGoal, withGoal, type ChatGoal } from '@shared/chat-goal'
 import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@shared/chat-rewind'
 import { forkMessages, forkTitle } from '@shared/chat-fork'
@@ -48,6 +53,8 @@ export interface ChatMessage {
   text: string
   head?: string
   fresh?: boolean
+  shell?: boolean
+  change?: boolean
 }
 
 export interface QueuedMessage {
@@ -112,17 +119,22 @@ interface ChatState {
     id: string,
     text: string,
     files?: string[],
-    extra?: { context: string; note: string; model?: string }
+    extra?: { context?: string; note?: string; model?: string; reply?: boolean }
   ) => Promise<void>
   switchAgent: (id: string, agent: AgentId) => boolean
+  runShell: (id: string, command: string) => Promise<void>
   freshContext: (id: string) => boolean
   patch: (id: string, patch: Partial<Chat>) => void
+  changeModel: (id: string, change: { model?: string; effort?: string }) => void
   stop: (id: string) => void
   unqueue: (id: string, index: number) => void
   moveQueued: (id: string, index: number, delta: -1 | 1) => void
   sendQueuedNow: (id: string, index: number) => Promise<boolean>
   close: (id: string) => void
   composerInsert?: ComposerInsert
+  replies: Record<string, string>
+  replyTo: (chatId: string, index: number) => void
+  clearReply: (chatId: string) => void
   projectQuote: { projectId: string; chunk: string } | undefined
   quoteInto: (chatId: string, span: string) => void
   quoteForProject: (projectId: string, chunk: string) => void
@@ -139,6 +151,19 @@ export const useChats = create<ChatState>((set, get) => ({
   chats: [],
   loaded: false,
   projectQuote: undefined,
+  replies: {},
+  replyTo: (chatId, index) => {
+    const chat = get().chats.find((c) => c.id === chatId)
+    const message = chat?.messages[index]
+    if (!message || message.role !== 'agent' || !message.text.trim()) return
+    set({ replies: { ...get().replies, [chatId]: message.text } })
+  },
+  clearReply: (chatId) => {
+    if (!(chatId in get().replies)) return
+    const replies = { ...get().replies }
+    delete replies[chatId]
+    set({ replies })
+  },
   load: async () => {
     if (get().loaded) return
     const saved = await api.chatsGet().catch(() => [])
@@ -159,7 +184,11 @@ export const useChats = create<ChatState>((set, get) => ({
     const chat = get().chats.find((c) => c.id === id)
     if (!chat || (!plain.trim() && !files.length)) return
     let text = plain
-    if (chat.busy && extra?.context) text = `${plain}${extra.context}`
+    if (extra?.reply) {
+      text = withReply(plain, get().replies[id])
+      get().clearReply(id)
+    }
+    if (chat.busy && extra?.context) text = `${text}${extra.context}`
     if (chat.busy) {
       const state = await api.chatSteerState(id).catch(() => ({ busy: true, injectable: false }))
       const decision = decideSteer({ busy: true, steer: chat.steer, injectable: state.injectable })
@@ -176,6 +205,7 @@ export const useChats = create<ChatState>((set, get) => ({
       ? `${label}\n\n${files.map((f) => `📎 ${f.split(/[\\/]/).pop()}`).join('\n')}`.trim()
       : label
     const head = parseHead(await api.gitHead(chat.cwd).catch(() => undefined))
+    const talk = withoutShell(sinceFresh(chat.messages))
     const replay = chat.rewound === true || chat.forked === true
     const body = `${text.trim() || 'Przeczytaj załączone pliki.'}${extra?.context || ''}`
     const prompt = withGoal(withSecretNote(body, chat.secrets), chat.goal)
@@ -183,13 +213,13 @@ export const useChats = create<ChatState>((set, get) => ({
       ? handoffPrompt({
           from: agentLabel(chat.handoffFrom),
           to: agentLabel(chat.agent),
-          messages: sinceFresh(chat.messages),
+          messages: talk,
           next: prompt,
           context: { goal: chat.goal, todos: chat.stats?.todos }
         })
       : chat.side && !chat.sessionId
         ? sidePrompt(chat.side, prompt)
-        : withRewindHistory(prompt, sinceFresh(chat.messages), replay)
+        : withRewindHistory(prompt, talk, replay)
     update(id, (c) => ({
       ...c,
       busy: true,
@@ -213,10 +243,26 @@ export const useChats = create<ChatState>((set, get) => ({
       ...(chat.secrets?.length ? { secrets: chat.secrets } : {})
     })
   },
+  runShell: async (id, command) => {
+    const chat = get().chats.find((c) => c.id === id)
+    if (!chat || !command.trim()) return
+    const shown = hideKeys(command)
+    update(id, (c) => ({ ...c, messages: [...c.messages, { role: 'user', text: `!${shown}`, shell: true }] }))
+    let block: string
+    try {
+      block = shellBlock(shown, await api.chatShell(id, chat.cwd, command, chat.projectId), {
+        timedOut: tr('przerwane po limicie czasu'),
+        exitCode: (code) => tr('kod wyjścia {0}').replace('{0}', String(code))
+      })
+    } catch (error) {
+      block = `$ ${shown}\n${tr((error as Error).message)}`
+    }
+    update(id, (c) => ({ ...c, messages: [...c.messages, { role: 'tool', text: block, shell: true }] }))
+  },
   switchAgent: (id, agent) => {
     const chat = get().chats.find((c) => c.id === id)
     if (!chat || chat.agent === agent || chat.busy) return false
-    const passing = hasTranscript(sinceFresh(chat.messages))
+    const passing = hasTranscript(withoutShell(sinceFresh(chat.messages)))
     update(id, (c) => ({
       ...c,
       agent,
@@ -253,6 +299,19 @@ export const useChats = create<ChatState>((set, get) => ({
     return true
   },
   patch: (id, patch) => update(id, (c) => ({ ...c, ...patch })),
+  changeModel: (id, change) =>
+    update(id, (c) => {
+      const text = modelChangeText(c, change, {
+        model: 'Model',
+        effort: tr('Wysiłek'),
+        fallback: tr('domyślny')
+      })
+      return {
+        ...c,
+        ...change,
+        messages: text && c.messages.length ? [...c.messages, { role: 'tool', text, change: true }] : c.messages
+      }
+    }),
   stop: (id) => {
     void api.chatStop(id)
     update(id, (c) => ({
@@ -294,6 +353,8 @@ export const useChats = create<ChatState>((set, get) => ({
   },
   close: (id) => {
     void api.chatStop(id)
+    void api.chatShellStop(id).catch(() => undefined)
+    get().clearReply(id)
     set({ chats: get().chats.filter((c) => c.id !== id) })
   },
   quoteInto: (chatId, span) => {
@@ -378,7 +439,7 @@ export const useChats = create<ChatState>((set, get) => ({
       permissionMode,
       allowEdits: allowsEdits(permissionMode),
       startedAt: Date.now(),
-      side: { of: main.id, title: main.title, context: sideContext(main.messages) },
+      side: { of: main.id, title: main.title, context: sideContext(withoutShell(main.messages)) },
       messages: [{ role: 'tool', text: sideNote(main.title) }]
     }
     set({ chats: [...get().chats, next], focusId: sideId })
@@ -395,7 +456,14 @@ const withStoppedSubagents = (stats?: ChatStats): ChatStats | undefined =>
 function restoreMessage(m: ChatMessage): ChatMessage | undefined {
   if (!m || !m.text) return undefined
   const head = parseHead(m.head)
-  return { role: m.role, text: m.text, ...(head ? { head } : {}), ...(m.fresh === true ? { fresh: true } : {}) }
+  return {
+    role: m.role,
+    text: m.text,
+    ...(head ? { head } : {}),
+    ...(m.fresh === true ? { fresh: true } : {}),
+    ...(m.shell === true ? { shell: true } : {}),
+    ...(m.change === true ? { change: true } : {})
+  }
 }
 
 export const chatsToSave = (chats: Chat[]): Chat[] =>
@@ -531,8 +599,9 @@ on('chat:event', ({ chatId, event }) => {
 export async function regenerateTitle(chatId: string): Promise<boolean> {
   const chat = useChats.getState().chats.find((c) => c.id === chatId)
   if (!chat) return false
-  const question = chat.messages.find((m) => m.role === 'user')?.text || ''
-  const answer = chat.messages.find((m) => m.role === 'agent' && m.text.trim())?.text || ''
+  const talk = withoutShell(chat.messages)
+  const question = talk.find((m) => m.role === 'user')?.text || ''
+  const answer = talk.find((m) => m.role === 'agent' && m.text.trim())?.text || ''
   if (!question && !answer) return false
   const title = await api.chatTitle(question, answer)
   if (!title) return false
@@ -542,10 +611,11 @@ export async function regenerateTitle(chatId: string): Promise<boolean> {
 
 function autoTitle(chatId: string): void {
   const chat = useChats.getState().chats.find((c) => c.id === chatId)
-  if (!chat || !wantsTitle(chat.messages, chat.titled)) return
+  if (!chat || !wantsTitle(withoutShell(chat.messages), chat.titled)) return
   useChats.getState().patch(chatId, { titled: true })
-  const question = chat.messages.find((m) => m.role === 'user')?.text || ''
-  const answer = chat.messages.find((m) => m.role === 'agent' && m.text.trim())?.text || ''
+  const talk = withoutShell(chat.messages)
+  const question = talk.find((m) => m.role === 'user')?.text || ''
+  const answer = talk.find((m) => m.role === 'agent' && m.text.trim())?.text || ''
   void api
     .chatTitle(question, answer)
     .then((title) => {

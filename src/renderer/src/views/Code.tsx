@@ -394,6 +394,11 @@ export default function Code() {
             <div className="tree pane" style={{ flex: 1 }} role="tree" aria-label="Pliki projektu">
               <FileTree
                 nodes={tree}
+                onDragFile={
+                  projectId && !isDemo && window.skribly?.dragFile
+                    ? (file) => window.skribly?.dragFile?.(projectId, file)
+                    : undefined
+                }
                 open={open}
                 active={activeTab?.kind === 'file' ? activeTab.path : undefined}
                 onOpen={(p) => openFile(p)}
@@ -404,6 +409,14 @@ export default function Code() {
                     ...(!node.dir ? [{ label: 'Otwórz', run: () => openFile(node.path) }] : []),
                     { label: 'Kopiuj ścieżkę', run: () => copyText(node.path) },
                     { label: 'Kopiuj pełną ścieżkę', run: () => copyText(full) },
+                    ...(!node.dir && !isDemo
+                      ? [
+                          {
+                            label: 'Zapisz jako…',
+                            run: () => void attempt(() => api.fileSaveAs(projectId ?? '', node.path))
+                          }
+                        ]
+                      : []),
                     ...(isDemo ? [] : [{ label: 'Pokaż w folderze', run: () => void api.revealPath(full) }])
                   ]
                 }}

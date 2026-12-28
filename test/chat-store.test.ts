@@ -1,0 +1,82 @@
+/*
+ * The chat store of the renderer against a stubbed bridge: only the composer's own send takes the answer chosen with
+ * Reply, a shell command of the chat never reaches the agent as history, and the rows of a shell command and of a model
+ * change keep their marks through a save and a restart.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Chat, useChats as Store } from '../src/renderer/src/store/chats'
+
+const sent: { method: string; args: unknown[] }[] = []
+let useChats: typeof Store
+let saved: (chats: Chat[]) => Chat[]
+
+const chat = (patch: Partial<Chat> = {}): Chat =>
+  ({ id: 'c', agent: 'claude', cwd: '/work', title: 'Chat', messages: [], busy: false, ...patch }) as Chat
+
+const promptOf = (): string => JSON.stringify(sent.filter((s) => s.method === 'chatSend').map((s) => s.args))
+const messagesOf = () => useChats.getState().chats[0].messages
+
+beforeEach(async () => {
+  vi.resetModules()
+  vi.useFakeTimers()
+  sent.length = 0
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined })
+  vi.stubGlobal('window', {
+    skribly: {
+      platform: 'darwin',
+      on: () => () => undefined,
+      invoke: async (method: string, ...args: unknown[]) => {
+        sent.push({ method, args })
+        if (method === 'chatShell') return { output: 'secret listing', exitCode: 3, timedOut: false }
+        return undefined
+      }
+    }
+  })
+  const store = await import('../src/renderer/src/store/chats')
+  useChats = store.useChats
+  saved = (chats) => store.restoreChats(JSON.parse(JSON.stringify(store.chatsToSave(chats))))
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe('the answer chosen with Reply', () => {
+  it('stays for the composer when another part of the app sends a message', async () => {
+    useChats.setState({ chats: [chat()], replies: { c: 'the chosen answer' } })
+    await useChats.getState().send('c', 'automatic')
+    expect(promptOf()).toContain('automatic')
+    expect(promptOf()).not.toContain('the chosen answer')
+    expect(useChats.getState().replies.c).toBe('the chosen answer')
+  })
+
+  it('goes with the message of the composer and is then used up', async () => {
+    useChats.setState({ chats: [chat()], replies: { c: 'the chosen answer' } })
+    await useChats.getState().send('c', 'mine', [], { reply: true })
+    expect(promptOf()).toContain('the chosen answer')
+    expect(useChats.getState().replies.c).toBeUndefined()
+  })
+})
+
+describe('a shell command of a chat', () => {
+  it('shows its rows and keeps them out of the history an agent gets', async () => {
+    useChats.setState({ chats: [chat({ rewound: true, messages: [{ role: 'user', text: 'an earlier question' }] })] })
+    await useChats.getState().runShell('c', 'ls secrets')
+    expect(messagesOf().slice(1)).toEqual([
+      { role: 'user', text: '!ls secrets', shell: true },
+      { role: 'tool', text: expect.stringContaining('secret listing'), shell: true }
+    ])
+    await useChats.getState().send('c', 'go on')
+    expect(promptOf()).toContain('an earlier question')
+    expect(promptOf()).not.toContain('secret')
+  })
+
+  it('stays marked after a restart, as does a model change', () => {
+    const messages = [
+      { role: 'user', text: '!ls', shell: true },
+      { role: 'tool', text: 'Model: a → b', change: true }
+    ] as Chat['messages']
+    expect(saved([chat({ messages })])[0].messages).toEqual(messages)
+  })
+})

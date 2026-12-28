@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('skribly', {
     return () => ipcRenderer.removeListener('skribly:event', wrapped)
   },
   pathForFile: (file: File) => webUtils.getPathForFile(file),
+  dragFile: (projectId: string, file: string) => ipcRenderer.send('skribly:drag-file', projectId, file),
   setZoomFactor: (factor: number) => webFrame.setZoomFactor(factor),
   platform: process.platform
 })

@@ -47,7 +47,8 @@ export function useAppearance(): void {
         accent: settings.accent,
         density: settings.density,
         uiFont: settings.uiFont,
-        sidebarWidth: settings.sidebar.width
+        sidebarWidth: settings.sidebar.width,
+        chatWidth: settings.chatWidth
       })
       set({ theme: theme || builtinTheme(resolved) })
       return theme

@@ -11,6 +11,7 @@ import path from 'node:path'
 import type { Api, ApiMethod } from '@shared/types'
 import { PROJECT_DIR } from './legacy'
 import { isAppUrl } from './window-security'
+import { startFileDrag } from './services/drag-out'
 import { plugins, pluginSandbox, showPage } from './plugin-host/app'
 import { build } from './plugin-host/build'
 import {
@@ -116,6 +117,7 @@ import {
   sendText,
   terminalProcesses
 } from './services/pty'
+import { runChatShell, stopChatShells } from './services/chat-shell'
 import {
   acpPrompt,
   acpRegistryChoices,
@@ -434,6 +436,15 @@ const handlers: Api = {
     await shell.openExternal(url)
   },
   revealPath: async (target) => shell.showItemInFolder(target),
+  fileSaveAs: async (projectId, file) => {
+    if (typeof file !== 'string' || !file.trim()) throw new Error('Niepoprawna ścieżka pliku.')
+    const win = BrowserWindow.getFocusedWindow()
+    const options = { title: mt('Zapisz plik'), defaultPath: nodePath.basename(file) }
+    const result = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+    if (result.canceled || !result.filePath) return null
+    files.copyOut(cwdOf(projectId), file, result.filePath)
+    return result.filePath
+  },
 
   agentsDetect: async (force) => detectAgents(force),
   trackerSessionReportingGet: async (projectId) => isTrackerSessionReportingEnabled(String(projectId)),
@@ -512,6 +523,8 @@ const handlers: Api = {
         }
       : explainTerminal(id),
   termRead: async (id, lines) => readTerminal(id, lines),
+  chatShell: async (chatId, cwd, command, projectId) => runChatShell(chatId, cwd, command, projectId),
+  chatShellStop: async (chatId) => stopChatShells(chatId),
   termRename: async (id, title) => renameTerminal(id, title),
   layoutGet: async () => readJson<unknown>('layout', null),
   layoutSet: async (layout) => {
@@ -814,6 +827,11 @@ const handlers: Api = {
 
   filesTree: async (projectId) => files.tree(cwdOf(projectId)),
   fileRead: async (projectId, file) => files.read(cwdOf(projectId), file),
+  filePreview: async (projectId, file) => files.preview(cwdOf(projectId), file),
+  filePdfOpen: async (projectId, file) => {
+    const problem = await shell.openPath(files.pdfToOpen(cwdOf(projectId), file))
+    if (problem) throw new Error(problem)
+  },
   fileWrite: async (projectId, file, content) => files.write(cwdOf(projectId), file, content),
   fileStat: async (projectId, file) => files.stat(cwdOf(projectId), file),
   searchText: async (projectId, query, opts) => searchText(cwdOf(projectId), query, isRecord(opts) ? opts : {}),
@@ -1293,6 +1311,10 @@ export function registerIpc(appUrl: string, ready: Promise<void> = Promise.resol
     } catch {}
     void resumeHookEndpoint(guardEnv(), applyHookState).catch(() => undefined)
     return undefined
+  })
+  ipcMain.on('skribly:drag-file', (event, projectId: unknown, file: unknown) => {
+    if (!isAppUrl(event.senderFrame?.url ?? '', appUrl)) return
+    void startFileDrag(event.sender, projectId, file)
   })
   ipcMain.handle('skribly:invoke', async (event, method: ApiMethod, args: unknown[]) => {
     if (!isAppUrl(event.senderFrame?.url ?? '', appUrl)) throw new Error('Odmowa: to okno nie jest stroną aplikacji.')

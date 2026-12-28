@@ -12,6 +12,8 @@
  * version moves from localStorage into the settings once.
  */
 import {
+  ArrowLeft,
+  ArrowRight,
   ChevronDown,
   CircleDot,
   Cloud,
@@ -43,7 +45,7 @@ import { HelpMenu, ThemeToggle, THEME_MODES, useThemeMode } from './components/T
 import { TitleLimits } from './components/PlanLimits'
 import { HandOverNotice } from './components/HandOverNotice'
 import { InstallHost } from './components/Install'
-import { formatShortcut } from './lib/shortcuts'
+import { formatShortcut, inTextField } from './lib/shortcuts'
 import { Spinner } from './components/ui'
 import { DockerStatus } from './components/DockerStatus'
 import { api, isDemo, isMac, on, platform } from './lib/api'
@@ -68,7 +70,7 @@ import { tr } from './i18n/current'
 import { useI18n, useLanguage } from './i18n'
 import { LanguageBanner } from './i18n/LanguageBanner'
 import { LanguageSelect } from './i18n/LanguagePicker'
-import { Button, ToggleButton } from '@skribly/ui/actions'
+import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { AppLayout, useAppLayout } from '@skribly/ui/shell'
 import { Tooltip } from '@skribly/ui/overlays'
 
@@ -309,7 +311,8 @@ const toggleDock = () => {
 
 export function App() {
   const state = useApp()
-  const { view, settings, set, dockOpen, cloneOpen, labelsOpen } = state
+  const { view, settings, set, dockOpen, cloneOpen, labelsOpen, viewBack, viewForward, goViewBack, goViewForward } =
+    state
   const [drag, setDrag] = useState<{ base: number; width: number }>()
   const savedDock = settings?.panels.dockWidth ?? dockWidth()
   const dockSize = drag && drag.base === savedDock ? drag.width : savedDock
@@ -437,6 +440,17 @@ export function App() {
         e.preventDefault()
         useApp.getState().setView(NAV[Number(e.key) - 1].id)
       }
+      if (
+        e.altKey &&
+        e.shiftKey &&
+        !meta &&
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+        !inTextField(e.target)
+      ) {
+        e.preventDefault()
+        if (e.key === 'ArrowLeft') useApp.getState().goViewBack()
+        else useApp.getState().goViewForward()
+      }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
@@ -475,6 +489,26 @@ export function App() {
   const titlebar = (
     <header className="titlebar">
       <NavToggle />
+      <IconButton
+        label="Wstecz"
+        variant="ghost"
+        size="sm"
+        className="title-btn"
+        isDisabled={viewBack.length === 0}
+        onPress={() => goViewBack()}
+      >
+        <ArrowLeft />
+      </IconButton>
+      <IconButton
+        label="Dalej"
+        variant="ghost"
+        size="sm"
+        className="title-btn"
+        isDisabled={viewForward.length === 0}
+        onPress={() => goViewForward()}
+      >
+        <ArrowRight />
+      </IconButton>
       <div className="brand">
         <Logo />
         Skribly <small>Agent</small>

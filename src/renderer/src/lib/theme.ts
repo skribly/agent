@@ -20,6 +20,7 @@ import {
   SIDEBAR_REM,
   type Accent,
   type Density,
+  type ChatWidth,
   type SidebarWidth,
   type UiFont
 } from '@shared/preferences'
@@ -40,6 +41,7 @@ export interface Look {
   density: Density
   uiFont: UiFont
   sidebarWidth: SidebarWidth
+  chatWidth?: ChatWidth
 }
 
 export function applyTheme(resolved: ResolvedTheme, fontSize: number, imported?: ThemeData, look?: Look): void {
@@ -61,6 +63,7 @@ export function applyTheme(resolved: ResolvedTheme, fontSize: number, imported?:
   root.dataset.density = look?.density ?? 'compact'
   root.dataset.accent = accentShown(look?.accent ?? 'theme', root.dataset.theme)
   root.dataset.font = look?.uiFont ?? 'kit'
+  root.dataset.chatWidth = look?.chatWidth ?? 'standard'
   root.style.setProperty('--rail-panel-width', `${SIDEBAR_REM[look?.sidebarWidth ?? 'normal']}rem`)
 }
 

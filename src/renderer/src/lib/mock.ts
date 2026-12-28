@@ -6971,6 +6971,10 @@ export const mockApi: Api = {
     if (!/^https?:\/\//.test(url)) throw new Error('Tylko adresy http(s).')
     window.open(url, '_blank', 'noopener,noreferrer')
   },
+  async fileSaveAs() {
+    await tick()
+    return null
+  },
   async revealPath() {
     await tick()
   },
@@ -7272,6 +7276,12 @@ export const mockApi: Api = {
   async termExplain(id) {
     await tick()
     return explain(getSim(id))
+  },
+  async chatShell(_chatId, _cwd, command) {
+    return { output: `demo: ${command}`, exitCode: 0 }
+  },
+  async chatShellStop() {
+    await tick()
   },
   async termRead(id, lines = 40) {
     return screenLines(getSim(id).buffer).slice(-lines).join('\n')
@@ -8118,6 +8128,13 @@ export const mockApi: Api = {
     await tick()
     const project = getProject(projectId)
     return { content: contentOf(project, path), language: languageOf(path) }
+  },
+  async filePreview() {
+    await tick()
+    return null
+  },
+  async filePdfOpen() {
+    await tick()
   },
   async fileWrite(projectId, path, content) {
     await tick()
