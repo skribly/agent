@@ -4682,3 +4682,10 @@ html.sk-a11y-font body {
   gap: 6px;
   font-size: 13px;
 }
+
+.file-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}

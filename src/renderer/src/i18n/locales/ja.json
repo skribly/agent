@@ -4801,6 +4801,8 @@
   "Tekst nie został cały sprawdzony": "テキスト全体は確認されていません",
   "Nic nie zostało jeszcze wysłane.": "まだ何も送信されていません。",
   "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "テキストが非常に長いため、先頭だけを確認しました。残りにもキーが含まれている可能性があります。",
+  "Plik jest za duży do podglądu": "ファイルが大きすぎてプレビューできません",
+  "Nie udało się pokazać pliku": "ファイルを表示できませんでした",
   "Poprzedni widok": "前のビュー",
   "Następny widok": "次のビュー",
   "Widoki w pasku bocznym": "サイドバーのビュー",
