@@ -217,10 +217,40 @@ function checkDocs(dir, problems) {
   }
 }
 
+function centredLogo(opening) {
+  const open = '<p align="center">'
+  if (!opening.startsWith(open)) return false
+  const close = opening.indexOf('</p>', open.length)
+  if (close < 0) return false
+  let end = close
+  while (end > open.length && /\s/.test(opening[end - 1])) end -= 1
+  if (end <= open.length || opening[end - 1] !== '>') return false
+  const tagEnd = end - 1
+  const before = opening.lastIndexOf('>', tagEnd - 1)
+  const from = Math.max(open.length, before + 1)
+  let at = opening.indexOf('<img', from)
+  let image = false
+  while (at >= 0 && at + 4 <= tagEnd) {
+    if (!isWordChar(opening[at + 4])) {
+      image = true
+      break
+    }
+    at = opening.indexOf('<img', at + 1)
+  }
+  if (!image) return false
+  let after = close + 4
+  while (after < opening.length && /\s/.test(opening[after])) after += 1
+  return opening.startsWith('<h1', after) && !isWordChar(opening[after + 3])
+}
+
+function isWordChar(char) {
+  return char !== undefined && /[A-Za-z0-9_]/.test(char)
+}
+
 function checkTitle(text, problems) {
   const opening = text.trimStart()
   const plain = /^# \S/.test(opening)
-  const logo = /^<p align="center">(?:(?!<\/p>)[\s\S])*<img\b[^>]*>\s*<\/p>\s*<h1\b/.test(opening)
+  const logo = centredLogo(opening)
   if (!plain && !logo) {
     problems.push(
       'README.md must open with a \'# \' title, or with a centred logo block (<p align="center"> with an image) and the name as an <h1> element'
