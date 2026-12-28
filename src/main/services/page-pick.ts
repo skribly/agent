@@ -5,7 +5,7 @@
  * The page gets nothing: no preload, no bridge and no object of the app. The question runs in a JavaScript world of its
  * own (executeJavaScriptInIsolatedWorld), where the page can neither see it nor replace the functions it calls, and
  * only for the page of a <webview>. The answer is still text of the page, so checkMark bounds it here. Values typed
- * into fields are never read. A frame of another site is picked as a whole. askPage is sent as source text, so
+ * into fields are never read. A frame is picked as a whole. askPage is sent as source text, so
  * it uses nothing from outside itself; the element picked last is held by a weak reference in that world alone.
  */
 import { webContents } from 'electron'

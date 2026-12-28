@@ -65,7 +65,7 @@ on.
 The text comes from the page, so the composer treats it like a paste: a key in it becomes a reference, and it is marked as
 content, not instructions. It is cut at 2000 characters. Values typed into fields are never read, and values of query
 fields such as `token` or `code` are left out of the address. Look through the text and the picture before you send them:
-both show what the page shows, also of an account you are signed in to. A frame of another site is picked as a whole.
+both show what the page shows, also of an account you are signed in to. A frame is picked as a whole.
 
 ## Sharing with agents (CDP)
 
