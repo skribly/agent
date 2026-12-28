@@ -7277,8 +7277,11 @@ export const mockApi: Api = {
     await tick()
     return explain(getSim(id))
   },
-  async chatShell(_cwd, command) {
+  async chatShell(_chatId, _cwd, command) {
     return { output: `demo: ${command}`, exitCode: 0 }
+  },
+  async chatShellStop() {
+    await tick()
   },
   async termRead(id, lines = 40) {
     return screenLines(getSim(id).buffer).slice(-lines).join('\n')
@@ -8130,12 +8133,12 @@ export const mockApi: Api = {
     await tick()
     return null
   },
-  async fileWrite(projectId, path, content) {
-    await tick()
-    const project = getProject(projectId)
   async filePdfOpen() {
     await tick()
   },
+  async fileWrite(projectId, path, content) {
+    await tick()
+    const project = getProject(projectId)
     edits.set(`${project.id}:${path}`, content)
     if (!filesOf(project).includes(path)) createdFiles.set(project.id, [...(createdFiles.get(project.id) || []), path])
   },

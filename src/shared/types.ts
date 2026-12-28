@@ -148,6 +148,7 @@ import type { PaneMessage, PaneMessageAction } from './pane-message'
 import type { TapePart } from './terminal-tape'
 import type { UsageLimit } from './usage-limit'
 import type { AgentTodo } from './agent-todos'
+import type { ShellResult } from './chat-shell'
 import type { SubagentCall, SubagentRun } from './subagents'
 import type { AgentCliUpdate } from './cli-update'
 import type { PrArtifact } from './pr-artifacts'
@@ -233,8 +234,6 @@ export type AgentId =
   | 'goose'
   | 'crush'
   | 'kimi'
-import type { ShellResult } from './chat-shell'
-
 export type SessionKind = AgentId | 'shell' | `custom:${string}`
 
 export interface CustomAgent {
@@ -1356,7 +1355,8 @@ export interface Api {
   sessionSettleActions(id: string): Promise<SettleRun>
   termExplain(id: string): Promise<DetectionExplain>
   termRead(id: string, lines?: number): Promise<string>
-  chatShell(cwd: string, command: string, projectId?: string): Promise<ShellResult>
+  chatShell(chatId: string, cwd: string, command: string, projectId?: string): Promise<ShellResult>
+  chatShellStop(chatId: string): Promise<void>
   termRename(id: string, title: string): Promise<TerminalInfo>
   layoutGet(): Promise<unknown>
   layoutSet(layout: unknown): Promise<void>

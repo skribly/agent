@@ -117,7 +117,7 @@ import {
   sendText,
   terminalProcesses
 } from './services/pty'
-import { runChatShell } from './services/chat-shell'
+import { runChatShell, stopChatShells } from './services/chat-shell'
 import {
   acpPrompt,
   acpRegistryChoices,
@@ -523,7 +523,8 @@ const handlers: Api = {
         }
       : explainTerminal(id),
   termRead: async (id, lines) => readTerminal(id, lines),
-  chatShell: async (cwd, command, projectId) => runChatShell(cwd, command, projectId),
+  chatShell: async (chatId, cwd, command, projectId) => runChatShell(chatId, cwd, command, projectId),
+  chatShellStop: async (chatId) => stopChatShells(chatId),
   termRename: async (id, title) => renameTerminal(id, title),
   layoutGet: async () => readJson<unknown>('layout', null),
   layoutSet: async (layout) => {
@@ -827,11 +828,11 @@ const handlers: Api = {
   filesTree: async (projectId) => files.tree(cwdOf(projectId)),
   fileRead: async (projectId, file) => files.read(cwdOf(projectId), file),
   filePreview: async (projectId, file) => files.preview(cwdOf(projectId), file),
-  fileWrite: async (projectId, file, content) => files.write(cwdOf(projectId), file, content),
   filePdfOpen: async (projectId, file) => {
     const problem = await shell.openPath(files.pdfToOpen(cwdOf(projectId), file))
     if (problem) throw new Error(problem)
   },
+  fileWrite: async (projectId, file, content) => files.write(cwdOf(projectId), file, content),
   fileStat: async (projectId, file) => files.stat(cwdOf(projectId), file),
   searchText: async (projectId, query, opts) => searchText(cwdOf(projectId), query, isRecord(opts) ? opts : {}),
 

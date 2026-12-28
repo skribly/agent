@@ -58,7 +58,7 @@ import {
   X
 } from 'lucide-react'
 import { replyLabel } from '@shared/chat-reply'
-import { shellCommand } from '@shared/chat-shell'
+import { shellCommand, typedText, withoutShell } from '@shared/chat-shell'
 import { modeWithinPolicy } from '@shared/agent-policy'
 import { quietRows, toolLog, type ActivityRow } from '@shared/chat-activity'
 import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
@@ -618,6 +618,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const [files, setFiles] = useState<string[]>([])
   const [historyAt, setHistoryAt] = useState<number | null>(null)
   const historyDraft = useRef('')
+  const typed = useRef<string | undefined>('')
   const [active, setActive] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [remote, setRemote] = useState(false)
@@ -665,7 +666,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         const next = await api.chatNextPrompt({
           cwd: chat.cwd,
           agent,
-          messages: chat.messages.map((m) => ({ role: m.role, text: m.text })),
+          messages: withoutShell(chat.messages).map((m) => ({ role: m.role, text: m.text })),
           ...(chat.goal?.text ? { goal: chat.goal.text } : {})
         })
         setIdea({ chatId: chat.id, text: next })
@@ -842,6 +843,14 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     if (value === '/clear' || value === '/new') return (newConversation(), setText(''))
     const command = shellCommand(value)
     if (command) {
+      if (
+        typed.current !== text &&
+        !window.confirm(
+          `${tr('Tego tekstu nie wpisano w całości z klawiatury. Uruchomić go jako polecenie powłoki w folderze {0}?').replace('{0}', () => chat.cwd)}\n\n${command}`
+        )
+      )
+        return
+      typed.current = ''
       setText('')
       setHistoryAt(null)
       void attempt(() => runShell(chat.id, command))
@@ -851,7 +860,9 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     if (model) return (useChats.getState().changeModel(chat.id, { model }), setText(''))
     if (thenNext === true) window.dispatchEvent(new CustomEvent('skribly:next-waiting', { detail: { from: chat.id } }))
     const sessions = Object.fromEntries(
-      allChats.filter((c) => mentions.some((m) => m.kind === 'session' && m.id === c.id)).map((c) => [c.id, c.messages])
+      allChats
+        .filter((c) => mentions.some((m) => m.kind === 'session' && m.id === c.id))
+        .map((c) => [c.id, withoutShell(c.messages)])
     )
     sending.current = true
     void attempt(async () => {
@@ -1050,6 +1061,13 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       {secrets.chips}
       <GuestProposals chatId={chat.id} />
       <ReplyBar chatId={chat.id} />
+      <div role="status">
+        {shellCommand(text) && (
+          <span className="small muted" style={{ padding: '0 2px' }}>
+            Polecenie powłoki: uruchomi się w folderze czatu, a agent go nie dostanie.
+          </span>
+        )}
+      </div>
       {shownIdea && (
         <div className="toolbar-row chat-idea" style={{ padding: '0 2px' }}>
           <span className="small muted">Propozycja:</span>
@@ -1080,6 +1098,8 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         placeholder={`Wiadomość do ${AGENT_NAMES[chat.agent]}… (/ polecenia, Shift+Enter nowa linia)`}
         {...suggest.inputProps}
         onChange={(e) => {
+          const { inputType } = e.nativeEvent as InputEvent
+          typed.current = typedText(text ? (typed.current ?? '') : '', text, e.target.value, inputType)
           setText(e.target.value)
           setHistoryAt(null)
         }}
@@ -1177,7 +1197,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
             label="Podpowiedz następną wiadomość"
             tooltip={false}
             size="sm"
-            isDisabled={chat.busy || thinking || hasDraft || !canSuggest(chat.messages)}
+            isDisabled={chat.busy || thinking || hasDraft || !canSuggest(withoutShell(chat.messages))}
             onPress={() => void suggestNext()}
           >
             <Lightbulb size={13} />
