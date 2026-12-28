@@ -130,6 +130,7 @@ export type { Forge }
 import type { AttentionSnapshot } from './attention'
 import type { VisualDiff } from './visual-diff'
 import type { SessionParkPatch, SessionParks } from './session-park'
+import type { FolderFix } from './session-folder'
 import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
 import type { WorkRecordMode } from './work-record'
@@ -1339,6 +1340,7 @@ export interface Api {
   termWrite(id: string, data: string): Promise<void>
   termResize(id: string, cols: number, rows: number): Promise<void>
   termKill(id: string): Promise<void>
+  termRepairFolder(id: string, fix: FolderFix): Promise<TerminalInfo>
   termBuffer(id: string): Promise<TapePart[]>
   termPreviews(): Promise<TerminalPreview[]>
   termBroadcast(ids: string[], text: string): Promise<void>
@@ -1420,6 +1422,7 @@ export interface Api {
     goal?: string
   }): Promise<string>
   scratchDir(): Promise<string>
+  foldersMissing(folders: string[]): Promise<string[]>
   chatTitle(question: string, answer: string): Promise<string | null>
   scratchClean(inUse: string[]): Promise<number>
   chatSteerState(chatId: string): Promise<{ busy: boolean; injectable: boolean }>

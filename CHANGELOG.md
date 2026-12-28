@@ -19,6 +19,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Mermaid diagrams.** A code block marked `mermaid` in a Markdown preview or in a document is drawn as a diagram, in the light or dark theme of the app, with its code one click below. It is drawn apart from the interface and shown as an image, so nothing in a diagram can run and a very large one cannot freeze the window. Mermaid is loaded only when a page has such a block. A block with a syntax error stays a code block, with the error under it.
 - **Instructions for chat titles.** A setting next to the model for short texts adds your own instruction to how chat titles are written, for example to start with the project name or to write in English.
 - **Drag a file out of the app.** A file in the file tree of the Code view can be dragged into the file manager or another app. The other app gets a copy of the file, and the project file stays where it is.
+- **Repair a session whose folder is missing.** A chat or a terminal session whose folder was removed, renamed or unplugged offers to choose another folder, to continue without the project, or to check again once the folder is back. A chat keeps its messages; a terminal pane keeps its name, pin and label and resumes its agent's session where the agent allows it. A message to an agent whose folder is gone now names the folder instead of blaming the agent's program.
+- **Move a chat to another project.** A button in the header of a chat lists the other projects and moves the chat there with its messages. The agent starts in the new project's folder and gets the earlier turns with the next message.
 
 ### Fixed
 

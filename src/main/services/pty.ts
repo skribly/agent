@@ -22,7 +22,8 @@
  * no usage limit on screen, and with no shell in front. Messages from the tracker (tracker-replies.ts) are published
  * with the pane and never saved. A brief pane runs one command for the chat and ends: it is never kept in tmux and
  * never saved, so it does not come back after a restart. A script is given to the shell as an argument instead of being
- * typed at its prompt.
+ * typed at its prompt. restartTerminal ends a pane and starts it again under the same id, with its pin, label and own
+ * window; what the ended process still sends is dropped, so it never reaches the new one.
  */
 import { withLegacyEnv } from '../legacy'
 import { randomUUID } from 'node:crypto'
@@ -72,7 +73,7 @@ import { readJson, writeJson } from '../store'
 import { setApprovalSource } from './approvals'
 import { noticeSession } from './notices'
 import { forgetAttention, freezeAttention, recordAttention, seenAttention, unseenAttention } from './attention'
-import { forgetPark, freezeParks } from './session-park'
+import { forgetPark, freezeParks, listParks, setPark } from './session-park'
 import { closeSessionWindow } from '../session-windows'
 import { agentSpec, customAgent, isCustomKind, resolveAgent } from './agents'
 import { validEffort } from '@shared/task-stages'
@@ -644,7 +645,9 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     session.screen.write(text)
   }
 
+  const replaced = () => sessions.has(id) && sessions.get(id) !== session
   pty.onData((data) => {
+    if (replaced()) return
     const t = Date.now()
     session.tape.write(data)
     session.received += data.length
@@ -662,6 +665,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   })
   pty.onExit(({ exitCode }) => {
     session.exited = true
+    if (replaced()) return
     session.info.exitCode = exitCode
     for (const t of session.timers) clearTimeout(t)
     evaluate(session, Date.now())
@@ -761,7 +765,7 @@ export function resizeTerminal(id: string, cols: number, rows: number): void {
   s.dirty = true
 }
 
-export function killTerminal(id: string, detach = false): void {
+function endTerminal(id: string, detach: boolean): void {
   const s = sessions.get(id)
   if (!s) return
   if (s.kept && !detach) void keptCommand(tmuxKill(id))
@@ -769,7 +773,6 @@ export function killTerminal(id: string, detach = false): void {
   sessions.delete(id)
   forgetAttention(id)
   forgetPark(id)
-  closeSessionWindow(id)
   try {
     s.pty.kill()
   } catch {}
@@ -777,6 +780,22 @@ export function killTerminal(id: string, detach = false): void {
     s.screen.dispose()
   } catch {}
   persistSoon()
+}
+
+export function killTerminal(id: string, detach = false): void {
+  if (!sessions.has(id)) return
+  closeSessionWindow(id)
+  endTerminal(id, detach)
+}
+
+export async function restartTerminal(id: string, opts: TerminalCreate, hint: string): Promise<TerminalInfo> {
+  const { kept } = get(id)
+  const park = listParks()[id]
+  endTerminal(id, true)
+  if (kept) await keptCommand(tmuxKill(id))
+  const info = await createTerminal({ ...opts, id }, { hint })
+  if (park) setPark(id, park)
+  return info
 }
 
 export const terminalPreviews = (): TerminalPreview[] =>

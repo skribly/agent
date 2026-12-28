@@ -14,6 +14,7 @@ import { useAppearance } from '../lib/appearance'
 import { useMarkSeen } from '../lib/mark-seen'
 import { attempt, useApp } from '../store/app'
 import { AcpComposer, AcpPaneBody } from './AcpPane'
+import { PaneFolderRepair } from './FolderRepair'
 import { HandOverNotice } from './HandOverNotice'
 import { ApprovalBar } from './ApprovalBar'
 import { PaneMessages } from './PaneMessages'
@@ -137,9 +138,10 @@ export function SessionWindow({ id }: { id: string }) {
       <main className="agent-pane">
         {t ? (
           <>
+            <PaneFolderRepair t={t} />
             <div className="pane-body">
               <div className="session-main" hidden={Boolean(file)}>
-                {t.acp ? <AcpPaneBody t={t} /> : <TerminalView id={t.id} />}
+                {t.acp ? <AcpPaneBody t={t} /> : <TerminalView key={t.startedAt} id={t.id} />}
               </div>
               {file && <FileDiffPanel key={file} id={t.id} file={file} onBack={back} />}
               {changes && <PaneChanges t={t} visible onOpen={setFile} />}

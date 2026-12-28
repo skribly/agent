@@ -3185,6 +3185,33 @@ html.sk-a11y-font body {
   max-height: 180px;
   resize: none;
 }
+.folder-repair {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--warn) 55%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--warn) 8%, var(--panel));
+}
+.folder-repair > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+.folder-repair p {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.folder-repair-actions {
+  gap: 6px;
+}
+.agent-pane > .folder-repair {
+  margin: 8px 8px 0;
+}
 .toolbar-row,
 .stats-row,
 .term-bar {

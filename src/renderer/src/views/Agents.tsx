@@ -74,6 +74,8 @@ import { ApprovalBar } from '../components/ApprovalBar'
 import { PaneMessages } from '../components/PaneMessages'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
+import { ChatProjectMenu } from '../components/ChatProjectMenu'
+import { PaneFolderRepair } from '../components/FolderRepair'
 import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
 import { TerminalView } from '../components/TerminalView'
@@ -838,8 +840,13 @@ function TermPane({
           <X />
         </IconButton>
       </div>
+      <PaneFolderRepair t={t} />
       <div className="pane-body">
-        {t.acp ? <AcpPaneBody t={t} /> : <TerminalView id={t.id} onFocus={() => focus(tab.id, t.id)} />}
+        {t.acp ? (
+          <AcpPaneBody t={t} />
+        ) : (
+          <TerminalView key={t.startedAt} id={t.id} onFocus={() => focus(tab.id, t.id)} />
+        )}
         {showChanges && <PaneChanges t={t} visible={visible} />}
       </div>
       <PaneMessages t={t} />
@@ -889,6 +896,7 @@ function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose:
         </span>
         <StateChip status={chat.busy ? 'working' : 'idle'} />
         <span className="grow" />
+        <ChatProjectMenu chat={chat} />
         <IconButton label="Powiększ" size="sm" onPress={() => zoom(tab.id, chat.id)}>
           {tab.zoomed === chat.id ? <Minimize2 /> : <Maximize2 />}
         </IconButton>
