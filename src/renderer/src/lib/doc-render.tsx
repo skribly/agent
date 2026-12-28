@@ -5,14 +5,16 @@
  * a frame in a file is never run. Links follow the shared link rule: an anchor scrolls the document, a file of the
  * project opens through the view, an `https:` address opens in the system browser, and every other link is plain
  * text. An image is shown only when the view loads it from the project folder; an image from the web is never
- * requested. Headings get ids from their text so in-document links work, one level below the view's own title.
+ * requested. A Mermaid block becomes a diagram (MermaidBlock.tsx). Headings get ids from their text so in-document
+ * links work, one level below the view's own title.
  */
 
 import { ExternalLink } from 'lucide-react'
 import { Marked, type Token, type Tokens } from 'marked'
-import { createElement, Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createElement, Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { resolveDocLink, slugify } from '@shared/documents'
-import { drawMermaidBlocks } from './mermaid'
+import { MermaidBlock } from '../components/MermaidBlock'
+import { isMermaidBlock } from './mermaid'
 
 export interface DocContext {
   from: string
@@ -247,6 +249,7 @@ function blocks(tokens: Token[] | undefined, ctx: DocContext, slugs: Slugs): Rea
       }
       case 'code': {
         const code = t as Tokens.Code
+        if (isMermaidBlock(code.lang)) return h(MermaidBlock, { source: code.text })
         const lang = /^[\w+-]{1,30}$/.test(code.lang ?? '') ? `language-${code.lang}` : undefined
         return h('pre', null, h('code', { className: lang }, code.text))
       }
@@ -282,14 +285,5 @@ export function renderDocument(text: string, ctx: DocContext): ReactNode {
 }
 
 export function DocMarkdown({ text, ctx }: { text: string; ctx: DocContext }) {
-  const root = useRef<HTMLDivElement>(null)
-  const body = useMemo(() => renderDocument(text, ctx), [text, ctx])
-  useEffect(() => {
-    if (root.current?.querySelector('code.language-mermaid')) void drawMermaidBlocks(root.current)
-  })
-  return (
-    <div ref={root} style={{ display: 'contents' }}>
-      {body}
-    </div>
-  )
+  return useMemo(() => renderDocument(text, ctx), [text, ctx])
 }

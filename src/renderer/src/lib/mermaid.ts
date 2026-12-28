@@ -1,51 +1,84 @@
 /*
- * Draws Mermaid diagrams in rendered Markdown: a code block marked `mermaid` in a Markdown preview or a document is
- * replaced by the diagram. Mermaid is loaded only when a page has such a block, runs with securityLevel strict, and the
- * SVG it returns is sanitized again before it is shown. A diagram with a syntax error stays a code block, with the
- * error under it.
+ * Draws the Mermaid diagrams of rendered Markdown. The source comes from a file, a tracker or an agent, so it is
+ * untrusted: it is drawn in a worker (mermaid.worker.ts) that is loaded with the first diagram and stopped when one
+ * diagram takes longer than DRAW_TIMEOUT_MS, so a broken or huge diagram never freezes the window. The result is
+ * shown as an SVG inside an image element, where no script, link, style or remote file of it can act on the page.
  */
-import DOMPurify from 'dompurify'
-import { tr } from '../i18n/current'
+import { luminance } from '@shared/themes'
+import { tokens } from '@skribly/ui/tokens'
+import { imageOf, type DrawAnswer, type DrawJob, type MermaidImage } from './mermaid-draw'
+
+export const DRAW_TIMEOUT_MS = 8000
 
 export const isMermaidBlock = (lang: string | undefined): boolean => (lang ?? '').trim().toLowerCase() === 'mermaid'
 
-let counter = 0
+export const isMermaidClass = (className: string): boolean =>
+  className.split(/\s+/).some((name) => name.startsWith('language-') && isMermaidBlock(name.slice('language-'.length)))
 
-export async function renderMermaid(source: string, dark: boolean): Promise<string> {
-  const mermaid = (await import('mermaid')).default
-  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' })
-  counter += 1
-  const { svg } = await mermaid.render(`skribly-mermaid-${counter}`, source)
-  return DOMPurify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true }, ADD_TAGS: ['foreignObject'] })
+export const darkTheme = (name: string | undefined): boolean =>
+  name === 'contrast' ? luminance(tokens.contrast.bg) < 0.2 : name === 'dark'
+
+export interface DrawWorker {
+  draw: (job: DrawJob) => void
+  stop: () => void
 }
 
-const darkTheme = (): boolean => {
-  const bg = getComputedStyle(document.body).backgroundColor
-  const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(bg)
-  if (!m) return false
-  return Number(m[1]) * 0.299 + Number(m[2]) * 0.587 + Number(m[3]) * 0.114 < 128
+export type StartWorker = (answer: (result: DrawAnswer) => void, crash: () => void) => DrawWorker
+
+export function createDrawer(start: StartWorker, timeoutMs = DRAW_TIMEOUT_MS) {
+  let worker: DrawWorker | undefined
+  let waiting: { answer: (result: DrawAnswer) => void; crash: () => void } | undefined
+  let queue: Promise<unknown> = Promise.resolve()
+  let count = 0
+  const drop = () => {
+    worker?.stop()
+    worker = undefined
+  }
+  const drawOne = (source: string, dark: boolean): Promise<MermaidImage> =>
+    new Promise((resolve, reject) => {
+      count += 1
+      const id = count
+      const fail = (message: string) => {
+        clearTimeout(timer)
+        waiting = undefined
+        reject(new Error(message))
+      }
+      const timer = setTimeout(() => {
+        drop()
+        fail('Rysowanie diagramu trwało za długo.')
+      }, timeoutMs)
+      waiting = {
+        crash: () => fail('Nie udało się narysować diagramu.'),
+        answer: (result) => {
+          if (result.id !== id) return
+          if ('error' in result) {
+            fail(result.error)
+            return
+          }
+          clearTimeout(timer)
+          waiting = undefined
+          resolve(imageOf(result.svg))
+        }
+      }
+      worker ??= start(
+        (result) => waiting?.answer(result),
+        () => {
+          drop()
+          waiting?.crash()
+        }
+      )
+      worker.draw({ id, source, dark })
+    })
+  return (source: string, dark: boolean): Promise<MermaidImage> => {
+    const next = queue.then(() => drawOne(source, dark))
+    queue = next.catch(() => undefined)
+    return next
+  }
 }
 
-export async function drawMermaidBlocks(root: HTMLElement): Promise<void> {
-  const blocks = Array.from(root.querySelectorAll<HTMLElement>('pre > code.language-mermaid'))
-  await blocks.reduce(async (previous, code) => {
-    await previous
-    const pre = code.parentElement
-    if (!pre || pre.dataset.mermaid || !pre.isConnected) return
-    pre.dataset.mermaid = 'pending'
-    try {
-      const svg = await renderMermaid(code.textContent ?? '', darkTheme())
-      if (!pre.isConnected) return
-      const box = document.createElement('div')
-      box.className = 'mermaid-diagram'
-      box.innerHTML = svg
-      pre.replaceWith(box)
-    } catch (error) {
-      pre.dataset.mermaid = 'error'
-      const note = document.createElement('div')
-      note.className = 'mermaid-error small'
-      note.textContent = tr('Diagram Mermaid: {0}').replace('{0}', (error as Error).message.split('\n')[0])
-      pre.after(note)
-    }
-  }, Promise.resolve())
-}
+export const renderMermaid = createDrawer((answer, crash) => {
+  const worker = new Worker(new URL('./mermaid.worker.ts', import.meta.url), { type: 'module' })
+  worker.addEventListener('message', ({ data }: MessageEvent<DrawAnswer>) => answer(data))
+  worker.addEventListener('error', crash)
+  return { draw: (job) => worker.postMessage(job, []), stop: () => worker.terminate() }
+})

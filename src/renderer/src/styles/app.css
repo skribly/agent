@@ -4713,17 +4713,21 @@ html.sk-a11y-font body {
 }
 
 .mermaid-diagram {
-  display: flex;
-  justify-content: center;
-  overflow-x: auto;
+  margin: 0;
   padding: 8px 0;
 }
-
-.mermaid-diagram svg {
+.mermaid-diagram img {
+  display: block;
   max-width: 100%;
   height: auto;
+  margin: 0 auto;
 }
-
+.mermaid-diagram summary {
+  width: fit-content;
+  color: var(--text-muted, var(--muted));
+  cursor: pointer;
+  font-size: 12px;
+}
 .mermaid-error {
   color: var(--danger);
 }
