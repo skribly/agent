@@ -116,6 +116,7 @@ import {
   sendText,
   terminalProcesses
 } from './services/pty'
+import { runChatShell } from './services/chat-shell'
 import {
   acpPrompt,
   acpRegistryChoices,
@@ -521,6 +522,7 @@ const handlers: Api = {
         }
       : explainTerminal(id),
   termRead: async (id, lines) => readTerminal(id, lines),
+  chatShell: async (cwd, command, projectId) => runChatShell(cwd, command, projectId),
   termRename: async (id, title) => renameTerminal(id, title),
   layoutGet: async () => readJson<unknown>('layout', null),
   layoutSet: async (layout) => {

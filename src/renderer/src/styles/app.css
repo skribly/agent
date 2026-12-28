@@ -1189,6 +1189,12 @@ kbd {
   border-inline-start: 2px solid var(--border);
 }
 
+.tool-line.chat-shell {
+  white-space: pre-wrap;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .tree {
   font-size: 12.5px;
   padding: 6px;

@@ -14,6 +14,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Labels on sessions.** A session in the Agents view can get one short label from the tag button on its row. The label shows on the row, and the list of sessions can be filtered by it.
 - **Reply to one earlier answer.** **Reply** on an agent answer puts a **Replying to** bar above the composer that names the answer, and the next message sent in that chat carries the answer as a quote, so in a long chat it is clear which answer a message is about. The bar can be cancelled.
 - **Reference another project from the composer.** **Another project…** in the attach menu of the chat composer lists the other projects. The chosen project folder is attached to the draft as a folder, so the agent can read it; for Claude Code the folder is added to the folders the agent may read.
+- **Shell commands from the chat.** A message that starts with `!` in the chat composer runs as a shell command in a terminal of the chat's folder, and the chat shows the command, its output and a non-zero exit code. The command is not sent to the agent. A command that runs longer than two minutes is stopped.
 
 ## [1.3.0] - 2026-12-27
 

@@ -36,6 +36,7 @@ import { parseIssueLink, type IssueLink } from '@shared/github-issues'
 import { api, on } from '../lib/api'
 import { quoteBlock } from '@shared/chat-quote'
 import { withReply } from '@shared/chat-reply'
+import { shellBlock } from '@shared/chat-shell'
 import { parseChatGoal, withGoal, type ChatGoal } from '@shared/chat-goal'
 import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@shared/chat-rewind'
 import { forkMessages, forkTitle } from '@shared/chat-fork'
@@ -49,6 +50,7 @@ export interface ChatMessage {
   text: string
   head?: string
   fresh?: boolean
+  shell?: boolean
 }
 
 export interface QueuedMessage {
@@ -116,6 +118,7 @@ interface ChatState {
     extra?: { context: string; note: string; model?: string }
   ) => Promise<void>
   switchAgent: (id: string, agent: AgentId) => boolean
+  runShell: (id: string, command: string) => Promise<void>
   freshContext: (id: string) => boolean
   patch: (id: string, patch: Partial<Chat>) => void
   stop: (id: string) => void
@@ -231,6 +234,19 @@ export const useChats = create<ChatState>((set, get) => ({
       files,
       ...(chat.secrets?.length ? { secrets: chat.secrets } : {})
     })
+  },
+  runShell: async (id, command) => {
+    const chat = get().chats.find((c) => c.id === id)
+    if (!chat || !command.trim()) return
+    update(id, (c) => ({ ...c, messages: [...c.messages, { role: 'user', text: `!${command}` }] }))
+    let block: string
+    try {
+      block = shellBlock(command, await api.chatShell(chat.cwd, command, chat.projectId))
+    } catch (error) {
+      block = `$ ${command}
+${(error as Error).message}`
+    }
+    update(id, (c) => ({ ...c, messages: [...c.messages, { role: 'tool', text: block, shell: true }] }))
   },
   switchAgent: (id, agent) => {
     const chat = get().chats.find((c) => c.id === id)
