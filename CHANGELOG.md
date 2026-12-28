@@ -27,6 +27,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Privacy sheet: ACP registry.** The privacy sheet and the generated privacy reference said the ACP registry is contacted only when you open the ACP agents list in Settings. The New session dialog also loads the registry when ACP is chosen.
 - **Architecture diagram.** `.docs/reference/architecture.md` says when the agent command is typed into a new terminal: once the shell has printed output and then stayed quiet for 300 ms, and at the latest 3 seconds after the start (15 seconds on a remote machine or in WSL). It said after 400 ms.
 - **Shift with paste.** Shift with paste puts a large block into the message as text instead of attaching it as a file, as the shortcuts page says.
+- **Reopening a closed commit diff.** Ctrl/⌘+Shift+T in the Code view brings a closed commit diff back as the diff of that commit and file. It opened the review of changes instead.
 
 ## [1.3.0] - 2026-12-27
 
