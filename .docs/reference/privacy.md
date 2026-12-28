@@ -35,7 +35,7 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **To:** translate.googleapis.com, api.mymemory.translated.net
 - **What:** Sends the sentences of the app's interface to free machine translators, never your projects, tasks or code, and checks whether the internet is reachable.
-- **When:** Only when the chosen interface language is neither Polish nor English and the translation is not in the cache yet.
+- **When:** Only when the chosen interface language is not one of the twelve built-in languages and the translation is not in the cache yet.
 - **Why:** To show the interface in another language. Once downloaded, the translation works without a network.
 - **Carries a token:** no
 - **Code:** `src/main/services/i18n.ts`
@@ -53,7 +53,7 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **To:** cdn.agentclientprotocol.com
 - **What:** Fetches the list of Agent Client Protocol agents with their source and install command preview (read-only text only). No script ever runs automatically.
-- **When:** Only when you open the ACP agents list in Settings.
+- **When:** Only when you open the ACP agents list in Settings or in the New session dialog.
 - **Why:** So you can choose agents that speak the Agent Client Protocol.
 - **Carries a token:** no
 - **Code:** `src/main/services/acp/registry.ts`

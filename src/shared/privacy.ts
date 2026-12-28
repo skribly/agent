@@ -50,7 +50,7 @@ export const NETWORK_CALLS = [
     files: ['src/main/services/i18n.ts'],
     hosts: 'translate.googleapis.com, api.mymemory.translated.net',
     what: 'Wysyła do darmowych tłumaczy maszynowych zdania interfejsu aplikacji, nigdy Twoje projekty, zadania ani kod, i sprawdza, czy jest internet.',
-    when: 'Tylko gdy wybrany język interfejsu nie jest polski ani angielski, a tłumaczenia nie ma jeszcze w pamięci podręcznej.',
+    when: 'Tylko gdy wybrany język interfejsu nie jest jednym z dwunastu wbudowanych języków, a tłumaczenia nie ma jeszcze w pamięci podręcznej.',
     why: 'Żeby pokazać interfejs w innym języku. Po pobraniu tłumaczenie działa bez sieci.',
     token: false
   },
@@ -70,7 +70,7 @@ export const NETWORK_CALLS = [
     files: ['src/main/services/acp/registry.ts'],
     hosts: 'cdn.agentclientprotocol.com',
     what: 'Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.',
-    when: 'Tylko gdy otwierasz listę agentów ACP w Ustawieniach.',
+    when: 'Tylko gdy otwierasz listę agentów ACP w Ustawieniach albo w oknie nowej sesji.',
     why: 'Żeby ułatwić wybór agentów mówiących protokołem ACP.',
     token: false
   },
