@@ -87,10 +87,23 @@ export function parseCompletion(body: unknown): string {
   return typeof content === 'string' ? content : ''
 }
 
+function dropThink(text: string): string {
+  let out = ''
+  let pos = 0
+  for (;;) {
+    const start = text.indexOf('<think>', pos)
+    if (start < 0) break
+    const close = text.indexOf('</think>', start + 7)
+    if (close < 0) break
+    out += text.slice(pos, start)
+    pos = close + '</think>'.length
+  }
+  return out + text.slice(pos)
+}
+
 export function cleanTitle(text: string): string {
   const line =
-    text
-      .replace(/<think>[\s\S]*?<\/think>/g, '')
+    dropThink(text)
       .split('\n')
       .map((l) => l.trim())
       .find(Boolean) || ''
