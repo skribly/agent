@@ -4825,5 +4825,18 @@
   "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "On a wide panel, messages can take more room than today's 88% of the width.",
   "Standardowa": "Standard",
   "Szeroka": "Wide",
-  "Pełna": "Full"
+  "Pełna": "Full",
+  "Kod diagramu": "Diagram source",
+  "Rysowanie diagramu trwało za długo.": "Drawing the diagram took too long.",
+  "Nie udało się narysować diagramu.": "The diagram could not be drawn.",
+  "Dokument PDF otwiera się w programie do plików PDF.": "A PDF document opens in your PDF reader.",
+  "Otwórz PDF": "Open PDF",
+  "Ten plik nie jest dokumentem PDF.": "This file is not a PDF document.",
+  "Polecenie powłoki: uruchomi się w folderze czatu, a agent go nie dostanie.": "Shell command: it runs in the chat's folder, and the agent does not get it.",
+  "Tego tekstu nie wpisano w całości z klawiatury. Uruchomić go jako polecenie powłoki w folderze {0}?": "This text was not typed in full on the keyboard. Run it as a shell command in the folder {0}?",
+  "przerwane po limicie czasu": "stopped at the time limit",
+  "kod wyjścia {0}": "exit code {0}",
+  "Folder tego czatu nie istnieje, więc polecenie nie zostało uruchomione.": "The folder of this chat does not exist, so the command was not run.",
+  "Polecenie zawiera niewidoczne znaki sterujące, więc nie zostało uruchomione.": "The command holds invisible control characters, so it was not run.",
+  "Niepoprawne polecenie powłoki.": "Invalid shell command."
 }

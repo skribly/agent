@@ -4825,5 +4825,18 @@
   "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "In un pannello largo, i messaggi possono occupare più spazio dell'attuale 88% della larghezza.",
   "Standardowa": "Standard",
   "Szeroka": "Larga",
-  "Pełna": "Piena"
+  "Pełna": "Piena",
+  "Kod diagramu": "Codice del diagramma",
+  "Rysowanie diagramu trwało za długo.": "Il disegno del diagramma ha richiesto troppo tempo.",
+  "Nie udało się narysować diagramu.": "Impossibile disegnare il diagramma.",
+  "Dokument PDF otwiera się w programie do plików PDF.": "Un documento PDF si apre nel tuo lettore PDF.",
+  "Otwórz PDF": "Apri PDF",
+  "Ten plik nie jest dokumentem PDF.": "Questo file non è un documento PDF.",
+  "Polecenie powłoki: uruchomi się w folderze czatu, a agent go nie dostanie.": "Comando della shell: viene eseguito nella cartella della chat e l’agente non lo riceve.",
+  "Tego tekstu nie wpisano w całości z klawiatury. Uruchomić go jako polecenie powłoki w folderze {0}?": "Questo testo non è stato digitato per intero dalla tastiera. Eseguirlo come comando della shell nella cartella {0}?",
+  "przerwane po limicie czasu": "interrotto al limite di tempo",
+  "kod wyjścia {0}": "codice di uscita {0}",
+  "Folder tego czatu nie istnieje, więc polecenie nie zostało uruchomione.": "La cartella di questa chat non esiste, quindi il comando non è stato eseguito.",
+  "Polecenie zawiera niewidoczne znaki sterujące, więc nie zostało uruchomione.": "Il comando contiene caratteri di controllo invisibili, quindi non è stato eseguito.",
+  "Niepoprawne polecenie powłoki.": "Comando della shell non valido."
 }

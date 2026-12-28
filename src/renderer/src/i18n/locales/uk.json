@@ -4825,5 +4825,18 @@
   "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "На широкій панелі повідомлення можуть займати більше місця, ніж нинішні 88% ширини.",
   "Standardowa": "Стандартна",
   "Szeroka": "Широка",
-  "Pełna": "Повна"
+  "Pełna": "Повна",
+  "Kod diagramu": "Код діаграми",
+  "Rysowanie diagramu trwało za długo.": "Малювання діаграми тривало надто довго.",
+  "Nie udało się narysować diagramu.": "Не вдалося намалювати діаграму.",
+  "Dokument PDF otwiera się w programie do plików PDF.": "Документ PDF відкривається у програмі для файлів PDF.",
+  "Otwórz PDF": "Відкрити PDF",
+  "Ten plik nie jest dokumentem PDF.": "Цей файл не є документом PDF.",
+  "Polecenie powłoki: uruchomi się w folderze czatu, a agent go nie dostanie.": "Команда оболонки: виконається в теці чату, а агент її не отримає.",
+  "Tego tekstu nie wpisano w całości z klawiatury. Uruchomić go jako polecenie powłoki w folderze {0}?": "Цей текст не був повністю введений з клавіатури. Виконати його як команду оболонки в теці {0}?",
+  "przerwane po limicie czasu": "перервано після ліміту часу",
+  "kod wyjścia {0}": "код виходу {0}",
+  "Folder tego czatu nie istnieje, więc polecenie nie zostało uruchomione.": "Теки цього чату не існує, тому команду не виконано.",
+  "Polecenie zawiera niewidoczne znaki sterujące, więc nie zostało uruchomione.": "Команда містить невидимі керівні символи, тому її не виконано.",
+  "Niepoprawne polecenie powłoki.": "Некоректна команда оболонки."
 }

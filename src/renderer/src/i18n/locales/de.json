@@ -4825,5 +4825,18 @@
   "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "In einem breiten Bereich können Nachrichten mehr Platz einnehmen als die heutigen 88 % der Breite.",
   "Standardowa": "Standard",
   "Szeroka": "Breit",
-  "Pełna": "Voll"
+  "Pełna": "Voll",
+  "Kod diagramu": "Quelltext des Diagramms",
+  "Rysowanie diagramu trwało za długo.": "Das Zeichnen des Diagramms hat zu lange gedauert.",
+  "Nie udało się narysować diagramu.": "Das Diagramm konnte nicht gezeichnet werden.",
+  "Dokument PDF otwiera się w programie do plików PDF.": "Ein PDF-Dokument wird in Ihrem PDF-Programm geöffnet.",
+  "Otwórz PDF": "PDF öffnen",
+  "Ten plik nie jest dokumentem PDF.": "Diese Datei ist kein PDF-Dokument.",
+  "Polecenie powłoki: uruchomi się w folderze czatu, a agent go nie dostanie.": "Shell-Befehl: Er läuft im Ordner des Chats, und der Agent erhält ihn nicht.",
+  "Tego tekstu nie wpisano w całości z klawiatury. Uruchomić go jako polecenie powłoki w folderze {0}?": "Dieser Text wurde nicht vollständig über die Tastatur eingegeben. Als Shell-Befehl im Ordner {0} ausführen?",
+  "przerwane po limicie czasu": "nach dem Zeitlimit abgebrochen",
+  "kod wyjścia {0}": "Exit-Code {0}",
+  "Folder tego czatu nie istnieje, więc polecenie nie zostało uruchomione.": "Der Ordner dieses Chats existiert nicht, daher wurde der Befehl nicht ausgeführt.",
+  "Polecenie zawiera niewidoczne znaki sterujące, więc nie zostało uruchomione.": "Der Befehl enthält unsichtbare Steuerzeichen und wurde daher nicht ausgeführt.",
+  "Niepoprawne polecenie powłoki.": "Ungültiger Shell-Befehl."
 }

@@ -4825,5 +4825,18 @@
   "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "Dans un panneau large, les messages peuvent occuper plus de place que les 88 % de la largeur actuels.",
   "Standardowa": "Standard",
   "Szeroka": "Large",
-  "Pełna": "Pleine"
+  "Pełna": "Pleine",
+  "Kod diagramu": "Code du diagramme",
+  "Rysowanie diagramu trwało za długo.": "Le tracé du diagramme a pris trop de temps.",
+  "Nie udało się narysować diagramu.": "Le diagramme n’a pas pu être tracé.",
+  "Dokument PDF otwiera się w programie do plików PDF.": "Un document PDF s’ouvre dans votre lecteur PDF.",
+  "Otwórz PDF": "Ouvrir le PDF",
+  "Ten plik nie jest dokumentem PDF.": "Ce fichier n’est pas un document PDF.",
+  "Polecenie powłoki: uruchomi się w folderze czatu, a agent go nie dostanie.": "Commande shell : elle s’exécute dans le dossier du chat et l’agent ne la reçoit pas.",
+  "Tego tekstu nie wpisano w całości z klawiatury. Uruchomić go jako polecenie powłoki w folderze {0}?": "Ce texte n’a pas été entièrement saisi au clavier. L’exécuter comme commande shell dans le dossier {0} ?",
+  "przerwane po limicie czasu": "arrêtée à la limite de temps",
+  "kod wyjścia {0}": "code de sortie {0}",
+  "Folder tego czatu nie istnieje, więc polecenie nie zostało uruchomione.": "Le dossier de ce chat n’existe pas, la commande n’a donc pas été exécutée.",
+  "Polecenie zawiera niewidoczne znaki sterujące, więc nie zostało uruchomione.": "La commande contient des caractères de contrôle invisibles, elle n’a donc pas été exécutée.",
+  "Niepoprawne polecenie powłoki.": "Commande shell non valide."
 }

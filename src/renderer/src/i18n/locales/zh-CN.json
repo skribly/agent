@@ -4825,5 +4825,18 @@
   "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "在较宽的面板中，消息可以使用比当前 88% 宽度更多的空间。",
   "Standardowa": "标准",
   "Szeroka": "宽",
-  "Pełna": "全宽"
+  "Pełna": "全宽",
+  "Kod diagramu": "图表源码",
+  "Rysowanie diagramu trwało za długo.": "绘制图表用时过长。",
+  "Nie udało się narysować diagramu.": "无法绘制图表。",
+  "Dokument PDF otwiera się w programie do plików PDF.": "PDF 文档会在你的 PDF 阅读器中打开。",
+  "Otwórz PDF": "打开 PDF",
+  "Ten plik nie jest dokumentem PDF.": "此文件不是 PDF 文档。",
+  "Polecenie powłoki: uruchomi się w folderze czatu, a agent go nie dostanie.": "Shell 命令：在聊天的文件夹中运行，不会发送给智能体。",
+  "Tego tekstu nie wpisano w całości z klawiatury. Uruchomić go jako polecenie powłoki w folderze {0}?": "此文本并非全部由键盘输入。要在文件夹 {0} 中将其作为 Shell 命令运行吗？",
+  "przerwane po limicie czasu": "达到时间限制后已停止",
+  "kod wyjścia {0}": "退出码 {0}",
+  "Folder tego czatu nie istnieje, więc polecenie nie zostało uruchomione.": "此聊天的文件夹不存在，因此未运行该命令。",
+  "Polecenie zawiera niewidoczne znaki sterujące, więc nie zostało uruchomione.": "该命令包含不可见的控制字符，因此未运行。",
+  "Niepoprawne polecenie powłoki.": "Shell 命令无效。"
 }

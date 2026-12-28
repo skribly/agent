@@ -4825,5 +4825,18 @@
   "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "Na širokém panelu mohou zprávy zabírat více místa než dnešních 88 % šířky.",
   "Standardowa": "Standardní",
   "Szeroka": "Široká",
-  "Pełna": "Plná"
+  "Pełna": "Plná",
+  "Kod diagramu": "Kód diagramu",
+  "Rysowanie diagramu trwało za długo.": "Kreslení diagramu trvalo příliš dlouho.",
+  "Nie udało się narysować diagramu.": "Diagram se nepodařilo nakreslit.",
+  "Dokument PDF otwiera się w programie do plików PDF.": "Dokument PDF se otevře v programu pro soubory PDF.",
+  "Otwórz PDF": "Otevřít PDF",
+  "Ten plik nie jest dokumentem PDF.": "Tento soubor není dokument PDF.",
+  "Polecenie powłoki: uruchomi się w folderze czatu, a agent go nie dostanie.": "Příkaz shellu: spustí se ve složce chatu a agent ho nedostane.",
+  "Tego tekstu nie wpisano w całości z klawiatury. Uruchomić go jako polecenie powłoki w folderze {0}?": "Tento text nebyl celý napsán na klávesnici. Spustit ho jako příkaz shellu ve složce {0}?",
+  "przerwane po limicie czasu": "přerušeno po časovém limitu",
+  "kod wyjścia {0}": "návratový kód {0}",
+  "Folder tego czatu nie istnieje, więc polecenie nie zostało uruchomione.": "Složka tohoto chatu neexistuje, proto příkaz nebyl spuštěn.",
+  "Polecenie zawiera niewidoczne znaki sterujące, więc nie zostało uruchomione.": "Příkaz obsahuje neviditelné řídicí znaky, proto nebyl spuštěn.",
+  "Niepoprawne polecenie powłoki.": "Neplatný příkaz shellu."
 }
