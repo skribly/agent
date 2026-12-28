@@ -1099,6 +1099,12 @@ kbd {
   min-height: 38px;
   max-height: 160px;
 }
+:root[data-chat-width='wide'] {
+  --chat-bubble-max: 96%;
+}
+:root[data-chat-width='full'] {
+  --chat-bubble-max: 100%;
+}
 .chat {
   flex: 1;
   overflow: auto;
@@ -1108,7 +1114,7 @@ kbd {
   gap: 10px;
 }
 .bubble {
-  max-width: 88%;
+  max-width: var(--chat-bubble-max, 88%);
   padding: 10px 12px;
   border-radius: 12px;
   line-height: 1.55;
@@ -1181,6 +1187,12 @@ kbd {
   color: var(--muted);
   padding: 2px 8px;
   border-inline-start: 2px solid var(--border);
+}
+
+.tool-line.chat-shell {
+  white-space: pre-wrap;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .tree {
@@ -4661,4 +4673,61 @@ html.sk-a11y-font body {
   border: 1px solid var(--border);
   border-radius: 999px;
   font-size: 11px;
+}
+
+.hidden-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: flex-end;
+  max-width: 520px;
+}
+.hidden-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.file-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+}
+
+.session-label {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 6px;
+}
+.session-label-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 4px 6px;
+}
+
+.mermaid-diagram {
+  margin: 0;
+  padding: 8px 0;
+}
+.mermaid-diagram img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.mermaid-diagram summary {
+  width: fit-content;
+  color: var(--text-muted, var(--muted));
+  cursor: pointer;
+  font-size: 12px;
+}
+.mermaid-error {
+  color: var(--danger);
 }

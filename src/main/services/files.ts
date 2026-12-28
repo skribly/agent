@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import type { FileNode } from '@shared/types'
 import { git, isRepo, languageOf } from './git'
+import { filePreviewKind, imageMime, PREVIEW_LIMIT_BYTES } from '@shared/file-preview'
 
 const SKIP = new Set([
   'node_modules',
@@ -146,4 +147,36 @@ export function stat(root: string, rel: string): { mtimeMs: number; size: number
   } catch {
     return null
   }
+}
+
+export function preview(root: string, rel: string): { url: string } | { tooLarge: true } | null {
+  const mime = imageMime(rel)
+  if (!mime) return null
+  const full = inside(root, rel)
+  const info = fs.statSync(full)
+  if (!info.isFile()) return null
+  if (info.size > PREVIEW_LIMIT_BYTES) return { tooLarge: true }
+  return { url: `data:${mime};base64,${fs.readFileSync(full).toString('base64')}` }
+}
+
+const notPdf = (): Error => new Error('Ten plik nie jest dokumentem PDF.')
+
+export function pdfToOpen(root: string, rel: string): string {
+  const full = fs.realpathSync(inside(root, rel))
+  if (filePreviewKind(full) !== 'pdf' || !fs.statSync(full).isFile()) throw notPdf()
+  const head = Buffer.alloc(1024)
+  const fd = fs.openSync(full, 'r')
+  try {
+    fs.readSync(fd, head, 0, head.length, 0)
+  } finally {
+    fs.closeSync(fd)
+  }
+  if (!head.includes('%PDF-')) throw notPdf()
+  return full
+}
+
+export function copyOut(root: string, rel: string, target: string): void {
+  const full = inside(root, rel)
+  if (!fs.statSync(full).isFile()) throw new Error('To nie jest plik.')
+  fs.copyFileSync(full, target)
 }

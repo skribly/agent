@@ -91,7 +91,7 @@ export function parseRemoteChats(raw: unknown, busy: (id: string) => boolean): R
         const msg = m as Record<string, unknown>
         const role = ROLES.find((r) => r === msg.role)
         const text = str(msg.text)
-        if (role && text) messages.push({ role, text: clip(text) })
+        if (role && text && msg.shell !== true) messages.push({ role, text: clip(text) })
       }
     }
     out.push({

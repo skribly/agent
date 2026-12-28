@@ -38,6 +38,12 @@ describe('third-party notices', () => {
     expect(notices.built.some((p) => p.name.startsWith('@types/'))).toBe(false)
   })
 
+  it('carry the notices a package gives for the code it took from others', () => {
+    const mermaid = notices.built.find((p) => p.name === 'mermaid')
+    expect(mermaid?.text).toContain('Permission is hereby granted, free of charge')
+    expect(mermaid?.text).toContain('Mike Bostock')
+  })
+
   it('are the committed file, shipped by electron-builder and written by the build', () => {
     expect(render(notices)).toBe(file)
     expect(read('electron-builder.yml')).toMatch(/- from: THIRD_PARTY_NOTICES\.md\n {4}to: THIRD_PARTY_NOTICES\.md/)

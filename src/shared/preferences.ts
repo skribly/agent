@@ -25,6 +25,8 @@ export type UiFont = (typeof UI_FONTS)[number]
 export const SIDEBAR_WIDTHS = ['narrow', 'normal', 'wide'] as const
 export type SidebarWidth = (typeof SIDEBAR_WIDTHS)[number]
 export const CHAT_OPENS = ['end', 'last-message'] as const
+export const CHAT_WIDTHS = ['standard', 'wide', 'full'] as const
+export type ChatWidth = (typeof CHAT_WIDTHS)[number]
 export type ChatOpens = (typeof CHAT_OPENS)[number]
 export const DATE_ORDERS = ['auto', 'dmy', 'mdy', 'iso'] as const
 export type DateOrder = (typeof DATE_ORDERS)[number]
@@ -39,6 +41,7 @@ export interface SidebarPrefs {
   docked: boolean
   labels: boolean
   width: SidebarWidth
+  hidden: string[]
 }
 
 export interface PanelPrefs {
@@ -87,6 +90,7 @@ export interface Preferences {
   startupView: string
   searchEngine: SearchEngine
   chatOpensAt: ChatOpens
+  chatWidth: ChatWidth
 }
 
 export type PreferenceKey = keyof Preferences
@@ -99,7 +103,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   accent: 'theme',
   density: 'compact',
   uiFont: 'kit',
-  sidebar: { docked: false, labels: true, width: 'normal' },
+  sidebar: { docked: false, labels: true, width: 'normal', hidden: [] },
   panels: { perTab: 3, split: 'row', dockAtStart: 'last', dockWidth: 400 },
   notifyEvents: { blocked: true, done: true, toasts: true },
   shortcuts: { palette: 'mod+k', dock: 'mod+shift+a', inbox: 'mod+shift+u', sidebar: '[', viewDigits: true },
@@ -108,7 +112,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   tray: { show: true, closeToTray: false },
   startupView: 'home',
   searchEngine: 'duckduckgo',
-  chatOpensAt: 'end'
+  chatOpensAt: 'end',
+  chatWidth: 'standard'
 }
 
 export const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES) as PreferenceKey[]
@@ -128,6 +133,19 @@ export function legacyDockWidth(raw: string | null, current: number): number | u
   if (raw === null || !raw.trim() || current !== DEFAULT_PREFERENCES.panels.dockWidth) return undefined
   const width = within(Number(raw), DOCK_WIDTH.min, DOCK_WIDTH.max, Number.NaN)
   return Number.isNaN(width) || width === current ? undefined : width
+}
+
+export const PINNED_VIEWS = ['home', 'settings'] as const
+
+export function hiddenViews(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const out: string[] = []
+  for (const v of value) {
+    if (typeof v !== 'string' || !/^[a-z]{2,20}$/.test(v)) continue
+    if ((PINNED_VIEWS as readonly string[]).includes(v) || out.includes(v)) continue
+    out.push(v)
+  }
+  return out.slice(0, 40)
 }
 
 const MODIFIERS = ['mod', 'ctrl', 'alt', 'shift'] as const
@@ -237,7 +255,8 @@ export function normalizePreferences(value: unknown): Preferences {
     sidebar: {
       docked: bool(sidebar.docked, d.sidebar.docked),
       labels: bool(sidebar.labels, d.sidebar.labels),
-      width: oneOf(SIDEBAR_WIDTHS, sidebar.width, d.sidebar.width)
+      width: oneOf(SIDEBAR_WIDTHS, sidebar.width, d.sidebar.width),
+      hidden: hiddenViews(sidebar.hidden)
     },
     panels: {
       perTab: within(panels.perTab, PANELS_PER_TAB.min, PANELS_PER_TAB.max, d.panels.perTab),
@@ -261,7 +280,8 @@ export function normalizePreferences(value: unknown): Preferences {
     startupView:
       typeof raw.startupView === 'string' && /^[a-z]{2,20}$/.test(raw.startupView) ? raw.startupView : 'home',
     searchEngine: oneOf(SEARCH_ENGINES, raw.searchEngine, d.searchEngine),
-    chatOpensAt: oneOf(CHAT_OPENS, raw.chatOpensAt, d.chatOpensAt)
+    chatOpensAt: oneOf(CHAT_OPENS, raw.chatOpensAt, d.chatOpensAt),
+    chatWidth: oneOf(CHAT_WIDTHS, raw.chatWidth, d.chatWidth)
   }
 }
 

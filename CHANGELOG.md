@@ -4,6 +4,22 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Chat width on wide panels.** Settings → Layout and shortcuts → **Chat width** lets a chat message take more of a wide panel: **Wide** allows 96% of the width and **Full** 100%, while **Standard** keeps today's 88% and stays the default.
+- **Hide unused views from the sidebar.** Settings → Layout and shortcuts → **Views in the sidebar** hides a view you do not use. The view stays reachable from the command palette and its shortcut. Dashboard and Settings cannot be hidden.
+- **Back and forward between views.** Two buttons in the title bar, and Alt+Shift+← and Alt+Shift+→, go back to the previous view and forward again. In a text field, the code editor and a terminal the keys keep their usual meaning.
+- **Preview images and open PDF files.** An image (PNG, JPEG, GIF, WebP, BMP, SVG, ICO or AVIF) opened from the file tree is shown in the Code view instead of the note that the file is too large or binary, and follows the file when it changes. An SVG opens as its source with a switch to the preview, where it is shown as an image, so a script in it does not run. For a PDF the view has **Open the PDF**, which opens it in the system's PDF reader. Images over 25 MB are not previewed.
+- **Save a file from the app.** The context menu of a file in the file tree has **Save as…**, which copies the file, including a binary file, to a folder you choose.
+- **Labels on sessions.** A session in the Agents view can get one short label from the tag button on its row. The label shows on the row, and the list of sessions can be filtered by it.
+- **Reply to one earlier answer.** **Reply** on an agent answer puts a **Replying to** bar above the composer that names the answer, and the next message sent in that chat carries the answer as a quote, so in a long chat it is clear which answer a message is about. The bar can be cancelled.
+- **Reference another project from the composer.** **Another project…** in the attach menu of the chat composer lists the other projects. The chosen project folder is attached to the draft as a folder, so the agent can read it; for Claude Code the folder is added to the folders the agent may use, so it can read there and, when the chat may edit files, also edit.
+- **Shell commands from the chat.** A message that starts with `!` in the chat composer runs as a shell command in a terminal of the chat's folder, and the chat shows the command, its output and a non-zero exit code. A command you did not type yourself, such as a pasted or suggested one, is first shown in full with its folder and runs only after you confirm it. Neither the command nor its output is sent to the agent or to a remote or guest view, and keys in both are masked in the chat. A command that runs longer than two minutes is stopped, and so is one whose chat is closed.
+- **A row where the model or the effort changes.** When the model or the reasoning effort of a chat is switched, the chat shows a small row at that place that names the old and the new value.
+- **Mermaid diagrams.** A code block marked `mermaid` in a Markdown preview or in a document is drawn as a diagram, in the light or dark theme of the app, with its code one click below. It is drawn apart from the interface and shown as an image, so nothing in a diagram can run and a very large one cannot freeze the window. Mermaid is loaded only when a page has such a block. A block with a syntax error stays a code block, with the error under it.
+- **Instructions for chat titles.** A setting next to the model for short texts adds your own instruction to how chat titles are written, for example to start with the project name or to write in English.
+- **Drag a file out of the app.** A file in the file tree of the Code view can be dragged into the file manager or another app. The other app gets a copy of the file, and the project file stays where it is.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

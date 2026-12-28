@@ -16,15 +16,20 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
+  useState,
   type ComponentType,
   type CSSProperties,
   type ReactNode,
   type Ref
 } from 'react'
+import { createPortal } from 'react-dom'
 import { Input, Select as KitSelect, Switch as KitSwitch, type InputProps } from '@skribly/ui/forms'
 import type { AgentId, Severity } from '@shared/types'
 import { renderMarkdown } from '../lib/markdown'
+import { isMermaidClass } from '../lib/mermaid'
+import { MermaidBlock } from './MermaidBlock'
 import { Modal as KitModal } from '@skribly/ui/overlays'
 
 const FOCUSABLE =
@@ -254,9 +259,37 @@ export function Choice<V extends string = string>({
   )
 }
 
-export const Markdown = ({ text }: { text: string }) => (
-  <div className="markdown" dangerouslySetInnerHTML={{ __html: renderMarkdown(text) }} />
-)
+interface MermaidSlot {
+  host: HTMLElement
+  pre: Element
+  source: string
+}
+
+export function Markdown({ text }: { text: string }) {
+  const root = useRef<HTMLDivElement>(null)
+  const html = useMemo(() => renderMarkdown(text), [text])
+  const [slots, setSlots] = useState<MermaidSlot[]>([])
+  useLayoutEffect(() => {
+    const blocks = /language-mermaid/i.test(html) ? root.current?.querySelectorAll('pre > code') : undefined
+    const found = Array.from(blocks ?? [])
+      .filter((code) => isMermaidClass(code.className))
+      .flatMap((code): MermaidSlot[] => {
+        const pre = code.parentElement
+        return pre ? [{ host: document.createElement('div'), pre, source: code.textContent ?? '' }] : []
+      })
+    for (const { host, pre } of found) pre.replaceWith(host)
+    setSlots((old) => (old.length || found.length ? found : old))
+    return () => {
+      for (const { host, pre } of found) host.replaceWith(pre)
+    }
+  }, [html])
+  return (
+    <>
+      <div ref={root} className="markdown" dangerouslySetInnerHTML={{ __html: html }} />
+      {slots.map(({ host, source }, i) => createPortal(<MermaidBlock source={source} />, host, String(i)))}
+    </>
+  )
+}
 
 export const Spinner = () => <span className="spinner" role="status" aria-label="Ładowanie" />
 

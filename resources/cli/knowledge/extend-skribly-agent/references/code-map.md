@@ -48,6 +48,7 @@ One module per feature of the main process.
 - `attention.ts`: Keeps the attention inbox of the main process: one small mark per agent session that needs the person.
 - `auto-compact.ts`: Compacts a large Claude Code session by itself when Settings → Agents → "Kompaktuj sam" (autoCompact) is on.
 - `chat-secrets.ts`: The secrets a person stores from the chat composer.
+- `chat-shell.ts`: Runs a shell command typed in the chat composer in a terminal of the chat's folder and returns its output.
 - `chat-stash.ts`: Stores half-written chat drafts (text and attachment paths) in the app data folder.
 - `chat.ts`: Maintains chat messages and command state for agent sessions.
 - `cli-auto-update.ts`: Updates the CLIs of installed agents by itself when Settings → Agents → "Aktualizuj CLI agentów automatycznie" (autoUpdateAgents, off by default) is on.
@@ -70,6 +71,7 @@ One module per feature of the main process.
 - `docker.ts`: Manages Docker based development environments for projects.
 - `docs.ts`: Manages project documentation generated or maintained by Skribly agents.
 - `documents.ts`: The Documents view's reader: the README and the changelog at the top of the project, the Markdown files of the `.docs/` and `docs/` folders as a tree, and the decision records (the Markdown files of a folder named `adr`, also at the top or under `doc/`) with their number, title, status and date.
+- `drag-out.ts`: Drags a file of a project out of the app into the file manager or another app.
 - `extension-build.ts`: Builds a plugin from a wish (.docs/adr/0005-extension-runtime-and-review.md): writes the brief into the plugin's folder from the versioned template, commits it into the app's plugin repository, and starts one of the person's coding agents as a pane in that folder with the brief as its first prompt, under a guard: Claude Code gets a settings file of the build whose pre-tool hook (resources/hooks/extension-guard.mjs) allows edits only inside the folder and only the plugin's tests and reading commands (asking the person before it runs the plugin's code, and then running it through the OS sandbox runner of resources/hooks/plugin-sandbox-run.mjs; the rules file names the sandbox found when the build started, which the pane shows), project settings switched off (`--setting-sources user`, so a settings file the agent might plant in the folder is never read) and a fixed session id, so its cost is read from its own session file; Codex runs in its workspace-write sandbox with approvals on request, no network and no AGENTS.md read from the folder.
 - `extension-migrate.ts`: Moves the app's own extension files forward after an update (.docs/adr/0005-extension-runtime-and-review.md, "Updates"), once at start, before the plugin service reads them: `extensions/plugin-grants.json` (format 1: a `version` and a `plugins` map; the format 0 of a hand-written or early file has the map without the version, or the plugins at the top level), `extensions/index.json` of the Extensions tab (format 2 has the per-project switches; a format 1 file gets an empty switch map, which is what the reader made of it anyway) and the layout of `plugin-repos/` (format 1, marked by `plugin-repos/layout.json`; the repositories themselves stay as they are).
 - `extension-profiles.ts`: The extension profiles as the "Extend the Agent" view uses them (.docs/adr/0005-extension-runtime-and-review.md, "Profiles"), over the plain-file store of profiles-store.ts and the plugin service.
@@ -262,9 +264,11 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
 - `chat-queue.ts`: Pure helpers for the queue of a chat: moving a waiting message up or down, and taking one out to send it now.
 - `chat-quote.ts`: Pure helpers for quoting something in the next prompt: a span of an agent answer becomes a Markdown blockquote, and lines of a file or of a diff become a code block under their path and line range.
+- `chat-reply.ts`: Reply to one earlier answer: the Reply action on an agent answer marks that answer for the next message, and the sent message carries the answer as a Markdown blockquote under a short lead, so in a long chat it is clear which answer the message is about.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
 - `chat-scroll.ts`: When a chat thread follows its end.
 - `chat-secrets.ts`: Secrets of a chat message.
+- `chat-shell.ts`: Shell commands from the chat composer: a message that starts with `!` is a command, not a prompt for the agent.
 - `chat-stash.ts`: Pure helpers for the chat composer stash: a short list of half-written prompts and their attachments, capped so the file in the app data folder stays small.
 - `chat-steer.ts`: Pure helpers for steering a follow-up into a running turn: inject when the agent process accepts it, otherwise keep the message on the existing chat queue.
 - `chat-turns.ts`: Where a jump to the previous or next message of the person lands in a chat thread.
@@ -284,6 +288,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `extension-build.ts`: Pure parts of building a plugin from a wish (.docs/adr/0005-extension-runtime-and-review.md): the agents that can build under a guard (Claude Code with the app's pre-tool hook, Codex in its workspace sandbox), the safe bounds of the time limit and the cost budget, the plugin name suggested from the wish, the brief written from the versioned template resources/extension-brief.md, and the clock of a running build: tick says whether the build goes on or stops because the time or the budget is spent; a Claude Code build also names the sandbox its approved code runs get.
 - `extension-plugins.ts`: What the interface sees of a plugin of the extension API (.docs/adr/0005-extension-runtime-and-review.md): its name, the typed manifest or the problems that keep it from loading, whether the person enabled it, whether it changed since then, what was granted, whether it runs now, its last error and its last log lines (its own lines and every refusal of the broker); the review adds the git tree id of the state it shows (enabling sends it back), the change since the last enabled commit, the folder's history and the run of the plugin's own tests with the protection it ran under (the macOS sandbox profile, bubblewrap, or none and why); a page of a plugin is a view or a settings section, placed by the rectangle of its area in CSS pixels.
 - `file-paths.ts`: Pure helper that joins a project folder and a path inside it with the separator the project folder uses, so a path copied from the file tree can be pasted into a terminal or the file manager.
+- `file-preview.ts`: Which files of the Code view open as a preview instead of as text: images (PNG, JPEG, GIF, WebP, BMP, SVG, ICO and AVIF) and PDF files.
 - `front-matter.ts`: Reads the front matter of a Markdown file (a block of `key: value` lines between two `---` lines at the top) the way skills, rules and prompts are written by hand and by other tools: with a byte order mark, with Windows or old Mac line endings, with spaces after a fence, with quoted values and with folded (`>`) or literal (`|`) blocks.
 - `github-issues.ts`: Pure helpers for GitHub issues returned by the GitHub CLI: a list or a single issue with comments, used by the issues panel in the code view.
 - `hash.ts`: A short hash of a piece of text, to tell two versions of it apart: the diff of a file in the review page and the approval question that is on a pane's screen.
@@ -305,6 +310,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `markdown-table.ts`: The Markdown tables of an agent's answer and the ways to copy one: the GFM pipe tables (a header row, a separator row of one or more dashes with optional colons, then the body rows) found outside code fences, as tab-separated text for a spreadsheet and as a plain HTML table for documents and mail.
 - `merge-request.ts`: The address of the "new merge request" page of a forge, for GitHub and GitLab alike.
 - `missing-folder.ts`: Decides whether a pane starts without its working folder: a local folder that was given but no longer exists, so the pane falls back to the home folder.
+- `model-change.ts`: The small row in the chat where the model or the reasoning effort was switched: it names what changed, from which value to which.
 - `next-prompt.ts`: Suggests the next message of a chat session, on request: the last turns go to a one-shot, read-only agent that answers with a single message the person might send next.
 - `next-waiting.ts`: Picks the next session that waits for the person, for "send and go to the next session that waits".
 - `opencode-provider.ts`: An OpenAI-compatible provider for OpenCode: the checks of what the person types and the provider entry that goes into OpenCode's own configuration.
@@ -387,6 +393,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `usage-limit.ts`: Reads from the bottom of an agent's screen that it stopped on a usage limit, and when the limit resets.
 - `usage.ts`: Pure helpers for the token chart, shared by the main process (which cuts local days) and the renderer (which turns a usage report into chart series).
 - `vcs.ts`: Git accounts (GitHub, GitLab, Bitbucket, Gitea or Forgejo, Azure DevOps) and activity in repositories.
+- `view-history.ts`: Back and forward between the views of the main window.
 - `visual-diff.ts`: The comparison behind the visual regression check (local task "Visual regression after a deploy"): two screenshots as raw bitmaps of four bytes per pixel (the order of the colour channels does not matter as long as both use the same, as Electron's `toBitmap` does), compared pixel by pixel on the colour channels with a tolerance per channel, so antialiasing and compression noise do not count.
 - `visual-pages.ts`: The key pages and widths of a project's visual regression check, as kept in the project settings (ProjectConfig.visualPages and visualWidths).
 - `waiting-tasks.ts`: The tasks that wait for the person, for the "Waiting for you" list next to the agent sessions.
@@ -466,6 +473,7 @@ Shared React components.
 - `LayoutSettings.tsx`: Settings → Układ i skróty: the view shown at start, the sidebar (pinned at start, labels, panel width), the panels of a tab (how many, where a new one stands), the agent panel (open at start, width) and the keyboard shortcuts.
 - `Logo.tsx`: The Skribly Agent mark, drawn by the Logo of @skribly/ui (kind `agent`), the same mark as ui.skribly.pl.
 - `McpHealth.tsx`: The two dialogs behind the buttons of an MCP server row: the health check and the copy of one entry to another agent.
+- `MermaidBlock.tsx`: One Mermaid diagram of a document or a Markdown preview: the drawing as an image, with its source one click below for a screen reader and for copying.
 - `Onboarding.tsx`: This component presents the first steps for setting up a project in Skribly.
 - `OpencodeProvider.tsx`: The OpenCode provider section in Settings: set up an OpenAI-compatible provider (name, API address, the name of the environment variable that holds the key, the models) so OpenCode can use other models.
 - `Palette.tsx`: This component provides the command palette for navigating and performing actions.
@@ -484,6 +492,7 @@ Shared React components.
 - `RemoteViewSettings.tsx`: The Settings card of the remote view in the "Sesje i sterowanie" section.
 - `SessionGroups.tsx`: Named groups of agent sessions in the sidebar of the Agents view, above the projects.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
+- `SessionLabels.tsx`: Labels of agent sessions in the sidebar of the Agents view.
 - `SessionParkAlarms.tsx`: When a timed snooze ends, refresh the attention inbox so the session is listed again without a click.
 - `SessionParkControls.tsx`: Pin and snooze controls for one agent session, used on the session list and the overview cards.
 - `SessionWindow.tsx`: One agent session in a window of its own: its terminal or ACP conversation, the approval bar and the toolbar, with the files its folder changed beside it.
@@ -572,6 +581,9 @@ Renderer helpers, the IPC proxy and the demo API.
 - `mark-seen.ts`: Marks a finished or unseen session as looked at while its pane is on screen and the window has the focus, unless the person marked it as unseen and has not opened it anew (unread.ts).
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions.
 - `mask.ts`: Hides secrets, account details and pairing codes in the window while the person shares or records the screen (setting maskPrivate).
+- `mermaid-draw.ts`: Turns the text of a Mermaid diagram into an SVG, and the SVG into the address of an image.
+- `mermaid.ts`: Draws the Mermaid diagrams of rendered Markdown.
+- `mermaid.worker.ts`: The worker that draws Mermaid diagrams, one at a time, away from the window's own thread (mermaid.ts starts it and stops it when a diagram takes too long).
 - `mock-cast.ts`: The shared demo cast of Skribly as the demo mode uses it: the people, projects and labels of demo-cast.json, the Agent's copy of core's cast (scripts/demo-cast.mjs writes it, test/demo-cast.test.ts compares it with core).
 - `mock-docs.ts`: Demo data of the Documents view: the demo project's README (the one the Code view shows), a changelog with its unreleased part below a release, a small `.docs/` folder with a how-to page, a reference page with a diagram and three decision records.
 - `mock-drafts.ts`: Demo data of the task drafts and the background start queue: WEB-142 comes with an estimate and a merge request draft, saved drafts are kept in memory, and queued starts finish after a short pause, as the app's queue would.

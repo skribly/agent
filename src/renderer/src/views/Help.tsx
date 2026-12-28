@@ -229,6 +229,8 @@ export default function Help() {
               ['Skrzynka uwagi', [shortcutKeys(keys.inbox)]],
               ['Zwiń lub rozwiń pasek boczny', [shortcutKeys(keys.sidebar)]],
               ['Zamknij okno dialogowe albo paletę', [['Esc']]],
+              ['Poprzedni widok', [shortcutKeys('alt+shift+left')]],
+              ['Następny widok', [shortcutKeys('alt+shift+right')]],
               ...(keys.viewDigits ? NAV.slice(0, 9) : []).map((n, i): [string, string[][]] => [
                 n.label,
                 [shortcutKeys(`mod+${i + 1}`)]

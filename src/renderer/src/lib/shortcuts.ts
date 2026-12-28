@@ -5,7 +5,8 @@
  * Shortcut notation depends on the system: symbols on macOS, "Ctrl+Shift+F" elsewhere. mod is the Command
  * key on macOS and Ctrl elsewhere; ctrl is always the Control key. On macOS modifiers go in the system order
  * with the key last. Keys can be split into separate labels, and sequences after a comma work, for example
- * "ctrl+b, v". The agent panel prefix (like tmux) is always Control+B.
+ * "ctrl+b, v". The agent panel prefix (like tmux) is always Control+B. inTextField tells a shortcut that also moves or
+ * selects text (Option+Shift+arrow) to leave the key to the field, the editor or the terminal it was pressed in.
  */
 
 import { isMac } from './api'
@@ -59,5 +60,10 @@ export function formatShortcut(spec: string): string {
     .map((chord, i) => (i > 0 && !chord.includes('+') ? chord : shortcutKeys(chord).join(isMac ? '' : '+')))
     .join(', ')
 }
+
+export const inTextField = (target: EventTarget | null): boolean =>
+  Boolean(
+    (target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"], .monaco-editor, .xterm')
+  )
 
 export const PREFIX = formatShortcut('ctrl+b')

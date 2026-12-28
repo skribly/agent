@@ -31,12 +31,13 @@ import {
   Undo2,
   X
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { GitCommit, Project } from '@shared/types'
 import { api } from '../../lib/api'
 import { formatShortcut } from '../../lib/shortcuts'
 import { isMarkdownFile } from '@shared/markdown-preview'
 import { htmlSandbox, isHtmlFile } from '@shared/html-preview'
+import { filePreviewKind, isSvgFile } from '@shared/file-preview'
 import { attempt } from '../../store/app'
 import { CommitDiffTab } from './CommitFiles'
 import { DiffReview } from './DiffReview'
@@ -126,6 +127,28 @@ export function EditorArea({
   const { tabs, active, reveal, cursor, activate, patch, set } = useCode()
   const tab = tabs.find((t) => t.id === active)
   const model = tab?.kind === 'file' && tab.loaded && !tab.tooLarge ? getModel(projectId, tab.path) || null : null
+  const mediaKind = tab?.kind === 'file' ? filePreviewKind(tab.path) : undefined
+  const media = tab?.kind === 'file' && isSvgFile(tab.path) && !tab.preview ? undefined : mediaKind
+  const mediaPath = tab?.kind === 'file' && media === 'image' ? tab.path : ''
+  const mediaVersion = tab?.kind === 'file' ? tab.stat?.mtimeMs : undefined
+  const [mediaPreview, setMediaPreview] = useState<{
+    path: string
+    version?: number
+    url?: string
+    tooLarge?: boolean
+  }>()
+  useEffect(() => {
+    if (!mediaPath) return undefined
+    let alive = true
+    api.filePreview(projectId, mediaPath).then(
+      (result) => alive && setMediaPreview({ path: mediaPath, version: mediaVersion, ...result }),
+      () => alive && setMediaPreview({ path: mediaPath, version: mediaVersion })
+    )
+    return () => {
+      alive = false
+    }
+  }, [mediaPath, mediaVersion, projectId])
+  const mediaShown = mediaPreview?.path === mediaPath ? mediaPreview : undefined
 
   useEffect(() => {
     if (!tab || tab.kind !== 'file' || tab.loaded) return
@@ -371,7 +394,7 @@ export function EditorArea({
               >
                 <ExternalLink />
               </IconButton>
-              {(isMarkdownFile(tab.path) || isHtmlFile(tab.path)) && (
+              {(isMarkdownFile(tab.path) || isHtmlFile(tab.path) || isSvgFile(tab.path)) && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -466,6 +489,7 @@ export function EditorArea({
         </div>
         {tab?.kind === 'file' &&
           tab.preview &&
+          !mediaKind &&
           tab.loaded &&
           !tab.tooLarge &&
           tab.external !== 'deleted' &&
@@ -493,7 +517,35 @@ export function EditorArea({
             <Spinner />
           </div>
         )}
-        {tab?.kind === 'file' && tab.tooLarge && (
+        {tab?.kind === 'file' && media && (
+          <div className="file-preview" style={{ position: 'absolute', inset: 0, background: 'var(--bg)' }}>
+            {mediaShown?.url && (
+              <img
+                src={mediaShown.url}
+                alt={tab.path}
+                style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+              />
+            )}
+            {media === 'pdf' && (
+              <Empty icon={<File />} title={tab.path} text="Dokument PDF otwiera się w programie do plików PDF.">
+                <Button onPress={() => void attempt(() => api.filePdfOpen(projectId, tab.path))}>Otwórz PDF</Button>
+              </Empty>
+            )}
+            {media === 'image' && !mediaShown && (
+              <div className="empty">
+                <Spinner />
+              </div>
+            )}
+            {mediaShown && !mediaShown.url && (
+              <Empty
+                icon={<File />}
+                title={mediaShown.tooLarge ? 'Plik jest za duży do podglądu' : 'Nie udało się pokazać pliku'}
+                text="Otwórz go w swoim edytorze."
+              />
+            )}
+          </div>
+        )}
+        {tab?.kind === 'file' && tab.tooLarge && !media && (
           <div style={{ position: 'absolute', inset: 0, background: 'var(--bg)' }}>
             <Empty icon={<File />} title="Plik jest za duży albo binarny" text="Otwórz go w swoim edytorze." />
           </div>
