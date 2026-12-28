@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toggleItemLabel } from '@shared/labels'
+import { activeProjects } from '@shared/project-archive'
 import { paletteSession } from '@shared/palette-session'
 import { hourFromNow, isPinned, isSettled, isSnoozed } from '@shared/session-park'
 import { useLayout } from '../store/layout'
@@ -81,7 +82,7 @@ export function Palette() {
         icon: n.icon,
         run: () => state.setView(n.id)
       })
-    for (const p of state.projects)
+    for (const p of activeProjects(state.projects))
       list.push({
         id: `project:${p.id}`,
         group: 'Projekty',

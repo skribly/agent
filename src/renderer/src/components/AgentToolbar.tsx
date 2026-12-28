@@ -32,6 +32,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AgentCommand, AgentId, AgentModel, AgentToolbox, ClaudePlugin } from '@shared/types'
 import { annotatedName, isImagePath } from '@shared/image-annotate'
+import { activeProjects } from '@shared/project-archive'
 import { tr } from '../i18n'
 import { api } from '../lib/api'
 import { ImageAnnotate } from './ImageAnnotate'
@@ -336,7 +337,7 @@ export function AttachButton({
 }) {
   const [windows, setWindows] = useState(false)
   const [projectsOpen, setProjectsOpen] = useState(false)
-  const projects = useApp((s) => s.projects).filter((p) => p.id !== projectId)
+  const projects = activeProjects(useApp((s) => s.projects)).filter((p) => p.id !== projectId)
   const pick = (kind: 'files' | 'folder', close: () => void) =>
     void attempt(async () => {
       close()

@@ -6,6 +6,7 @@
 import { Bot, Clock, FolderGit2, FolderPlus, GitCommitHorizontal, ListTodo, PlayCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { CostSummary, DashboardData } from '@shared/types'
+import { activeProjects } from '@shared/project-archive'
 import { AgentAvatar, Empty } from '../components/ui'
 import { Onboarding } from '../components/Onboarding'
 import { TokenChart } from '../components/TokenChart'
@@ -22,7 +23,8 @@ import { attempt, useApp } from '../store/app'
 import { Button } from '@skribly/ui/actions'
 
 export function Home() {
-  const { agents, projects, terminals, setView, set, refreshProjects, setProject } = useApp()
+  const { agents, projects: all, terminals, setView, set, refreshProjects, setProject } = useApp()
+  const projects = activeProjects(all)
   const [data, setData] = useState<DashboardData>()
   const activity = useActivity()
   const [vcsAccounts, setVcsAccounts] = useState<number>()

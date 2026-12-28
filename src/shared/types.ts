@@ -290,6 +290,7 @@ export interface Project {
   color: string
   addedAt: string
   pinned?: boolean
+  archived?: boolean
   config: ProjectConfig
 }
 
@@ -1309,7 +1310,10 @@ export interface Api {
 
   projectsList(): Promise<Project[]>
   projectAdd(path?: string): Promise<Project | null>
-  projectUpdate(id: string, patch: Partial<Pick<Project, 'name' | 'color' | 'pinned' | 'config'>>): Promise<Project>
+  projectUpdate(
+    id: string,
+    patch: Partial<Pick<Project, 'name' | 'color' | 'pinned' | 'archived' | 'config'>>
+  ): Promise<Project>
   projectRepos(projectId: string): Promise<{ repos: ProjectRepo[]; selected: string; cwd: string }>
   projectSelectRepo(projectId: string, key: string): Promise<{ repos: ProjectRepo[]; selected: string; cwd: string }>
   projectRemove(id: string): Promise<void>

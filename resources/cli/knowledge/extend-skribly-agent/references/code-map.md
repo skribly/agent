@@ -341,6 +341,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `private-text.ts`: Finds what should not be seen on a shared screen in a piece of text: secrets (the patterns of additions.ts), e-mail addresses, one-time codes on a line that speaks of a code, and the names of the person's accounts given by the caller.
 - `production-error.ts`: Pure helpers for a grouped production error: parse the report, pick files from a stack, and suggest a commit range that may have introduced it.
 - `project-actions.ts`: Reads the checked-in project actions: a `.skribly/actions.json` file in the repository that names the command which prepares a new worktree (`setup`) and the one that tidies it when a task's worktree is released (`settle`).
+- `project-archive.ts`: Pure rules for archived projects, shared by the main process, the renderer and tests.
 - `project-profile.ts`: The project profile of `.skribly/project.json` as the Agent reads it, in place of the old "adapt" step that had an agent rewrite the installed skills.
 - `project-repos.ts`: Pure helpers for a project that spans several repositories: the main folder plus extra repos, a picker key, and grouping of changes by repository.
 - `prompt-history.ts`: Recalls the prompts a person sent earlier in a chat with the up and down arrows in an empty composer.
@@ -485,6 +486,7 @@ Shared React components.
 - `PrefRow.tsx`: One row of Settings for a choice of src/shared/preferences.ts: the title and hint, the control and a reset button that writes the default back (disabled while the default is in place).
 - `PrivacySettings.tsx`: This component renders the privacy sheet in Settings: the switch "no network calls by the app", the per-agent answers for reading history files, and the lists of network calls, folders and local ports.
 - `ProductionErrorPanel.tsx`: A panel that takes a grouped production error, shows the suspected commit range, starts an agent to propose a fix, and can open a draft pull request.
+- `ProjectArchive.tsx`: The archived projects in Settings → Projects: a list under the active ones with a button that brings a project back and one that takes it off the list for good.
 - `ProjectProfile.tsx`: The project profile dialog of the Skills view: what `agent-skills init` wrote to `.skribly/project.json` (stack, commands, conventions) and the workflow file, as the Agent reads them and adds them to every task's TASK.md.
 - `ProjectSkills.tsx`: The skills of the open workspace, as the agent-skills CLI sees them.
 - `PromptSuggest.tsx`: Prompt suggestions while the person types to an agent, and the library of saved prompts.
@@ -561,6 +563,7 @@ Zustand stores of the renderer.
 - `composer-door.ts`: The one door for text that enters a chat composer without being typed: a paste, a quote, a prompt put back by a rewind, a saved prompt, a suggestion or a restored draft.
 - `hand-over.ts`: The check before a text goes to an agent without passing a chat composer: code and review notes sent from the Code view, a plan item or a document, audit findings, a guest's proposal, a tracker message, the first prompt of a new session, the broadcast field and the message field of an ACP pane.
 - `layout.ts`: This module stores the renderer layout state, including panels, docking, and view dimensions.
+- `project-archive.ts`: Archiving a project and bringing it back, for the places in the interface that offer it.
 
 ## `src/renderer/src/lib/`
 

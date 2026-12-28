@@ -72,6 +72,7 @@ import { canSuggest } from '@shared/next-prompt'
 import { promptHistory, stepPromptHistory } from '@shared/prompt-history'
 import { draftWithPath, tooLargeToAttach } from '@shared/large-attachment'
 import { attachPatch } from '@shared/scratch-chat'
+import { activeProjects } from '@shared/project-archive'
 import { Select } from '@skribly/ui/forms'
 import {
   addMention,
@@ -510,7 +511,7 @@ export function ChatApproval({ chat }: { chat: Chat }) {
 }
 
 function ScratchAttach({ chat }: { chat: Chat }) {
-  const projects = useApp((s) => s.projects)
+  const projects = activeProjects(useApp((s) => s.projects))
   const patch = useChats((s) => s.patch)
   if (!projects.length) return null
   return (

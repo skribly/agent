@@ -10,6 +10,7 @@
 import { FilePlus2, Inbox, ListTodo, Play, Plus, RefreshCw, Search, Settings2, Tag } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AgentId, LocalTask, Task, TrackerAccount, TrackerChange } from '@shared/types'
+import { activeProjects } from '@shared/project-archive'
 import { AgentAvatar, Empty, Markdown, Modal, RefInput, Spinner } from '../components/ui'
 import { api, on } from '../lib/api'
 import { ago } from '../lib/format'
@@ -69,7 +70,7 @@ function StartTask({ task, onClose }: { task: Task; onClose: () => void }) {
   const [agent, setAgent] = useState<AgentId>(
     installed.find((a) => a.id === settings?.defaultAgent)?.id || installed[0]?.id || 'claude'
   )
-  const [project, setProject] = useState(projectId || projects[0]?.id || '')
+  const [project, setProject] = useState(projectId || activeProjects(projects)[0]?.id || '')
   const [branch, setBranch] = useState(true)
   const [worktree, setWorktree] = useState(false)
   const info = useStageInfo(task, project)
@@ -139,7 +140,7 @@ function StartTask({ task, onClose }: { task: Task; onClose: () => void }) {
       </p>
       <Select
         label="Projekt"
-        items={projects.map((p) => ({ id: p.id, label: p.name }))}
+        items={activeProjects(projects, project).map((p) => ({ id: p.id, label: p.name }))}
         selectedKey={project}
         onSelectionChange={(k) => setProject(String(k))}
       />
