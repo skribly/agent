@@ -118,14 +118,14 @@ understood and the preview says so.
 
 ### What is read from the agents
 
-| Agent       | Rules                                | Commands (as prompts)                  | Skills                        | MCP entries                                  |
-| ----------- | ------------------------------------ | -------------------------------------- | ----------------------------- | -------------------------------------------- |
-| Claude Code | `~/.claude/CLAUDE.md`                | `~/.claude/commands/*.md`              | `~/.claude/skills/*/SKILL.md` | `mcpServers` in `~/.claude.json`             |
-| Codex       | `~/.codex/AGENTS.md`                 | `~/.codex/prompts/*.md`                | `~/.codex/skills/*/SKILL.md`  | `[mcp_servers.*]` in `~/.codex/config.toml`  |
-| Cursor      | `~/.cursor/rules/*.mdc`, `*.md`      | `~/.cursor/commands/*.md`              |                               | `mcpServers` in `~/.cursor/mcp.json`         |
-| Gemini CLI  | `~/.gemini/GEMINI.md`                | `~/.gemini/commands/*.toml` (`prompt`) |                               | `mcpServers` in `~/.gemini/settings.json`    |
-| OpenCode    | `~/.config/opencode/AGENTS.md`       | `~/.config/opencode/command/*.md`      | `~/.config/opencode/skill/*`  | `mcp` in `~/.config/opencode/opencode.json`  |
-| Copilot     | `~/.copilot/copilot-instructions.md` |                                        |                               | `mcpServers` in `~/.copilot/mcp-config.json` |
+| Agent       | Rules                                | Commands (as prompts)                                                 | Skills                        | MCP entries                                  |
+| ----------- | ------------------------------------ | --------------------------------------------------------------------- | ----------------------------- | -------------------------------------------- |
+| Claude Code | `~/.claude/CLAUDE.md`                | `~/.claude/commands/*.md`                                             | `~/.claude/skills/*/SKILL.md` | `mcpServers` in `~/.claude.json`             |
+| Codex       | `~/.codex/AGENTS.md`                 | `~/.codex/prompts/*.md`                                               | `~/.codex/skills/*/SKILL.md`  | `[mcp_servers.*]` in `~/.codex/config.toml`  |
+| Cursor      | `~/.cursor/rules/*.mdc`, `*.md`      | `~/.cursor/commands/*.md`                                             |                               | `mcpServers` in `~/.cursor/mcp.json`         |
+| Gemini CLI  | `~/.gemini/GEMINI.md`                | `~/.gemini/commands/*.toml` (`prompt`)                                |                               | `mcpServers` in `~/.gemini/settings.json`    |
+| OpenCode    | `~/.config/opencode/AGENTS.md`       | `~/.config/opencode/command/*.md`, `~/.config/opencode/commands/*.md` | `~/.config/opencode/skill/*`  | `mcp` in `~/.config/opencode/opencode.json`  |
+| Copilot     | `~/.copilot/copilot-instructions.md` |                                                                       |                               | `mcpServers` in `~/.copilot/mcp-config.json` |
 
 A file that is not there is skipped, so the list follows what is installed. Only your home folder is read (not
 `CLAUDE_CONFIG_DIR` or `CODEX_HOME`).
