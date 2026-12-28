@@ -5,7 +5,7 @@
  * SessionLabelFilter lists the labels in use and limits the list to the sessions with the chosen label.
  */
 import { Tag } from 'lucide-react'
-import { SESSION_LABEL_MAX, sessionLabel } from '@shared/session-park'
+import { labelsInUse, SESSION_LABEL_MAX, sessionLabel } from '@shared/session-park'
 import { Input } from '@skribly/ui/forms'
 import { useState } from 'react'
 import { attempt, useApp } from '../store/app'
@@ -16,7 +16,7 @@ export function SessionLabelMenu({ id, onMove }: { id: string; onMove: () => voi
   const parks = useApp((s) => s.parks)
   const current = parks[id]?.label
   const [draft, setDraft] = useState('')
-  const names = [...new Set(Object.values(parks).flatMap((p) => p.label ?? []))].toSorted((a, b) => a.localeCompare(b))
+  const names = labelsInUse(parks)
   const set = (label: string | null) => {
     onMove()
     void attempt(() => parkSessions([id], { label }))
@@ -79,7 +79,7 @@ export function SessionLabelBadge({ id }: { id: string }) {
 
 export function SessionLabelFilter({ value, onChange }: { value: string; onChange: (label: string) => void }) {
   const parks = useApp((s) => s.parks)
-  const names = [...new Set(Object.values(parks).flatMap((p) => p.label ?? []))].toSorted((a, b) => a.localeCompare(b))
+  const names = labelsInUse(parks)
   if (!names.length) return null
   return (
     <fieldset className="session-label-filter" aria-label="Filtruj sesje według etykiety">

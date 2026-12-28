@@ -47,6 +47,12 @@ export const sessionLabel = (value: unknown): string | undefined =>
     ? value.replace(/\s+/g, ' ').trim().slice(0, SESSION_LABEL_MAX).trim() || undefined
     : undefined
 
+export const labelsInUse = (parks: SessionParks): string[] =>
+  [...new Set(Object.values(parks).flatMap((p) => p.label ?? []))].toSorted((a, b) => a.localeCompare(b))
+
+export const activeLabel = (parks: SessionParks, chosen: string): string =>
+  labelsInUse(parks).includes(chosen) ? chosen : ''
+
 export const groupName = (value: unknown): string | undefined =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, GROUP_NAME_MAX).trim() || undefined : undefined
 

@@ -69,7 +69,7 @@ import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionP
 import { SessionGroupMenu, SessionGroups } from '../components/SessionGroups'
 import { SessionLabelBadge, SessionLabelFilter, SessionLabelMenu } from '../components/SessionLabels'
 import { canMarkUnread, isUnread, releaseUnread, setUnread } from '../lib/unread'
-import { isAway, isSettled, sortByParkThen } from '@shared/session-park'
+import { activeLabel, isAway, isSettled, sortByParkThen } from '@shared/session-park'
 import { ApprovalBar } from '../components/ApprovalBar'
 import { PaneMessages } from '../components/PaneMessages'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
@@ -1345,7 +1345,8 @@ export default function Agents() {
     now,
     () => 0
   )
-  const [labelFilter, setLabelFilter] = useState('')
+  const [chosenLabel, setLabelFilter] = useState('')
+  const labelFilter = activeLabel(parks, chosenLabel)
   const shownRows = labelFilter ? rows.filter((row) => parks[row.id]?.label === labelFilter) : rows
   const sessionsIn = (key: string) => shownRows.filter((row) => row.ws === key && !parks[row.id]?.group)
   const groups = projects.map((p) => ({

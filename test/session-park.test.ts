@@ -5,6 +5,8 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  activeLabel,
+  labelsInUse,
   compactPark,
   groupName,
   sessionLabel,
@@ -145,5 +147,12 @@ describe('session labels', () => {
 
   it('reads a stored label and ignores a damaged one', () => {
     expect(sanitizeParks({ a: { label: ' docs ' }, b: { label: 7 } })).toEqual({ a: { label: 'docs' } })
+  })
+
+  it('lists the labels in use and drops a filter whose label is gone', () => {
+    const parks = { a: { label: 'review' }, b: { label: 'docs' }, c: { label: 'review' }, d: { pinned: true } }
+    expect(labelsInUse(parks)).toEqual(['docs', 'review'])
+    expect(activeLabel(parks, 'docs')).toBe('docs')
+    expect(activeLabel({ a: { label: 'review' } }, 'docs')).toBe('')
   })
 })
