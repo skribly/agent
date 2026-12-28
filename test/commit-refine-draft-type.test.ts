@@ -1,12 +1,15 @@
 /*
  * Tests of commitRefine, called through the IPC dispatcher: a draft that is not a text is refused with
- * "Niepoprawna wiadomość commita." before any agent runs, instead of "draft.trim is not a function". The project
- * is a folder that is not a git repository, so a draft that passes the check fails later on git, before any agent runs.
+ * "Niepoprawna wiadomość commita." before any agent runs, instead of "draft.trim is not a function". The run of
+ * the agent is replaced, so the test never starts a coding agent that is installed on the machine.
  */
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as Headless from '../src/main/services/headless'
+
+const { runHeadless } = vi.hoisted(() => ({ runHeadless: vi.fn<typeof Headless.runHeadless>() }))
 
 vi.mock('electron', async () => {
   const base = await import('./helpers/electron')
@@ -24,12 +27,21 @@ vi.mock('electron-updater', () => ({
   default: { autoUpdater: { on: () => undefined } },
   autoUpdater: { on: () => undefined }
 }))
+vi.mock('../src/main/services/headless', async (actual) => ({
+  ...(await actual<typeof Headless>()),
+  runHeadless
+}))
 const { registerIpc } = await import('../src/main/ipc')
 const { addProject } = await import('../src/main/services/projects')
 
 let projectId = ''
 beforeAll(async () => {
   projectId = (await addProject(fs.mkdtempSync(path.join(os.tmpdir(), 'refine-')))).id
+})
+
+beforeEach(() => {
+  runHeadless.mockReset()
+  runHeadless.mockResolvedValue({ text: 'fix: y', code: 0 })
 })
 
 registerIpc('file:///app/index.html')
@@ -40,24 +52,19 @@ const invoke = (method: string, args: unknown[]) =>
     args
   )
 
-const message = async (args: unknown[]) => {
-  try {
-    await invoke('commitRefine', args)
-    return ''
-  } catch (e) {
-    return (e as Error).message
-  }
-}
-
 describe('commitRefine draft', () => {
   it('refuses a draft that is not a text', async () => {
     await expect(invoke('commitRefine', [projectId, 'claude', 5])).rejects.toThrow('Niepoprawna wiadomość commita.')
     await expect(invoke('commitRefine', [projectId, 'claude', ['x']])).rejects.toThrow('Niepoprawna wiadomość commita.')
     await expect(invoke('commitRefine', [projectId, 'claude', null])).rejects.toThrow('Niepoprawna wiadomość commita.')
+    expect(runHeadless).not.toHaveBeenCalled()
   })
 
-  it('lets a text draft and no draft through the check', async () => {
-    expect(await message([projectId, 'claude', 'fix: x'])).not.toContain('Niepoprawna')
-    expect(await message([projectId, 'claude', undefined])).not.toContain('Niepoprawna')
+  it('hands a text draft to the agent and starts without one', async () => {
+    await expect(invoke('commitRefine', [projectId, 'claude', 'fix: x'])).resolves.toBe('fix: y')
+    expect(runHeadless.mock.calls[0][0]).toMatchObject({ agent: 'claude', allowEdits: false })
+    expect(runHeadless.mock.calls[0][0].prompt).toContain('fix: x')
+    await expect(invoke('commitRefine', [projectId, 'claude', undefined])).resolves.toBe('fix: y')
+    expect(runHeadless).toHaveBeenCalledTimes(2)
   })
 })
