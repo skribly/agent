@@ -45,6 +45,7 @@ One module per feature of the main process.
 - `app-schedule.ts`: Schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request appears.
 - `approvals.ts`: The link between the places that answer an approval (the pane's buttons through IPC and the buttons of a system notification) and the sessions that own the screens.
 - `attach-folder.ts`: Turns a mixed list of files and folders into the files that can be attached to a message.
+- `attachment-preview.ts`: Reads one attached file for its preview in the window, read only.
 - `attention.ts`: Keeps the attention inbox of the main process: one small mark per agent session that needs the person.
 - `auto-compact.ts`: Compacts a large Claude Code session by itself when Settings → Agents → "Kompaktuj sam" (autoCompact) is on.
 - `chat-secrets.ts`: The secrets a person stores from the chat composer.
@@ -249,6 +250,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `approval-attach.ts`: Builds the short message that follows an approval answer when the person attached files as evidence.
 - `approval.ts`: Reads an approval question off the screen of an agent session that waits for a decision: the question, the command or file it is about, the name of a subagent when the screen names one, and the choices (yes, yes and do not ask again, no) with the keys that answer each of them.
 - `attach-folder.ts`: Which files of a folder can be attached to a chat or a terminal session: the folders that are skipped (dependencies, build output, version control and caches) and the cap, so a large tree does not flood the composer.
+- `attachment-preview.ts`: What the preview of an attached file shows, and the lines that name the attached files under a sent message.
 - `attention.ts`: Rules of the attention inbox, shared by the main process, the renderer and the demo.
 - `authors.ts`: The five authors of Skribly Agent, in the order the project shows them everywhere: the About and authors section of Settings, the authors table of README.md and AUTHORS.md (test/authors.test.ts keeps both files in step with this list).
 - `automation.ts`: Automation levels of a project: for each of commit, push and merge the person picks "ask first" (the default), "do it without asking" or "never".
@@ -280,6 +282,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
 - `concurrency-pools.ts`: Pure helpers for named concurrency pools: each pool caps how many pipeline steps or runs work at once and lets the rest wait in order.
 - `cost.ts`: The cost estimate of token use: pure functions shared by the main process (tray, budgets), the renderer (board, chart, dashboard, toolbar, Settings) and the tests.
+- `csv-table.ts`: Reads a CSV or TSV text into rows for the preview of an attached file.
 - `deep-link.ts`: The "Open in Skribly Agent" link: `skribly://open?tracker=<host>&issue=<KEY>` (with optional `&session=<id>`), plus the legacy `skribly://task/<KEY>` and `skryba://` forms.
 - `diff-notes.ts`: Notes on a diff: the type of one note, the checks that keep a stored note sane, the order the notes are read in and the single message that carries them to an agent.
 - `docker.ts`: This module parses Docker command output and classifies container activity and alerts.
@@ -447,6 +450,7 @@ Shared React components.
 - `AppSidebar.tsx`: The sidebar of the window, built on the kit's SidebarRail: a compact rail with one button per section, the section's panel opening to the side over the content (the pin docks it), and below 900 px a drawer whose levels slide in as screens.
 - `AppearanceSettings.tsx`: This component renders appearance and onboarding preferences.
 - `ApprovalBar.tsx`: The bar under a pane whose agent waits for a decision: the question, the subagent name when the screen names one, the command or file it is about, and a button for each choice the screen offers (yes, yes and do not ask again, no), labelled with the agent's own words.
+- `AttachmentPreview.tsx`: The preview of an attached file, opened from its chip in a draft (AgentToolbar.tsx) or under a sent message: an image, a sound with the system's playback controls, a rendered Markdown file, a CSV or TSV table, highlighted JSON or code, the list of files in a ZIP archive, and a button that opens a PDF in the system's reader.
 - `AttentionInbox.tsx`: The attention inbox of the Agents view and the live region that announces its count.
 - `CardGrid.tsx`: This component lays out a collection of cards as a grid, or as the kit's swipe row in a narrow window.
 - `ChatFind.tsx`: The find bar of an open chat.

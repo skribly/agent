@@ -47,6 +47,7 @@ import { randomUUID } from 'node:crypto'
 import nodePath from 'node:path'
 import { agentToolbox, terminalStats } from './services/agent-tools'
 import { expandAttachments } from './services/attach-folder'
+import { attachmentPdf, attachmentPreview } from './services/attachment-preview'
 import { chatSend, chatSteer, chatSteerState, chatStop } from './services/chat'
 import { chatSecretRemove, chatSecrets, chatSecretSave } from './services/chat-secrets'
 import { chatStashList, chatStashRemove, chatStashSave } from './services/chat-stash'
@@ -625,6 +626,11 @@ const handlers: Api = {
   windowCaptureList: async () => listWindows(windowCaptureDeps()),
   windowCaptureSave: async (id) => captureWindow(windowCaptureDeps(), id),
   imageDataUrl: async (file) => imageDataUrl(file),
+  attachmentPreview: async (file) => attachmentPreview(file),
+  attachmentPdfOpen: async (file) => {
+    const problem = await shell.openPath(attachmentPdf(file))
+    if (problem) throw new Error(problem)
+  },
   vcsCloneUrl: async (opts) => {
     const { url, parentDir, branch } = opts && typeof opts === 'object' ? opts : ({} as Partial<typeof opts>)
     if (

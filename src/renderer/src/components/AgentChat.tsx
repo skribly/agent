@@ -57,6 +57,7 @@ import {
   Trash2,
   X
 } from 'lucide-react'
+import { withoutFileLines } from '@shared/attachment-preview'
 import { replyLabel } from '@shared/chat-reply'
 import { shellCommand, typedText, withoutShell } from '@shared/chat-shell'
 import { modeWithinPolicy } from '@shared/agent-policy'
@@ -125,6 +126,7 @@ import { markdownTables, type MarkdownTable } from '@shared/markdown-table'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { ApprovalBar } from './ApprovalBar'
+import { SentFiles } from './AttachmentPreview'
 import { ShipSession } from './ShipSession'
 import { useChatSecrets } from './ChatSecrets'
 
@@ -238,7 +240,8 @@ const MessageRow = memo(function MessageRow({
     </div>
   ) : (
     <div className={`bubble ${m.role}`}>
-      {m.text || (streaming ? '…' : '')}
+      {(m.files ? withoutFileLines(m.text, m.files) : m.text) || (streaming ? '…' : '')}
+      {m.files && <SentFiles files={m.files} />}
       {m.role === 'agent' && !streaming && <AnswerTables text={m.text} />}
       {m.role === 'agent' && m.text ? <HtmlMessagePreview text={m.text} /> : null}
       {turn !== undefined && (m.role === 'user' || m.text.trim()) ? (

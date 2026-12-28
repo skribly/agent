@@ -478,6 +478,10 @@ project keeps its own conversations, and they return after a restart. Drag the l
 | Remote        | Starts a Claude Code session with Remote Control, in the Agents view.                           |
 | Terminal icon | Continues the same conversation in a terminal.                                                  |
 
+The name on a file chip, in the message box or under a sent message, opens a preview of the file as it is now: an image,
+highlighted code, rendered Markdown, a CSV or TSV table, a sound, or the list of files in a ZIP archive. A PDF opens in
+the system's PDF reader. The preview shows the first megabyte of a long text and never changes or unpacks a file.
+
 Under the message box you see the session time, subagents, context and cost, as far as the agent reports them.
 
 Agent terminals have the same tools in a bar under the pane. They type into the session, so `/model`, `/effort`,
