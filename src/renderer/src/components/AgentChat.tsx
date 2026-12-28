@@ -864,18 +864,16 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       setHistoryAt(null)
       setFiles([])
       setMentions([])
-      await send(
-        chat.id,
-        value,
-        files,
-        mentions.length
+      await send(chat.id, value, files, {
+        reply: !value.startsWith('/'),
+        ...(mentions.length
           ? {
               context: mentionContext(mentions, sessions),
               note: mentions.map(mentionLabel).join(' '),
               model: mentionModel(mentions)
             }
-          : undefined
-      )
+          : {})
+      })
     })
   }
 

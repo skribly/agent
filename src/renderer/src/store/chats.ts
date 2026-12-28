@@ -117,7 +117,7 @@ interface ChatState {
     id: string,
     text: string,
     files?: string[],
-    extra?: { context: string; note: string; model?: string }
+    extra?: { context?: string; note?: string; model?: string; reply?: boolean }
   ) => Promise<void>
   switchAgent: (id: string, agent: AgentId) => boolean
   runShell: (id: string, command: string) => Promise<void>
@@ -181,9 +181,11 @@ export const useChats = create<ChatState>((set, get) => ({
   send: async (id, plain, files = [], extra) => {
     const chat = get().chats.find((c) => c.id === id)
     if (!chat || (!plain.trim() && !files.length)) return
-    const answer = get().replies[id]
-    if (answer !== undefined) get().clearReply(id)
-    let text = withReply(plain, answer)
+    let text = plain
+    if (extra?.reply) {
+      text = withReply(plain, get().replies[id])
+      get().clearReply(id)
+    }
     if (chat.busy && extra?.context) text = `${text}${extra.context}`
     if (chat.busy) {
       const state = await api.chatSteerState(id).catch(() => ({ busy: true, injectable: false }))
