@@ -123,7 +123,7 @@ sequenceDiagram
   participant P as node-pty
   UI->>M: termCreate({ kind: 'claude', cwd, prompt })
   M->>P: spawn($SHELL -l)
-  M->>P: (after 400 ms) type "claude '<prompt>'"
+  M->>P: (once the shell printed output and stayed quiet for 300 ms, at latest 3 s, or 15 s on a remote machine or in WSL) type "claude '<prompt>'"
   P-->>M: data
   M-->>UI: term:data, term:status (working)
   Note over M: 2.5 s of silence
