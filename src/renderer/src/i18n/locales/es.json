@@ -4682,7 +4682,7 @@
   "Rejestr agentów ACP": "Registro de agentes ACP",
   "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Descarga la lista de agentes compatibles con Agent Client Protocol con su origen y una vista previa del comando de instalación (solo como texto). Ningún script se ejecuta automáticamente.",
-  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "Solo cuando abres la lista de agentes ACP en Ajustes.",
+  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach albo w oknie nowej sesji.": "Solo cuando abres la lista de agentes ACP en Ajustes o en la ventana Nueva sesión.",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "Para que puedas elegir agentes que hablan el protocolo ACP.",
   "zatrzymane przez przełącznik": "detenida por el interruptor",
   "Rejestr połączeń (90 dni)": "Registro de conexiones (90 días)",

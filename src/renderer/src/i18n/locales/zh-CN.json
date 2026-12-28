@@ -4682,7 +4682,7 @@
   "Rejestr agentów ACP": "ACP 智能体注册表",
   "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "下载支持 Agent Client Protocol 的智能体列表，以及它们的来源和安装命令预览（仅为文本）。不会自动运行任何脚本。",
-  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "仅当你在“设置”中打开 ACP 智能体列表时。",
+  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach albo w oknie nowej sesji.": "仅当你在“设置”中或“新建会话”窗口中打开 ACP 智能体列表时。",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "方便你选择支持 ACP 协议的智能体。",
   "zatrzymane przez przełącznik": "已被开关拦下",
   "Rejestr połączeń (90 dni)": "连接记录（90 天）",

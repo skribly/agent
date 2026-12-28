@@ -53,7 +53,7 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **To:** cdn.agentclientprotocol.com
 - **What:** Fetches the list of Agent Client Protocol agents with their source and install command preview (read-only text only). No script ever runs automatically.
-- **When:** Only when you open the ACP agents list in Settings.
+- **When:** Only when you open the ACP agents list in Settings or in the New session dialog.
 - **Why:** So you can choose agents that speak the Agent Client Protocol.
 - **Carries a token:** no
 - **Code:** `src/main/services/acp/registry.ts`

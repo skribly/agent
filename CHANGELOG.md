@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Privacy sheet: ACP registry.** The privacy sheet and the generated privacy reference said the ACP registry is contacted only when you open the ACP agents list in Settings. The New session dialog also loads the registry when ACP is chosen.
 - **Shift with paste.** Shift with paste puts a large block into the message as text instead of attaching it as a file, as the shortcuts page says.
 
 ## [1.3.0] - 2026-12-27
