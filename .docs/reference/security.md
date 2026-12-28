@@ -59,7 +59,7 @@ on.
   `on`, `pathForFile`, `setZoomFactor` and `platform`. The UI can call only methods from the `Api` contract, and only
   the app page itself gets an answer.
 - The UI's Content-Security-Policy: scripts and workers only from the app, no `eval`, no plugins, network only to the
-  app (and, in the demo mode, the two translation services).
+  app and the two translation services, which the demo mode calls from the page.
 - The main window shows only the app page: a navigation elsewhere is refused, and only `https:` links go to the system
   browser.
 - Every session denies permission requests (camera, microphone, notifications, location, external protocols and the
