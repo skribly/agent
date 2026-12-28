@@ -130,6 +130,7 @@ One module per feature of the main process.
 - `search.ts`: This service searches project files with ripgrep or a Node based fallback.
 - `secrets-warning.ts`: The one warning shown on Linux when safeStorage has no password store and falls back to basic_text: tokens are then only obfuscated (or kept until the app closes), and the dialog says how to install a keyring.
 - `selftest.ts`: The hidden start flag `--self-test-secrets`: the release workflow runs it on each packaged app (scripts/release-smoke.mjs) to prove that the system password store works through the asynchronous safeStorage API.
+- `session-archive.ts`: The archive of terminal sessions, kept in session-archive.json in the app data folder.
 - `session-history.ts`: The session history: one list of the past sessions of the agents whose own session files the app can read (Claude Code, Codex, Copilot CLI), for every project, and the resume of one of them.
 - `session-park.ts`: Keeps the pin, snooze, settled and group records of agent sessions in the main process.
 - `session-settle.ts`: Settles finished agent sessions by itself when Settings → Sessions & control asks for it: after a chosen number of days without activity (settleAfterDays) or once the pull request of the session's branch is merged (settleMerged).
@@ -361,6 +362,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `schedule-examples.ts`: Examples for scheduled tasks, offered while the list of schedules is empty.
 - `scratch-chat.ts`: Scratch chats: a thread that is not tied to a project, run in an empty folder under the app data folder, that can be attached to a project later.
 - `secret-text.ts`: Finds API keys and tokens in a text by the shape their services give them, and masks a value for display.
+- `session-archive.ts`: Pure rules for archived sessions and for taking back a session action, shared by the main process, the renderer and tests.
 - `session-handoff.ts`: Builds the prompt that hands a chat from one agent to another without starting a new thread.
 - `session-mcp.ts`: One MCP entry for every agent pane the app starts (behind the experimental switch `experimental.sessionMcp`): the flags that hand the Skribly MCP server (`skribly mcp`, on the PATH of every pane through the app's shim) to one pane's agent, without writing any of the agent's own configuration files.
 - `session-park.ts`: Pure rules for pinning and snoozing agent sessions, shared by the main process, the renderer and tests.
@@ -490,6 +492,7 @@ Shared React components.
 - `PromptSuggest.tsx`: Prompt suggestions while the person types to an agent, and the library of saved prompts.
 - `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.
 - `RemoteViewSettings.tsx`: The Settings card of the remote view in the "Sesje i sterowanie" section.
+- `SessionArchive.tsx`: The archive of agent sessions, shown in the Agents view in place of the panes, and the button that opens it.
 - `SessionGroups.tsx`: Named groups of agent sessions in the sidebar of the Agents view, above the projects.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
 - `SessionLabels.tsx`: Labels of agent sessions in the sidebar of the Agents view.
@@ -557,6 +560,7 @@ Components of the Code and changes view.
 Zustand stores of the renderer.
 
 - `app.ts`: This module stores application-wide state such as projects, settings, agents, themes, and updates.
+- `archive.ts`: Archiving and restoring agent sessions, and the Undo of a session action, for every place in the interface that offers them.
 - `chats.ts`: This module stores chat sessions, messages, and their active conversation state.
 - `composer-door.ts`: The one door for text that enters a chat composer without being typed: a paste, a quote, a prompt put back by a rewind, a saved prompt, a suggestion or a restored draft.
 - `hand-over.ts`: The check before a text goes to an agent without passing a chat composer: code and review notes sent from the Code view, a plan item or a document, audit findings, a guest's proposal, a tracker message, the first prompt of a new session, the broadcast field and the message field of an ACP pane.

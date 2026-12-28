@@ -4,6 +4,7 @@
  * Shortcuts are shown in the notation of the system.
  */
 import {
+  Archive,
   Bot,
   FolderOpen,
   Inbox,
@@ -28,7 +29,8 @@ import { toggleItemLabel } from '@shared/labels'
 import { paletteSession } from '@shared/palette-session'
 import { hourFromNow, isPinned, isSettled, isSnoozed } from '@shared/session-park'
 import { useLayout } from '../store/layout'
-import { useNow } from './SessionParkControls'
+import { parkSessions, settleSessions, useNow } from './SessionParkControls'
+import { archiveSession, useArchive } from '../store/archive'
 import { useChats } from '../store/chats'
 import { resolveTheme } from '@shared/themes'
 import { api } from '../lib/api'
@@ -159,6 +161,13 @@ export function Palette() {
         run: () => state.set({ view: 'agents', historyOpen: true })
       },
       {
+        id: 'act:archive',
+        group: 'Akcje',
+        label: 'Archiwum sesji',
+        icon: Archive,
+        run: () => useArchive.getState().show()
+      },
+      {
         id: 'act:recent',
         group: 'Akcje',
         label: 'Pokaż kartę „Ostatnia praca” na stronie głównej',
@@ -248,13 +257,12 @@ export function Palette() {
         run: () => state.set({ tourOpen: true })
       }
     )
-    const known = new Set([...state.terminals.map((t) => t.id), ...chats.map((c) => c.id)])
+    const known = new Set([...state.terminals, ...chats.filter((c) => !c.archived)].map((s) => s.id))
     const session = paletteSession(layout, known)
     if (session) {
       const park = state.parks[session]
       const now = paletteNow
-      const apply = (patch: Parameters<typeof api.sessionPark>[1]) =>
-        void attempt(async () => state.set({ parks: await api.sessionPark(session, patch) }))
+      const apply = (patch: Parameters<typeof api.sessionPark>[1]) => void attempt(() => parkSessions([session], patch))
       const pinned = isPinned(park)
       const snoozed = isSnoozed(park, now)
       const settled = isSettled(park)
@@ -277,14 +285,14 @@ export function Palette() {
           label: settled ? 'Otwórz bieżącą sesję ponownie' : 'Oznacz bieżącą sesję jako załatwioną',
           run: () => {
             if (settled) return apply({ settledAt: null })
-            void attempt(async () => {
-              state.set({ parks: await api.sessionPark(session, { settledAt: Date.now() }) })
-              const result = await api.sessionSettleActions(session)
-              if (!result.ran) return
-              if (result.ok) state.toast('ok', 'Sesja załatwiona. Polecenie sprzątania z repozytorium zadziałało.')
-              else throw new Error(`Polecenie sprzątania z repozytorium nie powiodło się: ${result.message}`)
-            })
+            void attempt(() => settleSessions([session]))
           }
+        },
+        {
+          id: 'session:archive',
+          group: 'Sesja',
+          label: 'Przenieś bieżącą sesję do archiwum',
+          run: () => void attempt(() => archiveSession(session))
         }
       )
     }

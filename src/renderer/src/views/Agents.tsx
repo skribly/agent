@@ -11,7 +11,8 @@
  * their state, and a shortcut cycles through the sessions that wait for the person, starting after the focused one.
  * Another view may ask for the new session dialog on a given folder (the Worktrees view does); the request waits until
  * the worktrees of every project are read, so the dialog opens on that tree. A chat pane can switch its agent and keep
- * the same thread; the next message includes a transcript of what was said.
+ * the same thread; the next message includes a transcript of what was said. Archived sessions are not listed; the
+ * button under the workspaces opens the archive in place of the panes (SessionArchive).
  */
 
 import {
@@ -74,6 +75,7 @@ import { ApprovalBar } from '../components/ApprovalBar'
 import { PaneMessages } from '../components/PaneMessages'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
+import { ArchiveButton, SessionArchive } from '../components/SessionArchive'
 import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
 import { TerminalView } from '../components/TerminalView'
@@ -89,6 +91,7 @@ import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '.
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
 import { regenerateTitle, useChats, type Chat } from '../store/chats'
+import { useArchive } from '../store/archive'
 import { mayHandOver } from '../store/hand-over'
 import { pruneRecent, stepRecent, touchRecent } from '@shared/recent-sessions'
 import { leaves, useLayout, type Dir, type Node, type PaneRef, type TabLayout } from '../store/layout'
@@ -978,11 +981,13 @@ export default function Agents() {
   } = useApp()
   const terminals = useMemo(() => allTerminals.filter((t) => !t.hidden), [allTerminals])
   const now = useNow()
-  const chats = useChats((s) => s.chats)
+  const allChats = useChats((s) => s.chats)
+  const chats = useMemo(() => allChats.filter((c) => !c.archived), [allChats])
   const chatsLoaded = useChats((s) => s.loaded)
   useEffect(() => void useChats.getState().load(), [])
   const closeChat = useChats((s) => s.close)
   const layout = useLayout()
+  const { open: archiveOpen, hide: hideArchive } = useArchive()
   const [worktrees, setWorktrees] = useState<Record<string, Worktree[]>>({})
   const [creating, setCreating] = useState<{ kind?: SessionKind; placement?: Placement } | null>(null)
   const [newWt, setNewWt] = useState<Project | null>(null)
@@ -1044,14 +1049,16 @@ export default function Agents() {
       const where = useLayout.getState().locate(id)
       if (!where) return
       useApp.getState().set({ inboxOpen: false })
+      hideArchive()
       layout.activate(where.workspace, where.id)
       layout.focus(where.id, id)
     },
-    [layout]
+    [layout, hideArchive]
   )
   const openTab = (t: { workspace: string; id: string }) => {
     setHerdr(false)
     set({ inboxOpen: false })
+    hideArchive()
     layout.activate(t.workspace, t.id)
   }
   const openFromInbox = (id: string) => {
@@ -1358,6 +1365,7 @@ export default function Agents() {
   }))
   const orphans = wsKeys.filter((k) => !roots.some((r) => r.key === k))
   const openWs = (key: string) => {
+    hideArchive()
     layout.setWorkspace(key)
     if (!layout.tabs.some((t) => t.workspace === key)) layout.addTab(key)
   }
@@ -1508,6 +1516,7 @@ export default function Agents() {
                   Dodaj projekt na górnym pasku — każde repozytorium i jego worktree to osobny obszar.
                 </p>
               )}
+              <ArchiveButton />
             </div>
           </div>
         )}
@@ -1648,6 +1657,8 @@ export default function Agents() {
                 set({ inboxOpen: false })
               }}
             />
+          ) : archiveOpen ? (
+            <SessionArchive />
           ) : herdr ? (
             <HerdrPanel />
           ) : tab?.root ? (

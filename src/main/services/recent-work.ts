@@ -20,6 +20,7 @@ import { getProject, listProjects } from './projects'
 import { createTerminal } from './pty'
 import { historyList } from './session-history'
 import { registeredWorktree } from './task-stage'
+import { withoutArchived } from './session-archive'
 import { readLedger } from './task-ledger'
 import { localTasks, readTaskMeta, safeKey } from './tasks'
 
@@ -63,7 +64,7 @@ export async function recentWork(now = Date.now()): Promise<RecentWork> {
   const history = await historyList()
   const saved = prefs()
   return buildRecentWork({
-    sessions: history.sessions,
+    sessions: withoutArchived(history.sessions),
     tasks,
     ledger: readLedger(),
     projectNames: Object.fromEntries(projects.map((p) => [p.id, p.name])),

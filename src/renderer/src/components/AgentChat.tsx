@@ -334,7 +334,9 @@ export function ChatThread({ chat }: { chat: Chat }) {
   const atLastMessage = useApp((s) => s.settings?.chatOpensAt === 'last-message')
   useFollowEnd(end, chat, atLastMessage)
   const place = useTurnJump(end)
+  const archived = Boolean(chat.archived)
   useEffect(() => {
+    if (archived) return undefined
     const onUp = () => {
       const root = end.current?.parentElement
       const sel = window.getSelection()
@@ -365,13 +367,13 @@ export function ChatThread({ chat }: { chat: Chat }) {
       document.removeEventListener('keyup', onKey)
       document.removeEventListener('keydown', onKey)
     }
-  }, [chat.id, quoteInto])
+  }, [chat.id, quoteInto, archived])
 
   const turns = useMemo(() => userTurns(chat.messages), [chat.messages])
   const sharedTree = otherChatUsesTree(chats, chat.id, chat.cwd)
   const last = chat.messages.length - 1
   const renderMessage = (m: ChatMessage, i: number) => {
-    const turn = turns[i]
+    const turn = archived ? undefined : turns[i]
     return (
       <MessageRow
         chatId={chat.id}
@@ -382,7 +384,7 @@ export function ChatThread({ chat }: { chat: Chat }) {
         turn={turn}
         restoreHead={turn === undefined || sharedTree ? undefined : chat.messages[turn]?.head}
         note={i === 0 && m.role === 'tool' && !!chat.side && m.text === sideNote(chat.side.title)}
-        replyable={m.role === 'agent' && !!m.text.trim() && !(chat.busy && i === last)}
+        replyable={!archived && m.role === 'agent' && !!m.text.trim() && !(chat.busy && i === last)}
       />
     )
   }
@@ -693,7 +695,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     trigger === '@'
       ? [
           ...allChats
-            .filter((c) => c.id !== chat.id && c.messages.length)
+            .filter((c) => c.id !== chat.id && c.messages.length && !c.archived)
             .slice(-8)
             .map((c): Mention => ({ kind: 'session', id: c.id, title: c.title })),
           ...(toolbox?.canPickModel ? toolbox.models : [])

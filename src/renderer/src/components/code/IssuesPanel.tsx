@@ -17,7 +17,7 @@ import { Button } from '@skribly/ui/actions'
 function linkToSession(projectId: string, issue: IssueLink) {
   const project = useApp.getState().projects.find((p) => p.id === projectId)
   if (!project) throw new Error('Nie znaleziono projektu.')
-  const chats = useChats.getState().chats.filter((c) => c.projectId === projectId)
+  const chats = useChats.getState().chats.filter((c) => c.projectId === projectId && !c.archived)
   const target = chats.findLast((c) => !c.busy) || chats[chats.length - 1]
   const link = { number: issue.number, title: issue.title, url: issue.url }
   if (target) {

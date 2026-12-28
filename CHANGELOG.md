@@ -6,6 +6,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- **Archive a session.** A finished chat or agent session can be moved to an archive. It leaves the sidebar, the agent panel, the session history and the `@` list, and takes no messages until it is restored. **Session archive** in the sidebar of the Agents view and in the command palette lists archived sessions with a search; a chat can be read there, and **Restore** brings a session back with its pin, group and label.
+- **Undo a session action.** After a session or a group is unpinned, settled or snoozed, or a session is archived, the message in the corner offers **Undo** for ten seconds.
 - **Chat width on wide panels.** Settings → Layout and shortcuts → **Chat width** lets a chat message take more of a wide panel: **Wide** allows 96% of the width and **Full** 100%, while **Standard** keeps today's 88% and stays the default.
 - **Hide unused views from the sidebar.** Settings → Layout and shortcuts → **Views in the sidebar** hides a view you do not use. The view stays reachable from the command palette and its shortcut. Dashboard and Settings cannot be hidden.
 - **Back and forward between views.** Two buttons in the title bar, and Alt+Shift+← and Alt+Shift+→, go back to the previous view and forward again. In a text field, the code editor and a terminal the keys keep their usual meaning.

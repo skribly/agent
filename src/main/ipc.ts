@@ -93,6 +93,7 @@ import { addProject, detectConfig, getProject, listProjects, removeProject, upda
 import { attentionSnapshot } from './services/attention'
 import { limitResume } from './services/limit-resume'
 import { listParks, setPark } from './services/session-park'
+import { archiveAdd, archiveList, archiveRemove, archiveRestore, withoutArchived } from './services/session-archive'
 import { sessionReopened } from './services/session-settle'
 import { closeSessionWindow, openSessionWindow, sessionWindows } from './session-windows'
 import { setVisiblePanes } from './services/notices'
@@ -507,6 +508,10 @@ const handlers: Api = {
     if (patch.settledAt === null) sessionReopened(id)
     return setPark(id, patch)
   },
+  archiveList: async () => archiveList(),
+  archiveAdd: async (id) => archiveAdd(String(id)),
+  archiveRestore: async (id) => archiveRestore(String(id)),
+  archiveRemove: async (id) => archiveRemove(String(id)),
   sessionSettleActions: async (id) => {
     const info = getTerminal(id)
     return info ? settleSessionWorktree(info.projectId, info.cwd) : { ran: false }
@@ -957,7 +962,10 @@ const handlers: Api = {
         ? removeAgentHooks(agent, guardEnv())
         : hooksState(guardEnv())
   },
-  historyList: async () => historyList(),
+  historyList: async () => {
+    const history = await historyList()
+    return { ...history, sessions: withoutArchived(history.sessions) }
+  },
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
   shotSave: async (projectId, dataUrl) => {

@@ -48,7 +48,7 @@ export function quoteLines(
   if (!projectId || !chunk) return toast('info', 'Zaznacz linie, które chcesz zacytować.')
   if (
     !agents.some((agent) => agent.installed) &&
-    !useChats.getState().chats.some((c) => c.dock && c.projectId === projectId)
+    !useChats.getState().chats.some((c) => c.dock && !c.archived && c.projectId === projectId)
   )
     return toast('error', 'Zainstaluj agenta w widoku Agenci, a tu pojawi się rozmowa.')
   useChats.getState().quoteForProject(projectId, chunk)

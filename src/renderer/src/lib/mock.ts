@@ -59,6 +59,7 @@ import {
   type AttentionMarks
 } from '@shared/attention'
 import { hideSnoozed, patchPark, type SessionParks } from '@shared/session-park'
+import { archiveMark, type ArchivedTerminal } from '@shared/session-archive'
 import { DEFAULT_ACCESSIBILITY, migrateSettings, normalizeAccessibility } from '@shared/accessibility'
 import { sanitizeNote, sortNotes, type DiffNote } from '@shared/diff-notes'
 import { EMPTY_SNAPSHOT } from '@shared/agent-policy'
@@ -1005,6 +1006,7 @@ function write(sim: Sim, text: string): void {
 
 const marks: AttentionMarks = {}
 let parks: SessionParks = {}
+let archivedSims: ArchivedTerminal[] = []
 let sessionWindowIds: string[] = []
 
 function setMark(id: string, mark: AttentionMark | undefined): void {
@@ -7234,6 +7236,29 @@ export const mockApi: Api = {
   async sessionPark(id, patch) {
     parks = patchPark(parks, id, patch)
     return parks
+  },
+  async archiveList() {
+    return archivedSims
+  },
+  async archiveAdd(id) {
+    const sim = sims.get(id)
+    if (!sim) throw new Error('Terminal został zamknięty.')
+    const { kind, cwd, title, agent, agentSession = 'demo', projectId, taskKey, name, worktree } = sim.info
+    const record = { id, kind: agent || kind, cwd, title, agent, agentSession, projectId, taskKey, name, worktree }
+    archivedSims = [...archivedSims, { ...archiveMark(Date.now(), parks[id]), ...record }]
+    kill(sim)
+    return archivedSims
+  },
+  async archiveRestore(id) {
+    const record = archivedSims.find((r) => r.id === id)
+    if (!record) throw new Error('Tej sesji nie ma już w archiwum.')
+    const restored = await mockApi.termCreate({ ...record, resume: record.agentSession })
+    archivedSims = archivedSims.filter((r) => r.id !== id)
+    return restored
+  },
+  async archiveRemove(id) {
+    archivedSims = archivedSims.filter((r) => r.id !== id)
+    return archivedSims
   },
   async sessionSettleActions() {
     return { ran: false as const }
