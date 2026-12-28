@@ -1,7 +1,7 @@
 ---
-status: proposed
-date: 2026-12-11
-decision-makers: repository owner
+status: accepted
+date: 2026-12-28
+decision-makers: the maintainers; proposed on 2026-12-11 (agent#164), accepted on 2026-12-28
 ---
 
 # Zero-dependency Agent Client Protocol (ACP) v1 stdio client
