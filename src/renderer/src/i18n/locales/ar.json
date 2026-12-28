@@ -4682,7 +4682,7 @@
   "Rejestr agentów ACP": "سجل وكلاء ACP",
   "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "ينزّل قائمة الوكلاء المتوافقين مع Agent Client Protocol مع مصدرهم ومعاينة أمر التثبيت (كنص فقط). لا يعمل أي سكربت تلقائيًا.",
-  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "فقط عندما تفتح قائمة وكلاء ACP في الإعدادات.",
+  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach albo w oknie nowej sesji.": "فقط عندما تفتح قائمة وكلاء ACP في الإعدادات أو في نافذة الجلسة الجديدة.",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "لتسهيل اختيار الوكلاء الذين يتحدثون بروتوكول ACP.",
   "zatrzymane przez przełącznik": "أوقفه المفتاح",
   "Rejestr połączeń (90 dni)": "سجل الاتصالات (90 يومًا)",

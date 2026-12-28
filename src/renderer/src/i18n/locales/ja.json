@@ -4682,7 +4682,7 @@
   "Rejestr agentów ACP": "ACP エージェントレジストリ",
   "cdn.agentclientprotocol.com": "cdn.agentclientprotocol.com",
   "Pobiera listę agentów zgodnych z Agent Client Protocol wraz z ich źródłem i podglądem polecenia instalacji (wyłącznie jako tekst). Żaden skrypt nie uruchamia się automatycznie.": "Agent Client Protocol に対応したエージェントの一覧を、ソースとインストールコマンドのプレビュー（テキストのみ）とともに取得します。スクリプトが自動で実行されることはありません。",
-  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach.": "設定で ACP エージェントの一覧を開いたときだけです。",
+  "Tylko gdy otwierasz listę agentów ACP w Ustawieniach albo w oknie nowej sesji.": "設定または新しいセッションのウィンドウで ACP エージェントの一覧を開いたときだけです。",
   "Żeby ułatwić wybór agentów mówiących protokołem ACP.": "ACP に対応したエージェントを選びやすくするためです。",
   "zatrzymane przez przełącznik": "スイッチにより停止",
   "Rejestr połączeń (90 dni)": "接続の記録（90 日間）",
