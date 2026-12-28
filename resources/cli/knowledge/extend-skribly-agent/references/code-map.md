@@ -495,7 +495,9 @@ Shared React components.
 - `SessionLabels.tsx`: Labels of agent sessions in the sidebar of the Agents view.
 - `SessionParkAlarms.tsx`: When a timed snooze ends, refresh the attention inbox so the session is listed again without a click.
 - `SessionParkControls.tsx`: Pin and snooze controls for one agent session, used on the session list and the overview cards.
+- `SessionStarts.tsx`: The sessions that start behind the New session dialog (store/session-starts.ts): which wait, which start, which work and which did not start and why.
 - `SessionWindow.tsx`: One agent session in a window of its own: its terminal or ACP conversation, the approval bar and the toolbar, with the files its folder changed beside it.
+- `SeveralModels.tsx`: The model choice of the New session dialog: the models of the chosen agent as checkboxes, a field for a model the list does not have, and the chosen ones with the git branch each will get.
 - `ShipSession.tsx`: Finishes a session in one confirmed step: commit what changed, push the branch and open a pull or merge request.
 - `SkillsOffer.tsx`: The skills offer of a live agent session: when the project has skills switched on that this agent does not have yet in the folder where it reads skills, the session bar shows a button with their number.
 - `StageModelSettings.tsx`: Settings → Agents, "Models by task size": for each installed agent that can take a model, a model and effort for small, medium and large tasks, one model for every stage, or no suggestion.
@@ -561,6 +563,7 @@ Zustand stores of the renderer.
 - `composer-door.ts`: The one door for text that enters a chat composer without being typed: a paste, a quote, a prompt put back by a rewind, a saved prompt, a suggestion or a restored draft.
 - `hand-over.ts`: The check before a text goes to an agent without passing a chat composer: code and review notes sent from the Code view, a plan item or a document, audit findings, a guest's proposal, a tracker message, the first prompt of a new session, the broadcast field and the message field of an ACP pane.
 - `layout.ts`: This module stores the renderer layout state, including panels, docking, and view dimensions.
+- `session-starts.ts`: Starts sessions for the New session dialog.
 
 ## `src/renderer/src/lib/`
 
@@ -604,6 +607,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `monaco.ts`: Configures Monaco workers, editor motion options, and application themes.
 - `narrow.ts`: This hook tells the renderer whether the window is narrower than the kit's 48rem breakpoint.
 - `prompt-starters.ts`: The context starters of the agent composer: the prompts offered while the input is empty, built from what the app knows about the folder the agent works in.
+- `session-plan.ts`: What the New session dialog starts, as plain data.
 - `session.ts`: Matches agent slash commands and formats durations and token counts.
 - `settings-index.ts`: The index behind the search field of Settings: every stored setting with the title it has on screen and the section that holds it.
 - `settings-section.ts`: Opens one section of the Settings view from anywhere in the renderer: the remembered section is set first, so a Settings view that mounts now starts on it, and the skribly:settings-section event moves a view that is already open.

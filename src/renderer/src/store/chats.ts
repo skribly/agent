@@ -147,6 +147,12 @@ interface ChatState {
   clearFocus: () => void
 }
 
+function newChatId(chats: Chat[]): string {
+  let at = Date.now()
+  while (chats.some((c) => c.id === `chat-${at.toString(36)}`)) at++
+  return `chat-${at.toString(36)}`
+}
+
 export const useChats = create<ChatState>((set, get) => ({
   chats: [],
   loaded: false,
@@ -170,7 +176,7 @@ export const useChats = create<ChatState>((set, get) => ({
     set({ chats: restoreChats(saved as Chat[]), loaded: true })
   },
   open: (c) => {
-    const id = `chat-${Date.now().toString(36)}`
+    const id = newChatId(get().chats)
     const permissionMode = resolvePermissionMode(c)
     set({
       chats: [
