@@ -30,7 +30,8 @@ sequenceDiagram
 - `skribly` is a dependency-free Node script (`resources/cli/skribly.mjs`). The installed command runs it inside the
   Skribly app binary in a headless mode, `<app> --skribly-cli <args>` (no window, no second copy of the app, stdin and
   stdout passed through), so a separate Node.js is not required; the script also runs under the system `node`. The
-  shim is `exec '<app>' --skribly-cli "$@"` on macOS and Linux and `"<app>" --skribly-cli %*` on Windows. The app no
+  shim is `exec '<app>' --skribly-cli "$@"` on macOS and Linux and `"<app>" --skribly-cli %*` on Windows; on Linux
+  `--ozone-platform=headless` comes before the flag, so the command also works without a display. The app no
   longer runs as plain Node (`ELECTRON_RUN_AS_NODE` is switched off by the `RunAsNode` fuse); why is in
   [ADR 0001](../adr/0001-cli-without-run-as-node.md). Commands that talk to the app only work while Skribly is running.
 - A call from a Skribly pane passes the pane id (`SKRIBLY_TERMINAL`) and the current directory, so `current` and the
@@ -286,6 +287,31 @@ with `--allow-writes` every tool that changes something first asks you in the Sk
 
 If the command is not in `PATH`, use the full path shown in settings. You can then turn the MCP servers of all agents on
 and off with a single toggle in **Plugins & MCP → MCP servers** ([Claude](../how-to/claude-integration.md)).
+
+### In every session of the app
+
+With **Settings → Experimental → The Skribly MCP server in every agent pane** (`experimental.sessionMcp`, off at first) the
+app hands `skribly mcp`, read only, to every agent session it starts on this computer: a pane, a chat, a pipeline step
+and an ACP session. Nothing is installed and no configuration file of an agent is written.
+
+| Agent                          | How the session gets the server                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| Claude Code, Qwen Code         | `--mcp-config <file>`                                                           |
+| GitHub Copilot CLI             | `--additional-mcp-config=@<file>`                                               |
+| Amp                            | `--mcp-config <file>`, a file with the servers alone                            |
+| Codex                          | `-c mcp_servers.skribly.command=…` and `-c mcp_servers.skribly.args=…`          |
+| Goose                          | `--with-extension "<command> mcp"`                                              |
+| OpenCode                       | `OPENCODE_CONFIG_CONTENT`, joined to what the variable already holds            |
+| every ACP agent                | `mcpServers` of `session/new`                                                   |
+| Gemini CLI, Cursor (terminal)  | nothing: no option for one session. Add the server to their configuration above |
+| Aider, Droid, Crush, Kimi Code | nothing: no MCP, or no option for one session                                   |
+
+The files are `servers.json` and `bare.json` in `session-mcp/` of the data folder. They name the app's own command by its
+full path, so it works without the command in `PATH`.
+
+An agent that already has a Skribly server in its configuration, for the person or for the project, keeps it as it is,
+with its own options such as `--allow-writes` or `--project`; the same holds for an entry switched off in
+**Plugins & MCP**. Panes on another machine (ssh) and in WSL get nothing, because the command is not there.
 
 ### Resources: how the Agent works and is extended
 

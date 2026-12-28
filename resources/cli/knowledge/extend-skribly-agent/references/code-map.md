@@ -131,6 +131,7 @@ One module per feature of the main process.
 - `secrets-warning.ts`: The one warning shown on Linux when safeStorage has no password store and falls back to basic_text: tokens are then only obfuscated (or kept until the app closes), and the dialog says how to install a keyring.
 - `selftest.ts`: The hidden start flag `--self-test-secrets`: the release workflow runs it on each packaged app (scripts/release-smoke.mjs) to prove that the system password store works through the asynchronous safeStorage API.
 - `session-history.ts`: The session history: one list of the past sessions of the agents whose own session files the app can read (Claude Code, Codex, Copilot CLI), for every project, and the resume of one of them.
+- `session-mcp.ts`: Decides which agent sessions of the app get the Skribly MCP server (Settings → Experimental → sessionMcp) and prepares it: the two files the flags of src/shared/session-mcp.ts point at live in `session-mcp/` of the data folder and name the app's own `skribly` command by its full path, so a chat, a pipeline or a kept pane finds it without the PATH of a new pane.
 - `session-park.ts`: Keeps the pin, snooze, settled and group records of agent sessions in the main process.
 - `session-settle.ts`: Settles finished agent sessions by itself when Settings → Sessions & control asks for it: after a chosen number of days without activity (settleAfterDays) or once the pull request of the session's branch is merged (settleMerged).
 - `settings.ts`: This service defines application defaults and reads and writes user settings.
@@ -362,7 +363,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `scratch-chat.ts`: Scratch chats: a thread that is not tied to a project, run in an empty folder under the app data folder, that can be attached to a project later.
 - `secret-text.ts`: Finds API keys and tokens in a text by the shape their services give them, and masks a value for display.
 - `session-handoff.ts`: Builds the prompt that hands a chat from one agent to another without starting a new thread.
-- `session-mcp.ts`: One MCP entry for every agent pane the app starts (behind the experimental switch `experimental.sessionMcp`): the flags that hand the Skribly MCP server (`skribly mcp`, on the PATH of every pane through the app's shim) to one pane's agent, without writing any of the agent's own configuration files.
+- `session-mcp.ts`: One MCP entry for every agent session the app starts (behind the experimental switch `experimental.sessionMcp`): how the Skribly MCP server (`skribly mcp`) is handed to one session, without writing any of the agent's own configuration files.
 - `session-park.ts`: Pure rules for pinning and snoozing agent sessions, shared by the main process, the renderer and tests.
 - `session-settle.ts`: Pure rules for settling a finished session automatically, shared by the main process, Settings and tests.
 - `settings-experimental.ts`: The switches of Settings → Eksperymentalne: features that pass their tests but could not be tried against the real tool they depend on, so they stay hidden until the person turns them on.

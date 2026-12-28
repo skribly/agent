@@ -18,8 +18,6 @@
  * of a pipeline step, so the run stays open on disk and the next start marks it as interrupted.
  */
 import { spawn } from 'node:child_process'
-import { withSessionMcp } from '@shared/session-mcp'
-import { getSettings } from './settings'
 import type { PermissionMode } from '@shared/permission-mode'
 import { agentAllowed, capPermissionMode } from '@shared/agent-policy'
 import { allowsEdits, resolvePermissionMode } from '@shared/permission-mode'
@@ -30,6 +28,7 @@ import { isSubagentTool, subagentCall } from '@shared/subagents'
 import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
 import { listProjects } from './projects'
+import { sessionMcpFor } from './session-mcp'
 import { trackerEnv } from './trackers/env'
 import { isQuitting, startChild } from '../children'
 import { runsThroughCmd, windowsCommand } from '../env'
@@ -230,11 +229,11 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
   if (!agentAllowed(opts.agent, policy)) throw new Error('Ten agent jest niedozwolony przez politykę uprawnień.')
   const hide = opts.hide ?? same
   const mode = capPermissionMode(resolvePermissionMode(opts), policy.maxPermissionMode)
-  const args = withSessionMcp(
-    opts.agent,
-    withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, mode), opts),
-    getSettings().experimental.sessionMcp === true
-  )
+  const mcp = sessionMcpFor(opts.agent, opts.cwd, { ...process.env, ...opts.env })
+  const args = [
+    ...withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, mode), opts),
+    ...mcp.args
+  ]
   const trackerVars = await agentTrackerEnv(opts.cwd)
   const viaStdin =
     runsThroughCmd(file) && /[\r\n]/.test(opts.prompt) ? stdinPromptArgs(opts.agent, args, opts.prompt) : undefined
@@ -244,7 +243,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     const child = startChild(() =>
       spawn(command.file, command.args, {
         cwd: opts.cwd,
-        env: { ...process.env, ...trackerVars, ...opts.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+        env: { ...process.env, ...trackerVars, ...opts.env, ...mcp.env, NO_COLOR: '1', FORCE_COLOR: '0' },
         windowsHide: true,
         windowsVerbatimArguments: command.windowsVerbatimArguments
       })

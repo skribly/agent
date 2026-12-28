@@ -276,6 +276,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Why:** To manage the MCP servers of all agents in one place.
 - **Code:** `src/main/services/integrations.ts`, `src/main/services/mcp-health.ts`
 
+### Your own Skribly server in an agent's configuration (`session-mcp`)
+
+- **Where:** ~/.claude.json, ~/.codex/config.toml, ~/.copilot/mcp-config.json, ~/.qwen/settings.json, ~/.gemini/settings.json, ~/.cursor/mcp.json, ~/.config/amp, ~/.config/opencode, ~/.config/goose (or the folders of CLAUDE_CONFIG_DIR, CODEX_HOME, COPILOT_HOME, XDG_CONFIG_HOME) and their counterparts in the project
+- **Access:** read only
+- **What:** Checks whether the agent's configuration already has the Skribly MCP server. It changes nothing there: the server for one session is handed to the agent at the start, from a file in the app's data folder.
+- **When:** When an agent session starts, only if you turn on the Skribly MCP server in Settings → Experimental.
+- **Why:** So every session has the same tools while your own entry stays as it is.
+- **Code:** `src/main/services/session-mcp.ts`
+
 ### Agent command guard (`agent-guard`)
 
 - **Where:** ~/.claude/settings.json, ~/.codex/rules/skribly.rules, ~/.config/opencode/opencode.json (or the folders from CLAUDE_CONFIG_DIR, CODEX_HOME, XDG_CONFIG_HOME)

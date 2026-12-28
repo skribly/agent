@@ -7,9 +7,10 @@
  *   still in place, so they can be removed) and the main process drops Codex from every preview and apply.
  * - wslPanes: panes of a Windows project inside a WSL distribution. It could not be tried on a real WSL. Off: the
  *   project setting is not shown (unless a project already has it on) and the panes start in Windows.
- * - sessionMcp: every Claude Code, Codex and GitHub Copilot CLI session the app starts (pane, chat, pipeline) gets the Skribly MCP server through its own flags
- *   (src/shared/session-mcp.ts). The flags follow the agents' documentation and were not tried against installed
- *   agents. Off: sessions start with their own configuration only.
+ * - sessionMcp: every agent session the app starts (pane, chat, pipeline, ACP) gets the Skribly MCP server for that
+ *   session (src/shared/session-mcp.ts), unless the agent has its own entry for it. The ways were tried on Linux against
+ *   Claude Code, Codex, GitHub Copilot CLI, Qwen Code, Amp, OpenCode and ACP agents, not on Windows and not with Goose.
+ *   Off: sessions start with their own configuration only.
  *
  * The module is pure, so both processes and the tests use the same rules. .docs/reference/settings.md lists the
  * switches; a new one goes there and into CHANGELOG.md.
@@ -44,7 +45,7 @@ export const EXPERIMENTAL_FEATURES: readonly ExperimentalFeature[] = [
     id: 'sessionMcp',
     setting: 'experimental.sessionMcp',
     title: 'Serwer MCP Skribly w każdym panelu agenta',
-    text: 'Każda sesja Claude Code, Codexa i GitHub Copilot CLI uruchomiona z aplikacji — panel, czat albo potok — dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu) przez własne flagi, bez zmiany plików konfiguracji agentów. Flagi nie zostały sprawdzone na zainstalowanych agentach.'
+    text: 'Każda sesja agenta uruchomiona z aplikacji (panel, czat, potok) dostaje serwer MCP Skribly (skribly mcp, tylko do odczytu), bez zmiany plików konfiguracji agentów: Claude Code, Codex, GitHub Copilot CLI, Qwen Code, Amp, OpenCode, Goose i każdy agent ACP. Agent, który ma już własny wpis serwera Skribly, zostaje przy nim. Nie zostało to sprawdzone w Windows ani z Goose.'
   }
 ]
 
