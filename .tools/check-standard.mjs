@@ -45,7 +45,7 @@
  * Zero dependencies, Node 26.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -234,15 +234,32 @@ function checkTitle(text, problems) {
     problems.push("README.md has its title after the first '## ' section; the title comes first")
 }
 
+export function readmeHeadings(text) {
+  const headings = []
+  let offset = 0
+  for (const line of text.split(/[\n\r\u2028\u2029]/)) {
+    const start = offset
+    offset += line.length + 1
+    if (!line.startsWith('## ')) continue
+    let at = 3
+    while (line[at] === ' ') at += 1
+    if (at >= line.length) {
+      if (at > 3) headings.push({ name: ' ', index: start })
+      continue
+    }
+    let end = line.length
+    while (end > at && /\s/.test(line[end - 1])) end -= 1
+    headings.push({ name: (end > at ? line.slice(at, end) : line[at]).toLowerCase(), index: start })
+  }
+  return headings
+}
+
 function checkReadme(dir, problems, docsOnly) {
   const file = join(dir, 'README.md')
   if (!isFile(file)) return
   const text = stripCode(read(file))
   checkTitle(text, problems)
-  const headings = [...text.matchAll(/^## +(.+?)\s*$/gm)].map((match) => ({
-    name: match[1].toLowerCase(),
-    index: match.index
-  }))
+  const headings = readmeHeadings(text)
   let last = -1
   for (const [name, docsRequired] of docsOnly ? DOCS_ONLY_SECTIONS : README_SECTIONS) {
     const position = headings.findIndex((heading) => heading.name === name)
@@ -909,4 +926,4 @@ function main(argv) {
   return problems.length > 0 ? 1 : 0
 }
 
-process.exit(main(process.argv.slice(2)))
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) process.exit(main(process.argv.slice(2)))
