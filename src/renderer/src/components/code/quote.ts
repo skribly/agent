@@ -42,10 +42,15 @@ export function quoteLines(
   path: string,
   version: { old?: boolean; unsaved?: boolean } = {}
 ): void {
-  const { projectId, agents, set, toast } = useApp.getState()
+  const { projectId, toast } = useApp.getState()
   const lines = editor && selectedLines(editor)
   const chunk = lines ? quoteCode({ path, start: lines.start, end: lines.end, code: lines.quote, ...version }) : ''
   if (!projectId || !chunk) return toast('info', 'Zaznacz linie, które chcesz zacytować.')
+  quoteInDock(projectId, chunk)
+}
+
+export function quoteInDock(projectId: string, chunk: string): void {
+  const { agents, set, toast } = useApp.getState()
   if (
     !agents.some((agent) => agent.installed) &&
     !useChats.getState().chats.some((c) => c.dock && c.projectId === projectId)

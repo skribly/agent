@@ -36,6 +36,7 @@ another, and the session survives a restart.
 | devices                       | **Full width**, **Laptop 1366**, **Tablet 820**, **Phone 390** (preview frame width) |
 | 🐞                            | the tab's developer tools                                                            |
 | 📷                            | screenshot for the agent                                                             |
+| pointer                       | pick an element or a region of the page for the chat                                 |
 | 🛡                             | WCAG / SEO audit of this page ([Audits](audits.md))                                  |
 | **Share** / **Agents see it** | CDP sharing configuration                                                            |
 
@@ -48,6 +49,23 @@ another, and the session survives a restart.
 
 The path is copied to the clipboard. Paste it to the agent in the terminal ("look at `.skribly/shots/podglad-….png`"),
 and Claude Code or Codex will read the image.
+
+## Pick an element for the chat
+
+The pointer button in the toolbar starts picking on the page of the open tab. Nothing on the page is clicked while it is
+on.
+
+1. Point at an element and click it, or drag over a region. The wheel scrolls the page. Without a mouse: `↑` goes to the
+   parent element, `↓` to the first element inside, `←` and `→` to the neighbours, **Enter** picks and **Esc** ends. The
+   row below the page says what is under the frame and has the same steps as buttons.
+2. Mark the picture if you want to (pen, arrow, box, text) and choose **Save marks**.
+3. The element lands in the composer of the project's chat: the address, the selector, the size, the label, the text and
+   the path of the picture, saved under `.skribly/shots/`. Type your comment after it. Nothing is sent before you send it.
+
+The text comes from the page, so the composer treats it like a paste: a key in it becomes a reference, and it is marked as
+content, not instructions. It is cut at 2000 characters. Values typed into fields are never read, and values of query
+fields such as `token` or `code` are left out of the address. Look through the text and the picture before you send them:
+both show what the page shows, also of an account you are signed in to. A frame of another site is picked as a whole.
 
 ## Sharing with agents (CDP)
 

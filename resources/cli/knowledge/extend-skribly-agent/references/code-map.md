@@ -101,6 +101,7 @@ One module per feature of the main process.
 - `network.ts`: The one place where the switch "no network calls by the app" is applied.
 - `notices.ts`: Raises the operating-system notifications of agent sessions so that they respect attention.
 - `opencode-provider.ts`: Sets up an OpenAI-compatible provider for OpenCode from Settings.
+- `page-pick.ts`: Tells what is under a point, in a region or next to the element picked last on a page of the built-in browser, for the picking mode of the Browser view.
 - `pane-changes.ts`: Reads the change preview of one terminal pane: git status and `git diff --numstat HEAD` of the pane's own working folder (its worktree when it has one), so the list is the pane's work and not the project's.
 - `pipelines.ts`: Manages reusable project pipelines and their execution history.
 - `plan-limits.ts`: The IO of the subscription limits in the title bar (shared/plan-limits.ts holds the shapes and parsers).
@@ -315,6 +316,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `next-waiting.ts`: Picks the next session that waits for the person, for "send and go to the next session that waits".
 - `opencode-provider.ts`: An OpenAI-compatible provider for OpenCode: the checks of what the person types and the provider entry that goes into OpenCode's own configuration.
 - `own-method.ts`: Looks up a method by name in a fixed table of handlers: the IPC handlers of src/main/ipc.ts and the control API methods of src/main/services/control.ts.
+- `page-pick.ts`: An element or a region picked on a page of the built-in browser, and the text it puts into the next prompt.
 - `palette-session.ts`: Pure helper that finds the session the command palette acts on: the focused pane of the active tab of the Agents view, when that pane is a terminal or a chat that still exists.
 - `pane-changes.ts`: The change preview beside a pane: the files its working folder changed, with added and removed lines.
 - `pane-message.ts`: A message a person wrote to a running agent session on the issue page of Skribly Tracker, as a pane shows it: who wrote it, when, the text, and whether the agent already got it.
@@ -448,6 +450,7 @@ Shared React components.
 - `AppearanceSettings.tsx`: This component renders appearance and onboarding preferences.
 - `ApprovalBar.tsx`: The bar under a pane whose agent waits for a decision: the question, the subagent name when the screen names one, the command or file it is about, and a button for each choice the screen offers (yes, yes and do not ask again, no), labelled with the agent's own words.
 - `AttentionInbox.tsx`: The attention inbox of the Agents view and the live region that announces its count.
+- `BrowserPick.tsx`: The picking mode of a tab in the built-in browser: a clear layer over the page takes the pointer and the keys, so nothing on the page is clicked, and draws a frame around the element under the pointer.
 - `CardGrid.tsx`: This component lays out a collection of cards as a grid, or as the kit's swipe row in a narrow window.
 - `ChatFind.tsx`: The find bar of an open chat.
 - `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
