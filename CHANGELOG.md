@@ -20,6 +20,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Instructions for chat titles.** A setting next to the model for short texts adds your own instruction to how chat titles are written, for example to start with the project name or to write in English.
 - **Drag a file out of the app.** A file in the file tree of the Code view can be dragged into the file manager or another app. The other app gets a copy of the file, and the project file stays where it is.
 
+### Fixed
+
+- **Shift with paste.** Shift with paste puts a large block into the message as text instead of attaching it as a file, as the shortcuts page says.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

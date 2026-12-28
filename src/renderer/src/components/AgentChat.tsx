@@ -1105,6 +1105,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         }}
         onPaste={paste}
         onKeyDown={(e) => {
+          shiftHeld.current = e.shiftKey
           if (historyAt === null && suggest.onKeyDown(e)) return
           if (historyAt === null && mentionKeyDown(e)) return
           if (
@@ -1154,6 +1155,12 @@ export function ChatComposer({ chat }: { chat: Chat }) {
             e.preventDefault()
             submit((e.metaKey || e.ctrlKey) && !e.altKey)
           }
+        }}
+        onKeyUp={(e) => {
+          shiftHeld.current = e.shiftKey
+        }}
+        onBlur={() => {
+          shiftHeld.current = false
         }}
       />
       <div className="toolbar-row">
