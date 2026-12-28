@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Architecture diagram.** `.docs/reference/architecture.md` says when the agent command is typed into a new terminal: once the shell has printed output and then stayed quiet for 300 ms, and at the latest 3 seconds after the start (15 seconds on a remote machine or in WSL). It said after 400 ms.
 - **Shift with paste.** Shift with paste puts a large block into the message as text instead of attaching it as a file, as the shortcuts page says.
 
 ## [1.3.0] - 2026-12-27
