@@ -430,6 +430,15 @@ opens** to **At the last message**: opening a chat then puts your last message a
 and its answer fit the view, the thread is at its end as before. A running answer is followed only while you are at the
 end of the thread, so it does not pull you away from the place where you read.
 
+### Formulas in answers
+
+LaTeX in an answer is drawn as a formula: `$$…$$`, `\[…\]` or a code block marked `math` on lines of its own, and
+`$…$` or `\(…\)` inside a sentence. A price (`$5`), a shell variable (`$HOME`) and everything in code stay text, and so
+does LaTeX with an error in it. The formula is drawn when its closing sign has arrived. A formula wider than the message
+scrolls sideways, also with the arrow keys after `Tab`. Selecting and quoting an answer gives the LaTeX source. The same
+formulas are drawn in Markdown previews and in the [Documents](documents.md) view. Nothing is fetched from the network,
+and a formula cannot hold a link, an image or a style of its own. Your own messages are shown as you typed them.
+
 ### Side chat
 
 **Czat poboczny** in the composer toolbar opens a short chat in the agent panel next to the session, for a question

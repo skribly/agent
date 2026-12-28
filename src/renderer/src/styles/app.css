@@ -4712,6 +4712,36 @@ html.sk-a11y-font body {
   padding: 2px 4px 6px;
 }
 
+.formula {
+  white-space: normal;
+}
+.formula > :last-child {
+  user-select: none;
+}
+.formula:not([data-private-formula]) > .formula-source {
+  font-size: 0;
+}
+.formula-block:not([data-private-formula]) > .formula-source,
+.formula[data-private-formula] > :last-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.formula-block > .formula-source {
+  white-space: pre-wrap;
+}
+.formula-block {
+  display: block;
+  position: relative;
+  margin-block: 10px;
+  overflow: auto hidden;
+}
+.bubble.agent,
+.markdown {
+  counter-reset: katexEqnNo mmlEqnNo;
+}
 .mermaid-diagram {
   margin: 0;
   padding: 8px 0;

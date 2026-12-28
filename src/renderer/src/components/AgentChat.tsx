@@ -125,6 +125,7 @@ import { markdownTables, type MarkdownTable } from '@shared/markdown-table'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { ApprovalBar } from './ApprovalBar'
+import { AnswerText } from './Formula'
 import { ShipSession } from './ShipSession'
 import { useChatSecrets } from './ChatSecrets'
 
@@ -238,7 +239,7 @@ const MessageRow = memo(function MessageRow({
     </div>
   ) : (
     <div className={`bubble ${m.role}`}>
-      {m.text || (streaming ? '…' : '')}
+      {m.role === 'agent' && m.text ? <AnswerText text={m.text} /> : m.text || (streaming ? '…' : '')}
       {m.role === 'agent' && !streaming && <AnswerTables text={m.text} />}
       {m.role === 'agent' && m.text ? <HtmlMessagePreview text={m.text} /> : null}
       {turn !== undefined && (m.role === 'user' || m.text.trim()) ? (
