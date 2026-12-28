@@ -240,7 +240,8 @@ function run(command, args, input, password, { capture = false } = {}) {
     encoding: 'utf8',
     stdio: [input === undefined ? 'ignore' : 'pipe', capture ? 'pipe' : 'inherit', 'inherit']
   })
-  if (result.error) throw new Refusal(`${command} could not start: ${result.error.message}`)
+  const early = result.error && result.error.code === 'EPIPE' && result.status !== null
+  if (result.error && !early) throw new Refusal(`${command} could not start: ${result.error.message}`)
   if (result.status !== 0) throw new Refusal(`${command} exited with ${result.status}`)
   return result.stdout ?? ''
 }
