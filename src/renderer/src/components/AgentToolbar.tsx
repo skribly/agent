@@ -42,7 +42,7 @@ import { todoProgress, type AgentTodo } from '@shared/agent-todos'
 import { subagentOrder, type SubagentRun } from '@shared/subagents'
 import { ago } from '../lib/format'
 import { attempt, useApp } from '../store/app'
-import { Spinner, Switch } from './ui'
+import { Modal, Spinner, Switch } from './ui'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Popover as KitPopover, Tooltip } from '@skribly/ui/overlays'
 import { Input } from '@skribly/ui/forms'
@@ -325,8 +325,18 @@ export async function expandPicked(paths: string[]): Promise<string[]> {
   return files
 }
 
-export function AttachButton({ onFiles }: { onFiles: (paths: string[]) => void }) {
+export function AttachButton({
+  onFiles,
+  projectId,
+  onProject
+}: {
+  onFiles: (paths: string[]) => void
+  projectId?: string
+  onProject?: (folder: string) => void
+}) {
   const [windows, setWindows] = useState(false)
+  const [projectsOpen, setProjectsOpen] = useState(false)
+  const projects = useApp((s) => s.projects).filter((p) => p.id !== projectId)
   const pick = (kind: 'files' | 'folder', close: () => void) =>
     void attempt(async () => {
       close()
@@ -358,10 +368,44 @@ export function AttachButton({ onFiles }: { onFiles: (paths: string[]) => void }
             >
               {tr('Okno…')}
             </Button>
+            {onProject && projects.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onPress={() => {
+                  close()
+                  setProjectsOpen(true)
+                }}
+              >
+                Inny projekt…
+              </Button>
+            )}
           </div>
         )}
       </Popover>
       {windows && <WindowCaptureDialog onPick={(files) => onFiles(files)} onClose={() => setWindows(false)} />}
+      {projectsOpen && onProject && (
+        <Modal title="Odwołaj się do innego projektu" onClose={() => setProjectsOpen(false)}>
+          <div className="col" style={{ gap: 2 }}>
+            {projects.map((p) => (
+              <Button
+                key={p.id}
+                variant="ghost"
+                size="sm"
+                onPress={() => {
+                  setProjectsOpen(false)
+                  onProject(p.path)
+                }}
+              >
+                <span className="grow ellipsis">{p.name}</span>
+                <span className="tiny muted ellipsis" data-no-i18n>
+                  {p.path}
+                </span>
+              </Button>
+            ))}
+          </div>
+        </Modal>
+      )}
     </>
   )
 }
