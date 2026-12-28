@@ -4801,6 +4801,8 @@
   "Tekst nie został cały sprawdzony": "テキスト全体は確認されていません",
   "Nic nie zostało jeszcze wysłane.": "まだ何も送信されていません。",
   "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "テキストが非常に長いため、先頭だけを確認しました。残りにもキーが含まれている可能性があります。",
+  "Poprzedni widok": "前のビュー",
+  "Następny widok": "次のビュー",
   "Widoki w pasku bocznym": "サイドバーのビュー",
   "Widok, którego nie używasz, możesz schować z paska bocznego. Nadal otworzysz go z palety poleceń i skrótem. Pulpit i Ustawienia zostają zawsze.": "使わないビューはサイドバーから隠せます。コマンドパレットやショートカットからは引き続き開けます。ホームと設定は常に表示されます。",
   "Szerokość czatu": "チャットの幅",

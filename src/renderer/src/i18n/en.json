@@ -4801,6 +4801,8 @@
   "Tekst nie został cały sprawdzony": "The text was not checked whole",
   "Nic nie zostało jeszcze wysłane.": "Nothing has been sent yet.",
   "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "The text is very long, so only its beginning was checked. The rest may hold a key too.",
+  "Poprzedni widok": "Previous view",
+  "Następny widok": "Next view",
   "Widoki w pasku bocznym": "Views in the sidebar",
   "Widok, którego nie używasz, możesz schować z paska bocznego. Nadal otworzysz go z palety poleceń i skrótem. Pulpit i Ustawienia zostają zawsze.": "A view you do not use can be hidden from the sidebar. You can still open it from the command palette and with its shortcut. Dashboard and Settings always stay.",
   "Szerokość czatu": "Chat width",

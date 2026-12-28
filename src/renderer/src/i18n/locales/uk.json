@@ -4801,6 +4801,8 @@
   "Tekst nie został cały sprawdzony": "Текст перевірено не повністю",
   "Nic nie zostało jeszcze wysłane.": "Ще нічого не надіслано.",
   "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "Текст дуже довгий, тому перевірено лише його початок. У решті теж може бути ключ.",
+  "Poprzedni widok": "Попередній вигляд",
+  "Następny widok": "Наступний вигляд",
   "Widoki w pasku bocznym": "Вигляди на бічній панелі",
   "Widok, którego nie używasz, możesz schować z paska bocznego. Nadal otworzysz go z palety poleceń i skrótem. Pulpit i Ustawienia zostają zawsze.": "Вигляд, яким ви не користуєтеся, можна сховати з бічної панелі. Його все одно можна відкрити з палітри команд і скороченням. Головна та Налаштування завжди залишаються.",
   "Szerokość czatu": "Ширина чату",
