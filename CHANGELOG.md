@@ -10,6 +10,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Hide unused views from the sidebar.** Settings → Layout and shortcuts → **Views in the sidebar** hides a view you do not use. The view stays reachable from the command palette and its shortcut. Dashboard and Settings cannot be hidden.
 - **Back and forward between views.** Two buttons in the title bar, and Alt+Shift+← and Alt+Shift+→, go back to the previous view and forward again.
 - **Preview images and PDF files.** An image (PNG, JPEG, GIF, WebP, BMP, SVG, ICO or AVIF) or a PDF opened from the file tree is shown in the Code view instead of the note that the file is too large or binary. Files over 25 MB are not previewed. An SVG is shown as an image, so a script in it does not run.
+- **Save a file from the app.** The context menu of a file in the file tree has **Save as…**, which copies the file, including a binary file, to a folder you choose.
 
 ## [1.3.0] - 2026-12-27
 

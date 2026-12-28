@@ -404,6 +404,14 @@ export default function Code() {
                     ...(!node.dir ? [{ label: 'Otwórz', run: () => openFile(node.path) }] : []),
                     { label: 'Kopiuj ścieżkę', run: () => copyText(node.path) },
                     { label: 'Kopiuj pełną ścieżkę', run: () => copyText(full) },
+                    ...(!node.dir && !isDemo
+                      ? [
+                          {
+                            label: 'Zapisz jako…',
+                            run: () => void attempt(() => api.fileSaveAs(projectId ?? '', node.path))
+                          }
+                        ]
+                      : []),
                     ...(isDemo ? [] : [{ label: 'Pokaż w folderze', run: () => void api.revealPath(full) }])
                   ]
                 }}

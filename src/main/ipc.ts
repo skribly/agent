@@ -434,6 +434,15 @@ const handlers: Api = {
     await shell.openExternal(url)
   },
   revealPath: async (target) => shell.showItemInFolder(target),
+  fileSaveAs: async (projectId, file) => {
+    if (typeof file !== 'string' || !file.trim()) throw new Error('Niepoprawna ścieżka pliku.')
+    const win = BrowserWindow.getFocusedWindow()
+    const options = { title: mt('Zapisz plik'), defaultPath: nodePath.basename(file) }
+    const result = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+    if (result.canceled || !result.filePath) return null
+    files.copyOut(cwdOf(projectId), file, result.filePath)
+    return result.filePath
+  },
 
   agentsDetect: async (force) => detectAgents(force),
   trackerSessionReportingGet: async (projectId) => isTrackerSessionReportingEnabled(String(projectId)),

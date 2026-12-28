@@ -4801,6 +4801,8 @@
   "Tekst nie został cały sprawdzony": "El texto no se ha comprobado entero",
   "Nic nie zostało jeszcze wysłane.": "Todavía no se ha enviado nada.",
   "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "El texto es muy largo, así que solo se ha comprobado el principio. El resto también puede contener una clave.",
+  "Zapisz jako…": "Guardar como…",
+  "Zapisz plik": "Guardar archivo",
   "Plik jest za duży do podglądu": "El archivo es demasiado grande para la vista previa",
   "Nie udało się pokazać pliku": "No se pudo mostrar el archivo",
   "Poprzedni widok": "Vista anterior",

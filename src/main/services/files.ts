@@ -162,3 +162,9 @@ export function preview(
   if (info.size > PREVIEW_LIMIT_BYTES) return { kind, tooLarge: true }
   return { kind, url: 'data:' + mime + ';base64,' + fs.readFileSync(full).toString('base64') }
 }
+
+export function copyOut(root: string, rel: string, target: string): void {
+  const full = inside(root, rel)
+  if (!fs.statSync(full).isFile()) throw new Error('To nie jest plik.')
+  fs.copyFileSync(full, target)
+}
