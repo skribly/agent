@@ -1839,6 +1839,7 @@ export interface Events {
   'activity:update': ActivityData
   'vcs:clone': { repo: string; line: string }
   'tray:open': { view?: 'settings' | 'tasks'; projectId?: string }
+  'browser:find': { contentsId: number }
   'tracker:changes': { changes: TrackerChange[] }
   'deeplink:task': DeepLinkOpen
   'pr-watch:update': { watch: PrWatch; notice: string }

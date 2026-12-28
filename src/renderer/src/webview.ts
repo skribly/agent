@@ -3,7 +3,7 @@
  * Browser views use it for navigation, inspection, screenshots, and developer tools.
  *
  * The element is the Electron <webview> (enabled by webviewTag in the main window); the JSX types already
- * come from @types/react.
+ * come from @types/react. A tab of the browser view keeps its element under the id of the tab.
  */
 
 export interface WebviewElement extends HTMLElement {
@@ -22,4 +22,9 @@ export interface WebviewElement extends HTMLElement {
   isDevToolsOpened(): boolean
   capturePage(): Promise<{ toDataURL(): string }>
   setZoomFactor(factor: number): void
+  getWebContentsId(): number
+  findInPage(text: string, options?: { forward?: boolean; findNext?: boolean }): number
+  stopFindInPage(action: 'clearSelection' | 'keepSelection'): void
 }
+
+export const webviewOf = (id?: string) => (id ? (document.getElementById(`wv-${id}`) as WebviewElement | null) : null)
