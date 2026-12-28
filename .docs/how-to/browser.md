@@ -30,14 +30,14 @@ another, and the session survives a restart.
 
 ## Toolbar
 
-| Button                        | Action                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------------------ |
-| ← → ⟳                         | back, forward, reload                                                                |
-| devices                       | **Full width**, **Laptop 1366**, **Tablet 820**, **Phone 390** (preview frame width) |
-| 🐞                            | the tab's developer tools                                                            |
-| 📷                            | screenshot for the agent                                                             |
-| 🛡                             | WCAG / SEO audit of this page ([Audits](audits.md))                                  |
-| **Share** / **Agents see it** | CDP sharing configuration                                                            |
+| Button                            | Action                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------ |
+| ← → ⟳                             | back, forward, reload                                                                |
+| devices                           | **Full width**, **Laptop 1366**, **Tablet 820**, **Phone 390** (preview frame width) |
+| 🐞                                | the tab's developer tools                                                            |
+| 📷                                | screenshot for the agent                                                             |
+| 🛡                                 | WCAG / SEO audit of this page ([Audits](audits.md))                                  |
+| **Share** / **Agents can see it** | CDP sharing configuration                                                            |
 
 ## Screenshot for the agent
 
@@ -59,10 +59,10 @@ thing.
 
 1. **Settings → Browser for agents → Share browser with agents**.
 2. Optionally change the **Port** (default `9333`, allowed 1024–65535).
-3. Restart Skribly. The port opens only at app startup; until then **State** shows "requires restart".
+3. Restart Skribly. The port opens only at app startup; until then **Status** shows "requires restart".
 4. Add the MCP server to the agent (below) and open the tab in Skribly that the agent should work with.
 
-`CDP 127.0.0.1:9333` appears in the status bar, and the button in the browser changes to **Agents see it**.
+`CDP 127.0.0.1:9333` appears in the status bar, and the button in the browser changes to **Agents can see it**.
 
 Technical details: Skribly launches Electron with `--remote-debugging-port=<port>` and
 `--remote-allow-origins=http://127.0.0.1:<port>`. The port listens only on `127.0.0.1`, but accepts connections from

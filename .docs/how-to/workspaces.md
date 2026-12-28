@@ -123,12 +123,12 @@ your shell, change the prefix in that program.
 
 Global (app-wide) shortcuts:
 
-| Shortcut               | Action                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `⌘K`, `⌘⇧P`            | command palette: views, projects, "New session: <agent>", "New terminal", actions                      |
-| `⌘⇧U` (`Ctrl+Shift+U`) | attention inbox: the Agents view with the list of sessions that wait for you                           |
-| `⌘1` … `⌘9`            | sidebar views: Dashboard, Agents, Tasks, Code & git, Pipelines, Skills, Audits, Browser, Plugins & MCP |
-| `Esc`                  | closes the palette and dialogs                                                                         |
+| Shortcut               | Action                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `⌘K`, `⌘⇧P`            | command palette: views, projects, "New session: <agent>", "New terminal", actions               |
+| `⌘⇧U` (`Ctrl+Shift+U`) | attention inbox: the Agents view with the list of sessions that wait for you                    |
+| `⌘1` … `⌘9`            | sidebar views: Dashboard, Agents, Tasks, Code & git, Pipelines, Skills, Audits, Browser, Docker |
+| `Esc`                  | closes the palette and dialogs                                                                  |
 
 ## Answer an approval from the pane or the notification
 

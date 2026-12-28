@@ -41,13 +41,13 @@ On Windows and Linux, `Ctrl+P` and `Ctrl+G` with focus in the terminal belong to
 
 Select code (or nothing, then the whole file counts), right-click and choose an action from the **Agent:** group:
 
-| Action                 | Prompt for the agent                                                 |
-| ---------------------- | -------------------------------------------------------------------- |
-| **Ask agent…** (`⌘⇧I`) | your question about the selected code                                |
-| **Explain**            | what this code does and why, without changing files                  |
-| **Fix**                | find and fix bugs, only what is necessary                            |
-| **Write tests**        | tests following the project's conventions, then run them             |
-| **Review**             | code-review-style comments with line numbers, without changing files |
+| Action                     | Prompt for the agent                                                 |
+| -------------------------- | -------------------------------------------------------------------- |
+| **Ask the agent…** (`⌘⇧I`) | your question about the selected code                                |
+| **Explain**                | what this code does and why, without changing files                  |
+| **Fix**                    | find and fix bugs, only what is necessary                            |
+| **Write tests**            | tests following the project's conventions, then run them             |
+| **Review**                 | code-review-style comments with line numbers, without changing files |
 
 In the dialog you choose the target: a running agent pane or a new agent, adjust the prompt and send with `⌘Enter`.
 The prompt includes the path and line range; a short snippet goes in the body. When the file has unsaved changes, the
@@ -81,13 +81,13 @@ message. Nothing is sent until you press **Send**, and the message is shown whol
 
 ![Notes under a diff](../screenshots/code-review.jpg)
 
-| Step               | How                                                                                                                                                                                                                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Write a note       | select a line or a range in the diff and press `⌘⌥M` (`Ctrl+Alt+M`), or use **Add note** above the diff, or the context menu **Note on the diff…**. Without a selection the line of the cursor is used. Type the text, `⌘Enter` keeps it, `Esc` drops it and returns the focus to the diff. |
-| Which side         | a note in the right (new) column is about the new lines; a note in the left column is about the old version. A deleted file takes notes on its old lines. A binary file takes one note on the whole file and no lines.                                                                      |
-| See all notes      | the **Review notes** list under the diff holds every note of the project, in the order the agent will read them: by file, then by line. Lines with a note are marked in the margin of the diff.                                                                                             |
-| Edit, remove, jump | the pencil edits a note, the bin removes it, the arrow opens its file and puts the cursor on its first line. **Discard all** asks first.                                                                                                                                                    |
-| Send               | **Send to the agent…** shows the message and the running sessions (the one in this project's folder is chosen first). The message goes through the same path as every other text sent to an agent, and the sent notes are removed.                                                          |
+| Step               | How                                                                                                                                                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Write a note       | select a line or a range in the diff and press `⌘⌥M` (`Ctrl+Alt+M`), or use **Add a note** above the diff, or the context menu **Note on the diff…**. Without a selection the line of the cursor is used. Type the text, `⌘Enter` keeps it, `Esc` drops it and returns the focus to the diff. |
+| Which side         | a note in the right (new) column is about the new lines; a note in the left column is about the old version. A deleted file takes notes on its old lines. A binary file takes one note on the whole file and no lines.                                                                        |
+| See all notes      | the **Review notes** list under the diff holds every note of the project, in the order the agent will read them: by file, then by line. Lines with a note are marked in the margin of the diff.                                                                                               |
+| Edit, remove, jump | the pencil edits a note, the bin removes it, the arrow opens its file and puts the cursor on its first line. **Discard all** asks first.                                                                                                                                                      |
+| Send               | **Send to the agent…** shows the message and the running sessions (the one in this project's folder is chosen first). The message goes through the same path as every other text sent to an agent, and the sent notes are removed.                                                            |
 
 The message starts with the number of notes and files and one instruction, then one block per note: file name, line
 range, the quoted lines in a fenced block and the note. File names with spaces, backticks or odd characters are written
@@ -108,7 +108,7 @@ scope: **Uncommitted** (the working tree and the index against `HEAD`, new files
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Mark a file      | tick **Reviewed** in the file's header; the file folds. The counter at the top reads "Reviewed: X of Y". A mark is stored per project with a fingerprint of that file's diff, so when the file changes again the mark is gone.                                                                                                                                               |
 | Jump to the next | press `N` (outside a text field) or **Next unreviewed**. The page scrolls to the next file that is not reviewed, after the one you are on, and wraps around. Focus moves only when you press it.                                                                                                                                                                             |
-| Write a note     | click a line number (shift-click another number on the same side for a range), or select text and press **Add note to the selection** (`⌘⌥M` / `Ctrl+Alt+M`). Deleted lines take a note on the old version. A binary or deleted file also has **Note on the file**.                                                                                                          |
+| Write a note     | click a line number (shift-click another number on the same side for a range), or select text and press **Add a note to the selection** (`⌘⌥M` / `Ctrl+Alt+M`). Deleted lines take a note on the old version. A binary or deleted file also has **Note on the file**.                                                                                                        |
 | Send or copy     | **Send to the agent…** opens the same dialog as the single diff: the running session of the current task comes first, then the one in this project's folder. With no session running, pick **New session** of an installed agent and the notes become its first prompt. **Copy to the clipboard** is always there, and **Copy notes** on the page copies without the dialog. |
 
 The notes are the same ones the single-file diff writes, so both views show one list.
@@ -132,7 +132,7 @@ list longer than 500 files is cut, with the number of the rest under it.
    gets the draft, the repository's own commit rules, the last 20 commit subjects and a summary of the staged diff, and
    returns a proposed message. It runs in read-only mode. The result is only a proposal in the message field: you edit
    it and confirm it with **Commit**. See [what the Agent button reads](#what-the-agent-button-reads).
-4. **Commit** or `⌘Enter` (`Ctrl+Enter`) in the field. When nothing is staged, the **Stage all + commit** button stages
+4. **Commit** or `⌘Enter` (`Ctrl+Enter`) in the field. When nothing is staged, the **All + commit** button stages
    all changes, including untracked files, and commits.
 
 The commit goes through `git commit -F -`, and the message is always stripped of AI trailers (including one typed by
@@ -198,7 +198,7 @@ Skribly takes the last 80 subjects (excluding merges) and matches each against p
 Both Conventional Commits variants count together against other styles. The scoped variant wins when it prevails or
 ties. Template source:
 
-- **from the project**: the **Commit pattern** field in **Settings → Projects**,
+- **from the project**: the **Commit template** field in **Settings → Projects**,
 - **detected from history**: at least 5 commits; the reasons state what percentage of the history matches,
 - **default**: not enough history.
 

@@ -22,6 +22,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **How-to guides: shortcuts and labels.** `.docs/how-to/claude-integration.md` and `.docs/how-to/workspaces.md` no longer give the Plugins & MCP view the shortcut `⌘9`: `⌘9` opens Docker, and Plugins & MCP has no number shortcut. The guides also name buttons and settings as the English interface does: **Save and test**, **Fetch the repository**, **Status**, **Agents can see it**, **Fix with an agent**, **To the running**, **Commit template**, **Ask the agent…**, **Add a note**, **Add a note to the selection**, **All + commit**, **Write this entry** and **Delete**.
+
 - **Security reference: Content-Security-Policy.** `.docs/reference/security.md` says the UI's Content-Security-Policy allows network connections to the app and the two translation services, which the demo mode calls from the page. It said the two services were allowed only in the demo mode, but `connect-src` lists them in every mode.
 - **Privacy sheet: interface translation.** The privacy sheet and the generated privacy reference said interface translation happens only when the chosen language is neither Polish nor English. The app skips the translators for every one of the twelve built-in languages.
 - **Privacy sheet: ACP registry.** The privacy sheet and the generated privacy reference said the ACP registry is contacted only when you open the ACP agents list in Settings. The New session dialog also loads the registry when ACP is chosen.
