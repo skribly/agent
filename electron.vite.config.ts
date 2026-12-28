@@ -35,6 +35,6 @@ export default defineConfig({
     resolve: { alias: { '@shared': resolve('src/shared'), '@': resolve('src/renderer/src') } },
     plugins: [react(), tailwindcss()],
     build: { minify: true, sourcemap: false, rollupOptions: { input: { index: resolve('src/renderer/index.html') } } },
-    worker: { format: 'es', rollupOptions: { output: { minify: true, comments: false } } }
+    worker: { format: 'es', rollupOptions: { output: { minify: true, comments: false, codeSplitting: false } } }
   }
 })

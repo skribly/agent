@@ -10,7 +10,7 @@
  * `import type`, nor a line inside a template string such as the demo files of mock.ts) and the build bundles into
  * out/, with everything they depend on (type packages left out), resolved through package-lock.json.
  * The licence comes from each package's package.json (the lock file when the package is not installed) and the text
- * from its LICENSE, LICENCE or COPYING file. A package built for one system only (an `os` or `cpu` field in the lock
+ * from its LICENSE, LICENCE or COPYING file, followed by the package's own list of third-party notices when it has one. A package built for one system only (an `os` or `cpu` field in the lock
  * file, such as the prebuilt node-pty binaries) is always described from the lock file with the text of the package
  * that lists it as optional, so the file is the same on every machine. Identical texts are printed once, under the
  * list of packages that carry them. The build runs this script first, electron-builder ships the file in the app's
@@ -27,6 +27,7 @@ const SOURCE_DIRS = ['src', 'resources']
 const SOURCE_EXT = /\.(?:[cm]?[jt]sx?|css)$/
 const NOT_SHIPPED = new Set(['electron', 'vite', 'vitest'])
 const LICENCE_FILE = /^(?:licen[cs]e|copying)(?:[.-].*)?$/i
+const OTHERS_FILE = /^third[-_]?party[-_]?notices?(?:\..*)?$/i
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
 
@@ -145,11 +146,14 @@ const licenceOf = (value) => {
 
 function licenceText(dir) {
   if (!fs.existsSync(dir)) return undefined
-  const file = fs
-    .readdirSync(dir)
-    .filter((n) => LICENCE_FILE.test(n) && fs.statSync(path.join(dir, n)).isFile())
-    .toSorted((a, b) => a.length - b.length || a.localeCompare(b))[0]
-  return file ? fs.readFileSync(path.join(dir, file), 'utf8').replaceAll('\r\n', '\n').trim() : undefined
+  const textOf = (pattern) => {
+    const file = fs
+      .readdirSync(dir)
+      .filter((n) => pattern.test(n) && fs.statSync(path.join(dir, n)).isFile())
+      .toSorted((a, b) => a.length - b.length || a.localeCompare(b))[0]
+    return file ? fs.readFileSync(path.join(dir, file), 'utf8').replaceAll('\r\n', '\n').trim() : undefined
+  }
+  return [textOf(LICENCE_FILE), textOf(OTHERS_FILE)].filter(Boolean).join('\n\n') || undefined
 }
 
 function describe(root, packages, key) {

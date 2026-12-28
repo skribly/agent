@@ -10,6 +10,7 @@
  */
 
 import { create } from 'zustand'
+import { stepViewBack, stepViewForward, visitView } from '@shared/view-history'
 import type { AttentionEntry } from '@shared/attention'
 import type { SessionParks } from '@shared/session-park'
 import type { PolicySnapshot } from '@shared/agent-policy'
@@ -60,6 +61,10 @@ interface State {
   projects: Project[]
   projectId?: string
   view: ViewId
+  viewBack: ViewId[]
+  viewForward: ViewId[]
+  goViewBack: () => void
+  goViewForward: () => void
   agents: AgentInfo[]
   terminals: TerminalInfo[]
   attention: AttentionEntry[]
@@ -108,10 +113,14 @@ function readDockOpen(): boolean {
   }
 }
 
+let movingThroughHistory = false
+
 export const useApp = create<State>((set, get) => ({
   ready: false,
   projects: [],
   view: 'home',
+  viewBack: [],
+  viewForward: [],
   agents: [],
   terminals: [],
   attention: [],
@@ -132,6 +141,22 @@ export const useApp = create<State>((set, get) => ({
   labelsOpen: false,
   tourOpen: false,
   setView: (view) => set({ view }),
+  goViewBack: () => {
+    const { viewBack, viewForward, view } = get()
+    const step = stepViewBack({ back: viewBack, forward: viewForward }, view)
+    if (!step.view) return
+    movingThroughHistory = true
+    set({ view: step.view, viewBack: step.history.back, viewForward: step.history.forward })
+    movingThroughHistory = false
+  },
+  goViewForward: () => {
+    const { viewBack, viewForward, view } = get()
+    const step = stepViewForward({ back: viewBack, forward: viewForward }, view)
+    if (!step.view) return
+    movingThroughHistory = true
+    set({ view: step.view, viewBack: step.history.back, viewForward: step.history.forward })
+    movingThroughHistory = false
+  },
   setProject: (projectId) => {
     set({ projectId })
     if (projectId) localStorage.setItem('skribly.project', projectId)
@@ -175,3 +200,9 @@ export async function attempt<T>(fn: () => Promise<T>, success?: string): Promis
     return undefined
   }
 }
+
+useApp.subscribe((state, prev) => {
+  if (movingThroughHistory || state.view === prev.view) return
+  const next = visitView({ back: state.viewBack, forward: state.viewForward }, prev.view, state.view)
+  useApp.setState({ viewBack: next.back, viewForward: next.forward })
+})

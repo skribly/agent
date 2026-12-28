@@ -104,3 +104,13 @@ export function keysIn(whole: string): FoundKey[] {
 
 export const maskKey = (value: string): string =>
   value.length <= 8 ? '••••' : `${value.slice(0, 4)}••••${value.slice(-2)}`
+
+export function hideKeys(text: string): string {
+  let out = ''
+  let from = 0
+  for (const { start, end } of findKeys(text)) {
+    out += text.slice(from, start) + maskKey(text.slice(start, end))
+    from = end
+  }
+  return out + text.slice(from)
+}

@@ -67,8 +67,9 @@ import { HerdrPanel } from '../components/HerdrPanel'
 import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
 import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
 import { SessionGroupMenu, SessionGroups } from '../components/SessionGroups'
+import { SessionLabelBadge, SessionLabelFilter, SessionLabelMenu } from '../components/SessionLabels'
 import { canMarkUnread, isUnread, releaseUnread, setUnread } from '../lib/unread'
-import { isAway, isSettled, sortByParkThen } from '@shared/session-park'
+import { activeLabel, isAway, isSettled, sortByParkThen } from '@shared/session-park'
 import { ApprovalBar } from '../components/ApprovalBar'
 import { PaneMessages } from '../components/PaneMessages'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
@@ -1344,7 +1345,10 @@ export default function Agents() {
     now,
     () => 0
   )
-  const sessionsIn = (key: string) => rows.filter((row) => row.ws === key && !parks[row.id]?.group)
+  const [chosenLabel, setLabelFilter] = useState('')
+  const labelFilter = activeLabel(parks, chosenLabel)
+  const shownRows = labelFilter ? rows.filter((row) => parks[row.id]?.label === labelFilter) : rows
+  const sessionsIn = (key: string) => shownRows.filter((row) => row.ws === key && !parks[row.id]?.group)
   const groups = projects.map((p) => ({
     project: p,
     items: [
@@ -1374,7 +1378,9 @@ export default function Agents() {
       <span className="grow ellipsis" title={place}>
         {i.label}
       </span>
+      <SessionLabelBadge id={i.id} />
       <SnoozeBadge id={i.id} />
+      <SessionLabelMenu id={i.id} onMove={() => setPeek(undefined)} />
       <SessionGroupMenu id={i.id} onMove={() => setPeek(undefined)} />
       <SessionParkControls id={i.id} />
       <span className={`state s-${i.status}`}>
@@ -1450,7 +1456,8 @@ export default function Agents() {
               </IconButton>
             </div>
             <div style={{ padding: '6px 6px 12px' }}>
-              <SessionGroups rows={rows} stateOf={(list) => roll(list.map((i) => i.status))}>
+              <SessionLabelFilter value={labelFilter} onChange={setLabelFilter} />
+              <SessionGroups rows={shownRows} stateOf={(list) => roll(list.map((i) => i.status))}>
                 {(i) => agRow(i, i.ws)}
               </SessionGroups>
               {groups.map(({ project, items }) => {

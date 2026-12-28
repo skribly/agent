@@ -5,8 +5,11 @@
 
 import { describe, expect, it } from 'vitest'
 import {
+  activeLabel,
+  labelsInUse,
   compactPark,
   groupName,
+  sessionLabel,
   sessionGroups,
   hideSnoozed,
   hourFromNow,
@@ -123,5 +126,33 @@ describe('session park', () => {
       c: { settledAt: now }
     })
     expect(compactPark({ settledAt: Number.NaN })).toBeUndefined()
+  })
+})
+
+describe('session labels', () => {
+  it('cleans a label and drops an empty one', () => {
+    expect(sessionLabel('  bug   fix ')).toBe('bug fix')
+    expect(sessionLabel('   ')).toBeUndefined()
+    expect(sessionLabel(3)).toBeUndefined()
+    expect(sessionLabel('x'.repeat(40))).toHaveLength(24)
+  })
+
+  it('sets, keeps and removes a label on the park record', () => {
+    const set = patchPark({}, 'a', { label: 'review' })
+    expect(set.a?.label).toBe('review')
+    const pinned = patchPark(set, 'a', { pinned: true })
+    expect(pinned.a).toEqual({ pinned: true, label: 'review' })
+    expect(patchPark(pinned, 'a', { label: null }).a).toEqual({ pinned: true })
+  })
+
+  it('reads a stored label and ignores a damaged one', () => {
+    expect(sanitizeParks({ a: { label: ' docs ' }, b: { label: 7 } })).toEqual({ a: { label: 'docs' } })
+  })
+
+  it('lists the labels in use and drops a filter whose label is gone', () => {
+    const parks = { a: { label: 'review' }, b: { label: 'docs' }, c: { label: 'review' }, d: { pinned: true } }
+    expect(labelsInUse(parks)).toEqual(['docs', 'review'])
+    expect(activeLabel(parks, 'docs')).toBe('docs')
+    expect(activeLabel({ a: { label: 'review' } }, 'docs')).toBe('')
   })
 })

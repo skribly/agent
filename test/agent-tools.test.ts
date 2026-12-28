@@ -3,6 +3,9 @@
  * It protects agent integration helpers and their IPC data handling.
  */
 
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   frontMatterDescription,
@@ -10,7 +13,7 @@ import {
   parseTranscript,
   uniqueCommands
 } from '../src/main/services/agent-tools'
-import { withAttachments } from '../src/main/services/chat'
+import { attachmentDirs, withAttachments } from '../src/main/services/chat'
 import { parseLine, withOptions } from '../src/main/services/headless'
 import { parseRepoLink } from '../src/shared/vcs'
 import { formatDuration, matchCommands } from '../src/renderer/src/lib/session'
@@ -64,6 +67,15 @@ describe('agent options', () => {
     ])
     expect(withAttachments('look', ['/a/b.png'])).toBe('look\n\nAttached files:\n- /a/b.png')
     expect(withAttachments('look')).toBe('look')
+  })
+
+  it('adds an attached project folder itself, and the folder of an attached file', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'skribly-attach-'))
+    const file = path.join(folder, 'note.txt')
+    writeFileSync(file, 'x')
+    expect(attachmentDirs([folder, file, '/missing/file.txt'])).toEqual([folder, '/missing'])
+    expect(attachmentDirs()).toEqual([])
+    rmSync(folder, { recursive: true, force: true })
   })
 })
 

@@ -48,6 +48,7 @@ import {
   GitPullRequest,
   Lightbulb,
   MessagesSquare,
+  Reply,
   RotateCcw,
   Send,
   Slash,
@@ -56,6 +57,8 @@ import {
   Trash2,
   X
 } from 'lucide-react'
+import { replyLabel } from '@shared/chat-reply'
+import { shellCommand, typedText, withoutShell } from '@shared/chat-shell'
 import { modeWithinPolicy } from '@shared/agent-policy'
 import { quietRows, toolLog, type ActivityRow } from '@shared/chat-activity'
 import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
@@ -193,6 +196,7 @@ interface MessageRowProps {
   turn: number | undefined
   restoreHead: string | undefined
   note: boolean
+  replyable: boolean
 }
 
 const forkFrom = (chatId: string, index: number, dock: boolean): void => {
@@ -218,7 +222,8 @@ const MessageRow = memo(function MessageRow({
   streaming,
   turn,
   restoreHead,
-  note
+  note,
+  replyable
 }: MessageRowProps) {
   const rewind = (files?: boolean) => void useChats.getState().rewind(chatId, i, files)
   return m.fresh ? (
@@ -226,7 +231,7 @@ const MessageRow = memo(function MessageRow({
       <span>{m.text}</span>
     </div>
   ) : m.role === 'tool' ? (
-    <div className="tool-line">▸ {note ? <span>{m.text}</span> : m.text}</div>
+    <div className={`tool-line${m.shell ? ' chat-shell' : ''}`}>▸ {note ? <span>{m.text}</span> : m.text}</div>
   ) : m.role === 'error' ? (
     <div className="tool-line" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
       {m.text}
@@ -261,6 +266,21 @@ const MessageRow = memo(function MessageRow({
           <Button size="sm" variant="outline" onPress={() => forkFrom(chatId, i, dock)}>
             Rozwidl sesję
           </Button>
+          {replyable ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onPress={() => {
+                useChats.getState().replyTo(chatId, i)
+                const boxes = Array.from(document.querySelectorAll<HTMLElement>('.composer-box'))
+                const box = boxes.find((b) => b.dataset.chat === chatId) ?? (boxes.length === 1 ? boxes[0] : undefined)
+                box?.querySelector('textarea')?.focus()
+              }}
+            >
+              <Reply size={13} aria-hidden />
+              Odpowiedz
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -362,6 +382,7 @@ export function ChatThread({ chat }: { chat: Chat }) {
         turn={turn}
         restoreHead={turn === undefined || sharedTree ? undefined : chat.messages[turn]?.head}
         note={i === 0 && m.role === 'tool' && !!chat.side && m.text === sideNote(chat.side.title)}
+        replyable={m.role === 'agent' && !!m.text.trim() && !(chat.busy && i === last)}
       />
     )
   }
@@ -569,8 +590,27 @@ function ChatPrWatch({ chat }: { chat: Chat }) {
   )
 }
 
+function ReplyBar({ chatId }: { chatId: string }) {
+  const answer = useChats((s) => s.replies[chatId])
+  const clearReply = useChats((s) => s.clearReply)
+  if (answer === undefined) return null
+  const label = replyLabel(answer)
+  return (
+    <div className="toolbar-row chat-reply" style={{ padding: '0 2px' }} role="status">
+      <Reply size={13} aria-hidden />
+      <span className="small muted">Odpowiadasz na:</span>
+      <span className="small grow ellipsis" title={label} data-no-i18n>
+        {label}
+      </span>
+      <IconButton label="Anuluj odpowiedź" size="sm" onPress={() => clearReply(chatId)}>
+        <X size={12} />
+      </IconButton>
+    </div>
+  )
+}
+
 export function ChatComposer({ chat }: { chat: Chat }) {
-  const { send, stop, patch, composerInsert, freshContext } = useChats()
+  const { send, stop, patch, composerInsert, freshContext, runShell } = useChats()
   const { toolbox, loading, refresh } = useToolbox(chat.agent, chat.cwd)
   useChatAutoCompact(chat)
   const compactAt = useApp((s) => s.settings?.compactAt ?? 0)
@@ -578,6 +618,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const [files, setFiles] = useState<string[]>([])
   const [historyAt, setHistoryAt] = useState<number | null>(null)
   const historyDraft = useRef('')
+  const typed = useRef<string | undefined>('')
   const [active, setActive] = useState(0)
   const [dragging, setDragging] = useState(false)
   const [remote, setRemote] = useState(false)
@@ -625,7 +666,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         const next = await api.chatNextPrompt({
           cwd: chat.cwd,
           agent,
-          messages: chat.messages.map((m) => ({ role: m.role, text: m.text })),
+          messages: withoutShell(chat.messages).map((m) => ({ role: m.role, text: m.text })),
           ...(chat.goal?.text ? { goal: chat.goal.text } : {})
         })
         setIdea({ chatId: chat.id, text: next })
@@ -800,11 +841,28 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     if (sending.current || (!value && !files.length)) return
     if (chat.busy && (value === '/clear' || value === '/new' || /^\/model\s/.test(value))) return
     if (value === '/clear' || value === '/new') return (newConversation(), setText(''))
+    const command = shellCommand(value)
+    if (command) {
+      if (
+        typed.current !== text &&
+        !window.confirm(
+          `${tr('Tego tekstu nie wpisano w całości z klawiatury. Uruchomić go jako polecenie powłoki w folderze {0}?').replace('{0}', () => chat.cwd)}\n\n${command}`
+        )
+      )
+        return
+      typed.current = ''
+      setText('')
+      setHistoryAt(null)
+      void attempt(() => runShell(chat.id, command))
+      return
+    }
     const model = /^\/model\s+(\S+)$/.exec(value)?.[1]
-    if (model) return (patch(chat.id, { model }), setText(''))
+    if (model) return (useChats.getState().changeModel(chat.id, { model }), setText(''))
     if (thenNext === true) window.dispatchEvent(new CustomEvent('skribly:next-waiting', { detail: { from: chat.id } }))
     const sessions = Object.fromEntries(
-      allChats.filter((c) => mentions.some((m) => m.kind === 'session' && m.id === c.id)).map((c) => [c.id, c.messages])
+      allChats
+        .filter((c) => mentions.some((m) => m.kind === 'session' && m.id === c.id))
+        .map((c) => [c.id, withoutShell(c.messages)])
     )
     sending.current = true
     void attempt(async () => {
@@ -817,18 +875,16 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       setHistoryAt(null)
       setFiles([])
       setMentions([])
-      await send(
-        chat.id,
-        value,
-        files,
-        mentions.length
+      await send(chat.id, value, files, {
+        reply: !value.startsWith('/'),
+        ...(mentions.length
           ? {
               context: mentionContext(mentions, sessions),
               note: mentions.map(mentionLabel).join(' '),
               model: mentionModel(mentions)
             }
-          : undefined
-      )
+          : {})
+      })
     })
   }
 
@@ -910,6 +966,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   return (
     <div
       className={`composer-box ${dragging ? 'dragging' : ''}`}
+      data-chat={chat.id}
       onDragOver={(e) => (e.preventDefault(), setDragging(true))}
       onDragLeave={() => setDragging(false)}
       onDrop={(e) => (e.preventDefault(), setDragging(false), addFiles(droppedPaths(e)))}
@@ -1003,6 +1060,14 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       })()}
       {secrets.chips}
       <GuestProposals chatId={chat.id} />
+      <ReplyBar chatId={chat.id} />
+      <div role="status">
+        {shellCommand(text) && (
+          <span className="small muted" style={{ padding: '0 2px' }}>
+            Polecenie powłoki: uruchomi się w folderze czatu, a agent go nie dostanie.
+          </span>
+        )}
+      </div>
       {shownIdea && (
         <div className="toolbar-row chat-idea" style={{ padding: '0 2px' }}>
           <span className="small muted">Propozycja:</span>
@@ -1033,6 +1098,8 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         placeholder={`Wiadomość do ${AGENT_NAMES[chat.agent]}… (/ polecenia, Shift+Enter nowa linia)`}
         {...suggest.inputProps}
         onChange={(e) => {
+          const { inputType } = e.nativeEvent as InputEvent
+          typed.current = typedText(text ? (typed.current ?? '') : '', text, e.target.value, inputType)
           setText(e.target.value)
           setHistoryAt(null)
         }}
@@ -1097,7 +1164,11 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         }}
       />
       <div className="toolbar-row">
-        <AttachButton onFiles={addFiles} />
+        <AttachButton
+          onFiles={addFiles}
+          projectId={chat.projectId}
+          onProject={(folder) => setFiles((list) => [...new Set([...list, folder])])}
+        />
         {secrets.button}
         <Tooltip content="Nowy kontekst agenta w tym samym wątku">
           <IconButton
@@ -1133,7 +1204,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
             label="Podpowiedz następną wiadomość"
             tooltip={false}
             size="sm"
-            isDisabled={chat.busy || thinking || hasDraft || !canSuggest(chat.messages)}
+            isDisabled={chat.busy || thinking || hasDraft || !canSuggest(withoutShell(chat.messages))}
             onPress={() => void suggestNext()}
           >
             <Lightbulb size={13} />
@@ -1210,8 +1281,8 @@ export function ChatComposer({ chat }: { chat: Chat }) {
             effort={chat.effort}
             loading={loading}
             onRefresh={() => void refresh()}
-            onModel={(model) => patch(chat.id, { model })}
-            onEffort={(effort) => patch(chat.id, { effort })}
+            onModel={(model) => useChats.getState().changeModel(chat.id, { model })}
+            onEffort={(effort) => useChats.getState().changeModel(chat.id, { effort })}
           />
           {toolbox?.plugins && <PluginsMenu projectId={chat.projectId} afterChange={() => void refresh()} />}
           <PermissionModePicker

@@ -13,6 +13,7 @@ import type { PermissionMode } from '@shared/permission-mode'
 import type { AgentId } from '@shared/types'
 import { emit } from '../bus'
 import path from 'node:path'
+import { statSync } from 'node:fs'
 import { rememberCommands } from './agent-tools'
 import { chatSecretEnv } from './chat-secrets'
 import { runHeadless } from './headless'
@@ -40,6 +41,18 @@ export function chatSteer(chatId: string, text: string): { ok: boolean; reason: 
   if (!body) return { ok: false, reason: 'queued-unsupported' }
   if (current?.write && current.write(body)) return { ok: true, reason: 'injected' }
   return { ok: false, reason: 'queued-unsupported' }
+}
+
+const isFolder = (p: string): boolean => {
+  try {
+    return statSync(p).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+export function attachmentDirs(files: string[] = []): string[] {
+  return [...new Set(files.map((f) => (isFolder(f) ? f : path.dirname(f))))]
 }
 
 export function withAttachments(text: string, files: string[] = []): string {
@@ -78,7 +91,7 @@ export async function chatSend(opts: {
       sessionId: opts.sessionId,
       model: opts.model,
       effort: opts.effort,
-      addDirs: [...new Set((opts.files || []).map((f) => path.dirname(f)))],
+      addDirs: attachmentDirs(opts.files),
       signal: controller.signal,
       env,
       hide,

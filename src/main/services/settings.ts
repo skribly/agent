@@ -7,7 +7,7 @@
  * legacy.theme and legacy.accessibility. A failed write leaves the file as it was, and the same migration runs again on
  * the next start.
  */
-import { normalizeShortText } from '@shared/short-text'
+import { normalizeShortText, normalizeTitleInstruction } from '@shared/short-text'
 import { DEFAULT_ACCESSIBILITY, migrateSettings, normalizeAccessibility } from '@shared/accessibility'
 import { DEFAULT_AGENT_GUARD, normalizeGuardSettings } from '@shared/agent-guard'
 import { DEFAULT_COST, normalizeCost } from '@shared/cost'
@@ -105,7 +105,8 @@ const normalized = (settings: Settings): Settings => ({
   prompts: normalizePrompts(settings.prompts),
   historyConsent: normalizeHistoryConsent(settings.historyConsent),
   historyTranscript: settings.historyTranscript === true,
-  shortText: normalizeShortText(settings.shortText)
+  shortText: normalizeShortText(settings.shortText),
+  titleInstruction: normalizeTitleInstruction(settings.titleInstruction)
 })
 
 export function getSettings(): Settings {

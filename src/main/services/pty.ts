@@ -20,7 +20,9 @@
  * person types into the pane or 30 minutes pass, except that an approval prompt on screen always shows. readyForText
  * says whether a text typed by the app itself would reach the agent's prompt: between two turns, with no question and
  * no usage limit on screen, and with no shell in front. Messages from the tracker (tracker-replies.ts) are published
- * with the pane and never saved.
+ * with the pane and never saved. A brief pane runs one command for the chat and ends: it is never kept in tmux and
+ * never saved, so it does not come back after a restart. A script is given to the shell as an argument instead of being
+ * typed at its prompt.
  */
 import { withLegacyEnv } from '../legacy'
 import { randomUUID } from 'node:crypto'
@@ -105,6 +107,7 @@ import { eachSequential } from '../sequential'
 interface Session {
   info: TerminalInfo
   kept?: boolean
+  brief?: boolean
   pty: IPty
   tape: TerminalTape
   received: number
@@ -480,6 +483,8 @@ interface Extra {
   hint?: string
   args?: string[]
   exitAfter?: boolean
+  brief?: boolean
+  script?: string
   program?: string
 }
 
@@ -576,7 +581,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   const cols = paneSize(opts.cols, 120)
   const rows = paneSize(opts.rows, 32)
   let file = shell().file
-  let args = shell().args
+  let args = extra.script ? [...shell().args, '-i', '-c', extra.script] : shell().args
   let cwd = opts.cwd || os.homedir()
   if (machine) {
     file = which('ssh') || 'ssh'
@@ -591,7 +596,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     cwd = os.homedir()
   }
   let kept = false
-  if (!machine && settings.keepSessions) {
+  if (!machine && settings.keepSessions && !extra.brief) {
     const tmux = keepTool()
     if (tmux) {
       const names = Object.keys(env).filter((n) => n.startsWith('SKRIBLY_') || n in trackerVars)
@@ -609,6 +614,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   const session: Session = {
     info,
     kept,
+    brief: extra.brief,
     pty,
     tape: new TerminalTape(cols, rows),
     received: 0,
@@ -825,6 +831,8 @@ export function readTerminal(id: string, lines = 60): string {
   return get(id).screen.text(Math.max(1, Math.min(count, 5000)))
 }
 
+export const settleTerminal = async (id: string): Promise<void> => sessions.get(id)?.screen.flush()
+
 export function outputMark(id: string): number {
   return get(id).received
 }
@@ -894,7 +902,7 @@ function persistNow(): void {
   if (frozen) return
   clearTimeout(persistTimer)
   const list: SavedSession[] = [...sessions.values()]
-    .filter((s) => !s.info.hidden)
+    .filter((s) => !s.info.hidden && !s.brief)
     .map(({ info: i }) => ({
       id: i.id,
       kind: i.kind,
