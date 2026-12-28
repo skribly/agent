@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The file search query is read in one pass: 100 KB of blanks inside it took about 9 s.
 - **Security reference: Content-Security-Policy.** `.docs/reference/security.md` says the UI's Content-Security-Policy allows network connections to the app and the two translation services, which the demo mode calls from the page. It said the two services were allowed only in the demo mode, but `connect-src` lists them in every mode.
 - **Privacy sheet: interface translation.** The privacy sheet and the generated privacy reference said interface translation happens only when the chosen language is neither Polish nor English. The app skips the translators for every one of the twelve built-in languages.
 - **Privacy sheet: ACP registry.** The privacy sheet and the generated privacy reference said the ACP registry is contacted only when you open the ACP agents list in Settings. The New session dialog also loads the registry when ACP is chosen.
