@@ -3824,7 +3824,7 @@
   "Nazwa modelu do krótkich tekstów": "短文本模型名称",
   "Adres musi wskazywać ten komputer (localhost, 127.0.0.1 albo [::1]), zaczynać się od http:// albo https:// i nie może zawierać hasła.": "地址必须指向这台电脑(localhost、127.0.0.1 或 [::1]),以 http:// 或 https:// 开头,且不能包含密码。",
   "Opcjonalny punkt zgodny z OpenAI na tym komputerze (na przykład lokalna Ollama: http://localhost:11434/v1). Nadaje czatom tytuł po pierwszej odpowiedzi, zamiast używać do tego agenta. Puste pola wyłączają tę funkcję. Adres spoza tego komputera jest odrzucany i żaden klucz nie jest wysyłany.": "此电脑上可选的 OpenAI 兼容端点(例如本地 Ollama:http://localhost:11434/v1)。它在第一次回答后为聊天命名,而不是使用代理。留空即关闭。此电脑以外的地址会被拒绝,也不会发送任何密钥。",
-  "Wysyła pierwsze pytanie i pierwszą odpowiedź czatu, każde skrócone do 600 znaków, do zgodnego z OpenAI punktu /chat/completions i odbiera krótki tytuł. Nie wysyła żadnego klucza.": "将聊天的第一个问题和第一个回答（各截取 600 个字符）发送到 OpenAI 兼容的 /chat/completions 端点，并接收一个简短标题。不发送任何密钥。",
+  "Wysyła pierwsze pytanie i pierwszą odpowiedź czatu, każde skrócone do 600 znaków, do zgodnego z OpenAI punktu /chat/completions i odbiera krótki tytuł. Nie wysyła żadnego klucza. Własną instrukcję do tytułów, jeśli ją wpiszesz, wysyła razem z nimi.": "将聊天的第一个问题和第一个回答（各截取 600 个字符）发送到 OpenAI 兼容的 /chat/completions 端点，并接收一个简短标题。不发送任何密钥。 如果你填写了标题指令，也会一并发送。",
   "Tylko gdy wpiszesz adres i model, raz na czat, po pierwszej odpowiedzi agenta.": "仅在你填写地址和模型时，每个聊天一次，在代理第一次回答之后。",
   "Żeby nadać czatowi tytuł bez zużywania na to drogiego agenta.": "在不耗费昂贵代理的情况下为聊天命名。",
   "tylko adres na tym komputerze, który wpiszesz w Ustawieniach → Agenci (na przykład lokalna Ollama albo LM Studio)": "仅限你在设置 → 代理中填写的此电脑上的地址(例如本地 Ollama 或 LM Studio)",
