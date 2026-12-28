@@ -53,3 +53,12 @@ describe('opening a chat at the last message', () => {
     expect(normalizePreferences({ chatOpensAt: 'top' }).chatOpensAt).toBe('end')
   })
 })
+
+describe('chat width', () => {
+  it('keeps the standard width unless wide or full is stored', () => {
+    expect(normalizePreferences({}).chatWidth).toBe('standard')
+    expect(normalizePreferences({ chatWidth: 'wide' }).chatWidth).toBe('wide')
+    expect(normalizePreferences({ chatWidth: 'full' }).chatWidth).toBe('full')
+    expect(normalizePreferences({ chatWidth: 'huge' }).chatWidth).toBe('standard')
+  })
+})

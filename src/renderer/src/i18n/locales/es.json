@@ -4800,5 +4800,10 @@
   "Znalezione klucze": "Claves encontradas",
   "Tekst nie został cały sprawdzony": "El texto no se ha comprobado entero",
   "Nic nie zostało jeszcze wysłane.": "Todavía no se ha enviado nada.",
-  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "El texto es muy largo, así que solo se ha comprobado el principio. El resto también puede contener una clave."
+  "Tekst jest bardzo długi, więc sprawdzony został tylko jego początek. W reszcie też może być klucz.": "El texto es muy largo, así que solo se ha comprobado el principio. El resto también puede contener una clave.",
+  "Szerokość czatu": "Ancho del chat",
+  "Na szerokim panelu wiadomości mogą zajmować więcej miejsca niż dzisiejsze 88% szerokości.": "En un panel ancho, los mensajes pueden ocupar más espacio que el 88 % del ancho actual.",
+  "Standardowa": "Estándar",
+  "Szeroka": "Ancho",
+  "Pełna": "Completo"
 }
