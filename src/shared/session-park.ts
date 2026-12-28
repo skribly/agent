@@ -18,6 +18,7 @@ export interface SessionPark {
   snoozeUntil?: SnoozeUntil
   settledAt?: number
   group?: string
+  label?: string
 }
 
 export interface SessionGroup<T> {
@@ -34,9 +35,17 @@ export interface SessionParkPatch {
   snoozeUntil?: SnoozeUntil | null
   settledAt?: number | null
   group?: string | null
+  label?: string | null
 }
 
 const GROUP_NAME_MAX = 60
+
+export const SESSION_LABEL_MAX = 24
+
+export const sessionLabel = (value: unknown): string | undefined =>
+  typeof value === 'string'
+    ? value.replace(/\s+/g, ' ').trim().slice(0, SESSION_LABEL_MAX).trim() || undefined
+    : undefined
 
 export const groupName = (value: unknown): string | undefined =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, GROUP_NAME_MAX).trim() || undefined : undefined
@@ -108,6 +117,8 @@ export function compactPark(park: SessionPark): SessionPark | undefined {
   if (validTime(park.settledAt)) next.settledAt = park.settledAt
   const group = groupName(park.group)
   if (group) next.group = group
+  const label = sessionLabel(park.label)
+  if (label) next.label = label
   return Object.keys(next).length ? next : undefined
 }
 
@@ -122,6 +133,8 @@ export function patchPark(parks: SessionParks, id: string, patch: SessionParkPat
   else if (patch.settledAt !== undefined) merged.settledAt = patch.settledAt
   if (patch.group === null) delete merged.group
   else if (patch.group !== undefined) merged.group = patch.group
+  if (patch.label === null) delete merged.label
+  else if (patch.label !== undefined) merged.label = patch.label
   const next = compactPark(merged)
   const out = { ...parks }
   if (next) out[id] = next
@@ -144,7 +157,8 @@ export function sanitizeParks(raw: unknown): SessionParks {
             ? rec.snoozeUntil
             : undefined,
       settledAt: validTime(rec.settledAt) ? rec.settledAt : undefined,
-      group: groupName(rec.group)
+      group: groupName(rec.group),
+      label: sessionLabel(rec.label)
     })
     if (park) out[id] = park
   }
