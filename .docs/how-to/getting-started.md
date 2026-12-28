@@ -9,7 +9,7 @@ separate Node.js install. You need `git` and at least one agent (e.g. Claude Cod
 
 | What                                  | Why                                             | Notes                                                            |
 | ------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------- |
-| macOS 12+, Windows 10/11 or Linux x64 | the app                                         | Builds for Apple Silicon and Intel, Windows x64 and arm64.       |
+| macOS 13+, Windows 10/11 or Linux x64 | the app                                         | Builds for Apple Silicon and Intel, Windows x64 and arm64.       |
 | `git` in `PATH`                       | changes, commits, worktrees, downloading skills | Without git, file preview works, but the changes view doesn't.   |
 | Agent CLI                             | terminals, chat, pipelines                      | See the [agent table](#agents). Skribly detects them on its own. |
 | `ssh` (OpenSSH)                       | remote machines only                            | Keys in `ssh-agent` or `~/.ssh/config`.                          |
