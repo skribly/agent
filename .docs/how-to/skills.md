@@ -59,7 +59,7 @@ team has the same skills.
 
 **How to do it:**
 
-1. **Skills** (`⌘6`) → **Download repository** (the first time) or **Sync**.
+1. **Skills** (`⌘6`) → **Fetch the repository** (the first time) or **Sync**.
 2. Select skills (☑ on the cards) or open one and click **Install**.
 3. **Install selected** → choose agents (detected ones have a "detected" badge) → **Install in project**.
 4. The dialog shows a log: what was written and where.

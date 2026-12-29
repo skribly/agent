@@ -177,7 +177,7 @@ To start from a remote repository, pick **Clone from a link…** in the project 
 1. **Settings → Task trackers → Add tracker**.
 2. Choose Jira, Redmine, GitHub, GitLab or Linear and enter the URL and token. **Open tokens page** takes you
    straight to where you can generate one.
-3. **Save and check**. Skribly saves the account, encrypts the token and immediately tests the connection
+3. **Save and test**. Skribly saves the account, encrypts the token and immediately tests the connection
    ("Connected as …").
 
 URLs, token permissions and the differences between Jira Cloud and Server are covered in

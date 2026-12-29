@@ -1,6 +1,6 @@
 # Claude: plugins, MCP and Claude Design
 
-The **Plugins & MCP** view (`⌘9`) has these tabs: Claude Code plugins from the Anthropic directory, MCP servers of
+The **Plugins & MCP** view (no number shortcut: `⌘1` to `⌘9` stay with the first nine views) has these tabs: Claude Code plugins from the Anthropic directory, MCP servers of
 Claude, Codex, Cursor and Gemini in one place (with a toggle that doesn't destroy the configuration), and a bridge
 from Claude Design to code. A further **Extensions** tab holds your own prompts, rules, skills, MCP servers and commands
 per agent or technology ([Extensions](extensions.md)).
