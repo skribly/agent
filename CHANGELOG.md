@@ -38,6 +38,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - The switch **No network calls by the app** stays on when `settings.json` holds JSON that is not an object (`null`, an array, a string, a number); such a file was read as the defaults, so the switch showed as off.
 - The change preview reads a renamed path of `git diff --numstat` in one pass; a path with 80 KB of `{` took about 13 s before.
 - `check-wording.mjs` reads HTML comments and tags in one pass; an unclosed `<` followed by 80 KB of letters took about 60 s before.
+- The translation lookup splits a parenthesised suffix and the punctuation at the edges of a text in one pass; 80 KB took about 3 s and 5 s before.
 - **Security reference: Content-Security-Policy.** `.docs/reference/security.md` says the UI's Content-Security-Policy allows network connections to the app and the two translation services, which the demo mode calls from the page. It said the two services were allowed only in the demo mode, but `connect-src` lists them in every mode.
 - **Privacy sheet: interface translation.** The privacy sheet and the generated privacy reference said interface translation happens only when the chosen language is neither Polish nor English. The app skips the translators for every one of the twelve built-in languages.
 - **Privacy sheet: ACP registry.** The privacy sheet and the generated privacy reference said the ACP registry is contacted only when you open the ACP agents list in Settings. The New session dialog also loads the registry when ACP is chosen.
