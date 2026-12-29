@@ -49,7 +49,8 @@ export function renderText(orig: string, lookup: Lookup, missing?: (key: string)
     return orig
   }
   const lead = /^\s*/.exec(orig)?.[0] ?? ''
-  const trail = /\s*$/.exec(orig.slice(lead.length))?.[0] ?? ''
+  const rest = orig.slice(lead.length)
+  const trail = rest.slice(rest.trimEnd().length)
   return lead + t + trail
 }
 
