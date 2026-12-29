@@ -8,6 +8,7 @@
  * - With the opt-in setting historyTranscript (off by default) the chat also shows the last TRANSCRIPT_MAX user and
  *   agent messages, parsed here from the tail of the file the main process read. Tool calls, meta lines and side
  *   chains are skipped, and each message is cut at TRANSCRIPT_CHARS.
+ * - transcriptLine reads one line of a session file as a message, whole; the search in messages uses it too.
  */
 import type { AgentId, HistorySession } from './types'
 import { isBoilerplate } from './history'
@@ -91,19 +92,24 @@ function messageOf(agent: AgentId, o: Line): TranscriptMessage | undefined {
   return undefined
 }
 
+export function transcriptLine(agent: AgentId, line: string): TranscriptMessage | undefined {
+  if (!line.trim()) return undefined
+  let obj: Line | null = null
+  try {
+    obj = JSON.parse(line) as Line | null
+  } catch {
+    return undefined
+  }
+  if (!obj || typeof obj !== 'object') return undefined
+  const m = messageOf(agent, obj)
+  return m && !(m.role === 'user' && isBoilerplate(m.text)) ? m : undefined
+}
+
 export function parseTranscript(agent: AgentId, lines: readonly string[], max = TRANSCRIPT_MAX): TranscriptMessage[] {
   const out: TranscriptMessage[] = []
   for (const line of lines) {
-    if (!line.trim()) continue
-    let obj: Line | null = null
-    try {
-      obj = JSON.parse(line) as Line | null
-    } catch {
-      continue
-    }
-    if (!obj || typeof obj !== 'object') continue
-    const m = messageOf(agent, obj)
-    if (!m || (m.role === 'user' && isBoilerplate(m.text))) continue
+    const m = transcriptLine(agent, line)
+    if (!m) continue
     out.push(m.text.length > TRANSCRIPT_CHARS ? { ...m, text: `${m.text.slice(0, TRANSCRIPT_CHARS)}…` } : m)
   }
   return out.slice(-Math.max(0, max))

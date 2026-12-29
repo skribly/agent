@@ -41,7 +41,8 @@
  * project folder and name, the first line of the first user message, tokens of the last 14 days, whether the agent has a
  * resume command (without it the entry offers a new session in the folder), the agents whose files are not listed and a
  * flag when more sessions exist than the list holds. Past sessions are newest first and read only; reopening one starts
- * the agent's resume command in its own folder.
+ * the agent's resume command in its own folder. A search in the messages names the sessions whose messages hold a term,
+ * with the terms found and one cut line around the hit, and how many of the listed sessions it got through.
  * Plugins and MCP: a plugin is `name@marketplace`, the id used by `claude plugin`, and works in claude_code, cowork or
  * claude_ai. An MCP entry names the configuration file it comes from. A test of one MCP server shows before anything
  * starts what would run, with secrets masked: the command with arguments, the address of a remote server, the folder, the
@@ -137,6 +138,7 @@ import type { LimitsRecorderState, PlanLimitsReport, RecorderAction } from './pl
 import type { HistoryConsent } from './history-consent'
 import type { FolderFix } from './session-folder'
 import type { TranscriptMessage } from './history-import'
+import type { HistoryFilter } from './history'
 import type { SettleRun } from './project-actions'
 import type { AgentPolicy, PolicySnapshot } from './agent-policy'
 import type { Preferences } from './preferences'
@@ -1660,6 +1662,7 @@ export interface Api {
   limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>
   agentHooks(action: AgentHooksAction, agent?: HookAgent): Promise<AgentHooksState>
   historyList(): Promise<HistoryResult>
+  historySearch(filter: HistoryFilter): Promise<HistorySearchResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
   historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>
   shotSave(projectId: string | undefined, dataUrl: string): Promise<string>
@@ -2080,4 +2083,19 @@ export interface HistoryResult {
   unread: AgentId[]
   withheld?: AgentId[]
   truncated: boolean
+}
+
+export interface HistoryMatch {
+  key: string
+  terms: string[]
+  role: 'user' | 'agent'
+  before: string
+  hit: string
+  after: string
+}
+
+export interface HistorySearchResult {
+  matches: HistoryMatch[]
+  searched: number
+  total: number
 }

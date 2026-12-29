@@ -745,6 +745,14 @@ kbd {
   background: var(--selection);
   color: var(--selection-fg);
 }
+.history-snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
 .list-item .meta {
   color: var(--muted);
   font-size: 11.5px;

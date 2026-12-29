@@ -3,8 +3,8 @@
  * (Claude Code, Codex, Copilot CLI), for every project, and the resume of one of them.
  *
  * - Read only. Nothing is ever written into an agent's folder. Only the head of each file is read (HEAD_BYTES), and
- *   from it only the id, the start time, the folder, the branch and the first user line; the rest of the
- *   conversation is never read. A huge file therefore costs the same as a small one.
+ *   from it only the id, the start time, the folder, the branch and the first user line; the list never needs the rest
+ *   of the conversation. A huge file therefore costs the same as a small one.
  * - Files older than WINDOW_DAYS are not opened, and the list holds at most MAX_SESSIONS entries.
  * - The first user line is kept for display inside the app. It is never logged, never sent anywhere and never
  *   reaches a command line.
@@ -16,13 +16,33 @@
  *   historyTranscript is on and the agent's consent is given at the time of the read, so a consent withdrawn after the
  *   list was read still stops it. Its messages go to the renderer for display in a chat;
  *   they are never logged and never sent anywhere.
+ * - historySearch looks for words in the messages of the listed sessions (history-search.ts), when the person searches in
+ *   messages in the history window. It keeps to the agents with consent at the time of the search, and a new search stops
+ *   the one before it, so an empty query only stops it.
  * - historyList asks once per agent before it first reads that agent's files, and skips an agent without consent.
  * Tests build their own roots on a made-up home folder and call listSessions, so they never hit that question.
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import type { AgentId, HistoryResult, HistorySession, TerminalInfo, TerminalCreate, UsageCounts } from '@shared/types'
-import { HISTORY_AGENTS, cleanTitle, isBoilerplate, isHistoryAgent, isSessionId } from '@shared/history'
+import type {
+  AgentId,
+  HistoryResult,
+  HistorySearchResult,
+  HistorySession,
+  TerminalInfo,
+  TerminalCreate,
+  UsageCounts
+} from '@shared/types'
+import {
+  HISTORY_AGENTS,
+  cleanTitle,
+  isBoilerplate,
+  isHistoryAgent,
+  isSessionId,
+  matchesScope,
+  type HistoryFilter
+} from '@shared/history'
+import { searchTerms } from '@shared/history-search'
 import { projectOf } from '@shared/usage'
 import { AGENTS, agentSpec } from './agents'
 import { listProjects } from './projects'
@@ -31,6 +51,7 @@ import { consentState, historyRootsFor, usageRootsFor, withheldAgents } from '@s
 import type { HistoryConsent } from '@shared/history-consent'
 import { ensureHistoryConsent, getHistoryConsent } from './history-consent'
 import { parseTranscript, type TranscriptMessage } from '@shared/history-import'
+import { searchFiles, type SearchFile } from './history-search'
 import { getSettings } from './settings'
 import { claudeRoots, codexRoots, copilotRoots, usageSessionTotals } from './usage'
 
@@ -365,6 +386,30 @@ export async function historyResumeTask(agent: AgentId, id: string, taskKey: str
   if (!last.some((s) => s.agent === agent && s.id === id)) await historyList()
   const request = resumeRequest(last, agent, id)
   return createTerminal({ ...request, taskKey, title: `${taskKey} · ${agent}` })
+}
+
+export function searchTargets(
+  sessions: readonly HistorySession[],
+  files: ReadonlyMap<string, string>,
+  filter: HistoryFilter,
+  consent: HistoryConsent
+): SearchFile[] {
+  return sessions.flatMap((s) => {
+    const file = files.get(s.key)
+    if (!file || consentState(consent, s.agent) !== 'allowed' || !matchesScope(s, filter)) return []
+    return [{ key: s.key, agent: s.agent, file }]
+  })
+}
+
+let searching: AbortController | undefined
+
+export async function historySearch(filter: HistoryFilter): Promise<HistorySearchResult> {
+  searching?.abort()
+  const run = new AbortController()
+  searching = run
+  const terms = searchTerms(filter?.query)
+  if (!terms.length) return { matches: [], searched: 0, total: 0 }
+  return searchFiles(searchTargets(last, lastFiles, filter, getHistoryConsent()), terms, { signal: run.signal })
 }
 
 export function transcriptOf(

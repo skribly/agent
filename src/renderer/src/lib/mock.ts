@@ -167,6 +167,9 @@ import { createDocsMockApi } from './mock-docs'
 import { CAST_LABELS, castHandle, castLabel, castPerson, castProject, castText } from './mock-cast'
 import type { CastLabelKey, CastPersonKey, CastProjectKey } from './mock-cast'
 import { taskItemKey, type ProjectLabels } from '@shared/labels'
+import { matchesScope } from '@shared/history'
+import { MessageHits, searchTerms } from '@shared/history-search'
+import type { TranscriptMessage } from '@shared/history-import'
 import { mockReviewData, mockReviewMark, type MockChange } from './mock-review'
 
 const MIN = 60_000
@@ -6141,6 +6144,11 @@ function usageDays(): UsageReport {
   }
 }
 
+const historyMessagesDemo = (session: HistorySession): TranscriptMessage[] => [
+  { role: 'user', text: session.title || 'Popraw testy logowania.' },
+  { role: 'agent', text: 'Poprawiłem dwa testy i uruchomiłem cały zestaw. Wszystko przechodzi.' }
+]
+
 function historyDemo(): HistoryResult {
   const rand = seeded(23)
   const h = (k: number): string =>
@@ -8878,6 +8886,18 @@ export const mockApi: Api = {
     return demoHas('history-empty') ? { ...result, sessions: [] } : result
   },
 
+  async historySearch(filter) {
+    await tick(120, 260)
+    const terms = searchTerms(filter.query)
+    const sessions = terms.length ? historyDemo().sessions.filter((s) => matchesScope(s, filter)) : []
+    const matches = sessions.flatMap((s) => {
+      const hits = new MessageHits(terms)
+      for (const message of historyMessagesDemo(s)) hits.add(message)
+      return hits.match(s.key) ?? []
+    })
+    return { matches, searched: sessions.length, total: sessions.length }
+  },
+
   async historyResume(agent, id) {
     const session = historyDemo().sessions.find((x) => x.agent === agent && x.id === id)
     if (!session?.exists) throw new Error('Folderu tej sesji już nie ma.')
@@ -8895,10 +8915,7 @@ export const mockApi: Api = {
       throw new Error('Wczytywanie wcześniejszych wiadomości jest wyłączone w ustawieniach.')
     const session = historyDemo().sessions.find((x) => x.agent === agent && x.id === id)
     if (!session) throw new Error('Tej sesji nie ma już na liście. Odśwież listę.')
-    return [
-      { role: 'user' as const, text: session.title || 'Popraw testy logowania.' },
-      { role: 'agent' as const, text: 'Poprawiłem dwa testy i uruchomiłem cały zestaw. Wszystko przechodzi.' }
-    ]
+    return historyMessagesDemo(session)
   },
 
   async usageBoardExport(csv) {

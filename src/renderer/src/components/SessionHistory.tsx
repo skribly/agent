@@ -12,6 +12,8 @@
  * - A search is remembered when a session found with it is opened. The last searches show under the search box while it
  *   is empty, so one of them can be picked again, and they can be cleared. They stay in localStorage on this computer.
  * - Nothing runs on its own: the list is read when the window opens and when the person presses refresh.
+ * - "Szukaj w wiadomościach" also looks for the words in the messages of the listed sessions (HistoryMessages.tsx). The
+ *   sessions found that way come after the others and show the part of the message with the hit.
  * - "Otwórz w" chooses a terminal pane or an in-app chat. A chat keeps the session id, so the next message continues
  *   that session through the agent's headless resume; its title is the agent and a short id, not the first line.
  *   With Ustawienia → Prywatność → "Wczytuj wcześniejsze wiadomości" on, the chat also shows the last messages.
@@ -19,7 +21,8 @@
 import { FolderOpen, GitBranch, History, RefreshCw, Search } from 'lucide-react'
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react'
 import type { HistoryResult, HistorySession } from '@shared/types'
-import { HISTORY_AGENTS, filterSessions, sumTokens } from '@shared/history'
+import { HISTORY_AGENTS, filterSessions, sumTokens, type HistoryFilter } from '@shared/history'
+import { messageOnly, searchTerms, SEARCH_QUERY_MAX } from '@shared/history-search'
 import { readRecentSearches, rememberSearch } from '@shared/recent-searches'
 import { canOpenInChat, importNote, importTitle, readTarget, type HistoryTarget } from '@shared/history-import'
 import { useChats } from '../store/chats'
@@ -27,8 +30,9 @@ import { tr } from '../i18n/current'
 import { api } from '../lib/api'
 import { clock, dateTime, plural, tokens } from '../lib/format'
 import { attempt, useApp } from '../store/app'
+import { MessageSnippet, messageSearchNote, useMessageSearch } from './HistoryMessages'
 import { AgentAvatar, Choice, Modal } from './ui'
-import { Button } from '@skribly/ui/actions'
+import { Button, ToggleButton } from '@skribly/ui/actions'
 import { Segmented } from '@skribly/ui/navigation'
 
 const TARGET_KEY = 'skribly.history.target'
@@ -103,6 +107,7 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const latest = useRef(0)
   const list = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLInputElement>(null)
   const listId = useId()
 
   const read = () => {
@@ -128,19 +133,18 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
   useEffect(() => readOnOpen(), [])
 
   const name = (id: string) => agentName(agents, id)
-  const shown = useMemo(
-    () =>
-      filterSessions(
-        data?.sessions || [],
-        {
-          query,
-          agent: agent === 'all' ? 'all' : (agent as HistorySession['agent']),
-          project: scope === 'project' && current ? current.path : ''
-        },
-        (id) => agentName(agents, id)
-      ),
-    [data, query, agent, scope, current, agents]
+  const project = scope === 'project' && current ? current.path : ''
+  const filter = useMemo<HistoryFilter>(
+    () => ({ query, agent: agent === 'all' ? 'all' : (agent as HistorySession['agent']), project }),
+    [query, agent, project]
   )
+  const messages = useMessageSearch(filter, data)
+  const { matches } = messages
+  const shown = useMemo(() => {
+    const nameOf = (id: string) => agentName(agents, id)
+    const all = data?.sessions || []
+    return [...filterSessions(all, filter, nameOf), ...messageOnly(all, filter, matches, nameOf)]
+  }, [data, filter, matches, agents])
   const present = useMemo(() => HISTORY_AGENTS.filter((id) => data?.sessions.some((s) => s.agent === id)), [data])
   const unread = (data?.unread || []).map(name)
   const withheld = (data?.withheld || []).map(name)
@@ -202,9 +206,14 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
     })
   }
 
+  const searchMessages = (on: boolean) => {
+    messages.setOn(on)
+    setActive(0)
+  }
+  const searchNote = messageSearchNote(messages)
   const marked = shown[active]
   const markedId = marked ? `${listId}-${marked.key}` : undefined
-  const empty = !loading && !failed && !shown.length
+  const empty = !loading && !failed && !shown.length && messages.state !== 'searching'
 
   useEffect(() => {
     if (markedId) list.current?.querySelector(`[id="${CSS.escape(markedId)}"]`)?.scrollIntoView({ block: 'nearest' })
@@ -216,8 +225,10 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
         <div className="row grow" style={{ position: 'relative', minWidth: 220 }}>
           <Search size={14} style={{ position: 'absolute', insetInlineStart: 9, color: 'var(--muted)' }} />
           <input
+            ref={box}
             style={{ width: '100%', paddingInlineStart: 28 }}
             value={query}
+            maxLength={SEARCH_QUERY_MAX}
             placeholder="Szukaj w pierwszej linii, folderze, gałęzi albo agencie…"
             aria-label="Szukaj w historii sesji"
             role="combobox"
@@ -248,6 +259,9 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
             }}
           />
         </div>
+        <ToggleButton variant="outline" size="sm" isSelected={messages.on} onChange={searchMessages}>
+          Szukaj w wiadomościach
+        </ToggleButton>
         <div className="row" style={{ gap: 6 }}>
           <span className="muted" style={{ fontSize: 11.5 }} aria-hidden="true">
             Agent:
@@ -332,6 +346,7 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
           : failed
             ? ''
             : `${plural(shown.length, 'sesja', 'sesje', 'sesji')} · ↑ ↓ wybór, Enter wznawia, Esc zamyka`}
+        {searchNote && !loading && !failed ? <div>{searchNote}</div> : null}
       </div>
 
       {failed && (
@@ -344,6 +359,20 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
           {data?.sessions.length
             ? 'Nic nie pasuje do filtrów.'
             : 'Nie znaleziono jeszcze żadnej sesji w plikach agentów z ostatnich 90 dni.'}
+          {!messages.on && data?.sessions.length && searchTerms(query).length ? (
+            <div style={{ marginTop: 8 }}>
+              <Button
+                size="sm"
+                variant="outline"
+                onPress={() => {
+                  searchMessages(true)
+                  box.current?.focus()
+                }}
+              >
+                Szukaj w wiadomościach
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
 
@@ -356,6 +385,7 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
       >
         {shown.map((s, i) => {
           const total = sumTokens(s)
+          const match = matches.get(s.key)
           return (
             <div
               key={s.key}
@@ -405,6 +435,7 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
                     </span>
                   )}
                 </div>
+                {match && <MessageSnippet match={match} />}
                 {!s.exists && (
                   <div style={{ fontSize: 11.5, color: 'var(--warn, #b45309)' }}>
                     {s.cwd ? 'Folderu tej sesji już nie ma.' : 'Plik sesji nie podaje folderu.'}
@@ -437,8 +468,8 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
         </p>
       )}
       <p className="muted" style={{ fontSize: 11.5, marginTop: 6 }}>
-        <History size={11} /> Skribly tylko czyta pliki sesji agentów, nic w nich nie zapisuje. Pierwsza linia jest
-        widoczna wyłącznie tutaj.
+        <History size={11} /> Skribly tylko czyta pliki sesji agentów, nic w nich nie zapisuje. Pierwsza linia i
+        fragmenty znalezionych wiadomości są widoczne wyłącznie tutaj.
       </p>
     </Modal>
   )
