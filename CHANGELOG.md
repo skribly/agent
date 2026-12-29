@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- Provider addresses remove final slashes in one pass from the end.
 - Review sessions and usage reports remove final separators from folder paths in one pass from the end.
 - WSL folder conversion removes final slashes in one pass from the end.
 - Tracker addresses and local model addresses remove final slashes in one pass from the end.
