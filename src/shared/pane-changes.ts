@@ -27,14 +27,25 @@ export interface PaneDiff {
 
 export const PANE_CHANGE_LIMIT = 40
 
+export function renameTarget(name: string): string {
+  const close = name.lastIndexOf('}')
+  if (close !== -1) {
+    const arrow = name.lastIndexOf(' => ', close - 1)
+    if (arrow !== -1 && arrow + 4 <= close) {
+      const open = name.lastIndexOf('{', arrow - 1)
+      if (open !== -1) name = name.slice(0, open) + name.slice(arrow + 4, close) + name.slice(close + 1)
+    }
+  }
+  const last = name.lastIndexOf(' => ')
+  return last === -1 ? name : name.slice(last + 4)
+}
+
 export function parseNumstat(text: string): Map<string, { added: number; deleted: number; binary?: boolean }> {
   const out = new Map<string, { added: number; deleted: number; binary?: boolean }>()
   for (const line of text.split('\n')) {
     const m = /^(\d+|-)\t(\d+|-)\t(.+)$/.exec(line)
     if (!m) continue
-    const name = m[3].includes(' => ')
-      ? m[3].replace(/^(.*)\{.* => (.*)\}(.*)$/, '$1$2$3').replace(/^.* => /, '')
-      : m[3]
+    const name = m[3].includes(' => ') ? renameTarget(m[3]) : m[3]
     out.set(
       name.replace(/\/\//g, '/'),
       m[1] === '-' ? { added: 0, deleted: 0, binary: true } : { added: Number(m[1]), deleted: Number(m[2]) }
