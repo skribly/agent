@@ -122,9 +122,33 @@ export function mergeRequestLink(opts: {
   return { url: build(false), forge, descriptionIncluded: false }
 }
 
+const findRequestUrl = (text: string, suffix: string): string | undefined => {
+  let wordStart = 0
+  while (wordStart < text.length) {
+    if (/\s/.test(text[wordStart] ?? '')) {
+      wordStart += 1
+      continue
+    }
+    let wordEnd = wordStart + 1
+    while (wordEnd < text.length && !/\s/.test(text[wordEnd] ?? '')) wordEnd += 1
+    const start = text.indexOf('https://', wordStart)
+    if (start >= 0 && start < wordEnd) {
+      for (let at = wordEnd - 1; at >= start + 9; at -= 1) {
+        if (text[at] !== '/' || !text.startsWith(suffix, at)) continue
+        const digits = at + suffix.length
+        let end = digits
+        while (end < wordEnd && (text[end] ?? '') >= '0' && (text[end] ?? '') <= '9') end += 1
+        if (end > digits) return text.slice(start, end)
+      }
+    }
+    wordStart = wordEnd + 1
+  }
+  return undefined
+}
+
 export function mrUrl(text: string, forge?: Forge): string | undefined {
-  const github = /https:\/\/\S+\/pull\/\d+/.exec(text)?.[0]
-  const gitlab = /https:\/\/\S+\/-\/merge_requests\/\d+/.exec(text)?.[0]
+  const github = findRequestUrl(text, '/pull/')
+  const gitlab = findRequestUrl(text, '/-/merge_requests/')
   if (forge === 'github') return github
   if (forge === 'gitlab') return gitlab
   return gitlab || github
