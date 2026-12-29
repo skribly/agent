@@ -32,11 +32,17 @@ export function isLocalHost(hostname: string): boolean {
   return /^127(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(h)
 }
 
+function withoutFinalSlashes(value: string): string {
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
+}
+
 export function normalizeShortText(raw: unknown): ShortTextModel | undefined {
   if (!raw || typeof raw !== 'object') return undefined
   const o = raw as Record<string, unknown>
   const model = typeof o.model === 'string' ? o.model.trim().slice(0, 120) : ''
-  const url = typeof o.url === 'string' ? o.url.trim().replace(/\/+$/, '') : ''
+  const url = typeof o.url === 'string' ? withoutFinalSlashes(o.url.trim()) : ''
   if (!model || !url) return undefined
   try {
     const parsed = new URL(url)
