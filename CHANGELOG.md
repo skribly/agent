@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The notices generator removes query suffixes from imported packages in linear time.
 - Codex configuration headers are validated and read in linear time.
 - Technology detection reads Python dependency lists and Rails declarations in linear time.
 - Pull requests find linked issues in linear time.

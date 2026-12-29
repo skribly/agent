@@ -58,6 +58,18 @@ const packageName = (spec) => {
 
 const isBare = (spec) => !/^(?:\.|\/|node:|@\/|@shared\/|virtual:|data:|https?:)/.test(spec) && spec !== '@shared'
 
+const SPEC_LINE_END = /[\n\r\u2028\u2029]/
+
+const withoutQuery = (spec) => {
+  const first = spec.indexOf('?')
+  if (first < 0) return spec
+  let end = spec.length
+  while (end > first && !SPEC_LINE_END.test(spec[end - 1])) end -= 1
+  if (end <= first) return spec.slice(0, first)
+  const start = spec.indexOf('?', end)
+  return start < 0 ? spec : spec.slice(0, start)
+}
+
 export function importedNames(root) {
   const names = new Set()
   const visit = (dir) => {
@@ -89,7 +101,7 @@ export function importedNames(root) {
         if (bare) specs.push(bare[1])
         for (const m of line.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)) specs.push(m[1])
         for (const spec of specs) {
-          const clean = spec.replace(/\?.*$/, '')
+          const clean = withoutQuery(spec)
           if (isBare(clean)) names.add(packageName(clean))
         }
       }
