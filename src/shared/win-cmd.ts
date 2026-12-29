@@ -26,7 +26,23 @@ export function escapeCommand(file: string): string {
 
 export function escapeArgument(arg: string, doubleEscape = false): string {
   if (/[\r\n]/.test(arg)) throw new Error('Argument polecenia nie może zawierać znaku nowej linii.')
-  let quoted = arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, '$1$1')
+  const parts: string[] = []
+  let copied = 0
+  let slashes = 0
+  for (let at = 0; at < arg.length; at += 1) {
+    const ch = arg[at]
+    if (ch === '\\') {
+      slashes += 1
+    } else {
+      if (ch === '"') {
+        parts.push(arg.slice(copied, at), '\\'.repeat(slashes), '\\"')
+        copied = at + 1
+      }
+      slashes = 0
+    }
+  }
+  parts.push(arg.slice(copied), '\\'.repeat(slashes))
+  let quoted = parts.join('')
   quoted = `"${quoted}"`.replace(META, '^$1')
   return doubleEscape ? quoted.replace(META, '^$1') : quoted
 }
