@@ -127,6 +127,18 @@ describe('moving a chat to another project', () => {
     expect(app.useApp.getState().projectId).toBe('shop')
   })
 
+  it.each([
+    ['takes the place set by hand from a session that changes its list', { order: 1 }, [['c', { order: null }]]],
+    ['leaves the place of a session of a group', { order: 1, group: 'release' }, []]
+  ])('%s', async (_name, park, changes) => {
+    store.useChats.setState({ chats: [chat()] })
+    app.useApp.setState({ parks: { c: park } })
+    layout.useLayout.setState({ loaded: true })
+    layout.useLayout.getState().place({ type: 'chat', id: 'c' }, '/work/shop')
+    await folder.moveChat('c', 'site')
+    expect(called('sessionPark')).toEqual(changes)
+  })
+
   it('moves nothing while the agent answers, to an unknown project or to a project without a folder', async () => {
     store.useChats.setState({ chats: [chat({ busy: true })] })
     await expect(folder.moveChat('c', 'site')).rejects.toThrow('Poczekaj, aż agent skończy odpowiedź.')

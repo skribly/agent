@@ -577,8 +577,8 @@ the chat to that project's folder and opens the project. The agent's own session
 the next message starts a new session in the project and carries the earlier turns, like a rewound chat. Scratch
 chats stay in the panel's conversation menu, marked _bez projektu_, also while a project is open, so one started
 before you added a project can still be attached. Scratch folders are not removed automatically; **Usuń nieużywane
-foldery szkiców** in the same empty panel removes, after a confirmation, the ones no chat and no terminal pane uses any
-more.
+foldery szkiców** in the same empty panel removes, after a confirmation, the ones no chat, no terminal pane and no
+session in the archive uses any more.
 
 ### Move a chat to another project
 

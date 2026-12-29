@@ -31,7 +31,6 @@ export interface WebviewElement extends HTMLElement {
     canScroll: boolean
   }): Promise<void>
   setZoomFactor(factor: number): void
-  getWebContentsId(): number
   findInPage(text: string, options?: { forward?: boolean; findNext?: boolean }): number
   stopFindInPage(action: 'clearSelection' | 'keepSelection'): void
 }
