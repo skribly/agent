@@ -9,6 +9,8 @@
  */
 
 import { ProjectAutomationSettings, ProjectWorktreeSettings, ProjectWslSettings } from '../components/WorktreePool'
+import { activeProjects } from '@shared/project-archive'
+import { ArchivedProjects, ArchiveProjectButton } from '../components/ProjectArchive'
 import {
   BookMarked,
   Accessibility,
@@ -1337,6 +1339,7 @@ function ProjectEditor({ project, onRemove }: { project: Project; onRemove: () =
           <FolderOpen /> Pokaż katalog
         </Button>
         <span className="grow" />
+        <ArchiveProjectButton project={project} />
         <Button variant="danger" onPress={onRemove}>
           <Trash2 /> Usuń z listy
         </Button>
@@ -1349,7 +1352,8 @@ function ProjectEditor({ project, onRemove }: { project: Project; onRemove: () =
 }
 
 function Projects() {
-  const { projects, projectId, refreshProjects, setProject } = useApp()
+  const { projects: all, projectId, refreshProjects, setProject } = useApp()
+  const projects = activeProjects(all)
   const [open, setOpen] = useState<string | undefined>(projectId)
   const [removing, setRemoving] = useState<Project>()
 
@@ -1378,7 +1382,7 @@ function Projects() {
       {projects.length ? (
         <div className="col" style={{ gap: 10 }}>
           {projects.map((p) => (
-            <div key={p.id} className="card">
+            <div key={p.id} className="card" data-project={p.id}>
               <div
                 className="row"
                 role="presentation"
@@ -1419,6 +1423,7 @@ function Projects() {
           </Empty>
         </div>
       )}
+      <ArchivedProjects onRemove={setRemoving} />
       {removing && (
         <Confirm
           title={`Usunąć „${removing.name}” z listy?`}
@@ -1443,7 +1448,7 @@ function Control({ settings }: { settings: Settings }) {
   const [info, setInfo] = useState<ControlInfo>()
   const [dir, setDir] = useState(settings.worktreesDir)
   const [machine, setMachine] = useState<Machine>({ id: '', label: '', host: '' })
-  const [target, setTarget] = useState(projectId || projects[0]?.id || '')
+  const [target, setTarget] = useState(projectId || activeProjects(projects)[0]?.id || '')
   useEffect(() => {
     void api
       .controlInfo()
@@ -1635,7 +1640,7 @@ function Control({ settings }: { settings: Settings }) {
               label="Projekt"
               value={target || undefined}
               onChange={setTarget}
-              options={projects.map((p) => ({ value: p.id, label: p.name }))}
+              options={activeProjects(projects, target).map((p) => ({ value: p.id, label: p.name }))}
             />
             <Button
               variant="outline"
@@ -1791,7 +1796,7 @@ function General({ settings }: { settings: Settings }) {
         >
           <MuteList
             label="Wyciszone projekty"
-            items={projects.map((p) => ({ id: p.id, name: p.name }))}
+            items={activeProjects(projects).map((p) => ({ id: p.id, name: p.name }))}
             muted={settings.quiet.mutedProjects}
             onChange={(mutedProjects) => save({ quiet: { ...settings.quiet, mutedProjects } })}
           />

@@ -168,6 +168,18 @@ directory.
 
 Removing a project from the list doesn't touch files on disk.
 
+### Archive a finished project
+
+**Settings → Projects → Configure → Archive** takes a finished project out of the places where you choose one: the
+project switcher, the command palette, the dashboard, **New session**, starting a task, **Another project…** in the chat
+and the recent projects of the tray menu. Nothing else changes: its sessions keep running and stay in the Agents view under the project, marked
+**archived**, and its settings, tasks and files stay as they are. If it was the current project, the app switches to
+another one.
+
+Archived projects are listed under **Archived projects** in the same place. **Restore** brings one back with its
+settings, and so does adding its folder again. When you work in a session of an archived project, that project stays
+selected in the fields of the dialogs you open from there.
+
 To start from a remote repository, pick **Clone from a link…** in the project menu or the palette. Paste a browser link, a clone address or `owner/name` for GitHub, and choose a folder. Private repositories use a connected Git account, your `gh` login or an SSH key, so never put a password in the link.
 
 ## Connect a tracker

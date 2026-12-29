@@ -11,6 +11,7 @@
 
 import { create } from 'zustand'
 import { stepViewBack, stepViewForward, visitView } from '@shared/view-history'
+import { nextProject } from '@shared/project-archive'
 import type { AttentionEntry } from '@shared/attention'
 import type { SessionParks } from '@shared/session-park'
 import type { PolicySnapshot } from '@shared/agent-policy'
@@ -173,8 +174,7 @@ export const useApp = create<State>((set, get) => ({
   },
   refreshProjects: async () => {
     const projects = await api.projectsList()
-    const current = get().projectId
-    set({ projects, projectId: projects.some((p) => p.id === current) ? current : projects[0]?.id })
+    set({ projects, projectId: nextProject(get().projects, projects, get().projectId) })
   },
   refreshTerminals: async () => set({ terminals: await api.termList() }),
   refreshAgents: async (force) => set({ agents: await api.agentsDetect(force) }),

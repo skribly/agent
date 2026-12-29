@@ -717,6 +717,19 @@ kbd {
   display: flex;
   flex-direction: column;
 }
+#archived-projects {
+  margin-top: 16px;
+}
+.archived-projects {
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.archived-projects .grow {
+  display: grid;
+  min-width: 160px;
+}
 .list-item {
   display: flex;
   align-items: center;

@@ -106,6 +106,7 @@ import { useArchive } from '../store/archive'
 import { mayHandOver } from '../store/hand-over'
 import { anyPending, isAgent, openSession, tellFailed, useSessionStarts, type Placement } from '../store/session-starts'
 import { pruneRecent, stepRecent, touchRecent } from '@shared/recent-sessions'
+import { activeProjects } from '@shared/project-archive'
 import { leaves, useLayout, type Dir, type Node, type PaneRef, type TabLayout } from '../store/layout'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
@@ -158,7 +159,7 @@ function NewSession({
         (p) => placement.ws === norm(p.path) || (worktrees[p.id] || []).some((w) => norm(w.path) === placement.ws)
       )
     : undefined
-  const [project, setProject] = useState(placementProject?.id || projectId || projects[0]?.id)
+  const [project, setProject] = useState(placementProject?.id || projectId || activeProjects(projects)[0]?.id)
   const wts = (worktrees[project || ''] || []).filter((w) => !w.main)
   const [where, setWhere] = useState<string>(
     placement?.ws && placementProject && placement.ws !== norm(placementProject.path) ? placement.ws : 'main'
@@ -413,7 +414,7 @@ function NewSession({
       <div className="grid cols-3" style={{ gap: 10 }}>
         <Select
           label="Projekt"
-          items={projects.map((p) => ({ id: p.id, label: p.name }))}
+          items={activeProjects(projects, project).map((p) => ({ id: p.id, label: p.name }))}
           selectedKey={project}
           onSelectionChange={(k) => (setProject(String(k)), setWhere('main'))}
         />
@@ -1228,7 +1229,7 @@ export default function Agents() {
       if (!tab) return
       const target = tab.focused || leaves(tab.root)[0]?.id
       const src = target ? termById.get(target) || chatById.get(target) : undefined
-      const cwd = src?.cwd || projects[0]?.path
+      const cwd = src?.cwd || activeProjects(projects)[0]?.path
       if (!cwd) return
       const t = await api.termCreate({ kind: 'shell', cwd, projectId: src?.projectId })
       layout.place({ type: 'term', id: t.id }, tab.workspace, { tabId: tab.id, target, dir })
@@ -1457,13 +1458,17 @@ export default function Agents() {
   const shownRows = labelFilter ? rows.filter((row) => parks[row.id]?.label === labelFilter) : rows
   const order = useSessionOrder(rows, shownRows, now, () => setPeek(undefined))
   const sessionsIn = (key: string) => shownRows.filter((row) => row.ws === key && !parks[row.id]?.group)
-  const groups = projects.map((p) => ({
-    project: p,
-    items: [
-      { key: norm(p.path), label: 'główna', wt: undefined as Worktree | undefined },
-      ...(worktrees[p.id] || []).filter((w) => !w.main).map((w) => ({ key: norm(w.path), label: w.branch, wt: w }))
-    ]
-  }))
+  const groups = projects
+    .map((p) => ({
+      project: p,
+      items: [
+        { key: norm(p.path), label: 'główna', wt: undefined as Worktree | undefined },
+        ...(worktrees[p.id] || []).filter((w) => !w.main).map((w) => ({ key: norm(w.path), label: w.branch, wt: w }))
+      ]
+    }))
+    .filter(
+      (g) => !g.project.archived || g.items.some((i) => wsKeys.includes(i.key) || rows.some((row) => row.ws === i.key))
+    )
   const orphans = wsKeys.filter((k) => !roots.some((r) => r.key === k))
   const openWs = (key: string) => {
     hideArchive()
@@ -1598,6 +1603,7 @@ export default function Agents() {
                       {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                       <span className="status-dot" style={{ background: project.color }} />
                       <strong className="grow ellipsis">{project.name}</strong>
+                      {project.archived && <span className="badge">w archiwum</span>}
                       {state && !open && <span className={`status-dot ${state}`} />}
                       <IconButton
                         label="Nowy worktree"
@@ -1621,7 +1627,7 @@ export default function Agents() {
                   {orphans.map((k) => wsRow(k, k.split('/').slice(-2).join('/')))}
                 </div>
               )}
-              {!projects.length && (
+              {!groups.length && (
                 <p className="muted small" style={{ padding: 8 }}>
                   Dodaj projekt na górnym pasku — każde repozytorium i jego worktree to osobny obszar.
                 </p>
