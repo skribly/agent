@@ -112,7 +112,11 @@ export interface Launched {
   close: () => Promise<void>
 }
 
-export async function launchApp(seed?: (dir: string) => void, env: Record<string, string> = {}): Promise<Launched> {
+export async function launchApp(
+  seed?: (dir: string) => void,
+  env: Record<string, string> = {},
+  entry = path.join(root, 'out/main/index.js')
+): Promise<Launched> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-e2e-'))
   fs.writeFileSync(
     path.join(dir, 'settings.json'),
@@ -120,7 +124,7 @@ export async function launchApp(seed?: (dir: string) => void, env: Record<string
   )
   seed?.(dir)
   const app = await electron.launch({
-    args: [path.join(root, 'out/main/index.js'), `--user-data-dir=${dir}`],
+    args: [entry, `--user-data-dir=${dir}`],
     cwd: root,
     env: { ...process.env, ...QUIET_ENV, SKRIBLY_DATA_DIR: dir, ELECTRON_ENABLE_LOGGING: '', ...env }
   })

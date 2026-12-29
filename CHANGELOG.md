@@ -56,6 +56,12 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - `anonymise-db.mjs` judges psql by its exit code when psql ends before it reads all of its input; such a run left EPIPE, which was read as "psql could not start", so a run that went through failed now and then.
 - `cleanTitle` drops `<think>` blocks in one pass; 32,000 unclosed `<think>` openers took about 2 s.
 - `modelKey` drops a final bracketed suffix from a model name in linear time, also for a name with many opening brackets.
+- **The Skribly MCP server in every session.** `experimental.sessionMcp` (Settings → Experimental, off at first) now also covers Qwen Code, Amp, OpenCode, Goose and every ACP agent, besides Claude Code, Codex and GitHub Copilot CLI. An agent that already has its own entry for the Skribly server keeps it.
+
+### Fixed
+
+- **The `skribly` command without a display.** On Linux the command ended at once where no display was set, for example over ssh or as an MCP server that Codex starts. It now runs there too; a command installed earlier is renewed when the app starts.
+- **The Skribly MCP server in chats and pipelines.** With `experimental.sessionMcp` on, a chat or a pipeline step named the `skribly` command, which only panes had in their `PATH`, so the server did not start unless the command was installed. The app's own command is now named by its full path. The agent's flag also no longer replaces a person's own entry for the server, a pane on another machine or in WSL no longer gets a command that is not there, and no double quotes are left for Windows PowerShell to drop.
 - **Security reference: Content-Security-Policy.** `.docs/reference/security.md` says the UI's Content-Security-Policy allows network connections to the app and the two translation services, which the demo mode calls from the page. It said the two services were allowed only in the demo mode, but `connect-src` lists them in every mode.
 - **Privacy sheet: interface translation.** The privacy sheet and the generated privacy reference said interface translation happens only when the chosen language is neither Polish nor English. The app skips the translators for every one of the twelve built-in languages.
 - **Privacy sheet: ACP registry.** The privacy sheet and the generated privacy reference said the ACP registry is contacted only when you open the ACP agents list in Settings. The New session dialog also loads the registry when ACP is chosen.

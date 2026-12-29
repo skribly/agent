@@ -5,7 +5,8 @@
  * `<app> --skribly-cli <args>` (cli-mode.ts), so it works without a separate Node.js install while the RunAsNode fuse is
  * off. The shim in PATH only calls that mode: `exec '<app>' --skribly-cli "$@"` on macOS and Linux and
  * `"<app>" --skribly-cli %*` on Windows, the form scripts/release-smoke.mjs writes too; in development the app folder
- * follows the Electron binary. agentSkillsCli finds the CLI of the synced skills repository; the Skills view runs it in a worker
+ * follows the Electron binary. On Linux `--ozone-platform=headless` comes before the flag, because Chromium ends at once
+ * without a display, and an agent such as Codex starts an MCP server without DISPLAY; so does a shell over ssh. agentSkillsCli finds the CLI of the synced skills repository; the Skills view runs it in a worker
  * (script-worker.ts), never through the shim. The shim folder is put first in the PATH
  * of every panel, so agents have `skribly` without installing it. The former command name keeps working (skills and MCP
  * servers added before the rename use it); on Windows the new command goes into the former folder when it exists, because
@@ -44,6 +45,8 @@ export const CLI_FLAG = '--skribly-cli'
 
 const appArgs = (): string[] => (app.isPackaged ? [] : [app.getAppPath()])
 
+const NO_DISPLAY = process.platform === 'linux' ? '--ozone-platform=headless ' : ''
+
 const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 
 export function shimContent(): string {
@@ -58,7 +61,7 @@ export function shimContent(): string {
   return [
     '#!/bin/sh',
     `# ${MARK} — polecenie skribly (wygenerowane przez aplikację)`,
-    `exec ${[exe, ...appArgs()].map(q).join(' ')} ${CLI_FLAG} "$@"`,
+    `exec ${[exe, ...appArgs()].map(q).join(' ')} ${NO_DISPLAY}${CLI_FLAG} "$@"`,
     ''
   ].join('\n')
 }

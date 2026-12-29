@@ -67,12 +67,13 @@ import {
 import { parseKept, tmuxAttach, tmuxKill, tmuxList, tmuxServerSetup } from '@shared/keep-sessions'
 import { wslSpawn } from '@shared/wsl'
 import { wslAllowed } from '@shared/settings-experimental'
-import { sessionMcpArgs } from '@shared/session-mcp'
+import { NO_SESSION_MCP } from '@shared/session-mcp'
 import { run, which } from '../env'
 import { readJson, writeJson } from '../store'
 import { setApprovalSource } from './approvals'
 import { noticeSession } from './notices'
 import { forgetAttention, freezeAttention, recordAttention, seenAttention, unseenAttention } from './attention'
+import { sessionMcpFor } from './session-mcp'
 import { forgetPark, freezeParks, listParks, setPark } from './session-park'
 import { closeSessionWindow } from '../session-windows'
 import { agentSpec, customAgent, isCustomKind, resolveAgent } from './agents'
@@ -446,8 +447,7 @@ function launchLine(
     const modelFlags = model && spec.modelArgs ? spec.modelArgs(model) : []
     const effortFlags = validEffort(opts.effort) && spec.effortArgs ? spec.effortArgs(opts.effort) : []
     const base = resume || spec.interactive(opts.prompt)
-    const mcpFlags = getSettings().experimental.sessionMcp ? sessionMcpArgs(builtin) : []
-    const args = [...base, ...modelFlags, ...effortFlags, ...remoteFlags, ...mcpFlags, ...extraArgs]
+    const args = [...base, ...modelFlags, ...effortFlags, ...remoteFlags, ...extraArgs]
     const bin = program || (remote || which(spec.command) ? spec.command : resolveAgent(spec.id) || spec.command)
     const line = (isWin && bin !== spec.command ? '& ' : '') + [bin, ...args].map(remote ? posixQuote : quote).join(' ')
     return { line, typePrompt: Boolean(opts.prompt) && (Boolean(resume) || !base.length) }
@@ -546,9 +546,11 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   const builtin = builtinAgent(opts.kind)
   const custom = customAgent(opts.kind)
   const wsl = !machine && isWin ? wslFor(opts) : undefined
+  const here = builtin && !machine && !wsl && !extra.attach && !extra.args
+  const mcp = here ? sessionMcpFor(builtin, opts.cwd) : NO_SESSION_MCP
   const launched = extra.attach
     ? { typePrompt: false }
-    : launchLine(opts, Boolean(machine) || Boolean(wsl), extra.args, extra.program)
+    : launchLine(opts, Boolean(machine) || Boolean(wsl), extra.args ?? mcp.args, extra.program)
   const launch = launched.line && extra.exitAfter ? { ...launched, line: `${launched.line}; exit` } : launched
   const info: TerminalInfo = {
     id,
@@ -572,6 +574,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   const env = {
     ...process.env,
     ...trackerVars,
+    ...mcp.env,
     TERM: 'xterm-256color',
     COLORTERM: 'truecolor',
     ...withLegacyEnv({ SKRIBLY_TERMINAL: id }),
@@ -600,7 +603,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   if (!machine && settings.keepSessions && !extra.brief) {
     const tmux = keepTool()
     if (tmux) {
-      const names = Object.keys(env).filter((n) => n.startsWith('SKRIBLY_') || n in trackerVars)
+      const names = Object.keys(env).filter((n) => n.startsWith('SKRIBLY_') || n in trackerVars || n in mcp.env)
       const ready = await run(tmux, tmuxServerSetup(names), { timeout: 10_000 })
       if (ready.code === 0) {
         file = tmux
