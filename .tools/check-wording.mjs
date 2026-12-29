@@ -383,10 +383,15 @@ function rawView(source, escapes) {
   return finish(builder)
 }
 
+function asciiLower(char) {
+  return String.fromCharCode(char.charCodeAt(0) + 32)
+}
+
 function textView(source) {
   const builder = makeBuilder()
   const spoken = []
   let last = 0
+  let lower = null
   for (const match of source.matchAll(TAG)) {
     if (match.index < last) continue
     decodeInto(builder, source, last, match.index)
@@ -394,7 +399,8 @@ function textView(source) {
     if (match[0].startsWith('<!--')) continue
     const code = match[0][1] !== '/' && UNREAD_ELEMENTS.exec(match[1] ?? '')
     if (code) {
-      const close = source.toLowerCase().indexOf(`</${code[0].toLowerCase()}`, last)
+      lower ??= source.replace(/[A-Z]/g, asciiLower)
+      const close = lower.indexOf(`</${code[0].toLowerCase()}`, last)
       last = close === -1 ? source.length : close
       push(builder, SEPARATOR, match.index, false)
       continue
