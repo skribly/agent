@@ -127,6 +127,35 @@ describe('import', () => {
     expect(fs.readdirSync(env.dir)).toEqual([])
   })
 
+  it('carries the archive mark of a project to a new computer and leaves the mark of one that is already there', () => {
+    const s = source()
+    const project = {
+      id: 'p1',
+      name: 'timetable',
+      path: s.proj,
+      color: '#111111',
+      addedAt: 'x',
+      pinned: false,
+      config: {}
+    }
+    const exported = (over: object) => {
+      s.env.write('projects', [{ ...project, ...over }])
+      return archiveOf(buildArchive(s.env, ['projects']).data)
+    }
+    const take = [`projects:${s.proj}`]
+    const marks = (env: typeof s.env) =>
+      env.read<Array<{ name: string; archived?: boolean }>>('projects', []).map((p) => [p.name, p.archived])
+
+    const fresh = makeEnv(tmp('dst-data'))
+    applyArchive(fresh, { file: exported({ archived: true }), take, choices: {} })
+    expect(marks(fresh)).toEqual([['timetable', true]])
+
+    const known = makeEnv(tmp('dst-data'))
+    known.write('projects', [{ ...project, archived: true }])
+    applyArchive(known, { file: exported({ name: 'renamed' }), take, choices: { [take[0]]: 'take' } })
+    expect(marks(known)).toEqual([['renamed', true]])
+  })
+
   it('takes ticked new items and leaves the rest', () => {
     const { file, proj } = full()
     const env = makeEnv(tmp('dst-data'))

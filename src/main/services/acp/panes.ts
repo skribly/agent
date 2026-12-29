@@ -30,6 +30,7 @@ import {
   type AcpSessionUpdateNotification,
   type AcpStopReason
 } from './client'
+import { acpSessionMcpFor } from '../session-mcp'
 import { fetchAcpRegistry, type AcpLaunch, type AcpRegistryAgent } from './registry'
 
 interface Pending {
@@ -249,6 +250,7 @@ export async function startAcpPane(input: AcpPaneStart): Promise<TerminalInfo> {
     ...(win.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
     cwd,
     env: launch.env,
+    mcpServers: acpSessionMcpFor(agent.id, cwd),
     onPermission: (request) => onPermission(pane, request)
   })
   pane.client = client

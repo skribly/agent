@@ -29,9 +29,23 @@ export function flattenTree(nodes: FileNode[], out: string[] = []): string[] {
 }
 
 export function parseQuery(raw: string): { query: string; line?: number; col?: number } {
-  const m = /^(.*?)(?::(\d+))?(?::(\d+))?\s*$/.exec(raw.trim())
-  if (!m) return { query: raw.trim() }
-  return { query: m[1].trim(), line: m[2] ? Number(m[2]) : undefined, col: m[3] ? Number(m[3]) : undefined }
+  const text = raw.trim()
+  const digitsBefore = (end: number): number => {
+    let start = end
+    while (start > 0 && text.charAt(start - 1) >= '0' && text.charAt(start - 1) <= '9') start -= 1
+    return start < end && start > 0 && text[start - 1] === ':' ? start : -1
+  }
+  if (/[\r\n\u2028\u2029]/.test(text)) return { query: text }
+  const last = digitsBefore(text.length)
+  if (last < 0) return { query: text }
+  const before = digitsBefore(last - 1)
+  if (before >= 0)
+    return {
+      query: text.slice(0, before - 1).trim(),
+      line: Number(text.slice(before, last - 1)),
+      col: Number(text.slice(last))
+    }
+  return { query: text.slice(0, last - 1).trim(), line: Number(text.slice(last)) }
 }
 
 function bonuses(hay: string): Float64Array {

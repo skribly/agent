@@ -21,8 +21,10 @@ import {
   CopyPlus,
   Laptop,
   Monitor,
+  MousePointerClick,
   Plus,
   RotateCw,
+  Search,
   Share2,
   ShieldCheck,
   Smartphone,
@@ -30,17 +32,23 @@ import {
   X
 } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { isFindKey } from '@shared/browser-find'
 import { browserAddress } from '@shared/browser-search'
+import { quoteMark, type PageMark } from '@shared/page-pick'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
+import { BrowserFind } from '../components/BrowserFind'
 import { ImageAnnotate } from '../components/ImageAnnotate'
 import { Modal } from '../components/ui'
+import { BrowserPick } from '../components/BrowserPick'
+import { quoteInDock } from '../components/code/quote'
 import { tr } from '../i18n/current'
 import { Segmented } from '@skribly/ui/navigation'
 import { keepGuestUnzoomed } from '../lib/accessibility'
+import { formatShortcut } from '../lib/shortcuts'
 import { duplicateTab } from '@shared/browser-tabs'
-import { api, isDemo } from '../lib/api'
+import { api, isDemo, isMac, on } from '../lib/api'
 import { attempt, useApp } from '../store/app'
-import type { WebviewElement } from '../webview'
+import { webviewOf, type WebviewElement } from '../webview'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { Input } from '@skribly/ui/forms'
@@ -161,10 +169,8 @@ function TabView({
 
 const POPUPS = { allowpopups: 'true' } as object
 
-const webviewOf = (id?: string) => (id ? (document.getElementById(`wv-${id}`) as WebviewElement | null) : null)
-
 export default function Browser() {
-  const { projects, projectId, info, browserOpen, settings, set } = useApp()
+  const { projects, projectId, info, browserOpen, settings, set, toast } = useApp()
   const project = projects.find((p) => p.id === projectId)
   const [tabs, setTabs] = useState<Tab[]>(() => {
     const saved = load()
@@ -177,7 +183,13 @@ export default function Browser() {
   const [device, setDevice] = useState<Device>('full')
   const [menu, setMenu] = useState(false)
   const [share, setShare] = useState(false)
+  const [pickTab, setPickTab] = useState('')
+  const [picked, setPicked] = useState<{ mark: PageMark; src: string }>()
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null)
   const [shotSrc, setShotSrc] = useState<string | undefined>()
+  const [findTab, setFindTab] = useState('')
+  const findField = useRef<HTMLInputElement>(null)
+  const view = useRef<HTMLDivElement>(null)
   const active = tabs.find((t) => t.id === activeId) || tabs[0]
   const activeUrl = active?.url
 
@@ -223,6 +235,33 @@ export default function Browser() {
     // oxlint-disable-next-line react/set-state-in-effect
     if (browserOpen) openRequested(browserOpen)
   }, [browserOpen])
+
+  if (findTab && findTab !== active.id) setFindTab('')
+  const openFind = () => {
+    setFindTab(active.id)
+    findField.current?.select()
+  }
+  const findKey = useEffectEvent(openFind)
+  const findIn = useEffectEvent((contentsId: number) => {
+    try {
+      if (webviewOf(active.id)?.getWebContentsId() === contentsId) openFind()
+    } catch {}
+  })
+  useEffect(() => {
+    if (isDemo) return
+    const onKey = (e: KeyboardEvent) => {
+      const focused = document.activeElement
+      if (!isFindKey(e, isMac) || (focused !== document.body && !view.current?.contains(focused))) return
+      e.preventDefault()
+      findKey()
+    }
+    document.addEventListener('keydown', onKey)
+    const off = on('browser:find', ({ contentsId }) => findIn(contentsId))
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      off()
+    }
+  }, [])
 
   const addPreview = () => {
     const tab: Tab = {
@@ -279,11 +318,24 @@ export default function Browser() {
       return file
     }, 'Zrzut zapisany w .skribly/shots — ścieżka jest w schowku, wklej ją agentowi.')
 
+  if (pickTab && pickTab !== active.id) setPickTab('')
+  const startPick = () => {
+    if (!projectId) return toast('info', 'Wybierz projekt, do którego rozmowy trafi element strony.')
+    setPickTab(pickTab ? '' : active.id)
+  }
+  const attachPicked = (dataUrl: string) =>
+    void attempt(async () => {
+      if (!projectId || !picked) return
+      quoteInDock(projectId, quoteMark(picked.mark, await api.shotSave(projectId, dataUrl)))
+      setPicked(undefined)
+      setPickTab('')
+    })
+
   const width = (DEVICES.find((d) => d.value === device) ?? DEVICES[0]).width
   const port = info?.cdpEndpoint
 
   return (
-    <div className="view flush">
+    <div className="view flush" ref={view}>
       <div className="btabs" role="tablist">
         {tabs.map((t) => (
           <div
@@ -410,9 +462,19 @@ export default function Browser() {
         <IconButton label="Duplikuj kartę" size="sm" onPress={() => duplicate(active.id)}>
           <CopyPlus />
         </IconButton>
+        {!isDemo && (
+          <IconButton label={`Szukaj na tej stronie (${formatShortcut('mod+f')})`} size="sm" onPress={openFind}>
+            <Search />
+          </IconButton>
+        )}
         <IconButton label="Zrzut ekranu dla agenta" size="sm" onPress={() => void shot()}>
           <Camera />
         </IconButton>
+        {!isDemo && (
+          <IconButton label="Wskaż element na stronie" size="sm" onPress={startPick}>
+            <MousePointerClick />
+          </IconButton>
+        )}
         <IconButton
           label="Audyt WCAG / SEO tej strony"
           size="sm"
@@ -428,8 +490,12 @@ export default function Browser() {
         </Tooltip>
       </div>
 
+      {findTab === active.id && (
+        <BrowserFind key={active.id} tabId={active.id} field={findField} onClose={() => setFindTab('')} />
+      )}
+
       <div className="browser-stage">
-        <div className="browser-frame" style={{ width, maxWidth: '100%' }}>
+        <div className="browser-frame" ref={setFrame} style={{ width, maxWidth: '100%' }}>
           {isDemo ? (
             active.kind === 'preview' ? (
               <iframe src={active.url} title="Podgląd" sandbox="allow-scripts allow-forms allow-popups allow-modals" />
@@ -450,6 +516,23 @@ export default function Browser() {
         </div>
       </div>
 
+      {pickTab === active.id && frame && (
+        <BrowserPick
+          key={active.id}
+          page={wv}
+          frame={frame}
+          onPick={(mark, src) => setPicked({ mark, src })}
+          onClose={() => setPickTab('')}
+        />
+      )}
+      {picked && (
+        <ImageAnnotate
+          title={tr('Oznacz i dołącz do rozmowy')}
+          src={picked.src}
+          onClose={() => setPicked(undefined)}
+          onSave={attachPicked}
+        />
+      )}
       {share && (
         <Modal title="Przeglądarka dla agentów" onClose={() => setShare(false)}>
           {port ? (

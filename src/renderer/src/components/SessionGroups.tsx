@@ -4,7 +4,8 @@
  * A group joins sessions from any project under one name (the `group` of the session's park record). A grouped session
  * is listed in its group instead of under its workspace. SessionGroups folds, pins and settles a whole group, renames it
  * and takes it apart; settling runs the settle command of each worktree, like settling one session does.
- * SessionGroupMenu, beside each session, puts it in a group, starts a new one or takes it out.
+ * SessionGroupMenu, beside each session, puts it in a group, starts a new one or takes it out, and holds the items that
+ * change its place in the list (SessionOrder.tsx). A session that joins or leaves a group loses its place set by hand.
  */
 import { CheckCheck, ChevronDown, ChevronRight, Folders, Pencil, Pin, PinOff } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -14,7 +15,7 @@ import { groupName, isSettled, sessionGroups } from '@shared/session-park'
 import type { TerminalStatus } from '@shared/types'
 import { attempt, useApp } from '../store/app'
 import { Popover } from './AgentToolbar'
-import { parkSessions, settleSession } from './SessionParkControls'
+import { parkSessions, settleSessions } from './SessionParkControls'
 
 interface Row {
   id: string
@@ -41,19 +42,28 @@ function NameField({ initial = '', label, onSave }: { initial?: string; label: s
   )
 }
 
-export function SessionGroupMenu({ id, onMove }: { id: string; onMove: () => void }) {
+export function SessionGroupMenu({
+  id,
+  onMove,
+  children
+}: {
+  id: string
+  onMove: () => void
+  children: (close: () => void) => ReactNode
+}) {
   const parks = useApp((s) => s.parks)
   const current = parks[id]?.group
   const names = [...new Set(Object.values(parks).flatMap((p) => p.group ?? []))].toSorted((a, b) => a.localeCompare(b))
   const move = (group: string | null) => {
     onMove()
-    void attempt(() => parkSessions([id], { group }))
+    void attempt(() => parkSessions([id], { group, order: null }))
   }
   return (
     <span className="session-park hover-only" role="presentation" onClick={(e) => e.stopPropagation()}>
-      <Popover label="Grupa sesji" width={220} active={Boolean(current)} button={<Folders size={13} />}>
+      <Popover label="Kolejność i grupa sesji" width={240} active={Boolean(current)} button={<Folders size={13} />}>
         {(close) => (
           <>
+            {children(close)}
             <NameField label="Nowa grupa" onSave={(name) => (move(name), close())} />
             {names
               .filter((name) => name !== current)
@@ -97,9 +107,7 @@ export function SessionGroups<T extends Row>({
     const ids = items.map((i) => i.id)
     const toggleSettled = async () => {
       if (settled) return parkSessions(ids, { settledAt: null })
-      const results = await Promise.allSettled(ids.filter((id) => !isSettled(parks[id])).map((id) => settleSession(id)))
-      const failed = results.find((r) => r.status === 'rejected')
-      if (failed) throw failed.reason
+      return settleSessions(ids.filter((id) => !isSettled(parks[id])))
     }
     return (
       <section key={name} className="ws-group" aria-label={name}>
@@ -146,7 +154,7 @@ export function SessionGroups<T extends Row>({
                   <button
                     type="button"
                     className="tb-item"
-                    onClick={() => (void attempt(() => parkSessions(ids, { group: null })), close())}
+                    onClick={() => (void attempt(() => parkSessions(ids, { group: null, order: null })), close())}
                   >
                     Rozwiąż grupę
                   </button>

@@ -45,6 +45,19 @@ interface Rule {
 
 const BRAILLE = '\\u2800-\\u28FF'
 
+const lowerAscii = (char: string): string => char.toLowerCase()
+
+const MCP_INPUT = /MCP server .* requests your input/i
+
+function requestsMcpInput(text: string): boolean {
+  const lower = text.replace(/[A-Z]/g, lowerAscii)
+  if (!lower.includes('mcp server ')) return false
+  return lower.split(/[\n\r\u2028\u2029]/).some((line) => {
+    const start = line.indexOf('mcp server ')
+    return start >= 0 && line.indexOf(' requests your input', start + 'mcp server '.length) >= 0
+  })
+}
+
 export const MANIFESTS: Partial<Record<AgentId, Rule[]>> = {
   claude: [
     {
@@ -75,7 +88,7 @@ export const MANIFESTS: Partial<Record<AgentId, Rule[]>> = {
         /yes, proceed/i
       ]
     },
-    { id: 'claude.mcp-input', state: 'blocked', n: 20, all: [/MCP server .* requests your input/i] },
+    { id: 'claude.mcp-input', state: 'blocked', n: 20, all: [MCP_INPUT] },
     {
       id: 'claude.connection',
       state: 'blocked',
@@ -298,7 +311,7 @@ function regionText(screen: Screen, rule: Rule): string {
 
 function matches(rule: Rule, text: string): boolean {
   if (!text) return false
-  if (rule.all && !rule.all.every((r) => r.test(text))) return false
+  if (rule.all && !rule.all.every((r) => (r === MCP_INPUT ? requestsMcpInput(text) : r.test(text)))) return false
   if (rule.any && !rule.any.some((r) => r.test(text))) return false
   if (rule.not && rule.not.some((r) => r.test(text))) return false
   return Boolean(rule.all?.length || rule.any?.length)

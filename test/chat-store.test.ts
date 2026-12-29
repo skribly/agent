@@ -1,7 +1,7 @@
 /*
  * The chat store of the renderer against a stubbed bridge: only the composer's own send takes the answer chosen with
  * Reply, a shell command of the chat never reaches the agent as history, and the rows of a shell command and of a model
- * change keep their marks through a save and a restart.
+ * change keep their marks through a save and a restart, as a sent message keeps the paths of its files.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Chat, useChats as Store } from '../src/renderer/src/store/chats'
@@ -78,5 +78,20 @@ describe('a shell command of a chat', () => {
       { role: 'tool', text: 'Model: a → b', change: true }
     ] as Chat['messages']
     expect(saved([chat({ messages })])[0].messages).toEqual(messages)
+  })
+})
+
+describe('the files of a sent message', () => {
+  it('stay with the message through a save and a restart, beside the lines that name them', async () => {
+    useChats.setState({ chats: [chat()] })
+    await useChats.getState().send('c', 'look', ['/x/a.txt'])
+    const [first] = messagesOf()
+    expect(first).toEqual({ role: 'user', text: 'look\n\n📎 a.txt', files: ['/x/a.txt'] })
+    expect(saved(useChats.getState().chats)[0].messages[0]).toEqual(first)
+  })
+
+  it('are left out when a saved list is not a list of paths', () => {
+    const odd = chat({ messages: [{ role: 'user', text: 'x', files: 'a' as unknown as string[] }] })
+    expect(saved([odd])[0].messages).toEqual([{ role: 'user', text: 'x' }])
   })
 })

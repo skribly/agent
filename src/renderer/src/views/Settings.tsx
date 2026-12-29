@@ -9,6 +9,8 @@
  */
 
 import { ProjectAutomationSettings, ProjectWorktreeSettings, ProjectWslSettings } from '../components/WorktreePool'
+import { activeProjects } from '@shared/project-archive'
+import { ArchivedProjects, ArchiveProjectButton } from '../components/ProjectArchive'
 import {
   BookMarked,
   Accessibility,
@@ -104,6 +106,7 @@ import { plural } from '../lib/format'
 import type { WorkRecordMode } from '@shared/work-record'
 import { validModelName } from '@shared/preferences'
 import { SETTLE_DAYS } from '@shared/session-settle'
+import { withoutFinalSlashes } from '@shared/slash-edges'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { Checkbox, Input, SearchField, Select } from '@skribly/ui/forms'
@@ -186,7 +189,7 @@ const KINDS: Record<
     urlHint:
       'Skribly Tracker jest w drodze, a wersja hostowana będzie pod adresem tracker.skribly.pl. Do tego czasu połącz Jira, GitHub, GitLab, Linear albo Redmine.',
     token: 'Skribly Tracker → Profil → Tokeny API → Utwórz token (odczyt i zapis). Token pokazuje się raz.',
-    tokenUrl: (url) => `${(url || 'http://localhost:8100').replace(/\/+$/, '')}/profile#tokens`
+    tokenUrl: (url) => `${withoutFinalSlashes(url || 'http://localhost:8100')}/profile#tokens`
   },
   jira: {
     label: 'Jira',
@@ -206,7 +209,7 @@ const KINDS: Record<
     urlHint: 'Adres strony głównej Redmine, bez /issues na końcu.',
     token:
       'Redmine → Moje konto → Klucz dostępu do API → Pokaż. Jeśli go nie ma, administrator musi włączyć REST API (Administracja → Ustawienia → API).',
-    tokenUrl: (url) => (/^https?:\/\/./.test(url) ? `${url.replace(/\/+$/, '')}/my/account` : undefined)
+    tokenUrl: (url) => (/^https?:\/\/./.test(url) ? `${withoutFinalSlashes(url)}/my/account` : undefined)
   },
   github: {
     label: 'GitHub',
@@ -225,7 +228,7 @@ const KINDS: Record<
     url: 'https://gitlab.com',
     urlHint: 'Puste = gitlab.com. Własna instancja: np. https://gitlab.firma.pl.',
     token: 'GitLab → Preferences → Access tokens → Add new token z zakresem read_api.',
-    tokenUrl: (url) => `${(url || 'https://gitlab.com').replace(/\/+$/, '')}/-/user_settings/personal_access_tokens`
+    tokenUrl: (url) => `${withoutFinalSlashes(url || 'https://gitlab.com')}/-/user_settings/personal_access_tokens`
   },
   linear: {
     label: 'Linear',
@@ -1337,6 +1340,7 @@ function ProjectEditor({ project, onRemove }: { project: Project; onRemove: () =
           <FolderOpen /> Pokaż katalog
         </Button>
         <span className="grow" />
+        <ArchiveProjectButton project={project} />
         <Button variant="danger" onPress={onRemove}>
           <Trash2 /> Usuń z listy
         </Button>
@@ -1349,7 +1353,8 @@ function ProjectEditor({ project, onRemove }: { project: Project; onRemove: () =
 }
 
 function Projects() {
-  const { projects, projectId, refreshProjects, setProject } = useApp()
+  const { projects: all, projectId, refreshProjects, setProject } = useApp()
+  const projects = activeProjects(all)
   const [open, setOpen] = useState<string | undefined>(projectId)
   const [removing, setRemoving] = useState<Project>()
 
@@ -1378,7 +1383,7 @@ function Projects() {
       {projects.length ? (
         <div className="col" style={{ gap: 10 }}>
           {projects.map((p) => (
-            <div key={p.id} className="card">
+            <div key={p.id} className="card" data-project={p.id}>
               <div
                 className="row"
                 role="presentation"
@@ -1419,6 +1424,7 @@ function Projects() {
           </Empty>
         </div>
       )}
+      <ArchivedProjects onRemove={setRemoving} />
       {removing && (
         <Confirm
           title={`Usunąć „${removing.name}” z listy?`}
@@ -1443,7 +1449,7 @@ function Control({ settings }: { settings: Settings }) {
   const [info, setInfo] = useState<ControlInfo>()
   const [dir, setDir] = useState(settings.worktreesDir)
   const [machine, setMachine] = useState<Machine>({ id: '', label: '', host: '' })
-  const [target, setTarget] = useState(projectId || projects[0]?.id || '')
+  const [target, setTarget] = useState(projectId || activeProjects(projects)[0]?.id || '')
   useEffect(() => {
     void api
       .controlInfo()
@@ -1635,7 +1641,7 @@ function Control({ settings }: { settings: Settings }) {
               label="Projekt"
               value={target || undefined}
               onChange={setTarget}
-              options={projects.map((p) => ({ value: p.id, label: p.name }))}
+              options={activeProjects(projects, target).map((p) => ({ value: p.id, label: p.name }))}
             />
             <Button
               variant="outline"
@@ -1791,7 +1797,7 @@ function General({ settings }: { settings: Settings }) {
         >
           <MuteList
             label="Wyciszone projekty"
-            items={projects.map((p) => ({ id: p.id, name: p.name }))}
+            items={activeProjects(projects).map((p) => ({ id: p.id, name: p.name }))}
             muted={settings.quiet.mutedProjects}
             onChange={(mutedProjects) => save({ quiet: { ...settings.quiet, mutedProjects } })}
           />

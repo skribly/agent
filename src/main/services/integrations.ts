@@ -380,13 +380,56 @@ function describe(config: Json): Pick<McpServer, 'transport' | 'target'> {
 
 export const codexFile = () => path.join(process.env.CODEX_HOME || path.join(activeHome(), '.codex'), 'config.toml')
 
+const TOML_SPACE = /\s/
+const TOML_LINE_END = /[\n\r\u2028\u2029]/
+
+function lastLineEnd(line: string): number {
+  for (let at = line.length - 1; at >= 0; at -= 1) {
+    if (TOML_LINE_END.test(line[at] ?? '')) return at
+  }
+  return -1
+}
+
+function tomlSuffix(line: string, from: number, lastEnd: number): boolean {
+  let at = from
+  while (at < line.length && TOML_SPACE.test(line[at] ?? '')) at += 1
+  return at === line.length || (line[at] === '#' && lastEnd <= at)
+}
+
+function validCodexHeader(line: string): boolean {
+  let at = 0
+  while (line[at] === '[') at += 1
+  if (at < 1 || at > 2) return false
+  const close = line.indexOf(']', at)
+  if (close <= at) return false
+  if (line.slice(at, close).includes('[')) return false
+  let next = close + 1
+  if (line[next] === ']') next += 1
+  return tomlSuffix(line, next, lastLineEnd(line))
+}
+
+function codexHeader(line: string): string | undefined {
+  let at = 0
+  while (at < line.length && TOML_SPACE.test(line[at] ?? '')) at += 1
+  if (line[at] !== '[') return undefined
+  const start = at + 1
+  const lastEnd = lastLineEnd(line)
+  for (let close = line.indexOf(']', start + 1); close >= 0; close = line.indexOf(']', close + 1)) {
+    if (tomlSuffix(line, close + 1, lastEnd)) {
+      const inner = line.slice(start, close)
+      return TOML_LINE_END.test(inner) ? undefined : inner
+    }
+  }
+  return undefined
+}
+
 export function validateCodexToml(text: string, file: string): void {
   const lines = text.split(/\r?\n/)
   for (let i = 0; i < lines.length; i++) {
     const trimmed = lines[i].trim()
     if (!trimmed || trimmed.startsWith('#')) continue
     if (trimmed.startsWith('[')) {
-      if (!/^\[{1,2}\s*[^[\]]+\s*\]{1,2}\s*(#.*)?$/.test(trimmed)) {
+      if (!validCodexHeader(trimmed)) {
         throw new Error(
           `Nie można zmienić konfiguracji Codex: plik ${file} zawiera błąd składni TOML w linii ${i + 1}.`
         )
@@ -458,14 +501,14 @@ export function parseCodexServers(text: string, file: string): McpServer[] {
     })
   }
   for (const line of text.split(/\r?\n/)) {
-    const header = /^\s*\[(.+?)\]\s*(#.*)?$/.exec(line)
-    if (header) {
-      const m = /^mcp_servers\.(?:"([^"]+)"|([\w-]+))$/.exec(header[1].trim())
+    const header = codexHeader(line)
+    if (header !== undefined) {
+      const m = /^mcp_servers\.(?:"([^"]+)"|([\w-]+))$/.exec(header.trim())
       if (m) {
         flush()
         current = { name: m[1] || m[2], values: {} }
         inSubtable = false
-      } else if (header[1].trim().startsWith('mcp_servers.')) {
+      } else if (header.trim().startsWith('mcp_servers.')) {
         inSubtable = true
       } else {
         flush()

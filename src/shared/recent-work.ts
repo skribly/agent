@@ -88,7 +88,12 @@ export const totalTokens = (s: Pick<HistorySession, 'tokens'>): number =>
 
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-const flat = (p: string): string => p.replace(/\\/g, '/').replace(/\/+$/, '')
+const flat = (p: string): string => {
+  const value = p.replace(/\\/g, '/')
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
+}
 export const insideDir = (dir: string, p: string): boolean =>
   flat(p) === flat(dir) || flat(p).startsWith(`${flat(dir)}/`)
 

@@ -24,6 +24,31 @@ const isValue = (part: string): boolean =>
 
 const isIdentifier = (part: string): boolean => !POLISH.test(part) && /^[\w-]*[./\\@:#~\d][\w.\-/\\@:#~]*$/.test(part)
 
+const LETTER = /\p{L}/u
+const LEADING_EDGE = /[\s·—–:,)(]/u
+const TRAILING_EDGE = /[\s:.…(·—–,]/u
+
+export function parenSuffix(key: string): [string, string] | null {
+  if (!key.endsWith(')')) return null
+  const open = key.lastIndexOf('(')
+  if (open < 0 || key.slice(open + 1, -1).includes(')')) return null
+  let start = open
+  while (start > 0 && /\s/.test(key[start - 1])) start -= 1
+  const head = key.slice(0, start)
+  if (!LETTER.test(head)) return null
+  return [head, key.slice(start)]
+}
+
+export function edgeParts(key: string): [string, string, string] | null {
+  let start = 0
+  while (start < key.length && LEADING_EDGE.test(key[start])) start += 1
+  let end = key.length
+  while (end > start && TRAILING_EDGE.test(key[end - 1])) end -= 1
+  const middle = key.slice(start, end)
+  if (!LETTER.test(middle)) return null
+  return [key.slice(0, start), middle, key.slice(end)]
+}
+
 export function lookupIn(dict: Map<string, string>, key: string, depth = 0): string | undefined {
   return find(dict, key, depth, false)
 }
@@ -51,15 +76,15 @@ function find(dict: Map<string, string>, key: string, depth: number, strict: boo
     const t = sub(num[2])
     if (t !== undefined) return `${num[1]} ${t}`
   }
-  const paren = key.match(/^(.*\p{L}.*?)(\s*\([^()]*\))$/u)
+  const paren = parenSuffix(key)
   if (paren) {
-    const t = sub(paren[1])
-    if (t !== undefined) return t + paren[2]
+    const t = sub(paren[0])
+    if (t !== undefined) return t + paren[1]
   }
-  const edges = key.match(/^([\s·—–:,)(]*)(.*?\p{L}.*?)([\s:.…(·—–,]*)$/u)
-  if (edges && (edges[1] || edges[3])) {
-    const t = sub(edges[2])
-    if (t !== undefined) return edges[1] + t + edges[3]
+  const edges = edgeParts(key)
+  if (edges && (edges[0] || edges[2])) {
+    const t = sub(edges[1])
+    if (t !== undefined) return edges[0] + t + edges[2]
   }
   if (SEPARATOR.test(key)) {
     const parts = key.split(SEPARATOR)

@@ -66,22 +66,25 @@ afterEach(() => {
 const smoke = fs.readFileSync(path.join(ROOT, 'scripts', 'release-smoke.mjs'), 'utf8')
 
 describe('the skribly shim', () => {
-  it.each(['darwin', 'linux'] as const)(
-    'calls the headless mode on %s, in the form of the release smoke test',
-    async (system) => {
-      const { shim } = await load(system)
-      process.execPath = "/Applications/Skribly Agent.app/Contents/MacOS/Skribly's Agent"
-      expect(shim.shimContent()).toBe(
-        [
-          '#!/bin/sh',
-          '# Skribly Agent — polecenie skribly (wygenerowane przez aplikację)',
-          `exec '/Applications/Skribly Agent.app/Contents/MacOS/Skribly'\\''s Agent' --skribly-cli "$@"`,
-          ''
-        ].join('\n')
-      )
-      expect(smoke).toContain("`#!/bin/sh\\nexec '${binary.replace(/'/g, `'\\\\''`)}' --skribly-cli \"$@\"\\n`")
-    }
-  )
+  it.each([
+    ['darwin', ''],
+    ['linux', '--ozone-platform=headless ']
+  ] as const)('calls the headless mode on %s, in the form of the release smoke test', async (system, noDisplay) => {
+    const { shim } = await load(system)
+    process.execPath = "/Applications/Skribly Agent.app/Contents/MacOS/Skribly's Agent"
+    expect(shim.shimContent()).toBe(
+      [
+        '#!/bin/sh',
+        '# Skribly Agent — polecenie skribly (wygenerowane przez aplikację)',
+        `exec '/Applications/Skribly Agent.app/Contents/MacOS/Skribly'\\''s Agent' ${noDisplay}--skribly-cli "$@"`,
+        ''
+      ].join('\n')
+    )
+    expect(smoke).toContain(
+      "`#!/bin/sh\\nexec '${binary.replace(/'/g, `'\\\\''`)}' ${noDisplay}--skribly-cli \"$@\"\\n`"
+    )
+    expect(smoke).toContain("process.platform === 'linux' ? '--ozone-platform=headless ' : ''")
+  })
 
   it('calls the headless mode on Windows, in the form of the release smoke test', async () => {
     const { shim } = await load('win32')
@@ -102,7 +105,7 @@ describe('the skribly shim', () => {
     const { shim } = await load('linux')
     process.execPath = '/repo/node_modules/electron/dist/electron'
     expect(shim.shimContent()).toContain(
-      `exec '/repo/node_modules/electron/dist/electron' '${ROOT}' --skribly-cli "$@"`
+      `exec '/repo/node_modules/electron/dist/electron' '${ROOT}' --ozone-platform=headless --skribly-cli "$@"`
     )
   })
 

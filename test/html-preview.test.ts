@@ -52,3 +52,25 @@ describe('html preview', () => {
     expect(on).toContain("connect-src 'none'")
   })
 })
+
+describe('html preview in one pass', () => {
+  it('inserts the policy after the first head or html tag', () => {
+    expect(previewSrcDoc('<HTML lang="en"><HEADER></HEADER><p>Hi</p></HTML>', false)).toMatch(
+      /^<HTML lang="en">\n<head><meta http-equiv="Content-Security-Policy"/
+    )
+    expect(previewSrcDoc('<html><HEAD class="x"><title>T</title></HEAD></html>', false)).toMatch(
+      /^<html><HEAD class="x">\n<meta http-equiv="Content-Security-Policy"/
+    )
+    expect(previewSrcDoc('<head class="x"', false)).toBe('<head class="x"')
+    expect(previewSrcDoc('<html lang="en"', false)).toBe('<html lang="en"')
+  })
+
+  it('reads many unclosed head and html tags quickly', () => {
+    const started = Date.now()
+    const head = '<head '.repeat(40_000)
+    const html = '<html '.repeat(40_000)
+    expect(previewSrcDoc(head, false)).toBe(head)
+    expect(previewSrcDoc(html, false)).toBe(html)
+    expect(Date.now() - started).toBeLessThan(1000)
+  })
+})

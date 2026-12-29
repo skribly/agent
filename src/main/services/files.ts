@@ -161,8 +161,8 @@ export function preview(root: string, rel: string): { url: string } | { tooLarge
 
 const notPdf = (): Error => new Error('Ten plik nie jest dokumentem PDF.')
 
-export function pdfToOpen(root: string, rel: string): string {
-  const full = fs.realpathSync(inside(root, rel))
+export function checkedPdf(file: string): string {
+  const full = fs.realpathSync(file)
   if (filePreviewKind(full) !== 'pdf' || !fs.statSync(full).isFile()) throw notPdf()
   const head = Buffer.alloc(1024)
   const fd = fs.openSync(full, 'r')
@@ -174,6 +174,8 @@ export function pdfToOpen(root: string, rel: string): string {
   if (!head.includes('%PDF-')) throw notPdf()
   return full
 }
+
+export const pdfToOpen = (root: string, rel: string): string => checkedPdf(inside(root, rel))
 
 export function copyOut(root: string, rel: string, target: string): void {
   const full = inside(root, rel)

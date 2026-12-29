@@ -37,8 +37,14 @@ export function attachPatch(project: AttachTarget): {
 
 export const SCRATCH_NAME = /^\d{8}-\d{6}-[a-z0-9]{1,6}$/i
 
+function withoutFinalSeparators(path: string): string {
+  let end = path.length
+  while (end > 0 && (path[end - 1] === '/' || path[end - 1] === '\\')) end -= 1
+  return path.slice(0, end)
+}
+
 export function unusedScratch(names: string[], inUse: string[], root: string): string[] {
-  const used = new Set(inUse.map((p) => p.replace(/[\\/]+$/, '')))
+  const used = new Set(inUse.map((p) => withoutFinalSeparators(p)))
   const sep = root.includes('\\') && !root.includes('/') ? '\\' : '/'
-  return names.filter((n) => SCRATCH_NAME.test(n) && !used.has(`${root.replace(/[\\/]+$/, '')}${sep}${n}`))
+  return names.filter((n) => SCRATCH_NAME.test(n) && !used.has(`${withoutFinalSeparators(root)}${sep}${n}`))
 }

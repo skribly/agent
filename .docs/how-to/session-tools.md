@@ -10,6 +10,36 @@ context, see when a usage limit resets, watch a pull request, and the limits you
   tomorrow morning** or **For good**. The same menu clears a snooze.
 - Pins and snoozes are kept in `session-park.json` in the app data folder and survive a restart.
 
+## Take a session action back
+
+After you unpin, settle, snooze or archive a session, the message in the corner has **Undo** for ten seconds. It gives
+the session back exactly what it had: the pin, the earlier snooze or no mark at all, and for a whole group each session
+its own state. `F6` moves the focus to the message. Undo of a settled session takes the mark back; what the `settle`
+command of the repository did in the worktree stays done. A session that was settled automatically shows no message.
+
+## Archive a session
+
+An archived session leaves the sidebar, the overview, the agent panel, the `@` list of the composer, the session
+history and the remote view, and it takes no messages until you restore it.
+
+1. Open the clock menu beside the session in the Agents view and choose **Move to the archive**, press the archive button
+   beside a conversation in the list of the agent panel, or run **Move the current session to the archive** from the
+   command palette. When the agent still works, the app asks first, because archiving stops it.
+2. **Session archive** at the bottom of the sidebar (or in the command palette) opens the archive in place of the panes,
+   with a search by title, agent, folder and project. Press a chat to read it; `Esc` goes back.
+3. **Restore** opens the session where it was, with its pin, snooze, group and label. The bin deletes it from the archive
+   after a confirmation.
+
+- A chat stays in `chats.json` with its messages. A chat of the agent panel whose project was removed opens in the
+  Agents view.
+- A terminal session is a running program, so archiving closes it and keeps what is needed to resume it in
+  `session-archive.json`; restoring starts the agent with its own resume command in the same folder. That works for a
+  local session whose agent can resume and whose session id the app knows (see
+  [resuming after restart](workspaces.md#resuming-after-restart)). For any other session the app says so and leaves it
+  open. The text of a terminal session is not shown in the archive; it is in the agent's own history.
+- Deleting a terminal session from the archive removes only the entry, so the session shows in the
+  [session history](session-history.md) again. Deleting a chat removes its messages for good.
+
 ## Settle a session automatically
 
 A settled session leaves the attention inbox and the "waiting for you" list for good, until you open it again with the
@@ -26,13 +56,40 @@ terminal are left alone. The `settle` command of `.skribly/actions.json` runs on
 
 ## Group sessions from several projects
 
-1. In the sidebar of the Agents view, point at a session and press **Session group**.
+1. In the sidebar of the Agents view, point at a session and press **Order and group of the session**.
 2. Type a name under **New group** and press Enter, or pick a group you already have.
 
 The session moves from its project to the group, above the projects. The header of a group folds it, and its buttons pin
 the whole group, settle it (with the same trusted settle command as for one session), rename it or take it apart. Taking
 a group apart closes nothing: its sessions go back under their projects. A group ends with its last session, and it is
 kept in `session-park.json` too.
+
+## Order sessions by hand
+
+In the sidebar of the Agents view, drag a session above or below another one in the same list. A list is one group, or
+the sessions of one workspace that are in no group. A line shows where the session will land.
+
+Without dragging:
+
+- press `Alt+↑` or `Alt+↓` while a button of the session's row has the focus, or
+- press **Order and group of the session** and choose **Move up** or **Move down**.
+
+The order stays after a restart; it is kept in `session-park.json`. Pinned sessions stay at the top and snoozed or settled
+ones at the bottom, each in their own chosen order, and a new session is added at the end. A session that joins or leaves
+a group goes to the end of its new list. **Restore the default order** in the same menu forgets the order of that list.
+The overview of all agents keeps its own order: the sessions that need you first.
+
+## Give files to a session from its row
+
+Drag files or a folder from the computer onto a session in the sidebar of the Agents view. The session opens and gets
+them, also when its pane was not on screen:
+
+- a chat attaches them to its composer, as if they were dropped there,
+- an ACP agent gets their paths in its message field,
+- an agent in a terminal gets their paths on its input line, without Enter. While it starts or waits for your answer the
+  app adds nothing and says so.
+
+Nothing is sent until you send it. A plain terminal and a session that has ended take no files.
 
 ## Open a session in its own window
 

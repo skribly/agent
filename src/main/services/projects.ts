@@ -3,7 +3,8 @@
  * It reads and writes project configuration, discovers project paths, and provides project lookup helpers.
  * Project conventions are detected from the repository: base branch, commit pattern from the history, check commands from
  * package.json, composer.json or pyproject. The person corrects them in the project settings; detection only suggests.
- * Labels and the visual regression pages and widths are cleaned on every update.
+ * Labels and the visual regression pages and widths are cleaned on every update. Adding the folder of an archived
+ * project again brings that project back.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -42,7 +43,7 @@ export async function addProject(dir: string): Promise<Project> {
   if (!fs.statSync(full).isDirectory()) throw new Error('To nie jest katalog.')
   const all = listProjects()
   const existing = all.find((p) => p.path === full)
-  if (existing) return existing
+  if (existing) return existing.archived ? updateProject(existing.id, { archived: false }) : existing
   const project: Project = {
     id: randomUUID(),
     name: path.basename(full),
@@ -58,7 +59,7 @@ export async function addProject(dir: string): Promise<Project> {
 
 export function updateProject(
   id: string,
-  patch: Partial<Pick<Project, 'name' | 'color' | 'pinned' | 'config'>>
+  patch: Partial<Pick<Project, 'name' | 'color' | 'pinned' | 'archived' | 'config'>>
 ): Project {
   const all = listProjects()
   const index = all.findIndex((p) => p.id === id)
@@ -73,6 +74,7 @@ export function updateProject(
     else delete config.repos
   }
   all[index] = { ...all[index], ...patch, config }
+  if (all[index].archived !== true) delete all[index].archived
   saveProjects(all)
   return all[index]
 }

@@ -11,6 +11,7 @@
 
 import { create } from 'zustand'
 import { stepViewBack, stepViewForward, visitView } from '@shared/view-history'
+import { nextProject } from '@shared/project-archive'
 import type { AttentionEntry } from '@shared/attention'
 import type { SessionParks } from '@shared/session-park'
 import type { PolicySnapshot } from '@shared/agent-policy'
@@ -51,6 +52,12 @@ export interface Toast {
   id: number
   kind: 'ok' | 'error' | 'info'
   text: string
+  action?: ToastAction
+}
+
+export interface ToastAction {
+  label: string
+  run: () => void
 }
 
 interface State {
@@ -98,7 +105,7 @@ interface State {
   refreshTerminals: () => Promise<void>
   refreshAgents: (force?: boolean) => Promise<void>
   saveSettings: (patch: Partial<Settings>) => Promise<void>
-  toast: (kind: Toast['kind'], text: string) => void
+  toast: (kind: Toast['kind'], text: string, action?: ToastAction) => void
   dismiss: (id: number) => void
   set: (patch: Partial<State>) => void
 }
@@ -167,16 +174,15 @@ export const useApp = create<State>((set, get) => ({
   },
   refreshProjects: async () => {
     const projects = await api.projectsList()
-    const current = get().projectId
-    set({ projects, projectId: projects.some((p) => p.id === current) ? current : projects[0]?.id })
+    set({ projects, projectId: nextProject(get().projects, projects, get().projectId) })
   },
   refreshTerminals: async () => set({ terminals: await api.termList() }),
   refreshAgents: async (force) => set({ agents: await api.agentsDetect(force) }),
   saveSettings: async (patch) => set({ settings: await api.settingsSet(patch) }),
-  toast: (kind, text) => {
+  toast: (kind, text, action) => {
     const id = ++toastId
-    set({ toasts: [...get().toasts, { id, kind, text }] })
-    setTimeout(() => get().dismiss(id), kind === 'error' ? 9000 : 4500)
+    set({ toasts: [...get().toasts, { id, kind, text, ...(action ? { action } : {}) }] })
+    setTimeout(() => get().dismiss(id), action ? 10_000 : kind === 'error' ? 9000 : 4500)
   },
   dismiss: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
   set: (patch) => set(patch)

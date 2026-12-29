@@ -41,14 +41,18 @@ const textOrList = (value: unknown): boolean =>
   typeof value === 'string' ||
   (Array.isArray(value) && value.every((m) => typeof m === 'string'))
 
+function withoutFinalSlashes(value: string): string {
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
+}
+
 export function validateProvider(input: OpencodeProviderInput): OpencodeProviderInput {
   if (typeof input !== 'object' || input === null || !textOrList(input.models))
     throw new Error('Niepoprawne dane dostawcy.')
   const id = String(input.id || '').trim()
   const name = String(input.name || '').trim() || id
-  const baseUrl = String(input.baseUrl || '')
-    .trim()
-    .replace(/\/+$/, '')
+  const baseUrl = withoutFinalSlashes(String(input.baseUrl || '').trim())
   const apiKeyEnv = String(input.apiKeyEnv || '').trim()
   const models = cleanModels(input.models || [])
   if (!ID.test(id)) throw new Error('Identyfikator: małe litery, cyfry i „-”, zaczyna się od litery, do 32 znaków.')
@@ -66,7 +70,7 @@ export function validateProvider(input: OpencodeProviderInput): OpencodeProvider
   if (apiKeyEnv && !ENV.test(apiKeyEnv)) throw new Error('Nazwa zmiennej środowiskowej: litery, cyfry i „_”.')
   if (!models.length) throw new Error('Podaj co najmniej jeden model.')
   if (models.some((m) => !MODEL.test(m))) throw new Error('Nazwa modelu zawiera niedozwolone znaki.')
-  return { id, name, baseUrl: url.href.replace(/\/+$/, ''), apiKeyEnv, models }
+  return { id, name, baseUrl: withoutFinalSlashes(url.href), apiKeyEnv, models }
 }
 
 export function providerEntry(input: OpencodeProviderInput): Record<string, unknown> {

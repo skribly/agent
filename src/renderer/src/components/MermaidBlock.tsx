@@ -8,6 +8,33 @@ import { tr } from '../i18n/current'
 import type { MermaidImage } from '../lib/mermaid-draw'
 import { darkTheme, renderMermaid } from '../lib/mermaid'
 
+const COMMENT_LINE_END = new Set(['\n', '\r', '\u2028', '\u2029'])
+
+const withoutDiagramComments = (code: string): string => {
+  const parts: string[] = []
+  let copied = 0
+  let candidate = 0
+  for (let at = 0; at < code.length; at += 1) {
+    const char = code[at]
+    if (candidate >= 0 && char === '%' && code[at + 1] === '%') {
+      let end = at + 2
+      while (end < code.length && !COMMENT_LINE_END.has(code[end])) end += 1
+      parts.push(code.slice(copied, candidate))
+      copied = end
+      at = end - 1
+      candidate = -1
+      continue
+    }
+    if (COMMENT_LINE_END.has(char)) {
+      if (candidate < 0) candidate = at + 1
+    } else if (candidate >= 0 && !/\s/.test(char)) {
+      candidate = -1
+    }
+  }
+  parts.push(code.slice(copied))
+  return parts.join('')
+}
+
 const PAUSE_MS = 250
 
 const shownTheme = (): string | undefined => document.documentElement.dataset.theme
@@ -51,7 +78,7 @@ export function MermaidBlock({ source }: { source: string }) {
         )}
       </>
     )
-  const kind = /^[\w-]+/m.exec(source.replace(/^---[\s\S]*?^---$/m, '').replace(/^\s*%%.*$/gm, ''))?.[0] ?? ''
+  const kind = /^[\w-]+/m.exec(withoutDiagramComments(source.replace(/^---[\s\S]*?^---$/m, '')))?.[0] ?? ''
   return (
     <figure className="mermaid-diagram">
       <img

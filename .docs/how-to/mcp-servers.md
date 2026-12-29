@@ -71,7 +71,7 @@ user and project; only Claude Code has "project, only for you"). The dialog show
   become `env_vars` and `bearer_token_env_var`),
 - the name of the backup.
 
-**Save this entry** then copies the file next to itself as `NAME.skribly-backup-DATE` (owner-only permissions) and adds
+**Write this entry** then copies the file next to itself as `NAME.skribly-backup-DATE` (owner-only permissions) and adds
 the entry. Other entries are left as they are. An entry that already exists under that name is never replaced, and a
 JSON file that cannot be read is never touched. The values of variables that are written out in the source entry go
 into the new entry as they are, the same way they would if you added the server yourself; prefer references to

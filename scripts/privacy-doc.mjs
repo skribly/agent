@@ -16,6 +16,12 @@ const ACCESS = {
   start: 'only the start folder of a pane'
 }
 
+function collapseFinalNewlines(text) {
+  let end = text.length
+  while (end > 0 && text[end - 1] === '\n') end -= 1
+  return end === text.length ? text : text.slice(0, end) + '\n'
+}
+
 export function renderDoc(dict) {
   const t = (text) => dict[text] ?? text
   const out = [
@@ -73,7 +79,7 @@ export function renderDoc(dict) {
       `- **Code:** ${l.files.map((x) => `\`${x}\``).join(', ')}`,
       ''
     )
-  return out.join('\n').replace(/\n+$/, '\n')
+  return collapseFinalNewlines(out.join('\n'))
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url))

@@ -1,12 +1,22 @@
 /*
  * Configures the Vite build for the Electron main, preload, and renderer processes.
- * It defines plugins, module aliases, and entry points used when packaging the application.
+ * It defines plugins, module aliases, and entry points used when packaging the application. Of the three formats in which
+ * KaTeX lists each of its fonts only woff2 is kept, so the app does not carry the other two, which Chromium never loads.
  */
 
 import { resolve } from 'node:path'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+
+const onlyWoff2Fonts = {
+  name: 'katex-only-woff2',
+  enforce: 'pre' as const,
+  transform: (code: string, id: string) =>
+    id.includes('katex.min.css')
+      ? { code: code.replace(/,url\([^)]+\.(?:woff|ttf)\) format\("\w+"\)/g, ''), map: null }
+      : undefined
+}
 
 export default defineConfig({
   main: {
@@ -33,7 +43,7 @@ export default defineConfig({
   renderer: {
     root: resolve('src/renderer'),
     resolve: { alias: { '@shared': resolve('src/shared'), '@': resolve('src/renderer/src') } },
-    plugins: [react(), tailwindcss()],
+    plugins: [onlyWoff2Fonts, react(), tailwindcss()],
     build: { minify: true, sourcemap: false, rollupOptions: { input: { index: resolve('src/renderer/index.html') } } },
     worker: { format: 'es', rollupOptions: { output: { minify: true, comments: false, codeSplitting: false } } }
   }

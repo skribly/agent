@@ -6,27 +6,111 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- **Archive a session.** A finished chat or agent session can be moved to an archive. It leaves the sidebar, the agent panel, the session history and the `@` list, and takes no messages until it is restored. **Session archive** in the sidebar of the Agents view and in the command palette lists archived sessions with a search; a chat can be read there, and **Restore** brings a session back with its pin, group and label.
+- **Undo a session action.** After a session or a group is unpinned, settled or snoozed, or a session is archived, the message in the corner offers **Undo** for ten seconds.
 - **Chat width on wide panels.** Settings → Layout and shortcuts → **Chat width** lets a chat message take more of a wide panel: **Wide** allows 96% of the width and **Full** 100%, while **Standard** keeps today's 88% and stays the default.
 - **Hide unused views from the sidebar.** Settings → Layout and shortcuts → **Views in the sidebar** hides a view you do not use. The view stays reachable from the command palette and its shortcut. Dashboard and Settings cannot be hidden.
+- **Archive a project.** Settings → Projects → Configure → **Archive** takes a finished project out of the project switcher, the command palette, the dashboard, the tray menu and the dialogs where a project is chosen. Its sessions, settings and files stay, and **Archived projects** in the same place brings it back.
 - **Back and forward between views.** Two buttons in the title bar, and Alt+Shift+← and Alt+Shift+→, go back to the previous view and forward again. In a text field, the code editor and a terminal the keys keep their usual meaning.
 - **Preview images and open PDF files.** An image (PNG, JPEG, GIF, WebP, BMP, SVG, ICO or AVIF) opened from the file tree is shown in the Code view instead of the note that the file is too large or binary, and follows the file when it changes. An SVG opens as its source with a switch to the preview, where it is shown as an image, so a script in it does not run. For a PDF the view has **Open the PDF**, which opens it in the system's PDF reader. Images over 25 MB are not previewed.
+- **Preview attachments.** A file chip in the message field or under a sent message opens a preview: an image, highlighted code or JSON, rendered Markdown, a CSV or TSV table, a sound to play or the list of files in a ZIP archive. A PDF opens in the system's PDF reader from there. A sent message now shows its files as chips; messages sent before this version keep the plain names.
 - **Save a file from the app.** The context menu of a file in the file tree has **Save as…**, which copies the file, including a binary file, to a folder you choose.
 - **Labels on sessions.** A session in the Agents view can get one short label from the tag button on its row. The label shows on the row, and the list of sessions can be filtered by it.
 - **Reply to one earlier answer.** **Reply** on an agent answer puts a **Replying to** bar above the composer that names the answer, and the next message sent in that chat carries the answer as a quote, so in a long chat it is clear which answer a message is about. The bar can be cancelled.
+- **Edit a queued message.** The pencil on a message that waits in a chat's queue opens it in the composer with its attachments. Sending puts it back in its place in the queue, and a draft that was in the composer comes back; **Cancel the edit** returns the message unchanged. While it is being edited it is not sent, also when the answer ends.
 - **Reference another project from the composer.** **Another project…** in the attach menu of the chat composer lists the other projects. The chosen project folder is attached to the draft as a folder, so the agent can read it; for Claude Code the folder is added to the folders the agent may use, so it can read there and, when the chat may edit files, also edit.
 - **Shell commands from the chat.** A message that starts with `!` in the chat composer runs as a shell command in a terminal of the chat's folder, and the chat shows the command, its output and a non-zero exit code. A command you did not type yourself, such as a pasted or suggested one, is first shown in full with its folder and runs only after you confirm it. Neither the command nor its output is sent to the agent or to a remote or guest view, and keys in both are masked in the chat. A command that runs longer than two minutes is stopped, and so is one whose chat is closed.
 - **A row where the model or the effort changes.** When the model or the reasoning effort of a chat is switched, the chat shows a small row at that place that names the old and the new value.
 - **Mermaid diagrams.** A code block marked `mermaid` in a Markdown preview or in a document is drawn as a diagram, in the light or dark theme of the app, with its code one click below. It is drawn apart from the interface and shown as an image, so nothing in a diagram can run and a very large one cannot freeze the window. Mermaid is loaded only when a page has such a block. A block with a syntax error stays a code block, with the error under it.
+- **LaTeX formulas.** LaTeX in an agent's answer, a Markdown preview or a document is drawn as a formula: `$$…$$`, `\[…\]` or a code block marked `math` on lines of its own, `$…$` and `\(…\)` in a sentence. Prices, shell variables and code stay text, and so does LaTeX with an error. Selecting an answer gives the LaTeX source, and a screen reader gets the formula as MathML. The renderer and its fonts come with the app and load only when a page has a formula.
 - **Instructions for chat titles.** A setting next to the model for short texts adds your own instruction to how chat titles are written, for example to start with the project name or to write in English.
 - **Drag a file out of the app.** A file in the file tree of the Code view can be dragged into the file manager or another app. The other app gets a copy of the file, and the project file stays where it is.
+- **The path of any file that is too large.** A file over 25 MB that you pick, drop or paste in the chat composer is not attached; its path goes into the draft, and the agent can read it there. Before, only a pasted image did that. Files copied in the file manager can now be pasted into the composer, not only images.
+- **Order sessions by hand.** A session in the sidebar of the Agents view can be dragged above or below another one of its list, or moved with Alt+↑ and Alt+↓ or from its menu, and the order stays after a restart. Pinned sessions stay first and snoozed or settled ones last. **Restore the default order** in the same menu forgets the order.
+- **Repair a session whose folder is missing.** A chat or a terminal session whose folder was removed, renamed or unplugged offers to choose another folder, to continue without the project, or to check again once the folder is back. A chat keeps its messages; a terminal pane keeps its name, pin and label and resumes its agent's session where the agent allows it. A message to an agent whose folder is gone now names the folder instead of blaming the agent's program.
+- **Move a chat to another project.** A button in the header of a chat lists the other projects and moves the chat there with its messages. The agent starts in the new project's folder and gets the earlier turns with the next message.
+- **Bring a result of a side chat into the main conversation.** **Add to the main conversation** under an answer of a side chat puts the answer as a quote into the message field of the main conversation and shows that conversation, in the agent panel or in its pane. Nothing is sent until you send it.
+- **Search in the messages of past sessions.** **Search in messages** in the session history also finds a session by words you or the agent wrote in it, and shows the part of the message with the hit, with keys masked. It is off until you turn it on. The app reads the files of the listed sessions during the search only, newest first and within a limit, and keeps no index.
+- **Drop files on a session.** Files dragged from the computer onto a session in the sidebar of the Agents view open that session and are attached to its composer. An agent in a terminal gets their paths on its input line.
+- **Find on a page in the browser.** Ctrl/⌘+F in a tab of the built-in browser, or the search button in its toolbar, opens a find bar that counts and marks the matches on the page, frames included. Enter and Shift+Enter step through them, and a page that loads again is searched again.
+- **Pick an element on a page for the chat.** The pointer button in the toolbar of the built-in browser lets you click an element of the page or drag over a region, mark the picture, and put both into the composer: the address, the selector, the size, the text and the path of the picture. It works from the keyboard too, and nothing on the page is clicked. A key in the text of the page becomes a reference, as in a paste.
+- **Start a session in the background.** `Ctrl+Enter` (`⌘↵`) in **New session** starts the session and leaves the dialog open with the same settings, so the next message can be written while the first session starts. A session that did not start keeps its message.
+- **Send one message to several models.** **New session** can send the same message to several models, also of different agents. Each gets a session and a git worktree of its own.
+
+### Changed
+
+- **The Skribly MCP server in every session.** `experimental.sessionMcp` (Settings → Experimental, off at first) now also covers Qwen Code, Amp, OpenCode, Goose and every ACP agent, besides Claude Code, Codex and GitHub Copilot CLI. An agent that already has its own entry for the Skribly server keeps it.
 
 ### Fixed
 
+- `check-standard.mjs` reads a centred logo block at the start of the README in one pass; a block of 160 KB that never closes took about 4 s.
+- `check-build.mjs` keeps the offsets of inline script and style blocks after characters such as `İ`, and finds many closed blocks without reading the whole file again for each one.
+- `check-build.mjs` finds inline script and style blocks in an HTML file in one pass; 16,000 unclosed openers took about 0.7 s.
+- **Requirements.** The getting started guide says the app runs on macOS 13 or later. It said macOS 12; Electron 44 and later need macOS 13.
+- **Session history.** `.docs/how-to/session-history.md` says that text in double quotes in the search is an exact phrase, whose words have to appear together and in order, with any run of spaces between them.
+- **How-to guides: shortcuts and labels.** `.docs/how-to/claude-integration.md` and `.docs/how-to/workspaces.md` no longer give the Plugins & MCP view the shortcut `⌘9`: `⌘9` opens Docker, and Plugins & MCP has no number shortcut. The guides also name buttons and settings as the English interface does: **Save and test**, **Fetch the repository**, **Status**, **Agents can see it**, **Fix with an agent**, **To the running**, **Commit template**, **Ask the agent…**, **Add a note**, **Add a note to the selection**, **All + commit**, **Write this entry** and **Delete**.
+- **Import and export how-to: OpenCode commands.** `.docs/how-to/import-export.md` lists both folders the import reads OpenCode commands from, `~/.config/opencode/command/*.md` and `~/.config/opencode/commands/*.md`. It listed only `command`.
+- The file search query is read in one pass: 100 KB of blanks inside it took about 9 s.
+- `check-standard.mjs` reads the README headings in one pass: a heading with 100 KB of blanks took 25 s before.
+- The switch **No network calls by the app** stays on when `settings.json` holds JSON that is not an object (`null`, an array, a string, a number); such a file was read as the defaults, so the switch showed as off.
+- The change preview reads a renamed path of `git diff --numstat` in one pass; a path with 80 KB of `{` took about 13 s before.
+- `check-wording.mjs` reads HTML comments and tags in one pass; an unclosed `<` followed by 80 KB of letters took about 60 s before.
+- The translation lookup splits a parenthesised suffix and the punctuation at the edges of a text in one pass; 80 KB took about 3 s and 5 s before.
+- `anonymise-db.mjs` judges psql by its exit code when psql ends before it reads all of its input; such a run left EPIPE, which was read as "psql could not start", so a run that went through failed now and then.
+- `cleanTitle` drops `<think>` blocks in one pass; 32,000 unclosed `<think>` openers took about 2 s.
+- `modelKey` drops a final bracketed suffix from a model name in linear time, also for a name with many opening brackets.
+- **The `skribly` command without a display.** On Linux the command ended at once where no display was set, for example over ssh or as an MCP server that Codex starts. It now runs there too; a command installed earlier is renewed when the app starts.
+- **The Skribly MCP server in chats and pipelines.** With `experimental.sessionMcp` on, a chat or a pipeline step named the `skribly` command, which only panes had in their `PATH`, so the server did not start unless the command was installed. The app's own command is now named by its full path. The agent's flag also no longer replaces a person's own entry for the server, a pane on another machine or in WSL no longer gets a command that is not there, and no double quotes are left for Windows PowerShell to drop.
+- The GitLab tracker reads the project from an issue address in linear time.
+- The conversion to tracker wiki text reads Markdown links in linear time.
+- The terminal detector recognizes MCP input requests in linear time.
+- The notices generator removes query suffixes from imported packages in linear time.
+- Codex configuration headers are validated and read in linear time.
+- Technology detection reads Python dependency lists and Rails declarations in linear time.
+- Pull requests find linked issues in linear time.
+- Tracker repository keys are split into a repository and a number in linear time.
+- Pull request and merge request addresses are found in linear time.
+- The document view removes final line breaks from displayed HTML in one pass from the end.
+- The interface translator finds the final whitespace of translated text in linear time.
+- The server health check removes comments from configuration values in linear time.
+- The diagram view removes comment lines in one pass through the diagram source.
+- The network scanner removes comment lines in one pass through the source.
+- Measurements shorten application paths in stack frames in linear time.
+- Tracker settings remove final slashes from token page addresses in one pass from the end.
+- Recognised window text removes final spaces and tabs in one pass from the end of each line.
+- Suggested messages and short titles remove surrounding quotes and marks in one pass from both ends.
+- The translation scanner removes final punctuation in one pass from the end.
+- Plugin paths and the extension guard remove final dots, spaces and slashes in one pass from the end.
+- Question shapes remove final punctuation from words in one pass from the end.
+- Windows command arguments escape backslashes and quotes in one pass.
+- Tracker accounts and sessions remove outer slashes from addresses and scopes in one pass.
+- Provider addresses remove final slashes in one pass from the end.
+- Review sessions and usage reports remove final separators from folder paths in one pass from the end.
+- WSL folder conversion removes final slashes in one pass from the end.
+- Tracker addresses and local model addresses remove final slashes in one pass from the end.
+- Merge request and repository addresses remove outer slashes from remotes in one pass.
+- Recent work and worktree comparisons remove final slashes from paths in one pass from the end.
+- Git instance addresses remove final slashes in one pass from the end.
+- Project paths, settled worktrees and scratch chat folders remove final separators in one pass from the end.
+- `scripts/privacy-doc.mjs` reads final newlines of the privacy document in one pass from the end.
+- Saving editor rules writes descriptions and file patterns on one line in a single pass.
+- `check-comments.mjs` reads the beginning of an Astro file before its header comment in one pass.
+- `check-standard.mjs` reads the links of Markdown files in one pass.
+- Document and terminal searches keep the position of a match after characters such as `İ`.
+- `check-comments.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the file only once.
+- Reading a plan removes the closing hashes of a heading in one pass from the end.
+- The title of a forked chat drops an existing fork suffix in linear time, also for a title with many spaces.
+- `check-wording.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the page only once.
+- The HTML preview inserts its Content-Security-Policy in linear time, also for documents with many unclosed head or html tags.
+- `check-standard.mjs` reads the README, the catalog and AGENTS.md in one pass, also when they contain many unclosed image tags, blank lines or spaces.
 - **Security reference: Content-Security-Policy.** `.docs/reference/security.md` says the UI's Content-Security-Policy allows network connections to the app and the two translation services, which the demo mode calls from the page. It said the two services were allowed only in the demo mode, but `connect-src` lists them in every mode.
 - **Privacy sheet: interface translation.** The privacy sheet and the generated privacy reference said interface translation happens only when the chosen language is neither Polish nor English. The app skips the translators for every one of the twelve built-in languages.
 - **Privacy sheet: ACP registry.** The privacy sheet and the generated privacy reference said the ACP registry is contacted only when you open the ACP agents list in Settings. The New session dialog also loads the registry when ACP is chosen.
 - **Architecture diagram.** `.docs/reference/architecture.md` says when the agent command is typed into a new terminal: once the shell has printed output and then stayed quiet for 300 ms, and at the latest 3 seconds after the start (15 seconds on a remote machine or in WSL). It said after 400 ms.
 - **Shift with paste.** Shift with paste puts a large block into the message as text instead of attaching it as a file, as the shortcuts page says.
+- **Reopening a closed commit diff.** Ctrl/⌘+Shift+T in the Code view brings a closed commit diff back as the diff of that commit and file. It opened the review of changes instead.
+- **Command palette in other languages.** The palette is searched by the text it shows, so in the English interface **Hide private data while the screen is shared** is found by its English words. Before, only the Polish source text was searched.
+- **Select text in the agent panel.** The text of a chat in the agent panel can be selected with the mouse and copied, as in the Agents view.
 
 ## [1.3.0] - 2026-12-27
 

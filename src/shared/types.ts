@@ -41,7 +41,8 @@
  * project folder and name, the first line of the first user message, tokens of the last 14 days, whether the agent has a
  * resume command (without it the entry offers a new session in the folder), the agents whose files are not listed and a
  * flag when more sessions exist than the list holds. Past sessions are newest first and read only; reopening one starts
- * the agent's resume command in its own folder.
+ * the agent's resume command in its own folder. A search in the messages names the sessions whose messages hold a term,
+ * with the terms found and one cut line around the hit, and how many of the listed sessions it got through.
  * Plugins and MCP: a plugin is `name@marketplace`, the id used by `claude plugin`, and works in claude_code, cowork or
  * claude_ai. An MCP entry names the configuration file it comes from. A test of one MCP server shows before anything
  * starts what would run, with secrets masked: the command with arguments, the address of a remote server, the folder, the
@@ -100,6 +101,7 @@
  * pane); a click on a failure notification opens the Docker view on that container; a choice in the tray menu shows a
  * project in the Agents view or opens Settings.
  */
+import type { AttachmentPreview } from './attachment-preview'
 import type { CommitDiff, CommitFiles } from './commit-files'
 import type { AcpPaneStart, AcpRegistryChoice, AcpTranscript } from './acp-pane'
 import type { AcpRegistryEntry } from './acp-registry'
@@ -130,12 +132,15 @@ export type { Forge }
 import type { AttentionSnapshot } from './attention'
 import type { VisualDiff } from './visual-diff'
 import type { SessionParkPatch, SessionParks } from './session-park'
+import type { ArchivedTerminal } from './session-archive'
 import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
 import type { WorkRecordMode } from './work-record'
 import type { LimitsRecorderState, PlanLimitsReport, RecorderAction } from './plan-limits'
 import type { HistoryConsent } from './history-consent'
+import type { FolderFix } from './session-folder'
 import type { TranscriptMessage } from './history-import'
+import type { HistoryFilter } from './history'
 import type { SettleRun } from './project-actions'
 import type { AgentPolicy, PolicySnapshot } from './agent-policy'
 import type { Preferences } from './preferences'
@@ -217,6 +222,7 @@ import type { TaskTokens } from './task-tokens'
 import type { DraftKind, StageModels, TaskSize, TaskStageId } from './task-stages'
 import type { ResourcesSnapshot, StopRequest } from './resources'
 import type { PlanScan } from './plan'
+import type { PageMark, PickRequest } from './page-pick'
 import type { DocFile, DocHit, DocsIndex } from './documents'
 import type { PromptContext, PromptSettings, PromptSkill } from './prompt-suggest'
 import type { ExpandedAttachments } from './attach-folder'
@@ -290,6 +296,7 @@ export interface Project {
   color: string
   addedAt: string
   pinned?: boolean
+  archived?: boolean
   config: ProjectConfig
 }
 
@@ -1309,7 +1316,10 @@ export interface Api {
 
   projectsList(): Promise<Project[]>
   projectAdd(path?: string): Promise<Project | null>
-  projectUpdate(id: string, patch: Partial<Pick<Project, 'name' | 'color' | 'pinned' | 'config'>>): Promise<Project>
+  projectUpdate(
+    id: string,
+    patch: Partial<Pick<Project, 'name' | 'color' | 'pinned' | 'archived' | 'config'>>
+  ): Promise<Project>
   projectRepos(projectId: string): Promise<{ repos: ProjectRepo[]; selected: string; cwd: string }>
   projectSelectRepo(projectId: string, key: string): Promise<{ repos: ProjectRepo[]; selected: string; cwd: string }>
   projectRemove(id: string): Promise<void>
@@ -1339,6 +1349,7 @@ export interface Api {
   termWrite(id: string, data: string): Promise<void>
   termResize(id: string, cols: number, rows: number): Promise<void>
   termKill(id: string): Promise<void>
+  termRepairFolder(id: string, fix: FolderFix): Promise<TerminalInfo>
   termBuffer(id: string): Promise<TapePart[]>
   termPreviews(): Promise<TerminalPreview[]>
   termBroadcast(ids: string[], text: string): Promise<void>
@@ -1352,7 +1363,12 @@ export interface Api {
   sessionWindow(id: string, open: boolean): Promise<void>
   sessionParks(): Promise<SessionParks>
   sessionPark(id: string, patch: SessionParkPatch): Promise<SessionParks>
+  sessionOrder(ids: string[]): Promise<SessionParks>
   sessionSettleActions(id: string): Promise<SettleRun>
+  archiveList(): Promise<ArchivedTerminal[]>
+  archiveAdd(id: string): Promise<ArchivedTerminal[]>
+  archiveRestore(id: string): Promise<TerminalInfo>
+  archiveRemove(id: string): Promise<ArchivedTerminal[]>
   termExplain(id: string): Promise<DetectionExplain>
   termRead(id: string, lines?: number): Promise<string>
   chatShell(chatId: string, cwd: string, command: string, projectId?: string): Promise<ShellResult>
@@ -1409,6 +1425,8 @@ export interface Api {
   windowCaptureList(): Promise<WindowCaptureList>
   windowCaptureSave(id: string): Promise<WindowCaptureSaved>
   imageDataUrl(path: string): Promise<string>
+  attachmentPreview(path: string): Promise<AttachmentPreview>
+  attachmentPdfOpen(path: string): Promise<void>
   vcsCloneUrl(opts: { url: string; parentDir: string; branch?: string }): Promise<Project>
   vcsCloneCancel(): Promise<void>
   cloneFolder(): Promise<string | undefined>
@@ -1420,6 +1438,7 @@ export interface Api {
     goal?: string
   }): Promise<string>
   scratchDir(): Promise<string>
+  foldersMissing(folders: string[]): Promise<string[]>
   chatTitle(question: string, answer: string): Promise<string | null>
   scratchClean(inUse: string[]): Promise<number>
   chatSteerState(chatId: string): Promise<{ busy: boolean; injectable: boolean }>
@@ -1656,9 +1675,11 @@ export interface Api {
   limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>
   agentHooks(action: AgentHooksAction, agent?: HookAgent): Promise<AgentHooksState>
   historyList(): Promise<HistoryResult>
+  historySearch(filter: HistoryFilter): Promise<HistorySearchResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
   historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>
   shotSave(projectId: string | undefined, dataUrl: string): Promise<string>
+  browserPick(contentsId: number, request: PickRequest): Promise<PageMark | undefined>
 
   updateCheck(): Promise<UpdateState>
   updateInstall(): Promise<void>
@@ -1839,6 +1860,7 @@ export interface Events {
   'activity:update': ActivityData
   'vcs:clone': { repo: string; line: string }
   'tray:open': { view?: 'settings' | 'tasks'; projectId?: string }
+  'browser:find': { contentsId: number }
   'tracker:changes': { changes: TrackerChange[] }
   'deeplink:task': DeepLinkOpen
   'pr-watch:update': { watch: PrWatch; notice: string }
@@ -2076,4 +2098,19 @@ export interface HistoryResult {
   unread: AgentId[]
   withheld?: AgentId[]
   truncated: boolean
+}
+
+export interface HistoryMatch {
+  key: string
+  terms: string[]
+  role: 'user' | 'agent'
+  before: string
+  hit: string
+  after: string
+}
+
+export interface HistorySearchResult {
+  matches: HistoryMatch[]
+  searched: number
+  total: number
 }

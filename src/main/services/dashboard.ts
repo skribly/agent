@@ -10,13 +10,14 @@ import { listProjects } from './projects'
 import { listTerminals } from './pty'
 import { localTasks } from './tasks'
 import { emptyReport } from '@shared/usage'
+import { activeProjects } from '@shared/project-archive'
 import { usageRootsFor } from '@shared/history-consent'
 import { currentPrices } from './cost'
 import { ensureHistoryConsent } from './history-consent'
 import { usageReport } from './usage'
 
 export async function dashboard(): Promise<DashboardData> {
-  const projects = listProjects()
+  const projects = activeProjects(listProjects())
   const terminals = listTerminals()
   const activity = await getActivity().catch(() => undefined)
   const days = (activity?.days || []).slice(-14)

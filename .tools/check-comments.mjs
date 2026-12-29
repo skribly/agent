@@ -327,6 +327,10 @@ function scanCss(found, from, to) {
   }
 }
 
+function asciiLower(char) {
+  return String.fromCharCode(char.charCodeAt(0) + 32)
+}
+
 function scanMarkup(found, from, to, blade = false) {
   const { text } = found
   let i = from
@@ -353,7 +357,8 @@ function scanMarkup(found, from, to, blade = false) {
     if (element) {
       const open = text.indexOf('>', i)
       if (open === -1) return
-      const close = text.toLowerCase().indexOf(`</${element[1].toLowerCase()}`, open)
+      found.lower ??= text.replace(/[A-Z]/g, asciiLower)
+      const close = found.lower.indexOf(`</${element[1].toLowerCase()}`, open)
       const stop = close === -1 ? to : close
       if (element[1].toLowerCase() === 'script') scanScript(found, open + 1, stop)
       else scanCss(found, open + 1, stop)
@@ -427,6 +432,17 @@ function scanShell(found, text) {
   }
 }
 
+function astroPreamble(preamble) {
+  const text = preamble.trimStart()
+  if (text === '') return true
+  if (!text.startsWith('---')) return false
+  let index = 3
+  while (text[index] === ' ' || text[index] === '\t') index += 1
+  if (text[index] === '\r') index += 1
+  if (text[index] !== '\n') return false
+  return text.slice(index + 1).trim() === ''
+}
+
 function headerEnd(found, kind) {
   const { text, comments } = found
   const first = comments[0]
@@ -434,9 +450,8 @@ function headerEnd(found, kind) {
   let lead = 0
   if (text.charCodeAt(0) === 0xfeff) lead = 1
   const preamble = text.slice(lead, first.start)
-  const allowedLead =
-    kind === 'php' ? /^\s*<\?php\s*$/ : kind === 'astro' ? /^\s*(?:---[ \t]*\r?\n)?\s*$/ : /^(?:#![^\n]*\n)?\s*$/
-  if (!allowedLead.test(preamble)) return -1
+  const allowedLead = kind === 'php' ? /^\s*<\?php\s*$/ : /^(?:#![^\n]*\n)?\s*$/
+  if (!(kind === 'astro' ? astroPreamble(preamble) : allowedLead.test(preamble))) return -1
   if (kind !== 'shell' && !/^(?:\/\*|<!--|\{\{--)/.test(text.slice(first.start, first.start + 4))) return -1
   if (kind === 'shell') {
     let index = 0

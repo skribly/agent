@@ -93,6 +93,8 @@ function resolveText(text: string): string {
   return t
 }
 
+export const shownText = (text: string): string => (lang === 'pl' ? text : (lookup(normalizeKey(text)) ?? text))
+
 export { currentLanguage, currentLocale, tr } from './current'
 
 const translator = new DomTranslator(lookup, (keys) => request(keys), originOf)

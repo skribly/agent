@@ -115,10 +115,46 @@ export function markdownToAdf(markdown: string): AdfNode & { version: number } {
 const NUL = String.fromCharCode(0)
 const NUL_PATTERN = new RegExp(NUL, 'g')
 
+const isWikiLinkSpace = (char: string): boolean => /\s/.test(char)
+
+function wikiLinks(text: string): string {
+  const parts: string[] = []
+  let copied = 0
+  let at = text.indexOf('[')
+  let runStart = -1
+  let runEnd = -1
+  while (at >= 0) {
+    const close = text.indexOf(']', at + 1)
+    if (close < 0) break
+    let next = close + 1
+    if (close > at + 1 && text[close + 1] === '(') {
+      const start = close + 2
+      let prefix = 0
+      if (text.startsWith('https://', start)) prefix = 'https://'.length
+      else if (text.startsWith('http://', start)) prefix = 'http://'.length
+      if (prefix > 0) {
+        if (!(runStart >= 0 && start >= runStart && start <= runEnd)) {
+          runStart = start
+          runEnd = start
+          while (runEnd < text.length && text[runEnd] !== ')' && !isWikiLinkSpace(text[runEnd])) runEnd += 1
+        }
+        if (runEnd > start + prefix && text[runEnd] === ')') {
+          parts.push(text.slice(copied, at), `[${text.slice(at + 1, close)}|${text.slice(start, runEnd)}]`)
+          copied = runEnd + 1
+          next = copied
+          runStart = -1
+        }
+      }
+    }
+    at = text.indexOf('[', next)
+  }
+  if (copied === 0) return text
+  parts.push(text.slice(copied))
+  return parts.join('')
+}
+
 const inline = (t: string) =>
-  t
-    .replace(/`([^`]+)`/g, '{{$1}}')
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '[$1|$2]')
+  wikiLinks(t.replace(/`([^`]+)`/g, '{{$1}}'))
     .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (_m, a, b) => `${NUL}${a ?? b}${NUL}`)
     .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1_$2_')
     .replace(/~~([^~]+)~~/g, '-$1-')
@@ -179,8 +215,15 @@ export function jiraStarted(date?: string, now = new Date()): string {
 }
 
 export function splitRepoKey(key: string): { repo: string; number: string } | undefined {
-  const m = /^([^\s#]+\/[^\s#]+)#(\d+)$/.exec(key.trim())
-  return m ? { repo: m[1], number: m[2] } : undefined
+  const text = key.trim()
+  const hash = text.indexOf('#')
+  if (hash < 0) return undefined
+  const repo = text.slice(0, hash)
+  const number = text.slice(hash + 1)
+  if (!number || /[^0-9]/.test(number) || /[\s#]/.test(repo)) return undefined
+  const slash = repo.indexOf('/', 1)
+  if (slash < 0 || slash === repo.length - 1) return undefined
+  return { repo, number }
 }
 
 export function parseRemote(remote: string): { host: string; path: string } | undefined {

@@ -376,9 +376,10 @@ export const FOLDER_USES = [
     files: [
       'src/main/services/usage.ts',
       'src/main/services/native-sessions.ts',
-      'src/main/services/session-history.ts'
+      'src/main/services/session-history.ts',
+      'src/main/services/history-search.ts'
     ],
-    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości. Pierwsza linia jest widoczna tylko w oknie historii i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia. Gdy w Ustawieniach → Prywatność i sieć włączysz „Wczytuj wcześniejsze wiadomości” (domyślnie wyłączone), przy otwarciu sesji z historii jako czat czyta też koniec tego jednego pliku i pokazuje ostatnie wiadomości w czacie; nie trafiają one do sieci ani do logów.',
+    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości. Pierwsza linia jest widoczna tylko w oknie historii i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia. Gdy w Ustawieniach → Prywatność i sieć włączysz „Wczytuj wcześniejsze wiadomości” (domyślnie wyłączone), przy otwarciu sesji z historii jako czat czyta też koniec tego jednego pliku i pokazuje ostatnie wiadomości w czacie; nie trafiają one do sieci ani do logów. Gdy w oknie historii włączysz „Szukaj w wiadomościach” (domyślnie wyłączone), wyszukiwanie czyta też treść plików z listy i pokazuje w tym oknie fragment wiadomości z trafieniem, z zamaskowanymi kluczami; niczego nie zapisuje i nie wysyła do sieci ani do logów.',
     when: 'Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji i gdy wznawiasz sesję.',
     why: 'Żeby pokazać zużycie, listę dawnych sesji i wznawiać je bez własnej bazy.'
   },
@@ -392,6 +393,17 @@ export const FOLDER_USES = [
     what: 'Czyta konfigurację agentów (serwery MCP, wtyczki). Zmienia ją tylko po Twoim potwierdzeniu: przy włączaniu i wyłączaniu serwera MCP, przy dodaniu serwera z zakładki Rozszerzenia i przy kopiowaniu jednego wpisu do innego agenta, który najpierw odkłada kopię pliku obok.',
     when: 'Gdy otwierasz wtyczki i MCP oraz po potwierdzeniu zmiany.',
     why: 'Żeby zarządzać serwerami MCP wszystkich agentów w jednym miejscu.'
+  },
+  {
+    id: 'session-mcp',
+    title: 'Własny serwer Skribly w konfiguracji agenta',
+    paths:
+      '~/.claude.json, ~/.codex/config.toml, ~/.copilot/mcp-config.json, ~/.qwen/settings.json, ~/.gemini/settings.json, ~/.cursor/mcp.json, ~/.config/amp, ~/.config/opencode, ~/.config/goose (albo foldery z CLAUDE_CONFIG_DIR, CODEX_HOME, COPILOT_HOME, XDG_CONFIG_HOME) i ich odpowiedniki w projekcie',
+    access: 'read',
+    files: ['src/main/services/session-mcp.ts'],
+    what: 'Sprawdza, czy konfiguracja agenta ma już serwer MCP Skribly. Niczego w niej nie zmienia: serwer na jedną sesję podaje agentowi przy starcie, z pliku w folderze danych aplikacji.',
+    when: 'Przy starcie sesji agenta, tylko gdy włączysz serwer MCP Skribly w Ustawieniach → Eksperymentalne.',
+    why: 'Żeby każda sesja miała te same narzędzia, a Twój własny wpis zostawał bez zmian.'
   },
   {
     id: 'agent-guard',

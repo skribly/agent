@@ -22,7 +22,7 @@
  * Zero dependencies, Node 26.
  */
 import { createHash, randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -375,7 +375,63 @@ function decodeInto(builder, text, from, to) {
   push(builder, slice.slice(last), from + last, true)
 }
 
-const TAG = /<!--[\s\S]*?-->|<\/?([A-Za-z][A-Za-z0-9:-]*)(?:"[^"]*"|'[^']*'|[^'"<>])*>/g
+export function tagMatches(source) {
+  const n = source.length
+  const found = []
+  let commentsOpen = false
+  const openQuote = { '"': false, "'": false }
+  let i = 0
+  while (i < n) {
+    if (source[i] !== '<') {
+      i += 1
+      continue
+    }
+    if (source.startsWith('<!--', i)) {
+      const close = commentsOpen ? -1 : source.indexOf('-->', i + 4)
+      if (close === -1) commentsOpen = true
+      if (close !== -1) {
+        found.push({ index: i, text: source.slice(i, close + 3), name: undefined })
+        i = close + 3
+        continue
+      }
+    }
+    let p = i + 1
+    if (source[p] === '/') p += 1
+    if (p < n && /[A-Za-z]/.test(source[p])) {
+      const nameStart = p
+      p += 1
+      while (p < n && /[A-Za-z0-9:-]/.test(source[p])) p += 1
+      const name = source.slice(nameStart, p)
+      let ok = false
+      while (p < n) {
+        const c = source[p]
+        if (c === '>') {
+          ok = true
+          p += 1
+          break
+        }
+        if (c === '<' || c === undefined) break
+        if (c === '"' || c === "'") {
+          const close = openQuote[c] ? -1 : source.indexOf(c, p + 1)
+          if (close === -1) {
+            openQuote[c] = true
+            break
+          }
+          p = close + 1
+          continue
+        }
+        p += 1
+      }
+      if (ok) {
+        found.push({ index: i, text: source.slice(i, p), name })
+        i = p
+        continue
+      }
+    }
+    i += 1
+  }
+  return found
+}
 
 function rawView(source, escapes) {
   const builder = makeBuilder(escapes)
@@ -383,29 +439,35 @@ function rawView(source, escapes) {
   return finish(builder)
 }
 
+function asciiLower(char) {
+  return String.fromCharCode(char.charCodeAt(0) + 32)
+}
+
 function textView(source) {
   const builder = makeBuilder()
   const spoken = []
   let last = 0
-  for (const match of source.matchAll(TAG)) {
+  let lower = null
+  for (const match of tagMatches(source)) {
     if (match.index < last) continue
     decodeInto(builder, source, last, match.index)
-    last = match.index + match[0].length
-    if (match[0].startsWith('<!--')) continue
-    const code = match[0][1] !== '/' && UNREAD_ELEMENTS.exec(match[1] ?? '')
+    last = match.index + match.text.length
+    if (match.text.startsWith('<!--')) continue
+    const code = match.text[1] !== '/' && UNREAD_ELEMENTS.exec(match.name ?? '')
     if (code) {
-      const close = source.toLowerCase().indexOf(`</${code[0].toLowerCase()}`, last)
+      lower ??= source.replace(/[A-Z]/g, asciiLower)
+      const close = lower.indexOf(`</${code[0].toLowerCase()}`, last)
       last = close === -1 ? source.length : close
       push(builder, SEPARATOR, match.index, false)
       continue
     }
-    for (const attribute of match[0].matchAll(TEXT_ATTRIBUTES)) {
+    for (const attribute of match.text.matchAll(TEXT_ATTRIBUTES)) {
       const value = attribute[1] ?? attribute[2] ?? ''
       if (value === '') continue
       const from = match.index + attribute.index + attribute[0].length - value.length - 1
       spoken.push([from, from + value.length])
     }
-    const name = match[1]?.toLowerCase()
+    const name = match.name?.toLowerCase()
     if (name && INLINE_TAGS.has(name)) continue
     push(builder, name === 'br' ? ' ' : SEPARATOR, match.index, false)
   }
@@ -615,4 +677,12 @@ function main(argv) {
   return hits + leaks > 0 ? 1 : 0
 }
 
-process.exit(main(process.argv.slice(2)))
+function isEntry() {
+  try {
+    return realpathSync(process.argv[1] ?? '') === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return false
+  }
+}
+
+if (isEntry()) process.exit(main(process.argv.slice(2)))

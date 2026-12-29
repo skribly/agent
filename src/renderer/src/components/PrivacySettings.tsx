@@ -221,7 +221,7 @@ export function PrivacySettings({ settings }: { settings: Settings }) {
             <span>
               Gdy otwierasz sesję z historii jako czat, aplikacja czyta koniec jej pliku i pokazuje ostatnie wiadomości
               Twoje i agenta. Wiadomości zostają w oknie czatu: nie trafiają do sieci ani do logów. Bez tej opcji
-              aplikacja czyta tylko początek pliku. Domyślnie wyłączone.
+              otwarcie sesji nie czyta jej wiadomości. Domyślnie wyłączone.
             </span>
           </div>
           <Switch

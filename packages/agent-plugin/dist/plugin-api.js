@@ -44,14 +44,17 @@ export function insidePlugin(file) {
         return false;
     return file.split('/').every((part) => part !== '..' && part !== '.' && part !== '');
 }
-export const foldPart = (part) => part
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/[. ]+$/, '');
+const withoutFinal = (value, characters) => {
+    let end = value.length;
+    while (end > 0 && characters.includes(value.charAt(end - 1)))
+        end -= 1;
+    return value.slice(0, end);
+};
+export const foldPart = (part) => withoutFinal(part.normalize('NFC').toLowerCase(), '. ');
 export const foldPath = (file) => file.split('/').map(foldPart).join('/');
 export function underPath(file, folder) {
     const wanted = foldPath(file);
-    const base = foldPath(folder.replace(/\/+$/, ''));
+    const base = foldPath(withoutFinal(folder, '/'));
     return wanted === base || wanted.startsWith(`${base}/`);
 }
 export const writablePaths = (permissions) => permissions.flatMap((p) => (p.kind === 'files' && p.write ? p.paths : []));

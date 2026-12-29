@@ -8,11 +8,12 @@
  * tracker for bare numbers ("/task 123").
  */
 import type { TrackerAccount } from '@shared/types'
+import { withoutFinalSlashes } from '../../../shared/slash-edges'
 import { withLegacyEnv } from '../../legacy'
 import { getSecret } from '../../store'
 import { listAccounts } from './index'
 
-const stripApi = (url: string) => url.replace(/\/+$/, '')
+const stripApi = (url: string) => withoutFinalSlashes(url)
 
 export function accountEnv(account: TrackerAccount, secret: string): Record<string, string> {
   const url = stripApi(account.url || '')

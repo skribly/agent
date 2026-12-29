@@ -28,7 +28,9 @@ import { createPortal } from 'react-dom'
 import { Input, Select as KitSelect, Switch as KitSwitch, type InputProps } from '@skribly/ui/forms'
 import type { AgentId, Severity } from '@shared/types'
 import { renderMarkdown } from '../lib/markdown'
+import { FORMULA_CLASS } from '../lib/math'
 import { isMermaidClass } from '../lib/mermaid'
+import { Formula } from './Formula'
 import { MermaidBlock } from './MermaidBlock'
 import { Modal as KitModal } from '@skribly/ui/overlays'
 
@@ -259,34 +261,48 @@ export function Choice<V extends string = string>({
   )
 }
 
-interface MermaidSlot {
+interface Slot {
   host: HTMLElement
-  pre: Element
-  source: string
+  replaced: Element
+  content: ReactNode
+}
+
+const DRAWN = new RegExp(`language-mermaid|${FORMULA_CLASS}`, 'i')
+
+function drawnSlots(root: HTMLElement): Slot[] {
+  const diagrams = Array.from(root.querySelectorAll('pre > code'))
+    .filter((code) => isMermaidClass(code.className))
+    .flatMap((code): Slot[] => {
+      const pre = code.parentElement
+      const content = <MermaidBlock source={code.textContent ?? ''} />
+      return pre ? [{ host: document.createElement('div'), replaced: pre, content }] : []
+    })
+  const formulas = Array.from(root.querySelectorAll<HTMLElement>(`.${FORMULA_CLASS}`), (span) => ({
+    host: document.createElement('span'),
+    replaced: span,
+    content: (
+      <Formula raw={span.textContent ?? ''} tex={span.dataset.tex ?? ''} display={span.dataset.display === 'true'} />
+    )
+  }))
+  return [...diagrams, ...formulas]
 }
 
 export function Markdown({ text }: { text: string }) {
   const root = useRef<HTMLDivElement>(null)
   const html = useMemo(() => renderMarkdown(text), [text])
-  const [slots, setSlots] = useState<MermaidSlot[]>([])
+  const [slots, setSlots] = useState<Slot[]>([])
   useLayoutEffect(() => {
-    const blocks = /language-mermaid/i.test(html) ? root.current?.querySelectorAll('pre > code') : undefined
-    const found = Array.from(blocks ?? [])
-      .filter((code) => isMermaidClass(code.className))
-      .flatMap((code): MermaidSlot[] => {
-        const pre = code.parentElement
-        return pre ? [{ host: document.createElement('div'), pre, source: code.textContent ?? '' }] : []
-      })
-    for (const { host, pre } of found) pre.replaceWith(host)
+    const found = root.current && DRAWN.test(html) ? drawnSlots(root.current) : []
+    for (const { host, replaced } of found) replaced.replaceWith(host)
     setSlots((old) => (old.length || found.length ? found : old))
     return () => {
-      for (const { host, pre } of found) host.replaceWith(pre)
+      for (const { host, replaced } of found) host.replaceWith(replaced)
     }
   }, [html])
   return (
     <>
       <div ref={root} className="markdown" dangerouslySetInnerHTML={{ __html: html }} />
-      {slots.map(({ host, source }, i) => createPortal(<MermaidBlock source={source} />, host, String(i)))}
+      {slots.map(({ host, content }, i) => createPortal(content, host, String(i)))}
     </>
   )
 }

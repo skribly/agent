@@ -59,6 +59,8 @@ import {
   type AttentionMarks
 } from '@shared/attention'
 import { hideSnoozed, patchPark, type SessionParks } from '@shared/session-park'
+import { orderParks } from '@shared/session-order'
+import { archiveMark, type ArchivedTerminal } from '@shared/session-archive'
 import { DEFAULT_ACCESSIBILITY, migrateSettings, normalizeAccessibility } from '@shared/accessibility'
 import { sanitizeNote, sortNotes, type DiffNote } from '@shared/diff-notes'
 import { EMPTY_SNAPSHOT } from '@shared/agent-policy'
@@ -166,6 +168,9 @@ import { createDocsMockApi } from './mock-docs'
 import { CAST_LABELS, castHandle, castLabel, castPerson, castProject, castText } from './mock-cast'
 import type { CastLabelKey, CastPersonKey, CastProjectKey } from './mock-cast'
 import { taskItemKey, type ProjectLabels } from '@shared/labels'
+import { matchesScope } from '@shared/history'
+import { MessageHits, searchTerms } from '@shared/history-search'
+import type { TranscriptMessage } from '@shared/history-import'
 import { mockReviewData, mockReviewMark, type MockChange } from './mock-review'
 
 const MIN = 60_000
@@ -1005,6 +1010,7 @@ function write(sim: Sim, text: string): void {
 
 const marks: AttentionMarks = {}
 let parks: SessionParks = {}
+let archivedSims: ArchivedTerminal[] = []
 let sessionWindowIds: string[] = []
 
 function setMark(id: string, mark: AttentionMark | undefined): void {
@@ -6140,6 +6146,11 @@ function usageDays(): UsageReport {
   }
 }
 
+const historyMessagesDemo = (session: HistorySession): TranscriptMessage[] => [
+  { role: 'user', text: session.title || 'Popraw testy logowania.' },
+  { role: 'agent', text: 'Poprawiłem dwa testy i uruchomiłem cały zestaw. Wszystko przechodzi.' }
+]
+
 function historyDemo(): HistoryResult {
   const rand = seeded(23)
   const h = (k: number): string =>
@@ -7194,6 +7205,13 @@ export const mockApi: Api = {
   async imageDataUrl() {
     return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
   },
+  async attachmentPreview() {
+    await tick()
+    return { kind: 'missing' as const }
+  },
+  async attachmentPdfOpen() {
+    await tick()
+  },
   async vcsCloneUrl() {
     throw new Error('Klonowanie nie działa w trybie pokazowym.')
   },
@@ -7234,6 +7252,33 @@ export const mockApi: Api = {
   async sessionPark(id, patch) {
     parks = patchPark(parks, id, patch)
     return parks
+  },
+  async sessionOrder(ids) {
+    parks = orderParks(parks, ids)
+    return parks
+  },
+  async archiveList() {
+    return archivedSims
+  },
+  async archiveAdd(id) {
+    const sim = sims.get(id)
+    if (!sim) throw new Error('Terminal został zamknięty.')
+    const { kind, cwd, title, agent, agentSession = 'demo', projectId, taskKey, name, worktree } = sim.info
+    const record = { id, kind: agent || kind, cwd, title, agent, agentSession, projectId, taskKey, name, worktree }
+    archivedSims = [...archivedSims, { ...archiveMark(Date.now(), parks[id]), ...record }]
+    kill(sim)
+    return archivedSims
+  },
+  async archiveRestore(id) {
+    const record = archivedSims.find((r) => r.id === id)
+    if (!record) throw new Error('Tej sesji nie ma już w archiwum.')
+    const restored = await mockApi.termCreate({ ...record, resume: record.agentSession })
+    archivedSims = archivedSims.filter((r) => r.id !== id)
+    return restored
+  },
+  async archiveRemove(id) {
+    archivedSims = archivedSims.filter((r) => r.id !== id)
+    return archivedSims
   },
   async sessionSettleActions() {
     return { ran: false as const }
@@ -7455,6 +7500,15 @@ export const mockApi: Api = {
   async scratchClean() {
     await tick()
     return 0
+  },
+  async foldersMissing() {
+    return []
+  },
+  async termRepairFolder(id) {
+    const sim = sims.get(id)
+    if (!sim) throw new Error('Terminal został zamknięty.')
+    sim.info.cwdMissing = undefined
+    return { ...sim.info }
   },
   async scratchDir() {
     await tick()
@@ -8864,6 +8918,18 @@ export const mockApi: Api = {
     return demoHas('history-empty') ? { ...result, sessions: [] } : result
   },
 
+  async historySearch(filter) {
+    await tick(120, 260)
+    const terms = searchTerms(filter.query)
+    const sessions = terms.length ? historyDemo().sessions.filter((s) => matchesScope(s, filter)) : []
+    const matches = sessions.flatMap((s) => {
+      const hits = new MessageHits(terms)
+      for (const message of historyMessagesDemo(s)) hits.add(message)
+      return hits.match(s.key) ?? []
+    })
+    return { matches, searched: sessions.length, total: sessions.length }
+  },
+
   async historyResume(agent, id) {
     const session = historyDemo().sessions.find((x) => x.agent === agent && x.id === id)
     if (!session?.exists) throw new Error('Folderu tej sesji już nie ma.')
@@ -8881,10 +8947,7 @@ export const mockApi: Api = {
       throw new Error('Wczytywanie wcześniejszych wiadomości jest wyłączone w ustawieniach.')
     const session = historyDemo().sessions.find((x) => x.agent === agent && x.id === id)
     if (!session) throw new Error('Tej sesji nie ma już na liście. Odśwież listę.')
-    return [
-      { role: 'user' as const, text: session.title || 'Popraw testy logowania.' },
-      { role: 'agent' as const, text: 'Poprawiłem dwa testy i uruchomiłem cały zestaw. Wszystko przechodzi.' }
-    ]
+    return historyMessagesDemo(session)
   },
 
   async usageBoardExport(csv) {
@@ -8993,6 +9056,9 @@ export const mockApi: Api = {
       usage: usageDays(),
       recent: recent.toSorted((a, b) => b.date.localeCompare(a.date)).slice(0, 10)
     }
+  },
+  async browserPick() {
+    return undefined
   },
   async shotSave(projectId) {
     await tick()

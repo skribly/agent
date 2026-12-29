@@ -9,7 +9,7 @@ separate Node.js install. You need `git` and at least one agent (e.g. Claude Cod
 
 | What                                  | Why                                             | Notes                                                            |
 | ------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------- |
-| macOS 12+, Windows 10/11 or Linux x64 | the app                                         | Builds for Apple Silicon and Intel, Windows x64 and arm64.       |
+| macOS 13+, Windows 10/11 or Linux x64 | the app                                         | Builds for Apple Silicon and Intel, Windows x64 and arm64.       |
 | `git` in `PATH`                       | changes, commits, worktrees, downloading skills | Without git, file preview works, but the changes view doesn't.   |
 | Agent CLI                             | terminals, chat, pipelines                      | See the [agent table](#agents). Skribly detects them on its own. |
 | `ssh` (OpenSSH)                       | remote machines only                            | Keys in `ssh-agent` or `~/.ssh/config`.                          |
@@ -168,6 +168,18 @@ directory.
 
 Removing a project from the list doesn't touch files on disk.
 
+### Archive a finished project
+
+**Settings → Projects → Configure → Archive** takes a finished project out of the places where you choose one: the
+project switcher, the command palette, the dashboard, **New session**, starting a task, **Another project…** in the chat
+and the recent projects of the tray menu. Nothing else changes: its sessions keep running and stay in the Agents view under the project, marked
+**archived**, and its settings, tasks and files stay as they are. If it was the current project, the app switches to
+another one.
+
+Archived projects are listed under **Archived projects** in the same place. **Restore** brings one back with its
+settings, and so does adding its folder again. When you work in a session of an archived project, that project stays
+selected in the fields of the dialogs you open from there.
+
 To start from a remote repository, pick **Clone from a link…** in the project menu or the palette. Paste a browser link, a clone address or `owner/name` for GitHub, and choose a folder. Private repositories use a connected Git account, your `gh` login or an SSH key, so never put a password in the link.
 
 ## Connect a tracker
@@ -177,7 +189,7 @@ To start from a remote repository, pick **Clone from a link…** in the project 
 1. **Settings → Task trackers → Add tracker**.
 2. Choose Jira, Redmine, GitHub, GitLab or Linear and enter the URL and token. **Open tokens page** takes you
    straight to where you can generate one.
-3. **Save and check**. Skribly saves the account, encrypts the token and immediately tests the connection
+3. **Save and test**. Skribly saves the account, encrypts the token and immediately tests the connection
    ("Connected as …").
 
 URLs, token permissions and the differences between Jira Cloud and Server are covered in

@@ -80,7 +80,12 @@ export function cleanSetup(input: unknown): string | undefined {
   return line && line.length <= MAX_SETUP_LENGTH && !/[\r\n\0]/.test(line) ? line : undefined
 }
 
-const norm = (p: string): string => p.replace(/\\/g, '/').replace(/\/+$/, '')
+const norm = (p: string): string => {
+  const value = p.replace(/\\/g, '/')
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
+}
 
 export const isInside = (root: string, p: string): boolean => {
   const base = norm(root)

@@ -263,10 +263,7 @@ function relinkPart(part, root, source, target) {
     if (file === '') return all
     const resolved = path.posix.normalize(path.posix.join(from, decodeURIComponent(file)))
     if (!fs.existsSync(path.join(root, resolved))) return all
-    const next = path.posix.relative(
-      to,
-      copied.has(resolved) ? path.posix.join(PACK_DIR, copied.get(resolved)) : resolved
-    )
+    const next = path.posix.relative(to, copied.get(resolved) ?? resolved)
     return `${open}${next}${suffix}${close}`
   })
 }
