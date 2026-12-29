@@ -133,6 +133,7 @@ import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { ApprovalBar } from './ApprovalBar'
 import { SentFiles } from './AttachmentPreview'
+import { AnswerText } from './Formula'
 import { ShipSession } from './ShipSession'
 import { AddToMain } from './SideResult'
 import { useChatSecrets } from './ChatSecrets'
@@ -248,7 +249,11 @@ const MessageRow = memo(function MessageRow({
     </div>
   ) : (
     <div className={`bubble ${m.role}`}>
-      {(m.files ? withoutFileLines(m.text, m.files) : m.text) || (streaming ? '…' : '')}
+      {m.role === 'agent' && m.text ? (
+        <AnswerText text={m.text} />
+      ) : (
+        (m.files ? withoutFileLines(m.text, m.files) : m.text) || (streaming ? '…' : '')
+      )}
       {m.files && <SentFiles files={m.files} />}
       {m.role === 'agent' && !streaming && <AnswerTables text={m.text} />}
       {m.role === 'agent' && m.text ? <HtmlMessagePreview text={m.text} /> : null}

@@ -318,6 +318,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `linear-text.ts`: Cuts markup out of text that does not come from us (tracker pages, attachments, Word files) in one pass.
 - `markdown-preview.ts`: Which files of the Code view open as a rendered Markdown preview: a .md or .markdown file opened from the file tree (a new tab, with no line to jump to).
 - `markdown-table.ts`: The Markdown tables of an agent's answer and the ways to copy one: the GFM pipe tables (a header row, a separator row of one or more dashes with optional colons, then the body rows) found outside code fences, as tab-separated text for a spreadsheet and as a plain HTML table for documents and mail.
+- `math-text.ts`: Finds LaTeX formulas in a text: $$...$$ and \[...\] on a line of their own, $...$ and \(...\) inside a sentence, and a fenced block marked "math".
 - `merge-request.ts`: The address of the "new merge request" page of a forge, for GitHub and GitLab alike.
 - `missing-folder.ts`: Decides whether a pane starts without its working folder: a local folder that was given but no longer exists, so the pane falls back to the home folder.
 - `model-change.ts`: The small row in the chat where the model or the reasoning effort was switched: it names what changed, from which value to which.
@@ -481,6 +482,7 @@ Shared React components.
 - `ExtensionFork.tsx`: The fork path in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): for a change deeper than a plugin, a git worktree of the Agent's own source on the branch `fork/<name>`, built with the source's own scripts and started as a separate development build with its own data folder, beside the installed app and never in its place.
 - `ExtensionProfiles.tsx`: Extension profiles in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md, "Profiles"): a named set of plugins for a project (kept on this computer) or a team (kept in the repository), each plugin with the wish it was built from.
 - `FolderRepair.tsx`: The offer shown on a session whose working folder is gone: choose another folder, continue without the project, or check again once the folder is back.
+- `Formula.tsx`: One LaTeX formula, drawn by KaTeX (lib/math.ts), and the text of an agent's answer with its formulas drawn.
 - `GitGraph.tsx`: This component lays out Git commits into lanes and renders their history graph.
 - `GuestShare.tsx`: Sharing one chat thread with a guest on the local network, from the chat composer toolbar.
 - `HandOverNotice.tsx`: The dialog of store/hand-over.ts: a text on its way to an agent holds a key.
@@ -610,8 +612,9 @@ Renderer helpers, the IPC proxy and the demo API.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
 - `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
 - `mark-seen.ts`: Marks a finished or unseen session as looked at while its pane is on screen and the window has the focus, unless the person marked it as unseen and has not opened it anew (unread.ts).
-- `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions.
+- `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions and LaTeX formulas (math.ts).
 - `mask.ts`: Hides secrets, account details and pairing codes in the window while the person shares or records the screen (setting maskPrivate).
+- `math.ts`: LaTeX formulas in rendered Markdown and in the answers of agents.
 - `mermaid-draw.ts`: Turns the text of a Mermaid diagram into an SVG, and the SVG into the address of an image.
 - `mermaid.ts`: Draws the Mermaid diagrams of rendered Markdown.
 - `mermaid.worker.ts`: The worker that draws Mermaid diagrams, one at a time, away from the window's own thread (mermaid.ts starts it and stops it when a diagram takes too long).

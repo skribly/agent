@@ -3,8 +3,8 @@
  * Enter and Shift+Enter step through the matches and Escape closes it and gives the focus back.
  *
  * It searches what the thread shows: the text of messages, tool lines and errors. Work hidden by the quiet switch and
- * the buttons under a message are left out. Matches are painted with the CSS Custom Highlight API, so the messages
- * themselves are not changed; the two highlight names are shared, and each bar adds and removes only its own ranges.
+ * the buttons under a message are left out, and so are drawn formulas. Matches are painted with the CSS Custom Highlight
+ * API, so the messages themselves are not changed; the two highlight names are shared, and each bar adds and removes only its own ranges.
  * When the thread changes (an answer arrives, the quiet switch, another chat) the matches are counted again and the current
  * one keeps its number.
  */
@@ -17,7 +17,7 @@ import { IconButton } from '@skribly/ui/actions'
 const ALL = 'chat-find'
 const CURRENT = 'chat-find-current'
 const TEXTS = '.bubble.user, .bubble.agent, .tool-line'
-const SKIP = '.toolbar-row, .answer-tables, .tool-log, button, iframe'
+const SKIP = '.toolbar-row, .answer-tables, .tool-log, .formula, button, iframe'
 
 const highlight = (name: string): Highlight => {
   const known = CSS.highlights.get(name)

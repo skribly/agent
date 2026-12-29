@@ -5,15 +5,17 @@
  * a frame in a file is never run. Links follow the shared link rule: an anchor scrolls the document, a file of the
  * project opens through the view, an `https:` address opens in the system browser, and every other link is plain
  * text. An image is shown only when the view loads it from the project folder; an image from the web is never
- * requested. A Mermaid block becomes a diagram (MermaidBlock.tsx). Headings get ids from their text so in-document
- * links work, one level below the view's own title.
+ * requested. A Mermaid block becomes a diagram (MermaidBlock.tsx) and LaTeX a formula (Formula.tsx). Headings get
+ * ids from their text so in-document links work, one level below the view's own title.
  */
 
 import { ExternalLink } from 'lucide-react'
 import { Marked, type Token, type Tokens } from 'marked'
 import { createElement, Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { resolveDocLink, slugify } from '@shared/documents'
+import { Formula } from '../components/Formula'
 import { MermaidBlock } from '../components/MermaidBlock'
+import { mathExtension } from './math'
 import { isMermaidBlock } from './mermaid'
 
 export interface DocContext {
@@ -24,7 +26,7 @@ export interface DocContext {
   loadImage: (src: string) => Promise<string | null>
 }
 
-const lexer = new Marked({ gfm: true, breaks: false })
+const lexer = new Marked({ gfm: true, breaks: false }).use(mathExtension)
 
 const ENTITIES: Record<string, string> = {
   amp: '&',
@@ -174,6 +176,8 @@ function DocImage({ token, ctx }: { token: Tokens.Image; ctx: DocContext }) {
 }
 
 const h = createElement
+
+const formula = ({ raw, tex, display }: Tokens.Generic): ReactNode => h(Formula, { raw, tex, display })
 const alignOf = (a: Tokens.TableCell['align']) => (a ? { textAlign: a } : undefined)
 
 function inline(tokens: Token[] | undefined, ctx: DocContext): ReactNode[] {
@@ -203,6 +207,8 @@ function inline(tokens: Token[] | undefined, ctx: DocContext): ReactNode[] {
         return isComment(t.raw) ? null : h('code', { className: 'doc-raw' }, t.raw)
       case 'checkbox':
         return null
+      case 'math':
+        return formula(t)
       default:
         return 'tokens' in t && t.tokens ? h('span', null, ...inline(t.tokens, ctx)) : (t.raw ?? '')
     }
@@ -253,6 +259,8 @@ function blocks(tokens: Token[] | undefined, ctx: DocContext, slugs: Slugs): Rea
         const lang = /^[\w+-]{1,30}$/.test(code.lang ?? '') ? `language-${code.lang}` : undefined
         return h('pre', null, h('code', { className: lang }, code.text))
       }
+      case 'mathBlock':
+        return h('p', null, formula(t))
       case 'blockquote':
         return h('blockquote', null, ...blocks((t as Tokens.Blockquote).tokens, ctx, slugs))
       case 'hr':

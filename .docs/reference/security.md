@@ -49,7 +49,8 @@ and of a guest. It covers chats, diffs, the editor, settings and terminals, and 
 on.
 
 - The app cannot tell that a screen is shared or recorded. Turn it on before you start.
-- The text itself does not change, so copying still gives the real value.
+- The text itself does not change, so copying still gives the real value. A drawn LaTeX formula with private text in it
+  shows its source instead, with that text covered.
 - Web pages in the preview browser, images, window titles and system notifications are not covered.
 - It works by pattern. A secret without a known shape, or one split over several lines, can stay visible.
 

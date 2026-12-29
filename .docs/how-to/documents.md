@@ -51,6 +51,8 @@ record.
 
 - Headings, lists, task lists, tables, code blocks, quotes and links are rendered. Nothing in the file can change: the
   task-list boxes are shown, not ticked.
+- **LaTeX formulas** (`$…$`, `$$…$$`, a code block marked `math`) are [drawn](workspaces.md#formulas-in-answers); one
+  with an error stays text.
 - **Raw HTML is shown as text.** A `<script>`, an `onerror` attribute, an `<iframe>` or a `<style>` in a file is shown
   as the text it is and never runs. HTML comments are left out.
 - **Links:** a link to another Markdown file of the project opens it in this view (also with a `#heading`); a link to

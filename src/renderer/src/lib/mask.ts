@@ -3,7 +3,8 @@
  * (setting maskPrivate). Nothing in the page is rewritten: the found characters are painted over with the CSS Custom
  * Highlight API, so copying, React and the terminals work as before. A field whose text holds something private, and an
  * element marked `data-private`, show dots instead (`-webkit-text-security` in app.css); a tooltip with private text is
- * taken off until masking ends.
+ * taken off until masking ends. A drawn formula (Formula.tsx) cannot be painted over, so one with private text shows its
+ * source, where the text is covered.
  *
  * A MutationObserver runs before the next paint, so new terminal output is covered in the frame that shows it. Only the
  * blocks that changed are read again. The rows of a terminal are read together, because a long key wraps to the next row, and so
@@ -16,6 +17,8 @@ const NAME = 'private'
 const BLOCK =
   'address,article,aside,body,button,dd,details,dialog,div,dt,fieldset,footer,form,h1,h2,h3,h4,h5,h6,header,label,legend,li,main,nav,ol,option,p,pre,section,summary,table,tbody,td,th,thead,tr,ul'
 const FIELDS = 'textarea,input:not([type=password]):not([type=checkbox]):not([type=radio])'
+
+const PRIVATE_FORMULA = 'data-private-formula'
 
 const blocks = new Map<Element, StaticRange[]>()
 const titles = new Map<Element, string>()
@@ -76,8 +79,16 @@ function pointAt(pieces: Piece[], offset: number, end: boolean): [Text, number] 
   return [piece.node, Math.min(piece.node.length, offset - piece.start)]
 }
 
+function markFormulas({ startContainer, endContainer }: StaticRange, on: boolean): void {
+  for (const node of [startContainer, endContainer])
+    node.parentElement?.closest('[data-formula]')?.toggleAttribute(PRIVATE_FORMULA, on)
+}
+
 function forget(block: Element): void {
-  for (const range of blocks.get(block) ?? []) highlight?.delete(range)
+  for (const range of blocks.get(block) ?? []) {
+    highlight?.delete(range)
+    markFormulas(range, false)
+  }
   blocks.delete(block)
 }
 
@@ -93,7 +104,10 @@ function scan(block: Element): void {
   })
   if (!found.length) return
   blocks.set(block, found)
-  for (const range of found) highlight?.add(range)
+  for (const range of found) {
+    highlight?.add(range)
+    markFormulas(range, true)
+  }
 }
 
 function hideTitle(element: Element): void {
@@ -185,4 +199,5 @@ export function setMask(on: boolean): void {
   for (const [element, title] of titles) if (!element.hasAttribute('title')) element.setAttribute('title', title)
   titles.clear()
   for (const field of document.querySelectorAll('[data-private-text]')) field.removeAttribute('data-private-text')
+  for (const formula of document.querySelectorAll(`[${PRIVATE_FORMULA}]`)) formula.removeAttribute(PRIVATE_FORMULA)
 }
