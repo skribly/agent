@@ -262,7 +262,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `chat-goal.ts`: Pure helpers for a goal that stays on a chat until it is met, paused or cleared, so each turn can keep the same target without repeating it.
 - `chat-mentions.ts`: Mentions in the chat composer: typing `@` lists the other chat sessions and `#` lists the open pull requests, and a pick becomes a chip on the draft.
 - `chat-paste.ts`: Pure helpers for the chat composer: a large paste becomes a text file so the prompt stays short.
-- `chat-queue.ts`: Pure helpers for the queue of a chat: moving a waiting message up or down, and taking one out to send it now.
+- `chat-queue.ts`: Pure helpers for the queue of a chat: moving a waiting message up or down, taking one out to send it now, and putting back one that was taken out to be edited, right after the messages that waited before it and still wait.
 - `chat-quote.ts`: Pure helpers for quoting something in the next prompt: a span of an agent answer becomes a Markdown blockquote, and lines of a file or of a diff become a code block under their path and line range.
 - `chat-reply.ts`: Reply to one earlier answer: the Reply action on an agent answer marks that answer for the next message, and the sent message carries the answer as a Markdown blockquote under a short lead, so in a long chat it is clear which answer the message is about.
 - `chat-rewind.ts`: Pure helpers for rewinding a chat to a chosen message: the later turns are dropped, that prompt returns to the composer, and a worktree restore is allowed only when a checkpoint exists and no other chat uses the same tree.
@@ -488,6 +488,7 @@ Shared React components.
 - `ProjectProfile.tsx`: The project profile dialog of the Skills view: what `agent-skills init` wrote to `.skribly/project.json` (stack, commands, conventions) and the workflow file, as the Agent reads them and adds them to every task's TASK.md.
 - `ProjectSkills.tsx`: The skills of the open workspace, as the agent-skills CLI sees them.
 - `PromptSuggest.tsx`: Prompt suggestions while the person types to an agent, and the library of saved prompts.
+- `QueueEdit.tsx`: Editing a message that waits in the queue of a chat.
 - `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.
 - `RemoteViewSettings.tsx`: The Settings card of the remote view in the "Sesje i sterowanie" section.
 - `SessionGroups.tsx`: Named groups of agent sessions in the sidebar of the Agents view, above the projects.

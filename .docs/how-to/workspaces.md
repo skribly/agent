@@ -489,6 +489,10 @@ Agent terminals have the same tools in a bar under the pane. They type into the 
 a question, because text sent then would answer it. Subagents and context in terminals come from the Claude Code
 transcript, so other agents show only the time.
 
+A message you send in the panel while the agent answers waits in a queue under the conversation. Its buttons move it up
+or down, open it in the message field to be edited, send it now or remove it. A message being edited is not sent, and
+sending it puts it back in its place in the queue.
+
 ### Window snapshot
 
 **Okno…** under the paperclip lists the windows open on the desktop with a small preview. Nothing is captured until you

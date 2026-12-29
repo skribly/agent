@@ -14,7 +14,10 @@
  * up to a chosen message and leaves the original session unchanged. A GitHub issue can be linked to a chat so the
  * session stays attached to that ticket. A message sent while the agent answers waits in the chat's queue and goes
  * out, in order, when the turn ends (also after an error); Stop empties the queue, and the queue is not saved, so
- * a restart never sends a message the person no longer sees. A follow-up is injected into the current turn when
+ * a restart never sends a message the person no longer sees. A waiting message taken out to be edited is kept in
+ * queueEdits, not in the queue, so it cannot go out half changed; it returns to its place when it is sent or when the
+ * edit is cancelled, and a cancelled one never goes out by itself after the answer ended, it waits for the next one. A
+ * follow-up is injected into the current turn when
  * the agent accepts it; otherwise it waits on the queue, including when steer is off. A fresh context keeps the thread
  * on screen above a marker and starts a new native session on the next send; a later hand-off or replay carries only
  * the messages after the last marker (src/shared/chat-fresh.ts). A side chat is a separate docked chat that keeps a
@@ -45,7 +48,7 @@ import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@sh
 import { forkMessages, forkTitle } from '@shared/chat-fork'
 import { parseSecretNames, withSecretNote } from '@shared/chat-secrets'
 import { decideSteer, steerQueueHint } from '@shared/chat-steer'
-import { moveQueued, takeQueuedAt, withQueuedFiles } from '@shared/chat-queue'
+import { moveQueued, returnQueued, takeQueuedAt, withQueuedFiles } from '@shared/chat-queue'
 import { FRESH_TEXT, isFresh, sinceFresh, startFresh } from '@shared/chat-fresh'
 
 export interface ChatMessage {
@@ -61,6 +64,11 @@ export interface QueuedMessage {
   text: string
   files: string[]
   hint?: string
+}
+
+export interface QueuedEdit {
+  item: QueuedMessage
+  ahead: QueuedMessage[]
 }
 
 export interface Chat {
@@ -119,7 +127,7 @@ interface ChatState {
     id: string,
     text: string,
     files?: string[],
-    extra?: { context?: string; note?: string; model?: string; reply?: boolean }
+    extra?: { context?: string; note?: string; model?: string; reply?: boolean; ahead?: QueuedMessage[] }
   ) => Promise<void>
   switchAgent: (id: string, agent: AgentId) => boolean
   runShell: (id: string, command: string) => Promise<void>
@@ -130,6 +138,10 @@ interface ChatState {
   unqueue: (id: string, index: number) => void
   moveQueued: (id: string, index: number, delta: -1 | 1) => void
   sendQueuedNow: (id: string, index: number) => Promise<boolean>
+  queueEdits: Record<string, QueuedEdit>
+  editQueued: (id: string, index: number) => void
+  cancelQueueEdit: (id: string) => void
+  endQueueEdit: (id: string) => QueuedEdit | undefined
   close: (id: string) => void
   composerInsert?: ComposerInsert
   replies: Record<string, string>
@@ -198,7 +210,7 @@ export const useChats = create<ChatState>((set, get) => ({
       }
       const hint = steerQueueHint(decision.reason === 'send' ? 'queued-unsupported' : decision.reason)
       const item: QueuedMessage = { text, files, ...(hint ? { hint } : {}) }
-      return update(id, (c) => ({ ...c, queue: [...(c.queue || []), item] }))
+      return update(id, (c) => ({ ...c, queue: returnQueued(c.queue || [], item, extra?.ahead ?? c.queue ?? []) }))
     }
     const label = extra?.note ? `${text}\n${extra.note}`.trim() : text
     const shown = files.length
@@ -351,10 +363,35 @@ export const useChats = create<ChatState>((set, get) => ({
     })
     return true
   },
+  queueEdits: {},
+  editQueued: (id, index) => {
+    const queue = get().chats.find((c) => c.id === id)?.queue || []
+    const { item, rest } = takeQueuedAt(queue, index)
+    if (!item || id in get().queueEdits) return
+    set({ queueEdits: { ...get().queueEdits, [id]: { item, ahead: queue.slice(0, index) } } })
+    update(id, (c) => ({ ...c, queue: rest.length ? rest : undefined }))
+  },
+  endQueueEdit: (id) => {
+    const edit = get().queueEdits[id]
+    if (!edit) return undefined
+    const queueEdits = { ...get().queueEdits }
+    delete queueEdits[id]
+    set({ queueEdits })
+    return edit
+  },
+  cancelQueueEdit: (id) => {
+    const edit = get().endQueueEdit(id)
+    if (!edit) return
+    update(id, (c) => {
+      const item = c.busy ? edit.item : { ...edit.item, hint: 'Czeka na koniec następnej odpowiedzi' }
+      return { ...c, queue: returnQueued(c.queue || [], item, edit.ahead) }
+    })
+  },
   close: (id) => {
     void api.chatStop(id)
     void api.chatShellStop(id).catch(() => undefined)
     get().clearReply(id)
+    get().endQueueEdit(id)
     set({ chats: get().chats.filter((c) => c.id !== id) })
   },
   quoteInto: (chatId, span) => {
@@ -391,8 +428,9 @@ export const useChats = create<ChatState>((set, get) => ({
       await api.gitRestoreTo(chat.cwd, result.head)
     }
     if (chat.busy) void api.chatStop(id)
+    get().cancelQueueEdit(id)
     set({
-      chats: chats.map((c) => {
+      chats: get().chats.map((c) => {
         if (c.id !== id) return c
         const next: Chat = Object.assign({}, c)
         next.messages = result.messages

@@ -4,8 +4,8 @@
  *
  * The composer is shared by the right-hand panel and the chat panes. A chat runs the agent once per message,
  * so /clear and /model act on the chat here, and every other command goes to the agent as typed. While the agent
- * answers, a new message is injected into the current turn when the agent accepts it, or joins the chat's queue and shows under the conversation until the turn ends, with a button to
- * take it back; /clear and /model are not taken during an answer and stay in the field. While prompt
+ * answers, a new message is injected into the current turn when the agent accepts it, or joins the chat's queue and shows under the conversation until the turn ends, with buttons to
+ * edit it in the composer (QueueEdit.tsx) and to take it back; /clear and /model are not taken during an answer and stay in the field. While prompt
  * suggestions are on (Settings → Agenci), their list (PromptSuggest.tsx) takes the place of the plain slash menu, and
  * the toolbar saves the current prompt to the library or opens it. A Compact button shows on a large idle chat,
  * and with autoCompact on the composer sends /compact once when a turn ends above the threshold or at 80% of a
@@ -49,6 +49,7 @@ import {
   GitPullRequest,
   Lightbulb,
   MessagesSquare,
+  Pencil,
   Reply,
   RotateCcw,
   Send,
@@ -129,6 +130,7 @@ import { Tooltip } from '@skribly/ui/overlays'
 import { ApprovalBar } from './ApprovalBar'
 import { ShipSession } from './ShipSession'
 import { useChatSecrets } from './ChatSecrets'
+import { QueueEditBar, useQueueEdit } from './QueueEdit'
 
 const parseSlash = (text: string): string | undefined => /^\/([^\s]*)$/.exec(text)?.[1]
 
@@ -313,6 +315,8 @@ export function ChatThread({ chat }: { chat: Chat }) {
   const unqueue = useChats((s) => s.unqueue)
   const moveQueued = useChats((s) => s.moveQueued)
   const sendQueuedNow = useChats((s) => s.sendQueuedNow)
+  const editQueued = useChats((s) => s.editQueued)
+  const editing = useChats((s) => chat.id in s.queueEdits)
   const end = useRef<HTMLDivElement>(null)
   const quoteInto = useChats((s) => s.quoteInto)
   const chats = useChats((s) => s.chats)
@@ -457,6 +461,9 @@ export function ChatThread({ chat }: { chat: Chat }) {
               onPress={() => moveQueued(chat.id, i, 1)}
             >
               <ArrowDown />
+            </IconButton>
+            <IconButton label="Edytuj wiadomość" size="sm" isDisabled={editing} onPress={() => editQueued(chat.id, i)}>
+              <Pencil />
             </IconButton>
             <IconButton
               label="Wyślij teraz"
@@ -778,6 +785,13 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   }, [])
 
   const [focusInsert, setFocusInsert] = useState(0)
+  useQueueEdit(chat.id, { text, files, mentions }, (draft, editing) => {
+    setText(editing ? secrets.take(draft.text) : draft.text)
+    setFiles(draft.files)
+    setMentions(draft.mentions)
+    setHistoryAt(null)
+    if (editing) setFocusInsert(Date.now())
+  })
   const { deliver } = secrets
   useEffect(() => {
     if (composerInsert?.chatId !== chat.id) return
@@ -888,8 +902,10 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       setHistoryAt(null)
       setFiles([])
       setMentions([])
+      const edit = useChats.getState().endQueueEdit(chat.id)
       await send(chat.id, value, files, {
         reply: !value.startsWith('/'),
+        ...(edit ? { ahead: edit.ahead } : {}),
         ...(mentions.length
           ? {
               context: mentionContext(mentions, sessions),
@@ -1070,6 +1086,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       {secrets.chips}
       <GuestProposals chatId={chat.id} />
       <ReplyBar chatId={chat.id} />
+      <QueueEditBar chatId={chat.id} busy={chat.busy} onCancelled={() => input.current?.focus()} />
       <div role="status">
         {shellCommand(text) && (
           <span className="small muted" style={{ padding: '0 2px' }}>
