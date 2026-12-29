@@ -201,19 +201,60 @@ function cssComments(source) {
   return found.map((offset) => lineAt(source, offset))
 }
 
+const isWord = (c) => c !== undefined && /[A-Za-z0-9_]/.test(c)
+const isSpace = (c) => c !== undefined && /\s/.test(c)
+
+function indexOfCI(text, needle, from) {
+  const lower = text.toLowerCase()
+  return lower.indexOf(needle, from)
+}
+
+function closerAfter(text, from, tag) {
+  let at = indexOfCI(text, '</', from)
+  while (at >= 0) {
+    if (text.slice(at + 2, at + 2 + tag.length).toLowerCase() === tag) {
+      let p = at + 2 + tag.length
+      while (isSpace(text[p])) p += 1
+      if (text[p] === '>') return { start: at, end: p + 1 }
+    }
+    at = indexOfCI(text, '</', at + 1)
+  }
+  return null
+}
+
+function blocks(text, tag) {
+  const found = []
+  let search = 0
+  for (;;) {
+    const start = indexOfCI(text, `<${tag}`, search)
+    if (start < 0) break
+    const after = start + 1 + tag.length
+    if (isWord(text[after])) {
+      search = start + 1
+      continue
+    }
+    const tagEnd = text.indexOf('>', after)
+    if (tagEnd < 0) break
+    const close = closerAfter(text, tagEnd + 1, tag)
+    if (close === null) break
+    found.push({ index: start, attrs: text.slice(after, tagEnd), body: text.slice(tagEnd + 1, close.start), bodyStart: tagEnd + 1 })
+    search = close.end
+  }
+  return found
+}
 function htmlFindings(source) {
   const found = []
   for (const match of source.matchAll(/<!--/g)) found.push({ line: lineAt(source, match.index), kind: 'HTML comment' })
-  for (const match of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
-    const type = /\btype\s*=\s*["']?([^"'\s>]+)/i.exec(match[1])?.[1]?.toLowerCase() ?? ''
+  for (const block of blocks(source, 'script')) {
+    const type = /\btype\s*=\s*["']?([^"'\s>]+)/i.exec(block.attrs)?.[1]?.toLowerCase() ?? ''
     if (type !== '' && type !== 'module' && !type.includes('javascript')) continue
-    const base = match.index + match[0].indexOf('>') + 1
-    for (const line of jsComments(match[2]))
+    const base = block.bodyStart
+    for (const line of jsComments(block.body))
       found.push({ line: lineAt(source, base) + line - 1, kind: 'comment in inline script' })
   }
-  for (const match of source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)) {
-    const base = match.index + match[0].indexOf('>') + 1
-    for (const line of cssComments(match[1]))
+  for (const block of blocks(source, 'style')) {
+    const base = block.bodyStart
+    for (const line of cssComments(block.body))
       found.push({ line: lineAt(source, base) + line - 1, kind: 'comment in inline style' })
   }
   return found
