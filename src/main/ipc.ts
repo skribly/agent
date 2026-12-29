@@ -94,6 +94,7 @@ import { addProject, detectConfig, getProject, listProjects, removeProject, upda
 import { attentionSnapshot } from './services/attention'
 import { limitResume } from './services/limit-resume'
 import { listParks, orderSessions, setPark } from './services/session-park'
+import { archiveAdd, archiveList, archiveRemove, archiveRestore, withoutArchived } from './services/session-archive'
 import { sessionReopened } from './services/session-settle'
 import { missingFolders, newScratchDir, repairFolder } from './services/session-folder'
 import { closeSessionWindow, openSessionWindow, sessionWindows } from './session-windows'
@@ -515,6 +516,10 @@ const handlers: Api = {
       throw new Error('Niepoprawne dane sesji.')
     return orderSessions(ids)
   },
+  archiveList: async () => archiveList(),
+  archiveAdd: async (id) => archiveAdd(String(id)),
+  archiveRestore: async (id) => archiveRestore(String(id)),
+  archiveRemove: async (id) => archiveRemove(String(id)),
   sessionSettleActions: async (id) => {
     const info = getTerminal(id)
     return info ? settleSessionWorktree(info.projectId, info.cwd) : { ran: false }
@@ -968,7 +973,10 @@ const handlers: Api = {
         ? removeAgentHooks(agent, guardEnv())
         : hooksState(guardEnv())
   },
-  historyList: async () => historyList(),
+  historyList: async () => {
+    const history = await historyList()
+    return { ...history, sessions: withoutArchived(history.sessions) }
+  },
   historySearch: async (filter) => historySearch(filter),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),

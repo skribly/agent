@@ -6,12 +6,14 @@
  * waiting work then leaves the list of sessions that need the person. Settle marks finished work: the session leaves
  * the same lists for good, with its own badge, until the person reopens it from the same menu. When the session works
  * in a linked worktree of a project whose `.skribly/actions.json` settle command is trusted, settling also runs that
- * command there and says how it went. parkSessions and settleSession are shared with the groups (SessionGroups.tsx).
+ * command there and says how it went. parkSessions and settleSessions are shared with the groups (SessionGroups.tsx)
+ * and offer an Undo for a few seconds (store/archive.ts); an Undo of a settle takes the mark back, not what the
+ * command did. The snooze menu also moves the session to the archive.
  * A session of an agent that is not working can also be marked as unseen from the snooze menu, so it comes back to the
  * attention inbox; while it is unseen the same item marks it as seen. Its click stays in the menu, because a click on
  * the row opens the session, which counts as seeing it.
  */
-import { CheckCheck, Clock, Pin, PinOff } from 'lucide-react'
+import { Archive, CheckCheck, Clock, Pin, PinOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import {
   hourFromNow,
@@ -24,6 +26,7 @@ import {
 import { api } from '../lib/api'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
+import { applyPark, archiveSession, offerUndo } from '../store/archive'
 import { canMarkUnread, setUnread } from '../lib/unread'
 import { IconButton } from '@skribly/ui/actions'
 import { Popover } from './AgentToolbar'
@@ -38,13 +41,19 @@ export function useNow(every = 30_000): number {
 }
 
 export async function parkSessions(ids: readonly string[], patch: SessionParkPatch): Promise<void> {
-  const all = await Promise.all(ids.map((id) => api.sessionPark(id, patch)))
-  const parks = all.at(-1)
-  if (parks) useApp.getState().set({ parks })
+  const before = useApp.getState().parks
+  await applyPark(ids, () => patch)
+  offerUndo(ids, patch, before)
 }
 
-export async function settleSession(id: string): Promise<void> {
-  await parkSessions([id], { settledAt: Date.now() })
+export async function settleSessions(ids: readonly string[]): Promise<void> {
+  await parkSessions(ids, { settledAt: Date.now() })
+  const results = await Promise.allSettled(ids.map((id) => runSettle(id)))
+  const failed = results.find((r) => r.status === 'rejected')
+  if (failed) throw failed.reason
+}
+
+async function runSettle(id: string): Promise<void> {
   const result = await api.sessionSettleActions(id)
   if (!result.ran) return
   if (!result.ok) throw new Error(tr(`Polecenie sprzątania z repozytorium nie powiodło się: ${result.message}`))
@@ -54,7 +63,9 @@ export async function settleSession(id: string): Promise<void> {
 export function SessionParkControls({ id }: { id: string }) {
   const parks = useApp((s) => s.parks)
   const now = useNow()
-  const markable = useApp((s) => canMarkUnread(s.terminals.find((t) => t.id === id)))
+  const terminal = useApp((s) => s.terminals.find((t) => t.id === id))
+  const markable = canMarkUnread(terminal)
+  const archivable = !terminal || (!terminal.acp && Boolean(terminal.agent || terminal.kind !== 'shell'))
   const unread = useApp((s) => s.attention.some((a) => a.id === id && !a.seen))
   const park = parks[id]
   const pinned = isPinned(park)
@@ -62,7 +73,7 @@ export function SessionParkControls({ id }: { id: string }) {
   const settled = isSettled(park)
 
   const apply = (patch: SessionParkPatch) => attempt(() => parkSessions([id], patch))
-  const settle = () => attempt(() => settleSession(id))
+  const settle = () => attempt(() => settleSessions([id]))
 
   return (
     <span className="session-park">
@@ -114,6 +125,15 @@ export function SessionParkControls({ id }: { id: string }) {
             {snoozed && (
               <button type="button" className="tb-item" onClick={() => (void apply({ snoozeUntil: null }), close())}>
                 Przestań odkładać
+              </button>
+            )}
+            {archivable && (
+              <button
+                type="button"
+                className="tb-item"
+                onClick={(e) => (e.stopPropagation(), close(), void attempt(() => archiveSession(id)))}
+              >
+                <Archive size={13} /> Przenieś do archiwum
               </button>
             )}
           </>

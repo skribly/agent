@@ -132,6 +132,7 @@ export type { Forge }
 import type { AttentionSnapshot } from './attention'
 import type { VisualDiff } from './visual-diff'
 import type { SessionParkPatch, SessionParks } from './session-park'
+import type { ArchivedTerminal } from './session-archive'
 import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
 import type { WorkRecordMode } from './work-record'
@@ -1359,6 +1360,10 @@ export interface Api {
   sessionPark(id: string, patch: SessionParkPatch): Promise<SessionParks>
   sessionOrder(ids: string[]): Promise<SessionParks>
   sessionSettleActions(id: string): Promise<SettleRun>
+  archiveList(): Promise<ArchivedTerminal[]>
+  archiveAdd(id: string): Promise<ArchivedTerminal[]>
+  archiveRestore(id: string): Promise<TerminalInfo>
+  archiveRemove(id: string): Promise<ArchivedTerminal[]>
   termExplain(id: string): Promise<DetectionExplain>
   termRead(id: string, lines?: number): Promise<string>
   chatShell(chatId: string, cwd: string, command: string, projectId?: string): Promise<ShellResult>

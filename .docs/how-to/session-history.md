@@ -32,6 +32,8 @@ app never reads a file.
   `Ctrl+End` jump to the ends, `Enter` resumes the marked session, `Esc` closes the window. The filters are ordinary
   controls in the tab order.
 - Newest first. The list holds the sessions of the last 90 days, at most 500, and says when it was cut.
+- Sessions in the [session archive](session-tools.md#archive-a-session) are left out until they are restored or deleted
+  from it.
 
 ## Searching in messages
 

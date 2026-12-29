@@ -132,6 +132,7 @@ One module per feature of the main process.
 - `search.ts`: This service searches project files with ripgrep or a Node based fallback.
 - `secrets-warning.ts`: The one warning shown on Linux when safeStorage has no password store and falls back to basic_text: tokens are then only obfuscated (or kept until the app closes), and the dialog says how to install a keyring.
 - `selftest.ts`: The hidden start flag `--self-test-secrets`: the release workflow runs it on each packaged app (scripts/release-smoke.mjs) to prove that the system password store works through the asynchronous safeStorage API.
+- `session-archive.ts`: The archive of terminal sessions, kept in session-archive.json in the app data folder.
 - `session-folder.ts`: The working folders of sessions in the main process: which folders are gone, a fresh empty folder for work without a project, and the repair of a pane whose folder was missing when it started.
 - `session-history.ts`: The session history: one list of the past sessions of the agents whose own session files the app can read (Claude Code, Codex, Copilot CLI), for every project, and the resume of one of them.
 - `session-park.ts`: Keeps the pin, snooze, settled, group and order records of agent sessions in the main process.
@@ -368,6 +369,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `schedule-examples.ts`: Examples for scheduled tasks, offered while the list of schedules is empty.
 - `scratch-chat.ts`: Scratch chats: a thread that is not tied to a project, run in an empty folder under the app data folder, that can be attached to a project later.
 - `secret-text.ts`: Finds API keys and tokens in a text by the shape their services give them, and masks a value for display.
+- `session-archive.ts`: Pure rules for archived sessions and for taking back a session action, shared by the main process, the renderer and tests.
 - `session-folder.ts`: Pure rules for the working folder of a session: moving a chat to another folder or project, and repairing a session whose folder is gone.
 - `session-handoff.ts`: Builds the prompt that hands a chat from one agent to another without starting a new thread.
 - `session-mcp.ts`: One MCP entry for every agent pane the app starts (behind the experimental switch `experimental.sessionMcp`): the flags that hand the Skribly MCP server (`skribly mcp`, on the PATH of every pane through the app's shim) to one pane's agent, without writing any of the agent's own configuration files.
@@ -504,6 +506,7 @@ Shared React components.
 - `QueueEdit.tsx`: Editing a message that waits in the queue of a chat.
 - `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.
 - `RemoteViewSettings.tsx`: The Settings card of the remote view in the "Sesje i sterowanie" section.
+- `SessionArchive.tsx`: The archive of agent sessions, shown in the Agents view in place of the panes, and the button that opens it.
 - `SessionGroups.tsx`: Named groups of agent sessions in the sidebar of the Agents view, above the projects.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
 - `SessionLabels.tsx`: Labels of agent sessions in the sidebar of the Agents view.
@@ -573,6 +576,7 @@ Components of the Code and changes view.
 Zustand stores of the renderer.
 
 - `app.ts`: This module stores application-wide state such as projects, settings, agents, themes, and updates.
+- `archive.ts`: Archiving and restoring agent sessions, and the Undo of a session action, for every place in the interface that offers them.
 - `chats.ts`: This module stores chat sessions, messages, and their active conversation state.
 - `composer-door.ts`: The one door for text that enters a chat composer without being typed: a paste, a quote, a prompt put back by a rewind, a saved prompt, a suggestion or a restored draft.
 - `composer-files.ts`: Files that another view left for the composer of a session: files dropped on its row in the sidebar of the Agents view.

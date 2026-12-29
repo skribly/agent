@@ -263,8 +263,8 @@ The buttons beside a session in the Agents view and its overview offer three way
   When the session works in a linked worktree and the project trusts a `settle` command from `.skribly/actions.json`,
   settling runs it there (see [checked-in setup and settle](tasks-and-trackers.md#checked-in-setup-and-settle)).
 
-There is no separate archive. To archive a session, settle it and close its pane: the agent keeps its own history, and
-the [session history](session-history.md) can open it again later.
+Unpinning, settling and snoozing can be taken back with **Undo** for a few seconds, and a session you are done with can
+move to the [archive](session-tools.md#archive-a-session), out of the sidebar and the search, until you restore it.
 
 In **Settings → Editor & notifications → Notifications** you can turn system notifications off, switch the sound on
 (it is off by default), and mute single agents or projects. A muted agent or project raises no system notification, but

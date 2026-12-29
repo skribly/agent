@@ -9,14 +9,16 @@
  * project, **Czat bez projektu** opens a scratch chat in an empty folder under the app data folder
  * (src/shared/scratch-chat.ts); the composer can attach it to a project later. Scratch chats stay in the panel's
  * history menu next to the project's own chats, so one started without a project can be attached once a project is
- * open. After a confirmation, the scratch folders no chat uses any more can be removed.
+ * open. After a confirmation, the scratch folders no chat uses any more can be removed. An archived chat is not listed
+ * here; the archive is in the Agents view.
  */
-import { Check, ChevronDown, History, PanelRightClose, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Archive, Check, ChevronDown, History, PanelRightClose, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import type { AgentId } from '@shared/types'
 import { DEFAULT_PREFERENCES, DOCK_WIDTH } from '@shared/preferences'
 import { scratchTitle } from '@shared/scratch-chat'
 import { attempt, useApp } from '../store/app'
+import { archiveSession } from '../store/archive'
 import { regenerateTitle, useChats, type Chat } from '../store/chats'
 import { ChatApproval, ChatComposer, ChatThread } from './AgentChat'
 import { Popover } from './AgentToolbar'
@@ -110,6 +112,15 @@ function HistoryMenu({ chats, current, onPick }: { chats: Chat[]; current?: stri
                 <button
                   type="button"
                   className="tb-icon"
+                  onClick={() => void attempt(() => archiveSession(c.id))}
+                  aria-label={`Przenieś do archiwum: ${c.title}`}
+                  title="Przenieś do archiwum"
+                >
+                  <Archive size={12} />
+                </button>
+                <button
+                  type="button"
+                  className="tb-icon"
                   onClick={() => close(c.id)}
                   aria-label={`Usuń rozmowę ${c.title}`}
                 >
@@ -128,7 +139,8 @@ function HistoryMenu({ chats, current, onPick }: { chats: Chat[]; current?: stri
 
 export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize: (width: number) => void }) {
   const { projects, projectId, agents } = useApp()
-  const chats = useChats((s) => s.chats)
+  const all = useChats((s) => s.chats)
+  const chats = useMemo(() => all.filter((c) => !c.archived), [all])
   const loaded = useChats((s) => s.loaded)
   const { open, load } = useChats()
   const project = projects.find((p) => p.id === projectId)
@@ -141,7 +153,7 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
   const [cleanOpen, setCleanOpen] = useState(false)
   const cleanScratch = () =>
     attempt(async () => {
-      const inUse = chats.filter((c) => c.scratch).map((c) => c.cwd)
+      const inUse = all.filter((c) => c.scratch).map((c) => c.cwd)
       const n = await api.scratchClean(inUse)
       useApp.getState().toast('ok', tr('Usunięto foldery szkiców: {0}.').replace('{0}', String(n)))
     })

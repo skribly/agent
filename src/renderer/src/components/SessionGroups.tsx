@@ -15,7 +15,7 @@ import { groupName, isSettled, sessionGroups } from '@shared/session-park'
 import type { TerminalStatus } from '@shared/types'
 import { attempt, useApp } from '../store/app'
 import { Popover } from './AgentToolbar'
-import { parkSessions, settleSession } from './SessionParkControls'
+import { parkSessions, settleSessions } from './SessionParkControls'
 
 interface Row {
   id: string
@@ -107,9 +107,7 @@ export function SessionGroups<T extends Row>({
     const ids = items.map((i) => i.id)
     const toggleSettled = async () => {
       if (settled) return parkSessions(ids, { settledAt: null })
-      const results = await Promise.allSettled(ids.filter((id) => !isSettled(parks[id])).map((id) => settleSession(id)))
-      const failed = results.find((r) => r.status === 'rejected')
-      if (failed) throw failed.reason
+      return settleSessions(ids.filter((id) => !isSettled(parks[id])))
     }
     return (
       <section key={name} className="ws-group" aria-label={name}>

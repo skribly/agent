@@ -10,6 +10,36 @@ context, see when a usage limit resets, watch a pull request, and the limits you
   tomorrow morning** or **For good**. The same menu clears a snooze.
 - Pins and snoozes are kept in `session-park.json` in the app data folder and survive a restart.
 
+## Take a session action back
+
+After you unpin, settle, snooze or archive a session, the message in the corner has **Undo** for ten seconds. It gives
+the session back exactly what it had: the pin, the earlier snooze or no mark at all, and for a whole group each session
+its own state. `F6` moves the focus to the message. Undo of a settled session takes the mark back; what the `settle`
+command of the repository did in the worktree stays done. A session that was settled automatically shows no message.
+
+## Archive a session
+
+An archived session leaves the sidebar, the overview, the agent panel, the `@` list of the composer, the session
+history and the remote view, and it takes no messages until you restore it.
+
+1. Open the clock menu beside the session in the Agents view and choose **Move to the archive**, press the archive button
+   beside a conversation in the list of the agent panel, or run **Move the current session to the archive** from the
+   command palette. When the agent still works, the app asks first, because archiving stops it.
+2. **Session archive** at the bottom of the sidebar (or in the command palette) opens the archive in place of the panes,
+   with a search by title, agent, folder and project. Press a chat to read it; `Esc` goes back.
+3. **Restore** opens the session where it was, with its pin, snooze, group and label. The bin deletes it from the archive
+   after a confirmation.
+
+- A chat stays in `chats.json` with its messages. A chat of the agent panel whose project was removed opens in the
+  Agents view.
+- A terminal session is a running program, so archiving closes it and keeps what is needed to resume it in
+  `session-archive.json`; restoring starts the agent with its own resume command in the same folder. That works for a
+  local session whose agent can resume and whose session id the app knows (see
+  [resuming after restart](workspaces.md#resuming-after-restart)). For any other session the app says so and leaves it
+  open. The text of a terminal session is not shown in the archive; it is in the agent's own history.
+- Deleting a terminal session from the archive removes only the entry, so the session shows in the
+  [session history](session-history.md) again. Deleting a chat removes its messages for good.
+
 ## Settle a session automatically
 
 A settled session leaves the attention inbox and the "waiting for you" list for good, until you open it again with the

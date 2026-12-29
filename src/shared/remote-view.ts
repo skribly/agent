@@ -9,8 +9,11 @@
  * Every text that comes from a chat or a terminal is escaped before it is written into the page. The page speaks Polish
  * when the browser asks for Polish first, otherwise English; the buttons of the Settings page use the interface texts.
  * The network rules live here too: only private IPv4 addresses (10/8, 172.16/12, 192.168/16) count as the local
- * network, a request is answered only from such an address or loopback, and a small limiter counts wrong links.
+ * network, a request is answered only from such an address or loopback, and a small limiter counts wrong links. An
+ * archived chat is left out, so no page lists it or sends to it.
  */
+
+import { parseArchiveMark } from './session-archive'
 
 export type RemoteRole = 'user' | 'agent' | 'tool' | 'error'
 
@@ -83,7 +86,7 @@ export function parseRemoteChats(raw: unknown, busy: (id: string) => boolean): R
     if (!item || typeof item !== 'object') continue
     const c = item as Record<string, unknown>
     const id = str(c.id)
-    if (!isRemoteId(id)) continue
+    if (!isRemoteId(id) || parseArchiveMark(c.archived)) continue
     const messages: RemoteMessage[] = []
     if (Array.isArray(c.messages)) {
       for (const m of c.messages.slice(-MAX_MESSAGES)) {

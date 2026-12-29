@@ -361,6 +361,14 @@ describe('remote view pages', () => {
     expect(parseRemoteChats({}, () => false)).toEqual([])
   })
 
+  it('leaves out a chat in the session archive', () => {
+    const saved = [
+      { id: 'a', title: 'A', agent: 'codex', messages: [] },
+      { id: 'b', title: 'B', agent: 'codex', messages: [], archived: { at: 5 } }
+    ]
+    expect(parseRemoteChats(saved, () => false).map((c) => c.id)).toEqual(['a'])
+  })
+
   it('escapes chat and terminal text in the page', () => {
     expect(escapeHtml(`<a href="x">'&'</a>`)).toBe('&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;')
     const html = renderList('en', '/tok', chats, panes)
