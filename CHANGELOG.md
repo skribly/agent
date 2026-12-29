@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- Tracker settings remove final slashes from token page addresses in one pass from the end.
 - Recognised window text removes final spaces and tabs in one pass from the end of each line.
 - Suggested messages and short titles remove surrounding quotes and marks in one pass from both ends.
 - The translation scanner removes final punctuation in one pass from the end.
