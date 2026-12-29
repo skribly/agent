@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The diagram view removes comment lines in one pass through the diagram source.
 - The network scanner removes comment lines in one pass through the source.
 - Measurements shorten application paths in stack frames in linear time.
 - Tracker settings remove final slashes from token page addresses in one pass from the end.
