@@ -613,7 +613,7 @@ const handlers: Api = {
       return 0
     }
     const asked = Array.isArray(inUse) ? inUse.filter((p): p is string => typeof p === 'string') : []
-    const keep = [...asked, ...listTerminals().map((t) => t.cwd)]
+    const keep = [...asked, ...[...listTerminals(), ...archiveList()].map((t) => t.cwd)]
     let removed = 0
     for (const name of unusedScratch(names, keep, root)) {
       const dir = path.join(root, name)
