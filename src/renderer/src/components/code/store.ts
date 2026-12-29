@@ -248,6 +248,7 @@ export const useCode = create<CodeState>((set, get) => {
       const s = get()
       if (tab.kind === 'file') s.openFile(tab.path)
       else if (tab.kind === 'diff') s.openDiff(tab.path, tab.staged)
+      else if (tab.kind === 'commit') s.openCommitDiff(tab.hash, tab)
       else if (tab.kind === 'history') s.openHistory()
       else s.openReview()
     },
