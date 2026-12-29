@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The translation scanner removes final punctuation in one pass from the end.
 - Plugin paths and the extension guard remove final dots, spaces and slashes in one pass from the end.
 - Question shapes remove final punctuation from words in one pass from the end.
 - Windows command arguments escape backslashes and quotes in one pass.
