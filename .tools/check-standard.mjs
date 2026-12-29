@@ -180,6 +180,88 @@ function read(path) {
   return readFileSync(path, 'utf8')
 }
 
+function standardSpace(char) {
+  return char !== undefined && /\s/.test(char)
+}
+
+function standardLineEnd(char) {
+  return char === '\n' || char === '\r' || char === '\u2028' || char === '\u2029'
+}
+
+function standardWordEnd(char) {
+  return char === undefined || !/[A-Za-z0-9_]/.test(char)
+}
+
+function catalogHas(text, field) {
+  const needle = `${field}:`
+  for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + needle.length)) {
+    let start = at
+    while (start > 0 && standardSpace(text[start - 1])) start -= 1
+    if (start === at) continue
+    let indented = start === 0
+    for (let i = start; i < at - 1 && !indented; i += 1) {
+      if (standardLineEnd(text[i])) indented = true
+    }
+    if (!indented) continue
+    let value = at + needle.length
+    while (standardSpace(text[value])) value += 1
+    if (value < text.length) return true
+  }
+  return false
+}
+
+function skipStandardSpace(text, at) {
+  let end = at
+  while (standardSpace(text[end])) end += 1
+  return end
+}
+
+function logoTitle(opening) {
+  const prefix = '<p align="center">'
+  if (!opening.startsWith(prefix)) return false
+  const limit = opening.indexOf('</p>', prefix.length)
+  if (limit < 0) return false
+  let at = opening.indexOf('<img', prefix.length)
+  while (at >= 0 && at < limit) {
+    if (!standardWordEnd(opening[at + 4])) {
+      at = opening.indexOf('<img', at + 4)
+      continue
+    }
+    const close = opening.indexOf('>', at + 4)
+    if (close < 0) return false
+    const paragraph = skipStandardSpace(opening, close + 1)
+    if (opening.startsWith('</p>', paragraph)) {
+      const heading = skipStandardSpace(opening, paragraph + 4)
+      if (opening.startsWith('<h1', heading) && standardWordEnd(opening[heading + 3])) return true
+    }
+    at = opening.indexOf('<img', close + 1)
+  }
+  return false
+}
+
+function readmeHeadings(text) {
+  const headings = []
+  let start = 0
+  while (start < text.length) {
+    let end = start
+    while (end < text.length && !standardLineEnd(text[end])) end += 1
+    if (text.startsWith('## ', start)) {
+      let from = start + 3
+      while (from < end && text[from] === ' ') from += 1
+      let last = end
+      while (last > from && standardSpace(text[last - 1])) last -= 1
+      if (last > from) {
+        headings.push({ name: text.slice(from, last).toLowerCase(), index: start })
+      } else if (end - start > 3) {
+        const name = from < end ? text[from] : text[end - 1]
+        headings.push({ name: name.toLowerCase(), index: start })
+      }
+    }
+    start = end + 1
+  }
+  return headings
+}
+
 function checkDocs(dir, problems) {
   for (const name of DOC_FILES) {
     if (!isFile(join(dir, name))) problems.push(`missing file: ${name}`)
@@ -188,7 +270,10 @@ function checkDocs(dir, problems) {
     problems.push('CLAUDE.md must hold exactly one line: @AGENTS.md')
   }
   if (isFile(join(dir, 'AGENTS.md'))) {
-    const lines = read(join(dir, 'AGENTS.md')).replace(/\n+$/, '').split('\n').length
+    const agents = read(join(dir, 'AGENTS.md'))
+    let end = agents.length
+    while (end > 0 && agents[end - 1] === '\n') end -= 1
+    const lines = agents.slice(0, end).split('\n').length
     if (lines >= 80) problems.push(`AGENTS.md has ${lines} lines; it must stay under 80`)
   }
   if (isFile(join(dir, 'SECURITY.md')) && !read(join(dir, 'SECURITY.md')).includes('contact@skribly.pl')) {
@@ -205,11 +290,12 @@ function checkDocs(dir, problems) {
     for (const [pattern, label] of [
       [/^apiVersion:\s*backstage\.io\//m, 'apiVersion: backstage.io/...'],
       [/^kind:\s*\S+/m, 'kind'],
-      [/^\s+owner:\s*\S+/m, 'spec.owner'],
-      [/^\s+lifecycle:\s*\S+/m, 'spec.lifecycle'],
-      [/^\s+system:\s*\S+/m, 'spec.system']
+      ['owner', 'spec.owner'],
+      ['lifecycle', 'spec.lifecycle'],
+      ['system', 'spec.system']
     ]) {
-      if (!pattern.test(text)) problems.push(`catalog-info.yaml lacks ${label}`)
+      const found = typeof pattern === 'string' ? catalogHas(text, pattern) : pattern.test(text)
+      if (!found) problems.push(`catalog-info.yaml lacks ${label}`)
     }
   }
   if (isFile(join(dir, '.nvmrc')) && !/^\d+/.test(read(join(dir, '.nvmrc')).trim())) {
@@ -220,7 +306,7 @@ function checkDocs(dir, problems) {
 function checkTitle(text, problems) {
   const opening = text.trimStart()
   const plain = /^# \S/.test(opening)
-  const logo = /^<p align="center">(?:(?!<\/p>)[\s\S])*<img\b[^>]*>\s*<\/p>\s*<h1\b/.test(opening)
+  const logo = logoTitle(opening)
   if (!plain && !logo) {
     problems.push(
       'README.md must open with a \'# \' title, or with a centred logo block (<p align="center"> with an image) and the name as an <h1> element'
@@ -239,10 +325,7 @@ function checkReadme(dir, problems, docsOnly) {
   if (!isFile(file)) return
   const text = stripCode(read(file))
   checkTitle(text, problems)
-  const headings = [...text.matchAll(/^## +(.+?)\s*$/gm)].map((match) => ({
-    name: match[1].toLowerCase(),
-    index: match.index
-  }))
+  const headings = readmeHeadings(text)
   let last = -1
   for (const [name, docsRequired] of docsOnly ? DOCS_ONLY_SECTIONS : README_SECTIONS) {
     const position = headings.findIndex((heading) => heading.name === name)
