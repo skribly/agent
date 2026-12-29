@@ -226,7 +226,12 @@ function blocks(text, tag) {
     let close = closer.exec(text)
     while (close !== null && close[1].toLowerCase() !== tag) close = closer.exec(text)
     if (close === null) break
-    found.push({ index: start, attrs: text.slice(after, tagEnd), body: text.slice(tagEnd + 1, close.index), bodyStart: tagEnd + 1 })
+    found.push({
+      index: start,
+      attrs: text.slice(after, tagEnd),
+      body: text.slice(tagEnd + 1, close.index),
+      bodyStart: tagEnd + 1
+    })
     search = closer.lastIndex
   }
   return found

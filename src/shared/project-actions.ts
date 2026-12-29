@@ -56,8 +56,14 @@ export function effectiveSettle(config: ProjectConfig, a: ProjectActions | undef
 
 export type SettleRun = { ran: false } | { ran: true; ok: boolean; worktree: string; message: string }
 
+function withoutFinalSeparators(path: string): string {
+  let end = path.length
+  while (end > 0 && (path[end - 1] === '/' || path[end - 1] === '\\')) end -= 1
+  return path.slice(0, end)
+}
+
 const inside = (dir: string, root: string): boolean => {
-  const r = root.replace(/[\\/]+$/, '')
+  const r = withoutFinalSeparators(root)
   return dir === r || dir.startsWith(`${r}/`) || dir.startsWith(`${r}\\`)
 }
 

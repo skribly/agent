@@ -63,6 +63,48 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **The `skribly` command without a display.** On Linux the command ended at once where no display was set, for example over ssh or as an MCP server that Codex starts. It now runs there too; a command installed earlier is renewed when the app starts.
 - **The Skribly MCP server in chats and pipelines.** With `experimental.sessionMcp` on, a chat or a pipeline step named the `skribly` command, which only panes had in their `PATH`, so the server did not start unless the command was installed. The app's own command is now named by its full path. The agent's flag also no longer replaces a person's own entry for the server, a pane on another machine or in WSL no longer gets a command that is not there, and no double quotes are left for Windows PowerShell to drop.
+- The GitLab tracker reads the project from an issue address in linear time.
+- The conversion to tracker wiki text reads Markdown links in linear time.
+- The terminal detector recognizes MCP input requests in linear time.
+- The notices generator removes query suffixes from imported packages in linear time.
+- Codex configuration headers are validated and read in linear time.
+- Technology detection reads Python dependency lists and Rails declarations in linear time.
+- Pull requests find linked issues in linear time.
+- Tracker repository keys are split into a repository and a number in linear time.
+- Pull request and merge request addresses are found in linear time.
+- The document view removes final line breaks from displayed HTML in one pass from the end.
+- The interface translator finds the final whitespace of translated text in linear time.
+- The server health check removes comments from configuration values in linear time.
+- The diagram view removes comment lines in one pass through the diagram source.
+- The network scanner removes comment lines in one pass through the source.
+- Measurements shorten application paths in stack frames in linear time.
+- Tracker settings remove final slashes from token page addresses in one pass from the end.
+- Recognised window text removes final spaces and tabs in one pass from the end of each line.
+- Suggested messages and short titles remove surrounding quotes and marks in one pass from both ends.
+- The translation scanner removes final punctuation in one pass from the end.
+- Plugin paths and the extension guard remove final dots, spaces and slashes in one pass from the end.
+- Question shapes remove final punctuation from words in one pass from the end.
+- Windows command arguments escape backslashes and quotes in one pass.
+- Tracker accounts and sessions remove outer slashes from addresses and scopes in one pass.
+- Provider addresses remove final slashes in one pass from the end.
+- Review sessions and usage reports remove final separators from folder paths in one pass from the end.
+- WSL folder conversion removes final slashes in one pass from the end.
+- Tracker addresses and local model addresses remove final slashes in one pass from the end.
+- Merge request and repository addresses remove outer slashes from remotes in one pass.
+- Recent work and worktree comparisons remove final slashes from paths in one pass from the end.
+- Git instance addresses remove final slashes in one pass from the end.
+- Project paths, settled worktrees and scratch chat folders remove final separators in one pass from the end.
+- `scripts/privacy-doc.mjs` reads final newlines of the privacy document in one pass from the end.
+- Saving editor rules writes descriptions and file patterns on one line in a single pass.
+- `check-comments.mjs` reads the beginning of an Astro file before its header comment in one pass.
+- `check-standard.mjs` reads the links of Markdown files in one pass.
+- Document and terminal searches keep the position of a match after characters such as `İ`.
+- `check-comments.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the file only once.
+- Reading a plan removes the closing hashes of a heading in one pass from the end.
+- The title of a forked chat drops an existing fork suffix in linear time, also for a title with many spaces.
+- `check-wording.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the page only once.
+- The HTML preview inserts its Content-Security-Policy in linear time, also for documents with many unclosed head or html tags.
+- `check-standard.mjs` reads the README, the catalog and AGENTS.md in one pass, also when they contain many unclosed image tags, blank lines or spaces.
 - **Security reference: Content-Security-Policy.** `.docs/reference/security.md` says the UI's Content-Security-Policy allows network connections to the app and the two translation services, which the demo mode calls from the page. It said the two services were allowed only in the demo mode, but `connect-src` lists them in every mode.
 - **Privacy sheet: interface translation.** The privacy sheet and the generated privacy reference said interface translation happens only when the chosen language is neither Polish nor English. The app skips the translators for every one of the twelve built-in languages.
 - **Privacy sheet: ACP registry.** The privacy sheet and the generated privacy reference said the ACP registry is contacted only when you open the ACP agents list in Settings. The New session dialog also loads the registry when ACP is chosen.

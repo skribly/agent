@@ -180,6 +180,65 @@ function read(path) {
   return readFileSync(path, 'utf8')
 }
 
+function standardSpace(char) {
+  return char !== undefined && /\s/.test(char)
+}
+
+function standardLineEnd(char) {
+  return char === '\n' || char === '\r' || char === '\u2028' || char === '\u2029'
+}
+
+function standardWordEnd(char) {
+  return char === undefined || !/[A-Za-z0-9_]/.test(char)
+}
+
+function catalogHas(text, field) {
+  const needle = `${field}:`
+  for (let at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + needle.length)) {
+    let start = at
+    while (start > 0 && standardSpace(text[start - 1])) start -= 1
+    if (start === at) continue
+    let indented = start === 0
+    for (let i = start; i < at - 1 && !indented; i += 1) {
+      if (standardLineEnd(text[i])) indented = true
+    }
+    if (!indented) continue
+    let value = at + needle.length
+    while (standardSpace(text[value])) value += 1
+    if (value < text.length) return true
+  }
+  return false
+}
+
+function skipStandardSpace(text, at) {
+  let end = at
+  while (standardSpace(text[end])) end += 1
+  return end
+}
+
+function logoTitle(opening) {
+  const prefix = '<p align="center">'
+  if (!opening.startsWith(prefix)) return false
+  const limit = opening.indexOf('</p>', prefix.length)
+  if (limit < 0) return false
+  let at = opening.indexOf('<img', prefix.length)
+  while (at >= 0 && at < limit) {
+    if (!standardWordEnd(opening[at + 4])) {
+      at = opening.indexOf('<img', at + 4)
+      continue
+    }
+    const close = opening.indexOf('>', at + 4)
+    if (close < 0) return false
+    const paragraph = skipStandardSpace(opening, close + 1)
+    if (opening.startsWith('</p>', paragraph)) {
+      const heading = skipStandardSpace(opening, paragraph + 4)
+      if (opening.startsWith('<h1', heading) && standardWordEnd(opening[heading + 3])) return true
+    }
+    at = opening.indexOf('<img', close + 1)
+  }
+  return false
+}
+
 function checkDocs(dir, problems) {
   for (const name of DOC_FILES) {
     if (!isFile(join(dir, name))) problems.push(`missing file: ${name}`)
@@ -188,7 +247,10 @@ function checkDocs(dir, problems) {
     problems.push('CLAUDE.md must hold exactly one line: @AGENTS.md')
   }
   if (isFile(join(dir, 'AGENTS.md'))) {
-    const lines = read(join(dir, 'AGENTS.md')).replace(/\n+$/, '').split('\n').length
+    const agents = read(join(dir, 'AGENTS.md'))
+    let end = agents.length
+    while (end > 0 && agents[end - 1] === '\n') end -= 1
+    const lines = agents.slice(0, end).split('\n').length
     if (lines >= 80) problems.push(`AGENTS.md has ${lines} lines; it must stay under 80`)
   }
   if (isFile(join(dir, 'SECURITY.md')) && !read(join(dir, 'SECURITY.md')).includes('contact@skribly.pl')) {
@@ -205,11 +267,12 @@ function checkDocs(dir, problems) {
     for (const [pattern, label] of [
       [/^apiVersion:\s*backstage\.io\//m, 'apiVersion: backstage.io/...'],
       [/^kind:\s*\S+/m, 'kind'],
-      [/^\s+owner:\s*\S+/m, 'spec.owner'],
-      [/^\s+lifecycle:\s*\S+/m, 'spec.lifecycle'],
-      [/^\s+system:\s*\S+/m, 'spec.system']
+      ['owner', 'spec.owner'],
+      ['lifecycle', 'spec.lifecycle'],
+      ['system', 'spec.system']
     ]) {
-      if (!pattern.test(text)) problems.push(`catalog-info.yaml lacks ${label}`)
+      const found = typeof pattern === 'string' ? catalogHas(text, pattern) : pattern.test(text)
+      if (!found) problems.push(`catalog-info.yaml lacks ${label}`)
     }
   }
   if (isFile(join(dir, '.nvmrc')) && !/^\d+/.test(read(join(dir, '.nvmrc')).trim())) {
@@ -217,40 +280,10 @@ function checkDocs(dir, problems) {
   }
 }
 
-function centredLogo(opening) {
-  const open = '<p align="center">'
-  if (!opening.startsWith(open)) return false
-  const close = opening.indexOf('</p>', open.length)
-  if (close < 0) return false
-  let end = close
-  while (end > open.length && /\s/.test(opening[end - 1])) end -= 1
-  if (end <= open.length || opening[end - 1] !== '>') return false
-  const tagEnd = end - 1
-  const before = opening.lastIndexOf('>', tagEnd - 1)
-  const from = Math.max(open.length, before + 1)
-  let at = opening.indexOf('<img', from)
-  let image = false
-  while (at >= 0 && at + 4 <= tagEnd) {
-    if (!isWordChar(opening[at + 4])) {
-      image = true
-      break
-    }
-    at = opening.indexOf('<img', at + 1)
-  }
-  if (!image) return false
-  let after = close + 4
-  while (after < opening.length && /\s/.test(opening[after])) after += 1
-  return opening.startsWith('<h1', after) && !isWordChar(opening[after + 3])
-}
-
-function isWordChar(char) {
-  return char !== undefined && /[A-Za-z0-9_]/.test(char)
-}
-
 function checkTitle(text, problems) {
   const opening = text.trimStart()
   const plain = /^# \S/.test(opening)
-  const logo = centredLogo(opening)
+  const logo = logoTitle(opening)
   if (!plain && !logo) {
     problems.push(
       'README.md must open with a \'# \' title, or with a centred logo block (<p align="center"> with an image) and the name as an <h1> element'
@@ -865,13 +898,65 @@ function stripCode(text) {
   return text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '').replace(/`[^`\n]*`/g, '')
 }
 
+const LINK_WHITE_SPACE = /\s/
+
+function forward(text, test) {
+  let from = -1
+  let found = -1
+  return (index) => {
+    if (from >= 0 && index >= from && (found === text.length || index <= found)) return found
+    from = index
+    let at = index
+    while (at < text.length && !test(text[at])) at += 1
+    found = at
+    return at
+  }
+}
+
+const isLabelEnd = (char) => char === ']' || char === '\n'
+const isNotSpace = (char) => !LINK_WHITE_SPACE.test(char)
+const isTokenEnd = (char) => char === ')' || char === '>' || LINK_WHITE_SPACE.test(char)
+const isQuote = (char) => char === '"'
+
+function* markdownLinks(text) {
+  const labelEnd = forward(text, isLabelEnd)
+  const nonSpace = forward(text, isNotSpace)
+  const tokenEnd = forward(text, isTokenEnd)
+  const quote = forward(text, isQuote)
+  let open = text.indexOf('[')
+  while (open >= 0) {
+    const close = labelEnd(open + 1)
+    if (close >= text.length) return
+    let next = close + 1
+    if (text[close] === ']' && text[close + 1] === '(') {
+      let begin = nonSpace(close + 2)
+      if (text[begin] === '<' && begin + 1 < text.length && !isTokenEnd(text[begin + 1])) begin += 1
+      const end = tokenEnd(begin)
+      if (end > begin) {
+        let at = text[end] === '>' ? end + 1 : end
+        const after = nonSpace(at)
+        let valid = true
+        if (after > at && text[after] === '"') {
+          const ending = quote(after + 1)
+          if (ending >= text.length) valid = false
+          else at = nonSpace(ending + 1)
+        } else at = after
+        if (valid && text[at] === ')') {
+          yield text.slice(begin, end)
+          next = at + 1
+        }
+      }
+    }
+    open = text.indexOf('[', next)
+  }
+}
+
 function checkLinks(dir, problems) {
   const files = []
   markdownFiles(dir, files)
   for (const file of files) {
     const text = stripCode(read(file))
-    for (const match of text.matchAll(/\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
-      const target = match[1]
+    for (const target of markdownLinks(text)) {
       if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(target)) continue
       const path = decodeURIComponent(target.split('#')[0].split('?')[0])
       if (path === '') continue
@@ -956,4 +1041,5 @@ function main(argv) {
   return problems.length > 0 ? 1 : 0
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) process.exit(main(process.argv.slice(2)))
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)))
+  process.exit(main(process.argv.slice(2)))

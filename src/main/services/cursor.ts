@@ -112,7 +112,9 @@ export function parseMdc(text: string): Pick<CursorRule, 'description' | 'globs'
   }
 }
 
-const oneLine = (s: string) => s.replace(/\s*\n\s*/g, ' ').trim()
+const foldLineBreaks = (space: string) => (space.includes('\n') ? ' ' : space)
+
+const oneLine = (s: string) => s.replace(/\s+/g, foldLineBreaks).trim()
 
 export function serializeMdc(rule: Pick<CursorRule, 'description' | 'globs' | 'alwaysApply' | 'body'>): string {
   return `---\ndescription: ${oneLine(rule.description)}\nglobs: ${oneLine(rule.globs)}\nalwaysApply: ${rule.alwaysApply}\n---\n${rule.body.replace(/^\n+/, '')}${rule.body.endsWith('\n') ? '' : '\n'}`

@@ -14,11 +14,49 @@ export interface LinkedIssue {
 const REF =
   /(?:\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b\s*:?\s+)?(?:([\w.-]+\/[\w.-]+))?#(\d{1,9})\b|(?:\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b\s*:?\s+)?https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/(\d{1,9})\b/gi
 
+const REF_AT = new RegExp(REF.source, 'iy')
+const CLOSING_AT = /(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)/iy
+const ISSUE_URL_AT = /https:\/\/github\.com\//iy
+const REPO_CHAR = /[\w.-]/
+const WORD_CHAR = /\w/
+
+const innerReferenceStart = (text: string, at: number): boolean => {
+  const char = (text[at] ?? '').toLowerCase()
+  if (char === 'h') {
+    ISSUE_URL_AT.lastIndex = at
+    return ISSUE_URL_AT.test(text)
+  }
+  if (char !== 'c' && char !== 'f' && char !== 'r') return false
+  if (WORD_CHAR.test(text[at - 1] ?? '')) return false
+  CLOSING_AT.lastIndex = at
+  if (!CLOSING_AT.exec(text)) return false
+  const next = text[CLOSING_AT.lastIndex] ?? ''
+  return next === ':' || /\s/.test(next)
+}
+
+function* issueReferences(text: string): Generator<RegExpExecArray> {
+  let at = 0
+  while (at < text.length) {
+    REF_AT.lastIndex = at
+    const match = REF_AT.exec(text)
+    if (match) {
+      yield match
+      at = REF_AT.lastIndex
+      continue
+    }
+    at += 1
+    while (at < text.length && REPO_CHAR.test(text[at] ?? '') && REPO_CHAR.test(text[at - 1] ?? '')) {
+      if (innerReferenceStart(text, at)) break
+      at += 1
+    }
+  }
+}
+
 export function linkedIssues(title: string, body: string, prUrl: string): LinkedIssue[] {
   const own = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\//.exec(prUrl)?.[1]?.toLowerCase()
   const text = `${title}\n${body}`.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`\n]*`/g, ' ')
   const found = new Map<string, LinkedIssue>()
-  for (const m of text.matchAll(REF)) {
+  for (const m of issueReferences(text)) {
     const closes = Boolean(m[1] ?? m[4])
     const repoRaw = m[2] ?? m[5]
     const number = Number(m[3] ?? m[6])

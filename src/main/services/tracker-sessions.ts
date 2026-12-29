@@ -17,6 +17,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { withoutFinalSlashes } from '../../shared/slash-edges'
 import { netFetch } from './network'
 import { writeFresh } from './task-files'
 
@@ -164,7 +165,7 @@ export function assertActivityTextWithinLimit(text: string): string {
 }
 
 function normalizeBase(baseUrl: string): string {
-  return baseUrl.replace(/\/+$/, '')
+  return withoutFinalSlashes(baseUrl)
 }
 
 export class TrackerRefusal extends Error {

@@ -106,6 +106,7 @@ import { plural } from '../lib/format'
 import type { WorkRecordMode } from '@shared/work-record'
 import { validModelName } from '@shared/preferences'
 import { SETTLE_DAYS } from '@shared/session-settle'
+import { withoutFinalSlashes } from '@shared/slash-edges'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { Checkbox, Input, SearchField, Select } from '@skribly/ui/forms'
@@ -188,7 +189,7 @@ const KINDS: Record<
     urlHint:
       'Skribly Tracker jest w drodze, a wersja hostowana będzie pod adresem tracker.skribly.pl. Do tego czasu połącz Jira, GitHub, GitLab, Linear albo Redmine.',
     token: 'Skribly Tracker → Profil → Tokeny API → Utwórz token (odczyt i zapis). Token pokazuje się raz.',
-    tokenUrl: (url) => `${(url || 'http://localhost:8100').replace(/\/+$/, '')}/profile#tokens`
+    tokenUrl: (url) => `${withoutFinalSlashes(url || 'http://localhost:8100')}/profile#tokens`
   },
   jira: {
     label: 'Jira',
@@ -208,7 +209,7 @@ const KINDS: Record<
     urlHint: 'Adres strony głównej Redmine, bez /issues na końcu.',
     token:
       'Redmine → Moje konto → Klucz dostępu do API → Pokaż. Jeśli go nie ma, administrator musi włączyć REST API (Administracja → Ustawienia → API).',
-    tokenUrl: (url) => (/^https?:\/\/./.test(url) ? `${url.replace(/\/+$/, '')}/my/account` : undefined)
+    tokenUrl: (url) => (/^https?:\/\/./.test(url) ? `${withoutFinalSlashes(url)}/my/account` : undefined)
   },
   github: {
     label: 'GitHub',
@@ -227,7 +228,7 @@ const KINDS: Record<
     url: 'https://gitlab.com',
     urlHint: 'Puste = gitlab.com. Własna instancja: np. https://gitlab.firma.pl.',
     token: 'GitLab → Preferences → Access tokens → Add new token z zakresem read_api.',
-    tokenUrl: (url) => `${(url || 'https://gitlab.com').replace(/\/+$/, '')}/-/user_settings/personal_access_tokens`
+    tokenUrl: (url) => `${withoutFinalSlashes(url || 'https://gitlab.com')}/-/user_settings/personal_access_tokens`
   },
   linear: {
     label: 'Linear',

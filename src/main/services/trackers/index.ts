@@ -24,6 +24,7 @@ import type {
   TrackerOption,
   TrackerProject
 } from '@shared/types'
+import { withoutFinalSlashes, withoutOuterSlashes } from '../../../shared/slash-edges'
 import { LEGACY_TRACKER_KIND } from '../../legacy'
 import { getSecret, hasSecret, readJson, setSecret, writeJson } from '../../store'
 import { git } from '../git'
@@ -109,12 +110,10 @@ export async function saveAccount(input: TrackerAccountInput): Promise<TrackerAc
     id,
     kind: currentKind(input.kind),
     name: input.name || input.kind,
-    url: (input.url || (Object.hasOwn(defaults, input.kind) ? defaults[input.kind] : '')).replace(/\/+$/, ''),
+    url: withoutFinalSlashes(input.url || (Object.hasOwn(defaults, input.kind) ? defaults[input.kind] : '')),
     user: input.user,
     hasSecret: false,
-    ...(input.scope?.length
-      ? { scope: input.scope.map((x) => x.trim().replace(/^\/+|\/+$/g, '')).filter(Boolean) }
-      : {})
+    ...(input.scope?.length ? { scope: input.scope.map((x) => withoutOuterSlashes(x.trim())).filter(Boolean) } : {})
   }
   if (input.secret) await setSecret(`tracker:${id}`, input.secret)
   const current = input.secret ? readJson<TrackerAccount[]>('trackers', []) : all

@@ -144,13 +144,19 @@ const ASKING = new Set(
   )
 )
 
+const withoutQuestionMarks = (word: string): string => {
+  let end = word.length
+  while (end > 0 && '?:,.'.includes(word.charAt(end - 1))) end -= 1
+  return word.slice(0, end)
+}
+
 export function questionShape(question: string): string {
   return question
     .replace(/"[^"]*"|'[^']*'|`[^`]*`|«[^»]*»|“[^”]*”/g, GAP)
     .split(/\s+/)
     .filter(Boolean)
     .map((word) => {
-      const plain = word.replace(/[?:,.]+$/, '')
+      const plain = withoutQuestionMarks(word)
       return ASKING.has(plain.toLowerCase()) ? word : GAP + word.slice(plain.length)
     })
     .join(' ')

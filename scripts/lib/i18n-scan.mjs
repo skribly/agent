@@ -54,7 +54,9 @@ const PROSE = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]|(?:^|\()(?:np\. |puste = )
 const withoutProse = (s) => (PROSE.test(s) ? s.replace(PROSE_SIGN, ',') : s)
 const looksPolish = (s) => {
   if (!/[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]/.test(s)) return false
-  const word = s.replace(/[:.…]+$/, '')
+  let end = s.length
+  while (end > 0 && ':.…'.includes(s.charAt(end - 1))) end -= 1
+  const word = s.slice(0, end)
   if (
     /^[\w.\-/\\@:#~=]+$/.test(word) &&
     !/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(word) &&

@@ -58,6 +58,80 @@ const PYTHON: Array<[string, RegExp]> = [
   ['pytest', /^pytest$/i]
 ]
 
+const DETECT_LINE_END = /[\n\r\u2028\u2029]/
+const DETECT_SPACE = /\s/
+const DETECT_KEY = /[\w-]/
+const DETECT_WORD = /\w/
+
+const pythonArrays = (text: string): string[] => {
+  const arrays: string[] = []
+  let at = 0
+  while (at < text.length) {
+    while (at < text.length && DETECT_SPACE.test(text[at] ?? '')) at += 1
+    if (at >= text.length) break
+    if (DETECT_KEY.test(text[at] ?? '')) {
+      const start = at
+      while (at < text.length && DETECT_KEY.test(text[at] ?? '')) at += 1
+      if (
+        at === start + 'optional-dependencies'.length &&
+        text.startsWith('optional-dependencies.', start) &&
+        DETECT_WORD.test(text[at + 1] ?? '')
+      ) {
+        at += 1
+        while (at < text.length && DETECT_WORD.test(text[at] ?? '')) at += 1
+      }
+      let crossed = false
+      while (at < text.length && DETECT_SPACE.test(text[at] ?? '')) {
+        if (DETECT_LINE_END.test(text[at] ?? '')) crossed = true
+        at += 1
+      }
+      if (text[at] === '=') {
+        at += 1
+        crossed = false
+        while (at < text.length && DETECT_SPACE.test(text[at] ?? '')) {
+          if (DETECT_LINE_END.test(text[at] ?? '')) crossed = true
+          at += 1
+        }
+        if (text[at] === '[') {
+          const close = text.indexOf(']', at + 1)
+          if (close < 0) break
+          arrays.push(text.slice(at + 1, close))
+          at = close + 1
+          crossed = false
+        }
+      }
+      if (crossed) continue
+    }
+    while (at < text.length && !DETECT_LINE_END.test(text[at] ?? '')) at += 1
+    at += 1
+  }
+  return arrays
+}
+
+const hasRails = (gemfile: string): boolean => {
+  let at = gemfile.indexOf('gem')
+  while (at >= 0) {
+    let start = at
+    while (
+      start > 0 &&
+      DETECT_SPACE.test(gemfile[start - 1] ?? '') &&
+      !DETECT_LINE_END.test(gemfile[start - 1] ?? '')
+    ) {
+      start -= 1
+    }
+    if (start === 0 || DETECT_LINE_END.test(gemfile[start - 1] ?? '')) {
+      let next = at + 3
+      while (next < gemfile.length && DETECT_SPACE.test(gemfile[next] ?? '')) next += 1
+      if (next > at + 3) {
+        const rest = gemfile.slice(next, next + 7)
+        if (/^["']rails["']$/.test(rest)) return true
+      }
+    }
+    at = gemfile.indexOf('gem', at + 1)
+  }
+  return false
+}
+
 export function pythonPackages(pyproject: string | undefined, requirements: string | undefined): string[] {
   const names = new Set<string>()
   const add = (spec: string) => {
@@ -66,8 +140,8 @@ export function pythonPackages(pyproject: string | undefined, requirements: stri
   }
   for (const line of (requirements ?? '').split(/\r?\n/)) if (!/^\s*(#|-)/.test(line)) add(line)
   const text = pyproject ?? ''
-  for (const m of text.matchAll(/^\s*(?:dependencies|optional-dependencies\.\w+|[\w-]+)\s*=\s*\[([^\]]*)\]/gm)) {
-    for (const s of m[1].matchAll(/["']([^"']+)["']/g)) add(s[1])
+  for (const array of pythonArrays(text)) {
+    for (const s of array.matchAll(/["']([^"']+)["']/g)) add(s[1])
   }
   let inPoetry = false
   for (const line of text.split(/\r?\n/)) {
@@ -158,7 +232,7 @@ export function detectTechnologies(root: string): Technology[] {
   const gemfile = read(root, 'Gemfile')
   if (gemfile !== undefined) {
     add('ruby', 'Gemfile')
-    if (/^\s*gem\s+["']rails["']/m.test(gemfile)) add('rails', 'Gemfile: rails')
+    if (hasRails(gemfile)) add('rails', 'Gemfile: rails')
   }
 
   const pom = read(root, 'pom.xml')
@@ -177,5 +251,9 @@ export function detectTechnologies(root: string): Technology[] {
     add('docker', exists('Dockerfile') ? 'Dockerfile' : 'docker-compose.yml')
   }
 
-  return [...found].map(([id, evidence]) => ({ id, name: technologyName(id), evidence }))
+  return [...found].map(([id, evidence]) => ({
+    id,
+    name: technologyName(id),
+    evidence
+  }))
 }

@@ -92,17 +92,19 @@ export function insidePlugin(file: string): boolean {
   return file.split('/').every((part) => part !== '..' && part !== '.' && part !== '')
 }
 
-export const foldPart = (part: string): string =>
-  part
-    .normalize('NFC')
-    .toLowerCase()
-    .replace(/[. ]+$/, '')
+const withoutFinal = (value: string, characters: string): string => {
+  let end = value.length
+  while (end > 0 && characters.includes(value.charAt(end - 1))) end -= 1
+  return value.slice(0, end)
+}
+
+export const foldPart = (part: string): string => withoutFinal(part.normalize('NFC').toLowerCase(), '. ')
 
 export const foldPath = (file: string): string => file.split('/').map(foldPart).join('/')
 
 export function underPath(file: string, folder: string): boolean {
   const wanted = foldPath(file)
-  const base = foldPath(folder.replace(/\/+$/, ''))
+  const base = foldPath(withoutFinal(folder, '/'))
   return wanted === base || wanted.startsWith(`${base}/`)
 }
 

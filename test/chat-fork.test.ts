@@ -31,3 +31,18 @@ describe('chat fork', () => {
     expect(forkTitle('  ')).toBe('Rozwidlenie')
   })
 })
+
+describe('forkTitle with long titles', () => {
+  it('replaces an existing fork suffix in any case and keeps other suffixes', () => {
+    expect(forkTitle('Auth  (ROZWIDLENIE)  ')).toBe('Auth (rozwidlenie)')
+    expect(forkTitle('Auth(rozwidlenie)')).toBe('Auth(rozwidlenie) (rozwidlenie)')
+    expect(forkTitle('(rozwidlenie)')).toBe('(rozwidlenie) (rozwidlenie)')
+  })
+
+  it('reads a title with many spaces quickly', () => {
+    const title = `a${' '.repeat(40_000)}b`
+    const started = Date.now()
+    expect(forkTitle(title)).toBe(`${title} (rozwidlenie)`)
+    expect(Date.now() - started).toBeLessThan(1000)
+  })
+})
