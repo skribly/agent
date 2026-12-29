@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- Technology detection reads Python dependency lists and Rails declarations in linear time.
 - Pull requests find linked issues in linear time.
 - Tracker repository keys are split into a repository and a number in linear time.
 - Pull request and merge request addresses are found in linear time.
