@@ -115,10 +115,46 @@ export function markdownToAdf(markdown: string): AdfNode & { version: number } {
 const NUL = String.fromCharCode(0)
 const NUL_PATTERN = new RegExp(NUL, 'g')
 
+const isWikiLinkSpace = (char: string): boolean => /\s/.test(char)
+
+function wikiLinks(text: string): string {
+  const parts: string[] = []
+  let copied = 0
+  let at = text.indexOf('[')
+  let runStart = -1
+  let runEnd = -1
+  while (at >= 0) {
+    const close = text.indexOf(']', at + 1)
+    if (close < 0) break
+    let next = close + 1
+    if (close > at + 1 && text[close + 1] === '(') {
+      const start = close + 2
+      let prefix = 0
+      if (text.startsWith('https://', start)) prefix = 'https://'.length
+      else if (text.startsWith('http://', start)) prefix = 'http://'.length
+      if (prefix > 0) {
+        if (!(runStart >= 0 && start >= runStart && start <= runEnd)) {
+          runStart = start
+          runEnd = start
+          while (runEnd < text.length && text[runEnd] !== ')' && !isWikiLinkSpace(text[runEnd])) runEnd += 1
+        }
+        if (runEnd > start + prefix && text[runEnd] === ')') {
+          parts.push(text.slice(copied, at), `[${text.slice(at + 1, close)}|${text.slice(start, runEnd)}]`)
+          copied = runEnd + 1
+          next = copied
+          runStart = -1
+        }
+      }
+    }
+    at = text.indexOf('[', next)
+  }
+  if (copied === 0) return text
+  parts.push(text.slice(copied))
+  return parts.join('')
+}
+
 const inline = (t: string) =>
-  t
-    .replace(/`([^`]+)`/g, '{{$1}}')
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '[$1|$2]')
+  wikiLinks(t.replace(/`([^`]+)`/g, '{{$1}}'))
     .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (_m, a, b) => `${NUL}${a ?? b}${NUL}`)
     .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1_$2_')
     .replace(/~~([^~]+)~~/g, '-$1-')
