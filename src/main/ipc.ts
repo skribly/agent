@@ -58,6 +58,7 @@ import { costSummary, refreshEcbRates } from './services/cost'
 import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
 import { commitDiff, commitFiles } from './services/commit-diff'
+import { browserPick } from './services/page-pick'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
 import { HOOK_AGENTS } from '@shared/agent-hooks'
 import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
@@ -980,6 +981,7 @@ const handlers: Api = {
   historySearch: async (filter) => historySearch(filter),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
+  browserPick,
   shotSave: async (projectId, dataUrl) => {
     if (typeof dataUrl !== 'string') throw new Error('Niepoprawne dane obrazu.')
     const base = projectId ? path.join(getProject(projectId).path, PROJECT_DIR, 'shots') : path.join(dataDir(), 'shots')

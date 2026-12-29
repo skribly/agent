@@ -1393,6 +1393,49 @@ kbd {
   border: 0;
   display: flex;
 }
+.browser-frame:has(> .browser-pick-layer) {
+  position: relative;
+}
+.browser-pick-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: crosshair;
+  touch-action: none;
+}
+.browser-pick-layer:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.browser-pick-box {
+  position: absolute;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 1px var(--sk-surface);
+  pointer-events: none;
+}
+.browser-pick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--panel);
+}
+.browser-pick .grow {
+  min-width: 0;
+}
+.browser-pick output {
+  display: block;
+  min-height: 1.4em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .theme-swipe p {
   margin: 0;

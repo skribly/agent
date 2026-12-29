@@ -21,6 +21,7 @@ import {
   CopyPlus,
   Laptop,
   Monitor,
+  MousePointerClick,
   Plus,
   RotateCw,
   Search,
@@ -33,10 +34,13 @@ import {
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { isFindKey } from '@shared/browser-find'
 import { browserAddress } from '@shared/browser-search'
+import { quoteMark, type PageMark } from '@shared/page-pick'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import { BrowserFind } from '../components/BrowserFind'
 import { ImageAnnotate } from '../components/ImageAnnotate'
 import { Modal } from '../components/ui'
+import { BrowserPick } from '../components/BrowserPick'
+import { quoteInDock } from '../components/code/quote'
 import { tr } from '../i18n/current'
 import { Segmented } from '@skribly/ui/navigation'
 import { keepGuestUnzoomed } from '../lib/accessibility'
@@ -166,7 +170,7 @@ function TabView({
 const POPUPS = { allowpopups: 'true' } as object
 
 export default function Browser() {
-  const { projects, projectId, info, browserOpen, settings, set } = useApp()
+  const { projects, projectId, info, browserOpen, settings, set, toast } = useApp()
   const project = projects.find((p) => p.id === projectId)
   const [tabs, setTabs] = useState<Tab[]>(() => {
     const saved = load()
@@ -179,6 +183,9 @@ export default function Browser() {
   const [device, setDevice] = useState<Device>('full')
   const [menu, setMenu] = useState(false)
   const [share, setShare] = useState(false)
+  const [pickTab, setPickTab] = useState('')
+  const [picked, setPicked] = useState<{ mark: PageMark; src: string }>()
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null)
   const [shotSrc, setShotSrc] = useState<string | undefined>()
   const [findTab, setFindTab] = useState('')
   const findField = useRef<HTMLInputElement>(null)
@@ -310,6 +317,19 @@ export default function Browser() {
       await navigator.clipboard.writeText(file).catch(() => undefined)
       return file
     }, 'Zrzut zapisany w .skribly/shots — ścieżka jest w schowku, wklej ją agentowi.')
+
+  if (pickTab && pickTab !== active.id) setPickTab('')
+  const startPick = () => {
+    if (!projectId) return toast('info', 'Wybierz projekt, do którego rozmowy trafi element strony.')
+    setPickTab(pickTab ? '' : active.id)
+  }
+  const attachPicked = (dataUrl: string) =>
+    void attempt(async () => {
+      if (!projectId || !picked) return
+      quoteInDock(projectId, quoteMark(picked.mark, await api.shotSave(projectId, dataUrl)))
+      setPicked(undefined)
+      setPickTab('')
+    })
 
   const width = (DEVICES.find((d) => d.value === device) ?? DEVICES[0]).width
   const port = info?.cdpEndpoint
@@ -450,6 +470,11 @@ export default function Browser() {
         <IconButton label="Zrzut ekranu dla agenta" size="sm" onPress={() => void shot()}>
           <Camera />
         </IconButton>
+        {!isDemo && (
+          <IconButton label="Wskaż element na stronie" size="sm" onPress={startPick}>
+            <MousePointerClick />
+          </IconButton>
+        )}
         <IconButton
           label="Audyt WCAG / SEO tej strony"
           size="sm"
@@ -470,7 +495,7 @@ export default function Browser() {
       )}
 
       <div className="browser-stage">
-        <div className="browser-frame" style={{ width, maxWidth: '100%' }}>
+        <div className="browser-frame" ref={setFrame} style={{ width, maxWidth: '100%' }}>
           {isDemo ? (
             active.kind === 'preview' ? (
               <iframe src={active.url} title="Podgląd" sandbox="allow-scripts allow-forms allow-popups allow-modals" />
@@ -491,6 +516,23 @@ export default function Browser() {
         </div>
       </div>
 
+      {pickTab === active.id && frame && (
+        <BrowserPick
+          key={active.id}
+          page={wv}
+          frame={frame}
+          onPick={(mark, src) => setPicked({ mark, src })}
+          onClose={() => setPickTab('')}
+        />
+      )}
+      {picked && (
+        <ImageAnnotate
+          title={tr('Oznacz i dołącz do rozmowy')}
+          src={picked.src}
+          onClose={() => setPicked(undefined)}
+          onSave={attachPicked}
+        />
+      )}
       {share && (
         <Modal title="Przeglądarka dla agentów" onClose={() => setShare(false)}>
           {port ? (

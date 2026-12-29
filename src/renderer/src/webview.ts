@@ -21,6 +21,15 @@ export interface WebviewElement extends HTMLElement {
   closeDevTools(): void
   isDevToolsOpened(): boolean
   capturePage(): Promise<{ toDataURL(): string }>
+  getWebContentsId(): number
+  sendInputEvent(event: {
+    type: 'mouseWheel'
+    x: number
+    y: number
+    deltaX: number
+    deltaY: number
+    canScroll: boolean
+  }): Promise<void>
   setZoomFactor(factor: number): void
   getWebContentsId(): number
   findInPage(text: string, options?: { forward?: boolean; findNext?: boolean }): number

@@ -9057,6 +9057,9 @@ export const mockApi: Api = {
       recent: recent.toSorted((a, b) => b.date.localeCompare(a.date)).slice(0, 10)
     }
   },
+  async browserPick() {
+    return undefined
+  },
   async shotSave(projectId) {
     await tick()
     const base = projectId ? `${getProject(projectId).path}/.skribly/shots` : `${DATA_DIR}/shots`

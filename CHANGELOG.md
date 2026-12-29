@@ -35,6 +35,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Search in the messages of past sessions.** **Search in messages** in the session history also finds a session by words you or the agent wrote in it, and shows the part of the message with the hit, with keys masked. It is off until you turn it on. The app reads the files of the listed sessions during the search only, newest first and within a limit, and keeps no index.
 - **Drop files on a session.** Files dragged from the computer onto a session in the sidebar of the Agents view open that session and are attached to its composer. An agent in a terminal gets their paths on its input line.
 - **Find on a page in the browser.** Ctrl/⌘+F in a tab of the built-in browser, or the search button in its toolbar, opens a find bar that counts and marks the matches on the page, frames included. Enter and Shift+Enter step through them, and a page that loads again is searched again.
+- **Pick an element on a page for the chat.** The pointer button in the toolbar of the built-in browser lets you click an element of the page or drag over a region, mark the picture, and put both into the composer: the address, the selector, the size, the text and the path of the picture. It works from the keyboard too, and nothing on the page is clicked. A key in the text of the page becomes a reference, as in a paste.
 
 ### Fixed
 
