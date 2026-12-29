@@ -901,13 +901,66 @@ function stripCode(text) {
   return text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, '').replace(/`[^`\n]*`/g, '')
 }
 
+// Reads the links of a Markdown file in one pass, also when many brackets are not closed.
+const LINK_WHITE_SPACE = /\s/
+
+function forward(text, test) {
+  let from = -1
+  let found = -1
+  return (index) => {
+    if (from >= 0 && index >= from && (found === text.length || index <= found)) return found
+    from = index
+    let at = index
+    while (at < text.length && !test(text[at])) at += 1
+    found = at
+    return at
+  }
+}
+
+const isLabelEnd = (char) => char === ']' || char === '\n'
+const isNotSpace = (char) => !LINK_WHITE_SPACE.test(char)
+const isTokenEnd = (char) => char === ')' || char === '>' || LINK_WHITE_SPACE.test(char)
+const isQuote = (char) => char === '"'
+
+function* markdownLinks(text) {
+  const labelEnd = forward(text, isLabelEnd)
+  const nonSpace = forward(text, isNotSpace)
+  const tokenEnd = forward(text, isTokenEnd)
+  const quote = forward(text, isQuote)
+  let open = text.indexOf('[')
+  while (open >= 0) {
+    const close = labelEnd(open + 1)
+    if (close >= text.length) return
+    let next = close + 1
+    if (text[close] === ']' && text[close + 1] === '(') {
+      let begin = nonSpace(close + 2)
+      if (text[begin] === '<' && begin + 1 < text.length && !isTokenEnd(text[begin + 1])) begin += 1
+      const end = tokenEnd(begin)
+      if (end > begin) {
+        let at = text[end] === '>' ? end + 1 : end
+        const after = nonSpace(at)
+        let valid = true
+        if (after > at && text[after] === '"') {
+          const ending = quote(after + 1)
+          if (ending >= text.length) valid = false
+          else at = nonSpace(ending + 1)
+        } else at = after
+        if (valid && text[at] === ')') {
+          yield text.slice(begin, end)
+          next = at + 1
+        }
+      }
+    }
+    open = text.indexOf('[', next)
+  }
+}
+
 function checkLinks(dir, problems) {
   const files = []
   markdownFiles(dir, files)
   for (const file of files) {
     const text = stripCode(read(file))
-    for (const match of text.matchAll(/\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
-      const target = match[1]
+    for (const target of markdownLinks(text)) {
       if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(target)) continue
       const path = decodeURIComponent(target.split('#')[0].split('?')[0])
       if (path === '') continue
