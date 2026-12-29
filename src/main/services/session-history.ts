@@ -17,8 +17,8 @@
  *   list was read still stops it. Its messages go to the renderer for display in a chat;
  *   they are never logged and never sent anywhere.
  * - historySearch looks for words in the messages of the listed sessions (history-search.ts), when the person searches in
- *   messages in the history window. It keeps to the agents with consent at the time of the search, and a new search stops
- *   the one before it, so an empty query only stops it.
+ *   messages in the history window. It keeps to the agents with consent at the time of the search and leaves out the
+ *   archived sessions; a new search stops the one before it, so an empty query only stops it.
  * - historyList asks once per agent before it first reads that agent's files, and skips an agent without consent.
  * Tests build their own roots on a made-up home folder and call listSessions, so they never hit that question.
  */
@@ -52,6 +52,7 @@ import type { HistoryConsent } from '@shared/history-consent'
 import { ensureHistoryConsent, getHistoryConsent } from './history-consent'
 import { parseTranscript, type TranscriptMessage } from '@shared/history-import'
 import { searchFiles, type SearchFile } from './history-search'
+import { withoutArchived } from './session-archive'
 import { getSettings } from './settings'
 import { claudeRoots, codexRoots, copilotRoots, usageSessionTotals } from './usage'
 
@@ -409,7 +410,9 @@ export async function historySearch(filter: HistoryFilter): Promise<HistorySearc
   searching = run
   const terms = searchTerms(filter?.query)
   if (!terms.length) return { matches: [], searched: 0, total: 0 }
-  return searchFiles(searchTargets(last, lastFiles, filter, getHistoryConsent()), terms, { signal: run.signal })
+  return searchFiles(searchTargets(withoutArchived(last), lastFiles, filter, getHistoryConsent()), terms, {
+    signal: run.signal
+  })
 }
 
 export function transcriptOf(

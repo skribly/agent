@@ -152,5 +152,6 @@ export function undoPark(before: SessionPark | undefined, patch: SessionParkPatc
   if (patch.settledAt !== undefined) undo.settledAt = before?.settledAt ?? null
   if (patch.group !== undefined) undo.group = before?.group ?? null
   if (patch.label !== undefined) undo.label = before?.label ?? null
+  if (patch.order !== undefined) undo.order = before?.order ?? null
   return undo
 }

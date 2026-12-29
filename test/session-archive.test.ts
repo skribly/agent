@@ -117,6 +117,7 @@ describe('taking a session action back', () => {
     ['an unpin', { pinned: true, label: 'docs' }, { pinned: false }],
     ['the first snooze', undefined, { snoozeUntil: 'forever' }],
     ['a longer snooze over a shorter one', { snoozeUntil: 5000 }, { snoozeUntil: 'forever' }],
+    ['a place in the list', { order: 2, label: 'docs' }, { order: null }],
     ['a settle of a pinned session', { pinned: true, group: 'release' }, { settledAt: 7000 }]
   ])('restores the record as it was before %s', (_name, before, patch) => {
     const parks: SessionParks = before ? { s: before } : {}

@@ -62,6 +62,13 @@ describe('addToMain', () => {
     expect(useChats.getState().focusId).toBe('main')
   })
 
+  it('does nothing while the main chat is in the archive, which takes no message', () => {
+    useChats.setState({ chats: [chat('main', { dock: true, archived: { at: 1 } }), side] })
+    addToMain('side', 'Two causes')
+    expect(useChats.getState().composerInsert).toBeUndefined()
+    expect(useApp.getState().view).toBe('code')
+  })
+
   it('does nothing without a main chat or without a text', () => {
     useChats.setState({ chats: [side, chat('other')] })
     addToMain('side', 'Two causes')

@@ -2,7 +2,7 @@
  * The way back from a side chat (src/shared/side-chat.ts): a button on a finished answer puts it as a quote into the
  * message field of the main chat and shows that chat, in the agent panel or in its pane, with the caret after the quote.
  * Nothing is sent, so the person can cut the quote, add a comment or drop it. There is no button once the main chat is
- * closed.
+ * closed or in the archive.
  */
 import { MessageSquarePlus } from 'lucide-react'
 import { sideResult } from '@shared/side-chat'
@@ -13,7 +13,7 @@ import { useChats, type Chat } from '../store/chats'
 
 const mainOf = (chats: Chat[], sideId: string): Chat | undefined => {
   const of = chats.find((c) => c.id === sideId)?.side?.of
-  return of === undefined ? undefined : chats.find((c) => c.id === of)
+  return of === undefined ? undefined : chats.find((c) => c.id === of && !c.archived)
 }
 
 export function addToMain(sideId: string, answer: string): void {
