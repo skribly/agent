@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- Recognised window text removes final spaces and tabs in one pass from the end of each line.
 - Suggested messages and short titles remove surrounding quotes and marks in one pass from both ends.
 - The translation scanner removes final punctuation in one pass from the end.
 - Plugin paths and the extension guard remove final dots, spaces and slashes in one pass from the end.

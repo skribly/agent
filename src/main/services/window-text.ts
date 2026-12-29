@@ -107,12 +107,18 @@ export function engineCall(deps: TextDeps, image: string): EngineCall | undefine
   return undefined
 }
 
+const withoutFinalSpaces = (line: string): string => {
+  let end = line.length
+  while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) end -= 1
+  return line.slice(0, end)
+}
+
 export function cleanText(stdout: string): string {
   return stdout
     .replace(/^\uFEFF/, '')
     .replace(/\r\n?/g, '\n')
     .split('\n')
-    .map((line) => maskText(line.replace(/[ \t]+$/g, '')))
+    .map((line) => maskText(withoutFinalSpaces(line)))
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
