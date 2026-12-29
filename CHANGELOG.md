@@ -30,6 +30,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Move a chat to another project.** A button in the header of a chat lists the other projects and moves the chat there with its messages. The agent starts in the new project's folder and gets the earlier turns with the next message.
 - **Bring a result of a side chat into the main conversation.** **Add to the main conversation** under an answer of a side chat puts the answer as a quote into the message field of the main conversation and shows that conversation, in the agent panel or in its pane. Nothing is sent until you send it.
 - **Search in the messages of past sessions.** **Search in messages** in the session history also finds a session by words you or the agent wrote in it, and shows the part of the message with the hit, with keys masked. It is off until you turn it on. The app reads the files of the listed sessions during the search only, newest first and within a limit, and keeps no index.
+- **Drop files on a session.** Files dragged from the computer onto a session in the sidebar of the Agents view open that session and are attached to its composer. An agent in a terminal gets their paths on its input line.
 
 ### Fixed
 

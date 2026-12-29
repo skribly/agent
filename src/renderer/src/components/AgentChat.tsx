@@ -96,6 +96,7 @@ import { useFollowEnd } from '../lib/chat-scroll'
 import { fitAbove } from '../lib/fit'
 import { formatShortcut } from '../lib/shortcuts'
 import { useTurnJump } from '../lib/chat-turns'
+import { useWaitingFiles } from '../store/composer-files'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
 import { otherChatUsesTree, userTurns } from '@shared/chat-rewind'
@@ -837,6 +838,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
             : 'Plik jest za duży, żeby go dołączyć (limit 25 MB). Do szkicu trafiła jego ścieżka.'
         )
     })
+  useWaitingFiles(chat.id, addFiles)
   const refreshStashes = () =>
     void api
       .chatStashList()

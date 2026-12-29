@@ -49,6 +49,18 @@ ones at the bottom, each in their own chosen order, and a new session is added a
 a group goes to the end of its new list. **Restore the default order** in the same menu forgets the order of that list.
 The overview of all agents keeps its own order: the sessions that need you first.
 
+## Give files to a session from its row
+
+Drag files or a folder from the computer onto a session in the sidebar of the Agents view. The session opens and gets
+them, also when its pane was not on screen:
+
+- a chat attaches them to its composer, as if they were dropped there,
+- an ACP agent gets their paths in its message field,
+- an agent in a terminal gets their paths on its input line, without Enter. While it starts or waits for your answer the
+  app adds nothing and says so.
+
+Nothing is sent until you send it. A plain terminal and a session that has ended take no files.
+
 ## Open a session in its own window
 
 Press **Open in its own window** in the header of a pane. The new window shows the terminal of that session (or its ACP

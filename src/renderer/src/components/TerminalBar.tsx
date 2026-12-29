@@ -19,6 +19,7 @@ import type { AgentCommand, AgentId, SessionStats, TerminalInfo } from '@shared/
 import { offerCompact } from '@shared/compact'
 import { RESUME_TEXT, type UsageLimit } from '@shared/usage-limit'
 import { api } from '../lib/api'
+import { pastePaths } from '../lib/paste-paths'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
 import {
@@ -41,9 +42,6 @@ import { useCost } from '../lib/cost'
 import { dateTime } from '../lib/format'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
-
-export const pastePaths = (paths: string[]): string =>
-  `\x1b[200~${paths.map((p) => (/\s/.test(p) ? `"${p}"` : p)).join(' ')} \x1b[201~`
 
 function CommandsPopover({ commands, onRun }: { commands: AgentCommand[]; onRun: (name: string) => void }) {
   const [query, setQuery] = useState('')
