@@ -216,12 +216,14 @@ export function costLabel(agent: string, cost: CostSettings): CostLabel {
 
 export const requestUsd = (cost: CostSettings): number => fromCurrency(cost.copilotRequest, costRate(cost))
 
-export const modelKey = (name: string): string =>
-  name
-    .trim()
-    .toLowerCase()
-    .replace(/\[[^\]]*\]$/, '')
-    .replace(/-\d{8}$/, '')
+function withoutBracketSuffix(name: string): string {
+  if (!name.endsWith(']')) return name
+  const previous = name.lastIndexOf(']', name.length - 2)
+  const open = name.indexOf('[', previous + 1)
+  return open < 0 || open >= name.length - 1 ? name : name.slice(0, open)
+}
+
+export const modelKey = (name: string): string => withoutBracketSuffix(name.trim().toLowerCase()).replace(/-\d{8}$/, '')
 
 export interface PricedModel extends ModelPrice {
   user: string[]
