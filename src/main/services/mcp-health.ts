@@ -66,6 +66,24 @@ const tomlStrings = (raw: string): string[] =>
     m[1] !== undefined ? m[1].replace(/\\(["\\])/g, '$1') : m[2]
   )
 
+const CONFIG_LINE_END = new Set(['\n', '\r', '\u2028', '\u2029'])
+
+const withoutConfigComment = (value: string): string => {
+  let lastEnd = value.length - 1
+  while (lastEnd >= 0 && !CONFIG_LINE_END.has(value[lastEnd] ?? '')) lastEnd -= 1
+  let at = 0
+  while (at < value.length) {
+    if (!/\s/.test(value[at] ?? '')) {
+      at += 1
+      continue
+    }
+    const start = at
+    while (at < value.length && /\s/.test(value[at] ?? '')) at += 1
+    if (at > lastEnd && value[at] === '#') return value.slice(0, start)
+  }
+  return value
+}
+
 export function parseCodexEntry(source: string, name: string): McpEntry | undefined {
   const head = new RegExp(`^mcp_servers\\.(?:"${escapeRe(name)}"|${escapeRe(name)})(?:\\.(env|http_headers))?$`)
   let part: 'main' | 'env' | 'headers' | undefined
@@ -90,7 +108,7 @@ export function parseCodexEntry(source: string, name: string): McpEntry | undefi
     else if (part === 'headers') headers[key] = values[0] ?? ''
     else if (kv[2].startsWith('{')) {
       for (let i = 0; i + 1 < values.length; i += 2) (key === 'http_headers' ? headers : env)[values[i]] = values[i + 1]
-    } else main[key] = kv[2].startsWith('[') ? values : [values[0] ?? kv[2].replace(/\s+#.*$/, '')]
+    } else main[key] = kv[2].startsWith('[') ? values : [values[0] ?? withoutConfigComment(kv[2])]
   }
   if (!found) return undefined
   for (const v of main.env_vars || []) env[v] ??= `\${${v}}`

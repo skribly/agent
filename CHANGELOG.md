@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The server health check removes comments from configuration values in linear time.
 - The diagram view removes comment lines in one pass through the diagram source.
 - The network scanner removes comment lines in one pass through the source.
 - Measurements shorten application paths in stack frames in linear time.
