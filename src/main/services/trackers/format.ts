@@ -179,8 +179,15 @@ export function jiraStarted(date?: string, now = new Date()): string {
 }
 
 export function splitRepoKey(key: string): { repo: string; number: string } | undefined {
-  const m = /^([^\s#]+\/[^\s#]+)#(\d+)$/.exec(key.trim())
-  return m ? { repo: m[1], number: m[2] } : undefined
+  const text = key.trim()
+  const hash = text.indexOf('#')
+  if (hash < 0) return undefined
+  const repo = text.slice(0, hash)
+  const number = text.slice(hash + 1)
+  if (!number || /[^0-9]/.test(number) || /[\s#]/.test(repo)) return undefined
+  const slash = repo.indexOf('/', 1)
+  if (slash < 0 || slash === repo.length - 1) return undefined
+  return { repo, number }
 }
 
 export function parseRemote(remote: string): { host: string; path: string } | undefined {
