@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The GitLab tracker reads the project from an issue address in linear time.
 - The conversion to tracker wiki text reads Markdown links in linear time.
 - The terminal detector recognizes MCP input requests in linear time.
 - The notices generator removes query suffixes from imported packages in linear time.
