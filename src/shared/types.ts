@@ -135,6 +135,7 @@ import type { CostSettings } from './cost'
 import type { WorkRecordMode } from './work-record'
 import type { LimitsRecorderState, PlanLimitsReport, RecorderAction } from './plan-limits'
 import type { HistoryConsent } from './history-consent'
+import type { FolderFix } from './session-folder'
 import type { TranscriptMessage } from './history-import'
 import type { SettleRun } from './project-actions'
 import type { AgentPolicy, PolicySnapshot } from './agent-policy'
@@ -1339,6 +1340,7 @@ export interface Api {
   termWrite(id: string, data: string): Promise<void>
   termResize(id: string, cols: number, rows: number): Promise<void>
   termKill(id: string): Promise<void>
+  termRepairFolder(id: string, fix: FolderFix): Promise<TerminalInfo>
   termBuffer(id: string): Promise<TapePart[]>
   termPreviews(): Promise<TerminalPreview[]>
   termBroadcast(ids: string[], text: string): Promise<void>
@@ -1421,6 +1423,7 @@ export interface Api {
     goal?: string
   }): Promise<string>
   scratchDir(): Promise<string>
+  foldersMissing(folders: string[]): Promise<string[]>
   chatTitle(question: string, answer: string): Promise<string | null>
   scratchClean(inUse: string[]): Promise<number>
   chatSteerState(chatId: string): Promise<{ busy: boolean; injectable: boolean }>

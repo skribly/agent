@@ -7461,6 +7461,15 @@ export const mockApi: Api = {
     await tick()
     return 0
   },
+  async foldersMissing() {
+    return []
+  },
+  async termRepairFolder(id) {
+    const sim = sims.get(id)
+    if (!sim) throw new Error('Terminal został zamknięty.')
+    sim.info.cwdMissing = undefined
+    return { ...sim.info }
+  },
   async scratchDir() {
     await tick()
     return `/demo/scratch/${Date.now().toString(36)}`

@@ -62,6 +62,7 @@ The header of a terminal pane contains, from left to right:
 | ⑂ branch           | the session works in a separate worktree                                        |
 | machine            | the session runs on an SSH machine                                              |
 | **resumed**        | pane restored after a restart                                                   |
+| **folder missing** | the folder is gone; [the pane offers a repair](#when-the-folder-is-gone)        |
 | project            | project name (when there's no worktree)                                         |
 | state badge        | clicking it opens ["Why this state?"](#why-this-state)                          |
 | ⇄                  | [hand off work to another agent](#handing-off-work)                             |
@@ -318,6 +319,27 @@ the window but may not move to that item.
 
 The panes of earlier sessions, not only the ones open at the last quit, are in the [session history](session-history.md).
 
+### When the folder is gone
+
+A worktree can be removed, a disk unplugged or a project renamed while its sessions are still in the app. A terminal pane
+whose folder is gone starts in your home folder, and a chat cannot get an answer. Both show the missing folder and offer
+three ways on:
+
+| Button                           | Terminal pane                                                       | Chat                                                        |
+| -------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Choose another folder…**       | starts again in that folder                                         | goes on in that folder                                      |
+| **Continue without the project** | starts again in an empty folder under the app data folder           | becomes a [chat without a project](#chat-without-a-project) |
+| **Check again**                  | starts again in the restored folder and resumes the agent's session | the offer goes away once the folder is back                 |
+
+- A pane keeps its name, title, pin and label. When its agent is working, the app asks before it starts the pane again.
+- Most agents keep a session with the folder it ran in. In another folder only Codex and Copilot CLI resume it; any other
+  agent starts a new session, and the first line of the pane says so. The old conversation stays in the agent's own
+  history.
+- A chat keeps its messages. In another folder its agent starts a new session and gets the earlier turns with the next
+  message.
+- A folder inside another project of the app moves the session to that project.
+- A chat checks its folder when you open it, when an answer ends and when you come back to the window.
+
 Quitting the app ends all terminal processes. Skribly doesn't keep a background server like tmux does. Continuity
 comes from the agents' native resume and state files (`STATE.md`, `handoff.md`).
 
@@ -516,7 +538,21 @@ the chat to that project's folder and opens the project. The agent's own session
 the next message starts a new session in the project and carries the earlier turns, like a rewound chat. Scratch
 chats stay in the panel's conversation menu, marked _bez projektu_, also while a project is open, so one started
 before you added a project can still be attached. Scratch folders are not removed automatically; **Usuń nieużywane
-foldery szkiców** in the same empty panel removes, after a confirmation, the ones no chat points at any more.
+foldery szkiców** in the same empty panel removes, after a confirmation, the ones no chat and no terminal pane uses any
+more.
+
+### Move a chat to another project
+
+The button with a folder and an arrow in the header of the agent panel, and in the header of a chat pane, lists the other
+projects. Picking one moves the chat to that project's folder with all its messages. The agent's own session belonged to
+the old folder, so the next message starts a new session there and carries the earlier turns. A chat of the panel stays
+open and the app switches to its new project; a chat pane moves to the workspace of that project.
+
+- A chat does not move while its agent answers.
+- Files are not moved, and the git checkpoints of the old repository are dropped, so **Rewind and restore files** is
+  offered again only for messages sent after the move.
+- A terminal session stays in its folder, because the conversation belongs to the running program. To go on elsewhere,
+  [hand its work over](#handing-off-work) or open it as a chat from the [session history](session-history.md).
 
 ## Herdr panel
 

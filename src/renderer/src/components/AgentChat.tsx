@@ -88,6 +88,7 @@ import {
 import type { PullRequestSummary } from '@shared/pull-request'
 import type { PrWatch } from '@shared/pr-watch'
 import { ChatFind } from './ChatFind'
+import { ChatFolderRepair } from './FolderRepair'
 import { GuestProposals, GuestShareButton } from './GuestShare'
 import { api, on } from '../lib/api'
 import { tr } from '../i18n'
@@ -100,6 +101,7 @@ import { attempt, useApp } from '../store/app'
 import { otherChatUsesTree, userTurns } from '@shared/chat-rewind'
 import { sideNote } from '@shared/side-chat'
 import { useLayout } from '../store/layout'
+import { followPane } from '../store/session-folder'
 import { useChats, type Chat, type ChatMessage } from '../store/chats'
 import { plural } from '../lib/format'
 import {
@@ -535,6 +537,7 @@ function ScratchAttach({ chat }: { chat: Chat }) {
           const project = projects.find((p) => p.id === key)
           if (!project) return
           patch(chat.id, attachPatch(project))
+          if (!chat.dock) followPane(chat.id)
           useApp.getState().setProject(project.id)
           useApp.getState().toast('ok', tr('Przypięto czat do projektu {0}.').replace('{0}', project.name))
         }}
@@ -1034,6 +1037,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           })}
         </div>
       )}
+      <ChatFolderRepair chat={chat} />
       {chat.scratch && <ScratchAttach chat={chat} />}
       {mentionItems.length > 0 && (
         <div className="col chat-mention-list" role="listbox" aria-label={tr('Wspomnij')}>

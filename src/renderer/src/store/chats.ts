@@ -230,7 +230,7 @@ export const useChats = create<ChatState>((set, get) => ({
           context: { goal: chat.goal, todos: chat.stats?.todos }
         })
       : chat.side && !chat.sessionId
-        ? sidePrompt(chat.side, prompt)
+        ? sidePrompt(chat.side, withRewindHistory(prompt, talk, replay))
         : withRewindHistory(prompt, talk, replay)
     update(id, (c) => ({
       ...c,

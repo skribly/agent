@@ -20,6 +20,7 @@ import { attempt, useApp } from '../store/app'
 import { regenerateTitle, useChats, type Chat } from '../store/chats'
 import { ChatApproval, ChatComposer, ChatThread } from './AgentChat'
 import { Popover } from './AgentToolbar'
+import { ChatProjectMenu } from './ChatProjectMenu'
 import { InstallButton } from './Install'
 import { AgentAvatar, AGENT_NAMES, Empty, Spinner } from './ui'
 import { api } from '../lib/api'
@@ -246,6 +247,7 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
       <div className="dock-head">
         {chat ? <AgentMenu agent={chat.agent} onPick={changeAgent} disabled={chat.busy} /> : <strong>Agent</strong>}
         <span className="grow" />
+        {chat && <ChatProjectMenu chat={chat} />}
         <HistoryMenu chats={mine} current={chat?.id} onPick={setSelected} />
         <IconButton label="Nowa rozmowa" size="sm" isDisabled={!chat} onPress={() => chat && start(chat.agent)}>
           <Plus size={14} />

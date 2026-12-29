@@ -22,6 +22,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Drag a file out of the app.** A file in the file tree of the Code view can be dragged into the file manager or another app. The other app gets a copy of the file, and the project file stays where it is.
 - **The path of any file that is too large.** A file over 25 MB that you pick, drop or paste in the chat composer is not attached; its path goes into the draft, and the agent can read it there. Before, only a pasted image did that. Files copied in the file manager can now be pasted into the composer, not only images.
 - **Order sessions by hand.** A session in the sidebar of the Agents view can be dragged above or below another one of its list, or moved with Alt+↑ and Alt+↓ or from its menu, and the order stays after a restart. Pinned sessions stay first and snoozed or settled ones last. **Restore the default order** in the same menu forgets the order.
+- **Repair a session whose folder is missing.** A chat or a terminal session whose folder was removed, renamed or unplugged offers to choose another folder, to continue without the project, or to check again once the folder is back. A chat keeps its messages; a terminal pane keeps its name, pin and label and resumes its agent's session where the agent allows it. A message to an agent whose folder is gone now names the folder instead of blaming the agent's program.
+- **Move a chat to another project.** A button in the header of a chat lists the other projects and moves the chat there with its messages. The agent starts in the new project's folder and gets the earlier turns with the next message.
 
 ### Fixed
 

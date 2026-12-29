@@ -15,7 +15,8 @@
  * line, which refuses a prompt with a line break. For Claude Code and Codex that prompt is then sent through standard
  * input instead (stdinPromptArgs), so a multi-line prompt also works with a batch file that is not such a shim.
  * Quitting the app ends a run (children.ts), and such a run never settles: a half answer must not be saved as the result
- * of a pipeline step, so the run stays open on disk and the next start marks it as interrupted.
+ * of a pipeline step, so the run stays open on disk and the next start marks it as interrupted. When the folder of a run
+ * is gone, the system blames the agent's program, so the error is replaced with one that names the folder.
  */
 import { spawn } from 'node:child_process'
 import { withSessionMcp } from '@shared/session-mcp'
@@ -27,6 +28,7 @@ import { effectivePolicy } from './agent-policy'
 import type { AgentId, ChatEvent } from '@shared/types'
 import { TODO_TOOL_NAMES } from '@shared/agent-todos'
 import { isSubagentTool, subagentCall } from '@shared/subagents'
+import fs from 'node:fs'
 import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
 import { listProjects } from './projects'
@@ -289,7 +291,8 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     child.on('error', (err) => {
       clearTimeout(timer)
       dropAbort()
-      reject(err)
+      const gone = (err as NodeJS.ErrnoException).code === 'ENOENT' && !fs.existsSync(opts.cwd)
+      reject(gone ? new Error(`Folder, w którym miał działać agent, już nie istnieje: ${opts.cwd}`) : err)
     })
     child.once('spawn', () => {
       countRun(opts.agent, 1)

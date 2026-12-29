@@ -74,7 +74,7 @@ import { readSkillFindings } from './services/skill-findings'
 import { searchText } from './services/search'
 import { runHeadless } from './services/headless'
 import { canSuggest, nextPromptRequest, parseSuggestion } from '@shared/next-prompt'
-import { SCRATCH_DIR, scratchName, unusedScratch } from '@shared/scratch-chat'
+import { SCRATCH_DIR, unusedScratch } from '@shared/scratch-chat'
 import { shortTextTitle } from './services/short-text'
 import { scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
 import {
@@ -94,6 +94,7 @@ import { attentionSnapshot } from './services/attention'
 import { limitResume } from './services/limit-resume'
 import { listParks, orderSessions, setPark } from './services/session-park'
 import { sessionReopened } from './services/session-settle'
+import { missingFolders, newScratchDir, repairFolder } from './services/session-folder'
 import { closeSessionWindow, openSessionWindow, sessionWindows } from './session-windows'
 import { setVisiblePanes } from './services/notices'
 import {
@@ -471,6 +472,7 @@ const handlers: Api = {
   termWrite: async (id, data) => writeTerminal(id, data),
   termResize: async (id, cols, rows) => resizeTerminal(id, cols, rows),
   termKill: async (id) => (isAcpPaneId(id) ? killAcpPane(id) : killTerminal(id)),
+  termRepairFolder: async (id, fix) => repairFolder(String(id), fix),
   termBuffer: async (id) => terminalBuffer(id),
   termPreviews: async () => terminalPreviews(),
   termBroadcast: async (ids, text) => {
@@ -591,11 +593,8 @@ const handlers: Api = {
     if (!suggestion) throw new Error('Agent nie zaproponował wiadomości.')
     return suggestion
   },
-  scratchDir: async () => {
-    const dir = path.join(dataDir(), SCRATCH_DIR, scratchName(new Date(), Math.random().toString(36).slice(2)))
-    fs.mkdirSync(dir, { recursive: true })
-    return dir
-  },
+  scratchDir: async () => newScratchDir(),
+  foldersMissing: async (folders) => missingFolders(folders),
   chatTitle: async (question, answer) =>
     typeof question === 'string' && typeof answer === 'string' ? shortTextTitle(question, answer) : null,
   scratchClean: async (inUse) => {
@@ -606,7 +605,8 @@ const handlers: Api = {
     } catch {
       return 0
     }
-    const keep = Array.isArray(inUse) ? inUse.filter((p): p is string => typeof p === 'string') : []
+    const asked = Array.isArray(inUse) ? inUse.filter((p): p is string => typeof p === 'string') : []
+    const keep = [...asked, ...listTerminals().map((t) => t.cwd)]
     let removed = 0
     for (const name of unusedScratch(names, keep, root)) {
       const dir = path.join(root, name)
