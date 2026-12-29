@@ -21,7 +21,8 @@ app never reads a file.
 ## Using the list
 
 - **Search** looks in the first line, the folder, the branch, the project name, the agent name and the session id. Every
-  word has to match.
+  word has to match. Text in double quotes is an exact phrase: the words have to appear together and in
+  order, with any run of spaces between them.
 - **Agent** filters the list to one agent. It offers the agents that have sessions.
 - **This project / All projects** limits the list to the project that is open, or shows everything.
 - **Keyboard:** the search box has the focus when the window opens. `↑` and `↓` move through the list, `Ctrl+Home` and
