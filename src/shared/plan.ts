@@ -68,7 +68,23 @@ export interface PlanScan {
 }
 
 const FENCE = /^\s*(`{3,}|~{3,})/
-const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/
+const readHeading = (line: string): [string, string, string] | null => {
+  let at = 0
+  while (at < 3 && line[at] === ' ') at += 1
+  const start = at
+  while (line[at] === '#') at += 1
+  const level = at - start
+  if (level < 1 || level > 6) return null
+  const marks = line.slice(start, at)
+  if (at === line.length) return [line, marks, '']
+  if (line[at] !== ' ' && line[at] !== '\t') return null
+  while (line[at] === ' ' || line[at] === '\t') at += 1
+  let end = line.length
+  while (end > at && (line[end - 1] === ' ' || line[end - 1] === '\t')) end -= 1
+  const text = line.slice(at, end)
+  if (/[\n\r\u2028\u2029]/.test(text)) return null
+  return [line, marks, text]
+}
 const TASK = /^([ \t]*)(?:[-*+]|\d{1,9}[.)])[ \t]+\[([ xX])\](?:[ \t]+(.*))?$/
 const BULLET = /^([ \t]*)(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/
 const QUOTE = /^ {0,3}>/
@@ -77,6 +93,18 @@ const width = (indent: string): number => {
   let n = 0
   for (const c of indent) n += c === '\t' ? 4 - (n % 4) : 1
   return n
+}
+
+const planHeading = (text: string): string => {
+  let hashes = text.length
+  while (hashes > 0 && text[hashes - 1] === '#') hashes -= 1
+  let title = text
+  if (hashes < text.length && hashes > 0 && (text[hashes - 1] === ' ' || text[hashes - 1] === '\t')) {
+    let end = hashes
+    while (end > 0 && (text[end - 1] === ' ' || text[end - 1] === '\t')) end -= 1
+    title = text.slice(0, end)
+  }
+  return title.replace(/^#+$/, '').trim()
 }
 
 export function parsePlan(text: string): ParsedPlan {
@@ -129,12 +157,9 @@ export function parsePlan(text: string): ParsedPlan {
       continue
     }
     indented = false
-    const heading = HEADING.exec(line)
+    const heading = readHeading(line)
     if (heading) {
-      const title = (heading[2] ?? '')
-        .replace(/[ \t]+#+$/, '')
-        .replace(/^#+$/, '')
-        .trim()
+      const title = planHeading(heading[2] ?? '')
       current = { title, level: heading[1].length, line: i + 1, done: 0, open: 0 }
       all.push(current)
       stack = []
