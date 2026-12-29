@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The terminal detector recognizes MCP input requests in linear time.
 - The notices generator removes query suffixes from imported packages in linear time.
 - Codex configuration headers are validated and read in linear time.
 - Technology detection reads Python dependency lists and Rails declarations in linear time.
