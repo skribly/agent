@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The document view removes final line breaks from displayed HTML in one pass from the end.
 - The interface translator finds the final whitespace of translated text in linear time.
 - The server health check removes comments from configuration values in linear time.
 - The diagram view removes comment lines in one pass through the diagram source.

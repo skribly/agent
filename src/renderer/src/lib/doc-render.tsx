@@ -66,6 +66,12 @@ export function decodeEntities(text: string): string {
   })
 }
 
+const withoutFinalNewlines = (text: string): string => {
+  let end = text.length
+  while (end > 0 && text[end - 1] === '\n') end -= 1
+  return text.slice(0, end)
+}
+
 const isComment = (html: string) => /^\s*<!--[\s\S]*-->\s*$/.test(html)
 
 class Slugs {
@@ -272,7 +278,7 @@ function blocks(tokens: Token[] | undefined, ctx: DocContext, slugs: Slugs): Rea
           : h(
               'pre',
               { className: 'doc-raw', title: 'Kod HTML z pliku — pokazany jako tekst, nie uruchamiany.' },
-              h('code', null, t.raw.replace(/\n+$/, ''))
+              h('code', null, withoutFinalNewlines(t.raw))
             )
       default:
         return 'tokens' in t && t.tokens ? h('p', null, ...inline(t.tokens, ctx)) : null
