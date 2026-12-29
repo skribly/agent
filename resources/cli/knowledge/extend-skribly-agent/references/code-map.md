@@ -371,6 +371,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `side-chat.ts`: A side chat on a session: a short parallel chat for a question that should not mix into the main history.
 - `skill-findings.ts`: The findings file of an agent-skills skill run, read as data: `.skribly/findings/<skill>.json`, version 1, the shape of agent-skills `schema/findings.schema.json` (written by the review and security-audit skills).
 - `skill-offer.ts`: Which skills to offer to an agent session: the skills that are on for its project (enabled by hand or fitting the stack and installed, as the agent-skills CLI reports them) but not yet in the place where this agent reads skills.
+- `slash-edges.ts`: Tracker accounts and sessions remove outer slashes from addresses and scopes by reading from both ends.
 - `start-queue.ts`: The pure part of the background start queue: which waiting items may start now, given the limit of concurrent starts.
 - `subagents.ts`: The list of subagents of one session: what each was asked to do, its kind and its state.
 - `system-certs.ts`: Pure helper for the system certificate store: the bundled roots first, then the system's, each certificate once (compared without whitespace differences), so the list stays stable however often it is applied.
