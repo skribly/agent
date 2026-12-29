@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- The title of a forked chat drops an existing fork suffix in linear time, also for a title with many spaces.
 - `check-wording.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the page only once.
 - The HTML preview inserts its Content-Security-Policy in linear time, also for documents with many unclosed head or html tags.
 - `check-standard.mjs` reads the README, the catalog and AGENTS.md in one pass, also when they contain many unclosed image tags, blank lines or spaces.
