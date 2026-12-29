@@ -1953,6 +1953,53 @@ kbd {
 .ag-row:hover {
   background: var(--hover);
 }
+.several-models-on {
+  margin-bottom: 8px;
+}
+.several-models {
+  gap: 8px;
+}
+.several-models fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.several-models legend {
+  font-weight: 600;
+  padding: 0;
+}
+.several-models-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px 12px;
+  max-height: 180px;
+  overflow: auto;
+  margin: 6px 0;
+}
+.several-models-chosen,
+.session-starts {
+  list-style: none;
+  margin: 0;
+}
+.several-models-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+}
+.several-models-chosen li {
+  max-width: 100%;
+}
+.session-starts li {
+  gap: 8px;
+}
+.session-starts li + li {
+  margin-top: 6px;
+}
+.session-starts li[data-state='failed'] > svg {
+  color: var(--danger);
+}
 .ag-row.active {
   box-shadow: inset 2px 0 0 var(--accent);
 }

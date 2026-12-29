@@ -46,12 +46,7 @@ import {
 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { nextWaiting } from '@shared/approval'
-import {
-  allowsEdits,
-  DEFAULT_PERMISSION_MODE,
-  normalizePermissionMode,
-  type PermissionMode
-} from '@shared/permission-mode'
+import { DEFAULT_PERMISSION_MODE, normalizePermissionMode, type PermissionMode } from '@shared/permission-mode'
 import type {
   AgentId,
   DetectionExplain,
@@ -67,6 +62,8 @@ import { PermissionModeSelect } from '../components/PermissionModePicker'
 import { HerdrPanel } from '../components/HerdrPanel'
 import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
 import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
+import { SessionStarts } from '../components/SessionStarts'
+import { SeveralModels } from '../components/SeveralModels'
 import { SessionGroupMenu, SessionGroups } from '../components/SessionGroups'
 import { SessionLabelBadge, SessionLabelFilter, SessionLabelMenu } from '../components/SessionLabels'
 import { canMarkUnread, isUnread, releaseUnread, setUnread } from '../lib/unread'
@@ -87,6 +84,15 @@ import { ChatProjectMenu } from '../components/ChatProjectMenu'
 import { PaneFolderRepair } from '../components/FolderRepair'
 import { STATUS_LABEL, StateChip } from '../components/StateChip'
 import { useMarkSeen } from '../lib/mark-seen'
+import {
+  nextBranch,
+  norm,
+  plansOf,
+  type ModelChoice,
+  type SessionDraft,
+  type SessionMode,
+  type SessionPlan
+} from '../lib/session-plan'
 import { AGENT_NAMES, AgentAvatar, Empty, Modal, RefInput, Spinner } from '../components/ui'
 import { Segmented } from '@skribly/ui/navigation'
 import { api, isMac } from '../lib/api'
@@ -98,6 +104,7 @@ import { attempt, useApp } from '../store/app'
 import { regenerateTitle, useChats, type Chat } from '../store/chats'
 import { useArchive } from '../store/archive'
 import { mayHandOver } from '../store/hand-over'
+import { anyPending, isAgent, openSession, tellFailed, useSessionStarts, type Placement } from '../store/session-starts'
 import { pruneRecent, stepRecent, touchRecent } from '@shared/recent-sessions'
 import { leaves, useLayout, type Dir, type Node, type PaneRef, type TabLayout } from '../store/layout'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
@@ -111,7 +118,6 @@ const focusOnMount = (el: HTMLElement | null) => {
 const PRIORITY: TerminalStatus[] = ['blocked', 'done', 'working', 'starting', 'idle', 'exited']
 
 const roll = (states: TerminalStatus[]): TerminalStatus | undefined => PRIORITY.find((s) => states.includes(s))
-const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
 const kindOf = (t: TerminalInfo): SessionKind => t.agent || t.kind
 
 function useWorkspaces(projects: Project[], worktrees: Record<string, Worktree[]>) {
@@ -130,13 +136,6 @@ function useWorkspaces(projects: Project[], worktrees: Record<string, Worktree[]
   }, [projects, worktrees])
 }
 
-interface Placement {
-  ws?: string
-  tabId?: string
-  target?: string
-  dir?: Dir
-}
-
 function NewSession({
   initial,
   placement,
@@ -148,12 +147,11 @@ function NewSession({
   worktrees: Record<string, Worktree[]>
   onClose: () => void
 }) {
-  const { agents, projects, projectId, refreshTerminals, settings } = useApp()
+  const { agents, projects, projectId, settings } = useApp()
   const updates = useCliUpdates()
-  const openChat = useChats((s) => s.open)
   const layout = useLayout()
   const [kind, setKind] = useState<SessionKind>(initial || agents.find((a) => a.installed)?.id || 'shell')
-  const [mode, setMode] = useState<'terminal' | 'chat' | 'acp'>('terminal')
+  const [mode, setMode] = useState<SessionMode>('terminal')
   const [acpAgent, setAcpAgent] = useState('')
   const placementProject = placement?.ws
     ? projects.find(
@@ -171,81 +169,148 @@ function NewSession({
   const [prompt, setPrompt] = useState('')
   const [permissionMode, setPermissionMode] = useState<PermissionMode>(DEFAULT_PERMISSION_MODE)
   const [busy, setBusy] = useState(false)
+  const [several, setSeveral] = useState(false)
+  const [choices, setChoices] = useState<ModelChoice[]>([])
+  const promptField = useRef<HTMLTextAreaElement>(null)
+  const kept = useRef<PermissionMode>(undefined)
+  const proposed = useRef({ branch: '', from: '' })
+  const going = useRef(false)
+  const open = useRef(true)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
   const info = agents.find((a) => a.id === kind)
   const offer = info && info.installed ? updates[info.id] : undefined
   const proj = projects.find((p) => p.id === project)
   useEffect(() => {
-    setPermissionMode(normalizePermissionMode(proj?.config.defaultPermissionMode, DEFAULT_PERMISSION_MODE))
+    setPermissionMode(
+      kept.current ?? normalizePermissionMode(proj?.config.defaultPermissionMode, DEFAULT_PERMISSION_MODE)
+    )
+    kept.current = undefined
   }, [proj?.id, proj?.config.defaultPermissionMode])
 
-  const start = () =>
-    attempt(async () => {
-      if (!proj) throw new Error('Wybierz projekt.')
-      if ((mode === 'acp' || kind !== 'shell') && !(await mayHandOver(prompt))) return
-      setBusy(true)
+  const agentKind = isAgent(kind)
+  const multi = several && agentKind && mode !== 'acp'
+  const draftOf = (): SessionDraft => {
+    if (!proj) throw new Error('Wybierz projekt.')
+    if (mode === 'acp' && !acpAgent) throw new Error('Wybierz agenta')
+    const wt = wts.find((w) => norm(w.path) === where)
+    return {
+      kind,
+      mode,
+      projectId: proj.id,
+      tree:
+        multi || where === 'new'
+          ? { branch, base: proj.config.baseBranch }
+          : wt
+            ? { path: wt.path, branch: wt.branch }
+            : { path: proj.path },
+      machine: multi ? '' : machine,
+      name: name.trim(),
+      prompt,
+      permissionMode,
+      acpAgent
+    }
+  }
+
+  const nameOk = !name || /^[a-z][a-z0-9_-]{0,31}$/.test(name)
+  const missing = !proj
+    ? 'Wybierz projekt.'
+    : !multi && agentKind && !info?.installed
+      ? 'Wybierz zainstalowanego agenta.'
+      : multi && !(choices.length && prompt.trim())
+        ? 'Wybierz modele i wpisz wiadomość.'
+        : (multi || where === 'new') && !branch.trim()
+          ? 'Wpisz nazwę gałęzi nowego worktree.'
+          : !nameOk
+            ? 'Popraw nazwę sesji: małe litery, cyfry, „-” i „_”, zaczyna się od litery, do 32 znaków.'
+            : ''
+
+  const start = (behind = false) => {
+    if (going.current) return
+    if (missing) return useApp.getState().toast('info', missing)
+    going.current = true
+    setBusy(true)
+    void attempt(async () => {
       try {
-        let cwd = proj.path
-        let worktree: string | undefined
-        if (where === 'new') {
-          const wt = await api.worktreeCreate({
-            projectId: proj.id,
-            branch: branch.trim(),
-            base: proj.config.baseBranch
-          })
-          cwd = wt.path
-          worktree = wt.branch
-        } else if (where !== 'main') {
-          const wt = wts.find((w) => norm(w.path) === where)
-          if (wt) {
-            cwd = wt.path
-            worktree = wt.branch
-          }
+        const draft = draftOf()
+        const branches = async (): Promise<string[]> => {
+          const { local, remote } = await api.gitBranches(draft.projectId)
+          return [
+            ...local,
+            ...remote,
+            ...useSessionStarts.getState().starts.flatMap(({ plan }) => plan.tree.branch ?? [])
+          ]
         }
-        const ws = norm(cwd)
-        const sameWs = placement?.ws === ws
-        if (mode === 'acp') {
-          if (!acpAgent) throw new Error('Wybierz agenta')
-          const t = await api.acpStart({
-            agentId: acpAgent,
-            cwd,
-            projectId: proj.id,
-            worktree,
-            prompt: prompt.trim() || undefined
-          })
-          layout.place({ type: 'term', id: t.id }, ws, sameWs ? placement : undefined)
-          await refreshTerminals()
-        } else if (mode === 'chat' && kind !== 'shell' && !kind.startsWith('custom:')) {
-          const id = openChat({
-            agent: kind as AgentId,
-            cwd,
-            projectId: proj.id,
-            title: name.trim() || AGENT_NAMES[kind],
-            allowEdits: allowsEdits(permissionMode),
-            permissionMode
-          })
-          layout.place({ type: 'chat', id }, ws, sameWs ? placement : undefined)
-          if (prompt.trim()) void useChats.getState().send(id, prompt)
-        } else {
-          const t = await api.termCreate({
-            kind,
-            cwd,
-            projectId: proj.id,
-            prompt: prompt.trim() || undefined,
-            name: name.trim() || undefined,
-            machine: machine || undefined,
-            worktree
-          })
-          layout.place({ type: 'term', id: t.id }, ws, sameWs ? placement : undefined)
-          await refreshTerminals()
+        const plans = multi ? plansOf(draft, choices, await branches()) : [draft]
+        if ((mode === 'acp' || kind !== 'shell') && !(await mayHandOver(prompt))) return
+        const { add, forget } = useSessionStarts.getState()
+        const clear = async () => {
+          setPrompt('')
+          setName('')
+          promptField.current?.focus()
+          if (!multi && where !== 'new') return
+          const from = proposed.current.branch === branch ? proposed.current.from : branch
+          const next = nextBranch(from, [...(await branches().catch(() => [])), branch])
+          proposed.current = { branch: next, from }
+          setBranch(next)
         }
-        layout.setWorkspace(ws)
+        if (behind) {
+          void add(plans, placement).then(tellFailed)
+          return await clear()
+        }
+        if (plans.length === 1) {
+          layout.setWorkspace(await openSession(plans[0], placement))
+          if (open.current) onClose()
+          return
+        }
+        const done = await add(plans, placement)
+        const failed = done.filter((s) => s.state === 'failed')
+        const first = done.find((s) => s.ws)?.ws
+        if (!first && open.current) {
+          const ids = new Set(done.map((s) => s.id))
+          forget((s) => ids.has(s.id))
+          throw new Error(failed[0]?.error)
+        }
+        tellFailed(failed)
+        if (first) layout.setWorkspace(first)
+        if (!open.current) return
+        if (failed.length) return await clear()
         onClose()
       } finally {
+        going.current = false
         setBusy(false)
       }
     })
+  }
 
-  const nameOk = !name || /^[a-z][a-z0-9_-]{0,31}$/.test(name)
+  const edit = (plan: SessionPlan): boolean => {
+    if (prompt.trim()) {
+      useApp.getState().toast('info', 'Najpierw wyślij albo wyczyść wiadomość, którą teraz piszesz.')
+      return false
+    }
+    const { tree } = plan
+    const main = projects.find((p) => p.id === plan.projectId)?.path
+    setKind(plan.kind)
+    setMode(plan.mode)
+    setProject(plan.projectId)
+    setWhere(!('path' in tree) ? 'new' : tree.path === main ? 'main' : norm(tree.path))
+    setBranch('path' in tree ? '' : tree.branch)
+    setMachine(plan.machine)
+    setName(plan.name)
+    setPrompt(plan.prompt)
+    setPermissionMode(plan.permissionMode)
+    if (plan.projectId !== project) kept.current = plan.permissionMode
+    setAcpAgent(plan.acpAgent)
+    setSeveral(Boolean(plan.choice))
+    setChoices(plan.choice ? [plan.choice] : [])
+    promptField.current?.focus()
+    return true
+  }
+
   return (
     <Modal
       wide
@@ -254,22 +319,19 @@ function NewSession({
       footer={
         <>
           <span className="small muted grow">
-            Enter w polu polecenia uruchamia. Agenci w osobnych worktree nie wchodzą sobie w drogę.
+            {tr(
+              `Enter w polu wiadomości uruchamia, ${formatShortcut('mod+enter')} uruchamia w tle i zostawia okno na następną.`
+            )}{' '}
+            {tr('Agenci w osobnych worktree nie wchodzą sobie w drogę.')}
           </span>
           <Button variant="outline" onPress={onClose}>
             Anuluj
           </Button>
-          <Button
-            isDisabled={
-              busy ||
-              !proj ||
-              !nameOk ||
-              (where === 'new' && !branch.trim()) ||
-              (kind !== 'shell' && !kind.startsWith('custom:') && !info?.installed)
-            }
-            onPress={() => void start()}
-          >
-            {busy ? <Spinner /> : null} Uruchom
+          <Button variant="outline" isDisabled={busy || Boolean(missing)} onPress={() => start(true)}>
+            Uruchom w tle
+          </Button>
+          <Button isDisabled={busy || Boolean(missing)} onPress={() => start()}>
+            {busy ? <Spinner /> : null} {multi && choices.length > 1 ? `Uruchom sesje: ${choices.length}` : 'Uruchom'}
           </Button>
         </>
       }
@@ -357,12 +419,17 @@ function NewSession({
         />
         <Select
           label="Kopia robocza"
-          items={[
-            { id: 'main', label: `Główna (${proj?.path.split(/[\\/]/).pop()})` },
-            ...wts.map((w) => ({ id: norm(w.path), label: `⑂ ${w.branch}` })),
-            { id: 'new', label: '+ Nowy worktree…' }
-          ]}
-          selectedKey={where}
+          items={
+            multi
+              ? [{ id: 'new', label: 'Nowy worktree dla każdego modelu' }]
+              : [
+                  { id: 'main', label: `Główna (${proj?.path.split(/[\\/]/).pop()})` },
+                  ...wts.map((w) => ({ id: norm(w.path), label: `⑂ ${w.branch}` })),
+                  { id: 'new', label: '+ Nowy worktree…' }
+                ]
+          }
+          selectedKey={multi ? 'new' : where}
+          isDisabled={multi}
           onSelectionChange={(k) => setWhere(String(k))}
         />
         <Select
@@ -371,11 +438,12 @@ function NewSession({
             { id: '', label: 'Ten komputer' },
             ...(settings?.machines || []).map((m) => ({ id: m.id, label: `${m.label} (${m.host})` }))
           ]}
-          selectedKey={machine}
+          selectedKey={multi ? '' : machine}
+          isDisabled={multi}
           onSelectionChange={(k) => setMachine(String(k))}
         />
       </div>
-      {where === 'new' && (
+      {(multi || where === 'new') && (
         <label className="field">
           <span>Gałąź nowego worktree (powstanie z {proj?.config.baseBranch || 'HEAD'})</span>
           <RefInput
@@ -438,20 +506,40 @@ function NewSession({
             />
           </label>
         )}
+        {agentKind && mode !== 'acp' && (
+          <Checkbox className="several-models-on" isSelected={several} onChange={setSeveral}>
+            Wyślij do wybranych modeli
+          </Checkbox>
+        )}
       </div>
+      {multi && (
+        <SeveralModels
+          agent={info?.installed ? info.id : undefined}
+          cwd={proj?.path}
+          chosen={choices}
+          branches={branch.trim() && proj ? plansOf(draftOf(), choices, []).map((p) => p.tree.branch ?? '') : []}
+          onChange={setChoices}
+        />
+      )}
       {kind !== 'shell' && (
         <label className="field">
-          <span>Pierwsza wiadomość (opcjonalnie)</span>
+          <span>{multi ? 'Pierwsza wiadomość dla każdego modelu' : 'Pierwsza wiadomość (opcjonalnie)'}</span>
           <textarea
+            ref={promptField}
             className="sk-textarea"
             rows={3}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), void start())}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              start(e.metaKey || e.ctrlKey)
+            }}
             placeholder="np. /task PROJ-142 albo „Przejrzyj moduł płatności i zaproponuj testy”"
           />
         </label>
       )}
+      <SessionStarts onEdit={edit} />
     </Modal>
   )
 }
@@ -1021,6 +1109,7 @@ export default function Agents() {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [prefix, setPrefix] = useState(false)
   const { roots, of } = useWorkspaces(projects, worktrees)
+  const starting = useSessionStarts(anyPending)
 
   const loadWorktrees = useCallback(async () => {
     const entries = await Promise.all(
@@ -1033,15 +1122,15 @@ export default function Agents() {
     void loadWorktrees()
     const t = setInterval(() => void loadWorktrees(), 30_000)
     return () => clearInterval(t)
-  }, [loadWorktrees])
+  }, [loadWorktrees, starting])
 
   useEffect(() => {
-    if (!layout.loaded || !ready || !chatsLoaded) return
+    if (!layout.loaded || !ready || !chatsLoaded || starting) return
     const live = new Set([...terminals.map((t) => t.id), ...chats.map((c) => c.id)])
     for (const tab of layout.tabs) for (const p of leaves(tab.root)) if (!live.has(p.id)) layout.remove(p.id)
     for (const t of terminals) if (!layout.locate(t.id)) layout.place({ type: 'term', id: t.id }, of(t.cwd))
     for (const c of chats) if (!c.dock && !layout.locate(c.id)) layout.place({ type: 'chat', id: c.id }, of(c.cwd))
-  }, [terminals, chats, layout.loaded, ready, chatsLoaded, of])
+  }, [terminals, chats, layout.loaded, ready, chatsLoaded, of, starting])
 
   const wsKeys = useMemo(() => {
     const used = new Set(layout.tabs.map((t) => t.workspace))

@@ -85,12 +85,32 @@ Closing a tab closes all of its sessions (after a confirmation showing how many 
 | Name for the CLI and other agents | `[a-z][a-z0-9_-]{0,31}`, e.g. `reviewer`, `impl-1`                                                                           |
 | Mode                              | **Terminal** (interactive agent) or **Chat** (headless mode)                                                                 |
 | can modify files                  | chat only: whether the agent may edit files                                                                                  |
-| First message                     | sent right away; `Enter` starts the session                                                                                  |
+| Send to chosen models             | one message for several models, see [below](#send-one-message-to-several-models)                                             |
+| First message                     | sent right away; `Enter` starts the session, `Ctrl+Enter` (`⌘↵`) starts it in the background                                 |
 
 In terminal mode Skribly opens a login shell (`$SHELL -l`, and on Windows `pwsh` or `powershell.exe`) and types the
 agent command into it with the first message as an argument (Gemini and Copilot get it via `-i`). Agents that don't
 accept a message as an argument (OpenCode, Aider) get it typed in after launch. Sessions have the environment
 variable `SKRIBLY_TERMINAL=<id>`.
+
+### Start sessions in the background
+
+`Ctrl+Enter` (`⌘↵`) in the message field, or **Run in the background**, starts the session and leaves the dialog open
+with the same agent, project, mode and working copy. The message is empty and has the focus, so you can write the next
+one while the first session starts. When each session gets a new worktree, the dialog proposes the next free branch:
+`feature/basket`, then `feature/basket-2`.
+
+The sessions start one after another and are listed under the message. They do not take the tab you see or its focus.
+You can close the dialog; the rest still start. A session that did not start says why, and its message is kept until you
+close the app: **Try again** starts it as it was, **Edit** puts it back into the form.
+
+### Send one message to several models
+
+Turn on **Send to chosen models** in the Terminal or Chat mode, choose the models of an agent, then pick another agent
+to add its models too. **Default** is the model the agent uses without a choice, and a name the list does not have can be
+typed. **Run sessions** gives each model the same message, a session and a worktree of its own, on the branch you typed
+with the model at the end: `compare/basket-opus`, `compare/basket-sonnet`. A branch that exists already gets a number.
+With one model the branch stays as you typed it. The sessions run on this computer. Every model uses its own tokens.
 
 ## Keyboard shortcuts
 
