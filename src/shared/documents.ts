@@ -308,6 +308,20 @@ export function slugify(text: string): string {
     .replace(/\s/g, '-')
 }
 
+const originalRange = (text: string): ((start: number, end: number) => [number, number]) => {
+  const starts: number[] = []
+  const ends: number[] = []
+  let original = 0
+  for (const char of text) {
+    const size = char.toLowerCase().length
+    for (let i = 0; i < size; i++) {
+      starts.push(original)
+      ends.push(original + char.length)
+    }
+    original += char.length
+  }
+  return (start, end) => [starts[start] ?? text.length, ends[end - 1] ?? text.length]
+}
 export function searchDocs(files: Array<{ path: string; title: string; text: string }>, query: string, limit = 200) {
   const q = query.trim().toLowerCase()
   if (!q) return [] as DocHit[]
@@ -319,11 +333,14 @@ export function searchDocs(files: Array<{ path: string; title: string; text: str
     let found = 0
     const lines = f.text.split(/\r\n|\n|\r/)
     for (let i = 0; i < lines.length && found < 3; i++) {
-      const at = lines[i].toLowerCase().indexOf(q)
-      if (at < 0) continue
+      const lower = lines[i].toLowerCase()
+      const match = lower.indexOf(q)
+      if (match < 0) continue
       found++
+      const [at, end] =
+        lines[i].length === lower.length ? [match, match + q.length] : originalRange(lines[i])(match, match + q.length)
       const start = Math.max(0, at - 60)
-      const snippet = `${start ? '…' : ''}${lines[i].slice(start, at + q.length + 100).trim()}${at + q.length + 100 < lines[i].length ? '…' : ''}`
+      const snippet = `${start ? '…' : ''}${lines[i].slice(start, end + 100).trim()}${end + 100 < lines[i].length ? '…' : ''}`
       hits.push({ path: f.path, title: f.title, line: i + 1, snippet, inTitle: false })
     }
   }

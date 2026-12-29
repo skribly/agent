@@ -14,6 +14,20 @@ export interface TerminalMatch {
 
 export const TERMINAL_MATCH_LIMIT = 2000
 
+const originalRange = (text: string): ((start: number, end: number) => [number, number]) => {
+  const starts: number[] = []
+  const ends: number[] = []
+  let original = 0
+  for (const char of text) {
+    const size = char.toLowerCase().length
+    for (let i = 0; i < size; i++) {
+      starts.push(original)
+      ends.push(original + char.length)
+    }
+    original += char.length
+  }
+  return (start, end) => [starts[start] ?? text.length, ends[end - 1] ?? text.length]
+}
 export function findTerminalMatches(lines: string[], query: string): TerminalMatch[] {
   const needle = query.toLowerCase()
   if (!needle) return []
@@ -21,10 +35,16 @@ export function findTerminalMatches(lines: string[], query: string): TerminalMat
   for (let line = 0; line < lines.length && found.length < TERMINAL_MATCH_LIMIT; line++) {
     const hay = lines[line].toLowerCase()
     let from = 0
+    const range = lines[line].length === hay.length ? null : originalRange(lines[line])
     while (found.length < TERMINAL_MATCH_LIMIT) {
       const at = hay.indexOf(needle, from)
       if (at < 0) break
-      found.push({ line, column: at, length: needle.length })
+      if (range) {
+        const [start, end] = range(at, at + needle.length)
+        found.push({ line, column: start, length: end - start })
+      } else {
+        found.push({ line, column: at, length: needle.length })
+      }
       from = at + needle.length
     }
   }

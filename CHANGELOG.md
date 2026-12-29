@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- Document and terminal searches keep the position of a match after characters such as `İ`.
 - `check-comments.mjs` finds the end of script and style elements after characters such as `İ`, and lowercases the file only once.
 - Reading a plan removes the closing hashes of a heading in one pass from the end.
 - The title of a forked chat drops an existing fork suffix in linear time, also for a title with many spaces.
