@@ -10,7 +10,9 @@
  * `import type`, nor a line inside a template string such as the demo files of mock.ts) and the build bundles into
  * out/, with everything they depend on (type packages left out), resolved through package-lock.json.
  * The licence comes from each package's package.json (the lock file when the package is not installed) and the text
- * from its LICENSE, LICENCE or COPYING file, followed by the package's own list of third-party notices when it has one. A package built for one system only (an `os` or `cpu` field in the lock
+ * from its LICENSE, LICENCE or COPYING file, followed by the package's own list of third-party notices when it has one
+ * and by the licences of the fonts it brings: its fonts/OFL-*.txt files, or the notice written inside the fonts when it
+ * has no such file (FONT_NOTICES). A package built for one system only (an `os` or `cpu` field in the lock
  * file, such as the prebuilt node-pty binaries) is always described from the lock file with the text of the package
  * that lists it as optional, so the file is the same on every machine. Identical texts are printed once, under the
  * list of packages that carry them. The build runs this script first, electron-builder ships the file in the app's
@@ -28,6 +30,19 @@ const SOURCE_EXT = /\.(?:[cm]?[jt]sx?|css)$/
 const NOT_SHIPPED = new Set(['electron', 'vite', 'vitest'])
 const LICENCE_FILE = /^(?:licen[cs]e|copying)(?:[.-].*)?$/i
 const OTHERS_FILE = /^third[-_]?party[-_]?notices?(?:\..*)?$/i
+
+const FONT_LICENCE_FILE = /^OFL-.*\.txt$/
+const FONT_NOTICES = {
+  katex: `Fonts (KaTeX_*)
+
+Copyright (c) 2009-2010, Design Science, Inc. (<www.mathjax.org>)
+Copyright (c) 2014-2018 Khan Academy (<www.khanacademy.org>),
+with Reserved Font Names KaTeX_AMS, KaTeX_Caligraphic, KaTeX_Fraktur, KaTeX_Main, KaTeX_Math, KaTeX_SansSerif,
+KaTeX_Script, KaTeX_Size1, KaTeX_Size2, KaTeX_Size3, KaTeX_Size4, KaTeX_Typewriter.
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1. The licence is printed in full with the
+fonts of @skribly/ui in this file, and is also available with a FAQ at: http://scripts.sil.org/OFL`
+}
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'))
 
@@ -57,6 +72,18 @@ const packageName = (spec) => {
 }
 
 const isBare = (spec) => !/^(?:\.|\/|node:|@\/|@shared\/|virtual:|data:|https?:)/.test(spec) && spec !== '@shared'
+
+const SPEC_LINE_END = /[\n\r\u2028\u2029]/
+
+const withoutQuery = (spec) => {
+  const first = spec.indexOf('?')
+  if (first < 0) return spec
+  let end = spec.length
+  while (end > first && !SPEC_LINE_END.test(spec[end - 1])) end -= 1
+  if (end <= first) return spec.slice(0, first)
+  const start = spec.indexOf('?', end)
+  return start < 0 ? spec : spec.slice(0, start)
+}
 
 export function importedNames(root) {
   const names = new Set()
@@ -89,7 +116,7 @@ export function importedNames(root) {
         if (bare) specs.push(bare[1])
         for (const m of line.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)) specs.push(m[1])
         for (const spec of specs) {
-          const clean = spec.replace(/\?.*$/, '')
+          const clean = withoutQuery(spec)
           if (isBare(clean)) names.add(packageName(clean))
         }
       }
@@ -144,6 +171,15 @@ const licenceOf = (value) => {
   return value.type ?? 'UNKNOWN'
 }
 
+function fontLicences(dir) {
+  const fonts = path.join(dir, 'fonts')
+  const files = fs.existsSync(fonts) ? fs.readdirSync(fonts).filter((n) => FONT_LICENCE_FILE.test(n)) : []
+  const texts = files
+    .toSorted()
+    .map((n) => fs.readFileSync(path.join(fonts, n), 'utf8').replaceAll('\r\n', '\n').trim())
+  return [...texts, FONT_NOTICES[path.basename(dir)]]
+}
+
 function licenceText(dir) {
   if (!fs.existsSync(dir)) return undefined
   const textOf = (pattern) => {
@@ -153,7 +189,7 @@ function licenceText(dir) {
       .toSorted((a, b) => a.length - b.length || a.localeCompare(b))[0]
     return file ? fs.readFileSync(path.join(dir, file), 'utf8').replaceAll('\r\n', '\n').trim() : undefined
   }
-  return [textOf(LICENCE_FILE), textOf(OTHERS_FILE)].filter(Boolean).join('\n\n') || undefined
+  return [textOf(LICENCE_FILE), textOf(OTHERS_FILE), ...fontLicences(dir)].filter(Boolean).join('\n\n') || undefined
 }
 
 function describe(root, packages, key) {

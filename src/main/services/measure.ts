@@ -44,12 +44,30 @@ const note = (what: string) => process.stderr.write(`measure: ${what} at ${Math.
 
 const bump = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1)
 
+const shortenAppFile = (frame: string): string => {
+  let from = 0
+  while (from < frame.length) {
+    const file = frame.indexOf('file://', from)
+    if (file < 0) return frame
+    const close = frame.indexOf(')', file + 7)
+    const limit = close < 0 ? frame.length : close
+    for (let at = limit - 1; at >= file + 7; at -= 1) {
+      if (frame[at] !== '/') continue
+      const kind = frame.startsWith('/out/', at) ? 'out' : frame.startsWith('/app.asar/', at) ? 'app.asar' : undefined
+      if (kind !== undefined) {
+        const start = file > 0 && frame[file - 1] === '(' ? file - 1 : file
+        return `${frame.slice(0, start)}(${kind}/${frame.slice(at + kind.length + 2)}`
+      }
+    }
+    if (close < 0) return frame
+    from = close + 1
+  }
+  return frame
+}
+
 function callerSite(): string {
   const frame = new Error('site').stack?.split('\n')[3]?.trim() ?? '?'
-  return frame
-    .replace(/^at /, '')
-    .replace(/\(?file:\/\/[^)]*\/(out|app\.asar)\//, '($1/')
-    .slice(0, 160)
+  return shortenAppFile(frame.replace(/^at /, '')).slice(0, 160)
 }
 
 function wrapTimer(kind: 'setTimeout' | 'setInterval'): void {

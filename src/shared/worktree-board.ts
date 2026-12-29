@@ -117,7 +117,12 @@ export function filterRows(rows: WorktreeRow[], filter: WorktreeFilter, query: s
   })
 }
 
-const norm = (p: string): string => p.replace(/\\/g, '/').replace(/\/+$/, '')
+const norm = (p: string): string => {
+  const value = p.replace(/\\/g, '/')
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
+}
 
 export function treeOfFolder(trees: readonly string[], folder: string): string | undefined {
   const f = norm(folder)

@@ -148,6 +148,7 @@ via a temporary file and `rename`, so an interrupted write never leaves a trunca
 | `secrets.json`                  | tracker keys encrypted with `safeStorage` (base64)                                                           |
 | `layout.json`                   | tabs, splits, active area                                                                                    |
 | `sessions.json`                 | list of panes to restore after a restart (directory, kind, name, worktree, native agent session)             |
+| `session-archive.json`          | archived terminal sessions: directory, agent, its session ID, name, pin, snooze, group and label             |
 | `tracker-replies.json`          | the open Tracker session of each pane, its tracker account and the ids of the messages its agent already got |
 | `tracker-message-projects.json` | projects that take messages from the issue page                                                              |
 | `tracker-work-links.json`       | links already written to Skribly Tracker, per task                                                           |

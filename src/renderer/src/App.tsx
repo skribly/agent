@@ -57,6 +57,7 @@ import {
   matchesShortcut,
   startView
 } from '@shared/preferences'
+import { activeProjects } from '@shared/project-archive'
 import { useAppearance } from './lib/appearance'
 import { NAV } from './nav'
 import { attempt, useApp, type ViewId } from './store/app'
@@ -142,7 +143,7 @@ function ProjectPicker() {
               boxShadow: 'var(--shadow)'
             }}
           >
-            {projects.map((p) => (
+            {activeProjects(projects, projectId).map((p) => (
               <div
                 key={p.id}
                 className={`list-item ${p.id === projectId ? 'active' : ''}`}
@@ -336,7 +337,8 @@ export function App() {
       if (loaded.panels.dockAtStart !== 'last') set({ dockOpen: loaded.panels.dockAtStart === 'open' })
       await useApp.getState().refreshProjects()
       const saved = localStorage.getItem('skribly.project')
-      if (saved && useApp.getState().projects.some((p) => p.id === saved)) useApp.getState().setProject(saved)
+      if (saved && activeProjects(useApp.getState().projects).some((p) => p.id === saved))
+        useApp.getState().setProject(saved)
       else {
         const policy = await api.agentPolicy(useApp.getState().projectId).catch(() => undefined)
         if (policy) set({ policy })

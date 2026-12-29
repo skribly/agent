@@ -41,9 +41,17 @@ const CSP_ON =
 const cspTag = (allowScripts: boolean): string =>
   `<meta http-equiv="Content-Security-Policy" content="${allowScripts ? CSP_ON : CSP_OFF}" />`
 
+function addAfterOpening(html: string, opening: RegExpExecArray, insertion: string): string {
+  const close = html.indexOf('>', opening.index + opening[0].length)
+  if (close < 0) return html
+  return `${html.slice(0, close + 1)}${insertion}${html.slice(close + 1)}`
+}
+
 export function previewSrcDoc(html: string, allowScripts: boolean): string {
   const tag = cspTag(allowScripts)
-  if (/<head\b/i.test(html)) return html.replace(/<head\b[^>]*>/i, (open) => `${open}\n${tag}`)
-  if (/<html\b/i.test(html)) return html.replace(/<html\b[^>]*>/i, (open) => `${open}\n<head>${tag}</head>`)
+  const head = /<head\b/i.exec(html)
+  if (head) return addAfterOpening(html, head, `\n${tag}`)
+  const root = /<html\b/i.exec(html)
+  if (root) return addAfterOpening(html, root, `\n<head>${tag}</head>`)
   return `<!DOCTYPE html><html><head>${tag}</head><body>${html}</body></html>`
 }

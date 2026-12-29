@@ -14,14 +14,18 @@
  * up to a chosen message and leaves the original session unchanged. A GitHub issue can be linked to a chat so the
  * session stays attached to that ticket. A message sent while the agent answers waits in the chat's queue and goes
  * out, in order, when the turn ends (also after an error); Stop empties the queue, and the queue is not saved, so
- * a restart never sends a message the person no longer sees. A follow-up is injected into the current turn when
+ * a restart never sends a message the person no longer sees. A waiting message taken out to be edited is kept in
+ * queueEdits, not in the queue, so it cannot go out half changed; it returns to its place when it is sent or when the
+ * edit is cancelled, and a cancelled one never goes out by itself after the answer ended, it waits for the next one. A
+ * follow-up is injected into the current turn when
  * the agent accepts it; otherwise it waits on the queue, including when steer is off. A fresh context keeps the thread
  * on screen above a marker and starts a new native session on the next send; a later hand-off or replay carries only
  * the messages after the last marker (src/shared/chat-fresh.ts). A side chat is a separate docked chat that keeps a
  * small read-only context of the main thread (src/shared/side-chat.ts) and sends it with its first message; the main
- * thread never sees the side chat. With a short-text model set in the settings, a chat gets a title once, after its
- * first answer (src/shared/short-text.ts). The names of the secrets attached to a chat are saved with it, never a value
- * (src/shared/chat-secrets.ts); every message tells the agent which ones it can use.
+ * thread sees only what the person brings from it. With a short-text model set in the settings, a chat gets a title
+ * once, after its first answer (src/shared/short-text.ts). The names of the secrets attached to a chat are saved with it,
+ * never a value (src/shared/chat-secrets.ts); every message tells the agent which ones it can use. An archived chat keeps
+ * its messages and takes no new one, from any part of the app, until it is restored (src/shared/session-archive.ts).
  */
 
 import { parseSide, sideContext, sideNote, sidePrompt, sideTitle, type SideOf } from '@shared/side-chat'
@@ -35,6 +39,7 @@ import { endSubagent, isSubagentTool, startSubagent, stopSubagents, type Subagen
 import { parseIssueLink, type IssueLink } from '@shared/github-issues'
 import { tr } from '../i18n/current'
 import { api, on } from '../lib/api'
+import { messageFiles, withFileLines } from '@shared/attachment-preview'
 import { quoteBlock } from '@shared/chat-quote'
 import { withReply } from '@shared/chat-reply'
 import { shellBlock, withoutShell } from '@shared/chat-shell'
@@ -44,8 +49,9 @@ import { parseChatGoal, withGoal, type ChatGoal } from '@shared/chat-goal'
 import { otherChatUsesTree, parseHead, rewindChat, withRewindHistory } from '@shared/chat-rewind'
 import { forkMessages, forkTitle } from '@shared/chat-fork'
 import { parseSecretNames, withSecretNote } from '@shared/chat-secrets'
+import { parseArchiveMark, type ArchiveMark } from '@shared/session-archive'
 import { decideSteer, steerQueueHint } from '@shared/chat-steer'
-import { moveQueued, takeQueuedAt, withQueuedFiles } from '@shared/chat-queue'
+import { moveQueued, returnQueued, takeQueuedAt, withQueuedFiles } from '@shared/chat-queue'
 import { FRESH_TEXT, isFresh, sinceFresh, startFresh } from '@shared/chat-fresh'
 
 export interface ChatMessage {
@@ -55,12 +61,18 @@ export interface ChatMessage {
   fresh?: boolean
   shell?: boolean
   change?: boolean
+  files?: string[]
 }
 
 export interface QueuedMessage {
   text: string
   files: string[]
   hint?: string
+}
+
+export interface QueuedEdit {
+  item: QueuedMessage
+  ahead: QueuedMessage[]
 }
 
 export interface Chat {
@@ -90,6 +102,7 @@ export interface Chat {
   scratch?: boolean
   titled?: boolean
   secrets?: string[]
+  archived?: ArchiveMark
 }
 
 export interface ChatStats {
@@ -119,7 +132,7 @@ interface ChatState {
     id: string,
     text: string,
     files?: string[],
-    extra?: { context?: string; note?: string; model?: string; reply?: boolean }
+    extra?: { context?: string; note?: string; model?: string; reply?: boolean; ahead?: QueuedMessage[] }
   ) => Promise<void>
   switchAgent: (id: string, agent: AgentId) => boolean
   runShell: (id: string, command: string) => Promise<void>
@@ -130,7 +143,12 @@ interface ChatState {
   unqueue: (id: string, index: number) => void
   moveQueued: (id: string, index: number, delta: -1 | 1) => void
   sendQueuedNow: (id: string, index: number) => Promise<boolean>
+  queueEdits: Record<string, QueuedEdit>
+  editQueued: (id: string, index: number) => void
+  cancelQueueEdit: (id: string) => void
+  endQueueEdit: (id: string) => QueuedEdit | undefined
   close: (id: string) => void
+  archive: (id: string, mark: ArchiveMark) => void
   composerInsert?: ComposerInsert
   replies: Record<string, string>
   replyTo: (chatId: string, index: number) => void
@@ -145,6 +163,12 @@ interface ChatState {
   openSide: (id: string) => string | undefined
   focusId?: string
   clearFocus: () => void
+}
+
+function newChatId(chats: Chat[]): string {
+  let at = Date.now()
+  while (chats.some((c) => c.id === `chat-${at.toString(36)}`)) at++
+  return `chat-${at.toString(36)}`
 }
 
 export const useChats = create<ChatState>((set, get) => ({
@@ -170,7 +194,7 @@ export const useChats = create<ChatState>((set, get) => ({
     set({ chats: restoreChats(saved as Chat[]), loaded: true })
   },
   open: (c) => {
-    const id = `chat-${Date.now().toString(36)}`
+    const id = newChatId(get().chats)
     const permissionMode = resolvePermissionMode(c)
     set({
       chats: [
@@ -182,7 +206,7 @@ export const useChats = create<ChatState>((set, get) => ({
   },
   send: async (id, plain, files = [], extra) => {
     const chat = get().chats.find((c) => c.id === id)
-    if (!chat || (!plain.trim() && !files.length)) return
+    if (!chat || chat.archived || (!plain.trim() && !files.length)) return
     let text = plain
     if (extra?.reply) {
       text = withReply(plain, get().replies[id])
@@ -198,12 +222,10 @@ export const useChats = create<ChatState>((set, get) => ({
       }
       const hint = steerQueueHint(decision.reason === 'send' ? 'queued-unsupported' : decision.reason)
       const item: QueuedMessage = { text, files, ...(hint ? { hint } : {}) }
-      return update(id, (c) => ({ ...c, queue: [...(c.queue || []), item] }))
+      return update(id, (c) => ({ ...c, queue: returnQueued(c.queue || [], item, extra?.ahead ?? c.queue ?? []) }))
     }
     const label = extra?.note ? `${text}\n${extra.note}`.trim() : text
-    const shown = files.length
-      ? `${label}\n\n${files.map((f) => `📎 ${f.split(/[\\/]/).pop()}`).join('\n')}`.trim()
-      : label
+    const shown = withFileLines(label, files)
     const head = parseHead(await api.gitHead(chat.cwd).catch(() => undefined))
     const talk = withoutShell(sinceFresh(chat.messages))
     const replay = chat.rewound === true || chat.forked === true
@@ -218,7 +240,7 @@ export const useChats = create<ChatState>((set, get) => ({
           context: { goal: chat.goal, todos: chat.stats?.todos }
         })
       : chat.side && !chat.sessionId
-        ? sidePrompt(chat.side, prompt)
+        ? sidePrompt(chat.side, withRewindHistory(prompt, talk, replay))
         : withRewindHistory(prompt, talk, replay)
     update(id, (c) => ({
       ...c,
@@ -227,7 +249,11 @@ export const useChats = create<ChatState>((set, get) => ({
       forked: false,
       startedAt: c.startedAt ?? Date.now(),
       handoffFrom: undefined,
-      messages: [...c.messages, { role: 'user', text: shown, ...(head ? { head } : {}) }, { role: 'agent', text: '' }]
+      messages: [
+        ...c.messages,
+        { role: 'user', text: shown, ...(head ? { head } : {}), ...(files.length ? { files } : {}) },
+        { role: 'agent', text: '' }
+      ]
     }))
     await api.chatSend({
       chatId: id,
@@ -245,7 +271,7 @@ export const useChats = create<ChatState>((set, get) => ({
   },
   runShell: async (id, command) => {
     const chat = get().chats.find((c) => c.id === id)
-    if (!chat || !command.trim()) return
+    if (!chat || chat.archived || !command.trim()) return
     const shown = hideKeys(command)
     update(id, (c) => ({ ...c, messages: [...c.messages, { role: 'user', text: `!${shown}`, shell: true }] }))
     let block: string
@@ -351,11 +377,42 @@ export const useChats = create<ChatState>((set, get) => ({
     })
     return true
   },
+  queueEdits: {},
+  editQueued: (id, index) => {
+    const queue = get().chats.find((c) => c.id === id)?.queue || []
+    const { item, rest } = takeQueuedAt(queue, index)
+    if (!item || id in get().queueEdits) return
+    set({ queueEdits: { ...get().queueEdits, [id]: { item, ahead: queue.slice(0, index) } } })
+    update(id, (c) => ({ ...c, queue: rest.length ? rest : undefined }))
+  },
+  endQueueEdit: (id) => {
+    const edit = get().queueEdits[id]
+    if (!edit) return undefined
+    const queueEdits = { ...get().queueEdits }
+    delete queueEdits[id]
+    set({ queueEdits })
+    return edit
+  },
+  cancelQueueEdit: (id) => {
+    const edit = get().endQueueEdit(id)
+    if (!edit) return
+    update(id, (c) => {
+      const item = c.busy ? edit.item : { ...edit.item, hint: 'Czeka na koniec następnej odpowiedzi' }
+      return { ...c, queue: returnQueued(c.queue || [], item, edit.ahead) }
+    })
+  },
   close: (id) => {
     void api.chatStop(id)
     void api.chatShellStop(id).catch(() => undefined)
     get().clearReply(id)
+    get().endQueueEdit(id)
     set({ chats: get().chats.filter((c) => c.id !== id) })
+  },
+  archive: (id, mark) => {
+    if (get().chats.find((c) => c.id === id)?.busy) get().stop(id)
+    void api.chatShellStop(id).catch(() => undefined)
+    get().clearReply(id)
+    update(id, (c) => ({ ...c, archived: mark }))
   },
   quoteInto: (chatId, span) => {
     const chunk = quoteBlock(span)
@@ -383,7 +440,7 @@ export const useChats = create<ChatState>((set, get) => ({
   rewind: async (id, index, restoreTree = false) => {
     const chats = get().chats
     const chat = chats.find((c) => c.id === id)
-    if (!chat) return
+    if (!chat || chat.archived) return
     const result = rewindChat(chat.messages, index)
     if (!result) return
     if (restoreTree) {
@@ -391,8 +448,9 @@ export const useChats = create<ChatState>((set, get) => ({
       await api.gitRestoreTo(chat.cwd, result.head)
     }
     if (chat.busy) void api.chatStop(id)
+    get().cancelQueueEdit(id)
     set({
-      chats: chats.map((c) => {
+      chats: get().chats.map((c) => {
         if (c.id !== id) return c
         const next: Chat = Object.assign({}, c)
         next.messages = result.messages
@@ -420,6 +478,7 @@ export const useChats = create<ChatState>((set, get) => ({
     next.rewound = false
     next.startedAt = Date.now()
     next.stats = undefined
+    delete next.archived
     set({ chats: [...get().chats, next], focusId: forkId })
     return forkId
   },
@@ -456,13 +515,15 @@ const withStoppedSubagents = (stats?: ChatStats): ChatStats | undefined =>
 function restoreMessage(m: ChatMessage): ChatMessage | undefined {
   if (!m || !m.text) return undefined
   const head = parseHead(m.head)
+  const files = messageFiles(m.files)
   return {
     role: m.role,
     text: m.text,
     ...(head ? { head } : {}),
     ...(m.fresh === true ? { fresh: true } : {}),
     ...(m.shell === true ? { shell: true } : {}),
-    ...(m.change === true ? { change: true } : {})
+    ...(m.change === true ? { change: true } : {}),
+    ...(files.length ? { files } : {})
   }
 }
 
@@ -509,6 +570,9 @@ export const restoreChats = (saved: Chat[]): Chat[] =>
         const side = parseSide(c.side)
         if (side) next.side = side
         else delete next.side
+        const archived = parseArchiveMark(c.archived)
+        if (archived) next.archived = archived
+        else delete next.archived
         return next
       })
     : []
@@ -532,7 +596,7 @@ function update(id: string, fn: (c: Chat) => Chat) {
 on('remote:send', ({ requestId, chatId, text }) => {
   const chats = useChats.getState()
   const chat = chats.chats.find((c) => c.id === chatId)
-  if (!chat || chat.busy) return void api.remoteSendDone(requestId, false).catch(() => undefined)
+  if (!chat || chat.busy || chat.archived) return void api.remoteSendDone(requestId, false).catch(() => undefined)
   void chats
     .send(chatId, text)
     .then(() => api.remoteSendDone(requestId, true))

@@ -76,12 +76,14 @@ function run(command, args, { input, shell = false, timeout, until }) {
   })
 }
 
+const noDisplay = process.platform === 'linux' ? '--ozone-platform=headless ' : ''
+
 function writeShim(binary) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-smoke-'))
   const file = path.join(dir, isWin ? 'skribly.cmd' : 'skribly')
   const content = isWin
     ? `@echo off\r\n"${binary}" --skribly-cli %*\r\n`
-    : `#!/bin/sh\nexec '${binary.replace(/'/g, `'\\''`)}' --skribly-cli "$@"\n`
+    : `#!/bin/sh\nexec '${binary.replace(/'/g, `'\\''`)}' ${noDisplay}--skribly-cli "$@"\n`
   fs.writeFileSync(file, content, { mode: 0o755 })
   return { dir, file }
 }

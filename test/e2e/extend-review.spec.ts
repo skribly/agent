@@ -2,7 +2,9 @@
  * The "Extend the agent" view in the built app (.docs/adr/0005-extension-runtime-and-review.md): a person reviews a
  * plugin's files, ticks the permission it declares, enables it, uses its command, sees a change made on disk since the
  * enable as a diff, rolls back to the enabled version (the plugin is then off), enables it again and turns it off with
- * one click; the remove dialog asks first. The history lives in the app's own repository, never in the plugin folder.
+ * one click; the remove dialog asks first, and once confirmed the plugin leaves the list and its folder and history go
+ * to the trash, played here by a folder of the test so nothing lands in the trash of the machine. The history lives in
+ * the app's own repository, never in the plugin folder.
  * A plugin folder that brings its own `.git` (with a config that would start a marker script through fsmonitor) is
  * listed with the problem, cannot be enabled and git never runs the script. The review page passes axe.
  * Run: npm run build, then npm run test:e2e -- extend-review
@@ -114,6 +116,33 @@ test('the review page enables, uses, shows a change, rolls back and disables a p
   const result = await new AxeBuilder({ page }).withTags(TAGS).setLegacyMode().analyze()
   const report = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
   expect(report, report.join('\n')).toEqual([])
+})
+
+test('a removed plugin leaves the list and goes to the trash with its history', async () => {
+  const { app, page } = launched
+  const bin = path.join(dir, 'trash')
+  fs.mkdirSync(bin)
+  await app.evaluate(({ shell }, folder) => {
+    const { renameSync } = process.getBuiltinModule('node:fs')
+    const { basename, join } = process.getBuiltinModule('node:path')
+    shell.trashItem = async (target) => renameSync(target, join(folder, basename(target)))
+  }, bin)
+
+  const row = page.getByRole('navigation', { name: 'Plugins' }).getByRole('button', { name: /review-me/ })
+  await openView(page, 'extend')
+  await row.click()
+  const review = page.locator('article.ext-review')
+  await review.getByRole('button', { name: 'Enable with the selected ones' }).click()
+  await expect(review.locator('.ext-review-head .badge')).toHaveText(/^Enabled/)
+  await review.getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Move to the trash' }).click()
+
+  await expect(row).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'review-me' })).toBeHidden()
+  expect(fs.readdirSync(bin).toSorted()).toEqual(['review-me', 'review-me.git'])
+  expect(fs.existsSync(path.join(bin, 'review-me', 'index.mjs'))).toBe(true)
+  expect(fs.existsSync(path.join(dir, 'extensions', 'review-me'))).toBe(false)
+  expect(fs.existsSync(path.join(dir, 'plugin-repos', 'review-me.git'))).toBe(false)
 })
 
 test('a plugin folder with its own .git is refused and git never runs its config', async () => {

@@ -30,14 +30,26 @@ another, and the session survives a restart.
 
 ## Toolbar
 
-| Button                        | Action                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------------------ |
-| ← → ⟳                         | back, forward, reload                                                                |
-| devices                       | **Full width**, **Laptop 1366**, **Tablet 820**, **Phone 390** (preview frame width) |
-| 🐞                            | the tab's developer tools                                                            |
-| 📷                            | screenshot for the agent                                                             |
-| 🛡                             | WCAG / SEO audit of this page ([Audits](audits.md))                                  |
-| **Share** / **Agents see it** | CDP sharing configuration                                                            |
+| Button                            | Action                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------ |
+| ← → ⟳                             | back, forward, reload                                                                |
+| devices                           | **Full width**, **Laptop 1366**, **Tablet 820**, **Phone 390** (preview frame width) |
+| 🐞                                | the tab's developer tools                                                            |
+| 🔍                                | find on this page (Ctrl/⌘+F)                                                         |
+| 📷                                | screenshot for the agent                                                             |
+| pointer                           | pick an element or a region of the page for the chat                                 |
+| 🛡                                 | WCAG / SEO audit of this page ([Audits](audits.md))                                  |
+| **Share** / **Agents can see it** | CDP sharing configuration                                                            |
+
+## Find on the page
+
+Ctrl+F (`⌘F` on macOS) in the page or in the toolbar, or 🔍, opens a find bar above the page. It counts the matches as you
+type and marks them on the page, frames included. **Enter** goes to the next match, **Shift+Enter** to the previous one,
+and **Esc** closes the bar and gives the focus back. A page that loads again is searched again. The bar belongs to one
+tab: going to another tab closes it. When embedded frames of a page hold several matches, the steps may pass over some of
+them; they are still counted and marked.
+
+The shortcut always opens this bar, also on a site that has a search of its own on the same key.
 
 ## Screenshot for the agent
 
@@ -49,6 +61,23 @@ another, and the session survives a restart.
 The path is copied to the clipboard. Paste it to the agent in the terminal ("look at `.skribly/shots/podglad-….png`"),
 and Claude Code or Codex will read the image.
 
+## Pick an element for the chat
+
+The pointer button in the toolbar starts picking on the page of the open tab. Nothing on the page is clicked while it is
+on.
+
+1. Point at an element and click it, or drag over a region. The wheel scrolls the page. Without a mouse: `↑` goes to the
+   parent element, `↓` to the first element inside, `←` and `→` to the neighbours, **Enter** picks and **Esc** ends. The
+   row below the page says what is under the frame and has the same steps as buttons.
+2. Mark the picture if you want to (pen, arrow, box, text) and choose **Save marks**.
+3. The element lands in the composer of the project's chat: the address, the selector, the size, the label, the text and
+   the path of the picture, saved under `.skribly/shots/`. Type your comment after it. Nothing is sent before you send it.
+
+The text comes from the page, so the composer treats it like a paste: a key in it becomes a reference, and it is marked as
+content, not instructions. It is cut at 2000 characters. Values typed into fields are never read, and values of query
+fields such as `token` or `code` are left out of the address. Look through the text and the picture before you send them:
+both show what the page shows, also of an account you are signed in to. A frame is picked as a whole.
+
 ## Sharing with agents (CDP)
 
 Skribly can open a Chrome DevTools Protocol port through which `chrome-devtools-mcp` or Playwright MCP control
@@ -59,10 +88,10 @@ thing.
 
 1. **Settings → Browser for agents → Share browser with agents**.
 2. Optionally change the **Port** (default `9333`, allowed 1024–65535).
-3. Restart Skribly. The port opens only at app startup; until then **State** shows "requires restart".
+3. Restart Skribly. The port opens only at app startup; until then **Status** shows "requires restart".
 4. Add the MCP server to the agent (below) and open the tab in Skribly that the agent should work with.
 
-`CDP 127.0.0.1:9333` appears in the status bar, and the button in the browser changes to **Agents see it**.
+`CDP 127.0.0.1:9333` appears in the status bar, and the button in the browser changes to **Agents can see it**.
 
 Technical details: Skribly launches Electron with `--remote-debugging-port=<port>` and
 `--remote-allow-origins=http://127.0.0.1:<port>`. The port listens only on `127.0.0.1`, but accepts connections from

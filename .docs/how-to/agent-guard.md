@@ -121,4 +121,4 @@ that holds the key and the models. **Preview the change** shows the file and the
 you confirm. Skribly then copies the file to `backups/agent-guard` in its data folder and edits only `provider.<id>`,
 keeping comments and every other key. The entry holds `{env:NAME}`, never the key: set `NAME` in your shell profile and
 OpenCode panes started by Skribly inherit it. A provider you added by hand, or one with a literal key, is listed but
-never replaced or removed. **Remove** deletes only an entry that Skribly wrote.
+never replaced or removed. **Delete** deletes only an entry that Skribly wrote.

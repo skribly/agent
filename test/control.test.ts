@@ -65,9 +65,12 @@ vi.mock('../src/main/services/pty', () => ({
     term({ id: 'new-0000', kind: o.kind as TerminalInfo['kind'], cwd: o.cwd, name: o.name, status: 'starting' })
   )
 }))
-const shared = vi.hoisted(() => ({ config: {} as Record<string, unknown> }))
+const shared = vi.hoisted(() => ({ config: {} as Record<string, unknown>, more: [] as Record<string, unknown>[] }))
 vi.mock('../src/main/services/projects', () => ({
-  listProjects: () => [{ id: 'p1', name: 'App', path: '/repo', color: '', addedAt: '', config: shared.config }]
+  listProjects: () => [
+    { id: 'p1', name: 'App', path: '/repo', color: '', addedAt: '', config: shared.config },
+    ...shared.more
+  ]
 }))
 vi.mock('../src/main/services/audits/visual', () => ({
   visualCheck: vi.fn<(input: { urls: string[]; widths?: number[]; mode: string }) => Promise<unknown[]>>(
@@ -128,6 +131,9 @@ describe('cele i stan zbiorczy', () => {
   })
 })
 
+const workspaceNames = async () =>
+  ((await control.callMethod('workspace.list')) as Array<{ name: string }>).map((w) => w.name)
+
 describe('metody', () => {
   it('workspace.list przypisuje panele do worktree', async () => {
     const [ws] = (await control.callMethod('workspace.list')) as Array<{
@@ -139,6 +145,21 @@ describe('metody', () => {
       ['main', 'working', 2],
       ['feature', 'blocked', 1]
     ])
+  })
+
+  it('workspace.list leaves out an archived project until one of its panes is open', async () => {
+    shared.more = [{ id: 'p2', name: 'Old', path: '/old', color: '', addedAt: '', config: {}, archived: true }]
+    try {
+      expect(await workspaceNames()).toEqual(['App'])
+      await expect(control.callMethod('agent.start', { kind: 'claude', project: 'None' })).rejects.toThrow(
+        /Dostępne: App\./
+      )
+      panes.push(term({ id: 'cccc4444-0000', cwd: '/old/sub', projectId: 'p2' }))
+      expect(await workspaceNames()).toEqual(['App', 'Old'])
+    } finally {
+      shared.more = []
+      panes.splice(3)
+    }
   })
 
   it('agent.start z worktree i własnym agentem', async () => {

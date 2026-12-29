@@ -3,16 +3,19 @@
  * prompts, the agent's messages, its tool calls with their status and notes, the agent's current plan beside them, and
  * a composer that sends the next prompt through acpPrompt (a prompt sent while the agent works waits in the main
  * process until the turn ends). The transcript is read again whenever the main process reports a change for this pane.
+ * Files dropped on the row of the session in the sidebar leave their paths in the prompt (lib/session-drop.ts).
  * The pane header, the state chip and the approval bar are the same as for a PTY pane (views/Agents.tsx).
  */
 import { useEffect, useRef, useState } from 'react'
 import { Send } from 'lucide-react'
 import type { AcpRegistryChoice, AcpTranscript } from '@shared/acp-pane'
+import { draftWithPath } from '@shared/large-attachment'
 import type { TerminalInfo } from '@shared/types'
 import { Button } from '@skribly/ui/actions'
 import { Select, Textarea } from '@skribly/ui/forms'
 import { api, on } from '../lib/api'
 import { attempt } from '../store/app'
+import { useWaitingFiles } from '../store/composer-files'
 import { mayHandOver } from '../store/hand-over'
 import { tr } from '../i18n'
 
@@ -85,6 +88,7 @@ export function AcpPaneBody({ t }: { t: TerminalInfo }) {
 export function AcpComposer({ t }: { t: TerminalInfo }) {
   const [text, setText] = useState('')
   const disabled = t.status === 'exited' || t.status === 'starting'
+  useWaitingFiles(t.id, (paths) => setText((current) => paths.reduce(draftWithPath, current)))
   const send = () =>
     attempt(async () => {
       const body = text.trim()

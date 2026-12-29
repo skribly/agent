@@ -27,6 +27,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { Settings } from '@shared/types'
 import { keepsRunning, type TrayPrefs } from '@shared/preferences'
+import { watchFindKey } from './browser-keys'
 import { emit } from './bus'
 import { endChildren, isQuitting } from './children'
 import { loadShellEnv } from './env'
@@ -109,6 +110,9 @@ function appWindow(size: Electron.BrowserWindowConstructorOptions, hash?: string
   })
   created.once('ready-to-show', () => (showsQuietly() ? created.showInactive() : created.show()))
   secureMainWindow(created.webContents, appUrl, (url) => shell.openExternal(url))
+  created.webContents.on('did-attach-webview', (_event, guest) =>
+    watchFindKey(guest, (contentsId) => emit('browser:find', { contentsId }))
+  )
   if (process.env.ELECTRON_RENDERER_URL)
     void created.loadURL(process.env.ELECTRON_RENDERER_URL + (hash ? `#${hash}` : ''))
   else void created.loadFile(path.join(here, '../renderer/index.html'), hash ? { hash } : undefined)

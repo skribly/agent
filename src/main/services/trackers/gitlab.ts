@@ -38,6 +38,16 @@ interface GitlabProject {
   name_with_namespace?: string
 }
 
+export function gitlabProject(path: string): string | undefined {
+  for (const part of path.split(/[\n\r\u2028\u2029]/)) {
+    const start = part.indexOf('/')
+    if (start < 0) continue
+    const end = Math.max(part.lastIndexOf('/-/issues/'), part.lastIndexOf('/-/work_items/'))
+    if (end >= start + 2) return part.slice(start + 1, end)
+  }
+  return undefined
+}
+
 export function gitlab({ account, secret }: Credentials): TrackerClient {
   const base = `${trimUrl(account.url || 'https://gitlab.com')}/api/v4`
   const headers = { 'PRIVATE-TOKEN': secret }
@@ -55,10 +65,7 @@ export function gitlab({ account, secret }: Credentials): TrackerClient {
   let me: Promise<GitlabUser> | undefined
   const user = () => (me ??= request<GitlabUser>(`${base}/user`, { headers }))
   const map = (i: GitlabIssue, notes: GitlabNote[] = []): Task => {
-    const project =
-      /\/(.+)\/-\/(?:issues|work_items)\//.exec(new URL(i.web_url).pathname)?.[1] ||
-      i.references?.full?.replace(/#\d+$/, '') ||
-      ''
+    const project = gitlabProject(new URL(i.web_url).pathname) || i.references?.full?.replace(/#\d+$/, '') || ''
     return {
       key: `${project}#${i.iid}`,
       trackerId: account.id,

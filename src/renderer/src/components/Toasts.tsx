@@ -4,7 +4,8 @@
  * The messages still live in the app store (toast() adds one, a timer dismisses it); this file shows them through the
  * kit's ToastProvider and ToastViewport: each new store message becomes a kit toast with no timer of its own, a
  * message the store drops closes its toast, and closing a toast by hand dismisses the message. The viewport keeps the
- * toasts class, which the screenshot script hides, and announces each message once in its live region.
+ * toasts class, which the screenshot script hides, and announces each message once in its live region. A message may
+ * carry one action, such as Undo; its button runs the action and closes the toast.
  */
 
 import { useEffect, useRef } from 'react'
@@ -31,7 +32,11 @@ function FromStore() {
         shown.current.set(
           t.id,
           toast.show(
-            { tone: TONE[t.kind], title: t.text },
+            {
+              tone: TONE[t.kind],
+              title: t.text,
+              ...(t.action ? { action: { label: t.action.label, onAction: t.action.run } } : {})
+            },
             {
               timeout: null,
               onClose: () => {

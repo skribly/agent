@@ -148,8 +148,8 @@ export function settingsUnreadable(): boolean {
     return code !== undefined && code !== 'ENOENT'
   }
   try {
-    JSON.parse(text)
-    return false
+    const parsed: unknown = JSON.parse(text)
+    return typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)
   } catch {
     return true
   }

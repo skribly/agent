@@ -3,7 +3,7 @@
  * has a few turns, so no agent needs to be installed. The side chat button opens a second chat in the panel that
  * starts with only its note, in the interface language (the main turns stay out of it), has no side chat button of its own, is listed in the
  * panel's conversation menu next to the main chat, and the main chat is unchanged when picked again. axe finds
- * nothing in the panel.
+ * nothing in the panel. The text of an answer in the panel can be selected with the mouse.
  * Run: npm run build, then npm run test:e2e -- side-chat
  */
 
@@ -83,4 +83,22 @@ test('the side chat opens beside the main chat and keeps the main thread out of 
     .click()
   await expect(dock.getByText('The rounding happens twice in the list.')).toBeVisible()
   await expect(dock.getByRole('button', { name: 'Side chat' })).toBeVisible()
+})
+
+test('the text of a chat in the agent panel can be selected with the mouse', async () => {
+  const { page } = launched
+  const answer = page.locator('.dock .bubble.agent', { hasText: 'The rounding happens twice in the list.' })
+  const box = await answer.evaluate((node) => {
+    const range = document.createRange()
+    range.selectNodeContents(node.firstChild ?? node)
+    const { left, right, top, bottom } = range.getBoundingClientRect()
+    return { left, right, top, bottom }
+  })
+  await page.mouse.move(box.left + 1, box.top + 4)
+  await page.mouse.down()
+  await page.mouse.move(box.right + 2, box.bottom - 4, { steps: 8 })
+  await page.mouse.up()
+  expect(await page.evaluate(() => window.getSelection()?.toString().trim())).toBe(
+    'The rounding happens twice in the list.'
+  )
 })

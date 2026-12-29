@@ -15,11 +15,10 @@
  * line, which refuses a prompt with a line break. For Claude Code and Codex that prompt is then sent through standard
  * input instead (stdinPromptArgs), so a multi-line prompt also works with a batch file that is not such a shim.
  * Quitting the app ends a run (children.ts), and such a run never settles: a half answer must not be saved as the result
- * of a pipeline step, so the run stays open on disk and the next start marks it as interrupted.
+ * of a pipeline step, so the run stays open on disk and the next start marks it as interrupted. When the folder of a run
+ * is gone, the system blames the agent's program, so the error is replaced with one that names the folder.
  */
 import { spawn } from 'node:child_process'
-import { withSessionMcp } from '@shared/session-mcp'
-import { getSettings } from './settings'
 import type { PermissionMode } from '@shared/permission-mode'
 import { agentAllowed, capPermissionMode } from '@shared/agent-policy'
 import { allowsEdits, resolvePermissionMode } from '@shared/permission-mode'
@@ -27,9 +26,11 @@ import { effectivePolicy } from './agent-policy'
 import type { AgentId, ChatEvent } from '@shared/types'
 import { TODO_TOOL_NAMES } from '@shared/agent-todos'
 import { isSubagentTool, subagentCall } from '@shared/subagents'
+import fs from 'node:fs'
 import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
 import { listProjects } from './projects'
+import { sessionMcpFor } from './session-mcp'
 import { trackerEnv } from './trackers/env'
 import { isQuitting, startChild } from '../children'
 import { runsThroughCmd, windowsCommand } from '../env'
@@ -230,11 +231,11 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
   if (!agentAllowed(opts.agent, policy)) throw new Error('Ten agent jest niedozwolony przez politykę uprawnień.')
   const hide = opts.hide ?? same
   const mode = capPermissionMode(resolvePermissionMode(opts), policy.maxPermissionMode)
-  const args = withSessionMcp(
-    opts.agent,
-    withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, mode), opts),
-    getSettings().experimental.sessionMcp === true
-  )
+  const mcp = sessionMcpFor(opts.agent, opts.cwd, { ...process.env, ...opts.env })
+  const args = [
+    ...withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, mode), opts),
+    ...mcp.args
+  ]
   const trackerVars = await agentTrackerEnv(opts.cwd)
   const viaStdin =
     runsThroughCmd(file) && /[\r\n]/.test(opts.prompt) ? stdinPromptArgs(opts.agent, args, opts.prompt) : undefined
@@ -244,7 +245,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     const child = startChild(() =>
       spawn(command.file, command.args, {
         cwd: opts.cwd,
-        env: { ...process.env, ...trackerVars, ...opts.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+        env: { ...process.env, ...trackerVars, ...opts.env, ...mcp.env, NO_COLOR: '1', FORCE_COLOR: '0' },
         windowsHide: true,
         windowsVerbatimArguments: command.windowsVerbatimArguments
       })
@@ -289,7 +290,8 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     child.on('error', (err) => {
       clearTimeout(timer)
       dropAbort()
-      reject(err)
+      const gone = (err as NodeJS.ErrnoException).code === 'ENOENT' && !fs.existsSync(opts.cwd)
+      reject(gone ? new Error(`Folder, w którym miał działać agent, już nie istnieje: ${opts.cwd}`) : err)
     })
     child.once('spawn', () => {
       countRun(opts.agent, 1)

@@ -11,7 +11,8 @@
  * their state, and a shortcut cycles through the sessions that wait for the person, starting after the focused one.
  * Another view may ask for the new session dialog on a given folder (the Worktrees view does); the request waits until
  * the worktrees of every project are read, so the dialog opens on that tree. A chat pane can switch its agent and keep
- * the same thread; the next message includes a transcript of what was said.
+ * the same thread; the next message includes a transcript of what was said. Archived sessions are not listed; the
+ * button under the workspaces opens the archive in place of the panes (SessionArchive).
  */
 
 import {
@@ -45,12 +46,7 @@ import {
 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { nextWaiting } from '@shared/approval'
-import {
-  allowsEdits,
-  DEFAULT_PERMISSION_MODE,
-  normalizePermissionMode,
-  type PermissionMode
-} from '@shared/permission-mode'
+import { DEFAULT_PERMISSION_MODE, normalizePermissionMode, type PermissionMode } from '@shared/permission-mode'
 import type {
   AgentId,
   DetectionExplain,
@@ -66,20 +62,37 @@ import { PermissionModeSelect } from '../components/PermissionModePicker'
 import { HerdrPanel } from '../components/HerdrPanel'
 import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
 import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
+import { SessionStarts } from '../components/SessionStarts'
+import { SeveralModels } from '../components/SeveralModels'
 import { SessionGroupMenu, SessionGroups } from '../components/SessionGroups'
 import { SessionLabelBadge, SessionLabelFilter, SessionLabelMenu } from '../components/SessionLabels'
 import { canMarkUnread, isUnread, releaseUnread, setUnread } from '../lib/unread'
 import { activeLabel, isAway, isSettled, sortByParkThen } from '@shared/session-park'
+import { byHand } from '@shared/session-order'
+import { OrderItems, useSessionOrder } from '../components/SessionOrder'
 import { ApprovalBar } from '../components/ApprovalBar'
 import { PaneMessages } from '../components/PaneMessages'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
+import { ArchiveButton, SessionArchive } from '../components/SessionArchive'
 import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
+import { useSessionDrop } from '../lib/session-drop'
 import { TerminalView } from '../components/TerminalView'
 import { PaneChanges } from '../components/PaneChanges'
+import { ChatProjectMenu } from '../components/ChatProjectMenu'
+import { PaneFolderRepair } from '../components/FolderRepair'
 import { STATUS_LABEL, StateChip } from '../components/StateChip'
 import { useMarkSeen } from '../lib/mark-seen'
+import {
+  nextBranch,
+  norm,
+  plansOf,
+  type ModelChoice,
+  type SessionDraft,
+  type SessionMode,
+  type SessionPlan
+} from '../lib/session-plan'
 import { AGENT_NAMES, AgentAvatar, Empty, Modal, RefInput, Spinner } from '../components/ui'
 import { Segmented } from '@skribly/ui/navigation'
 import { api, isMac } from '../lib/api'
@@ -89,8 +102,11 @@ import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '.
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
 import { regenerateTitle, useChats, type Chat } from '../store/chats'
+import { useArchive } from '../store/archive'
 import { mayHandOver } from '../store/hand-over'
+import { anyPending, isAgent, openSession, tellFailed, useSessionStarts, type Placement } from '../store/session-starts'
 import { pruneRecent, stepRecent, touchRecent } from '@shared/recent-sessions'
+import { activeProjects } from '@shared/project-archive'
 import { leaves, useLayout, type Dir, type Node, type PaneRef, type TabLayout } from '../store/layout'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
@@ -103,7 +119,6 @@ const focusOnMount = (el: HTMLElement | null) => {
 const PRIORITY: TerminalStatus[] = ['blocked', 'done', 'working', 'starting', 'idle', 'exited']
 
 const roll = (states: TerminalStatus[]): TerminalStatus | undefined => PRIORITY.find((s) => states.includes(s))
-const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
 const kindOf = (t: TerminalInfo): SessionKind => t.agent || t.kind
 
 function useWorkspaces(projects: Project[], worktrees: Record<string, Worktree[]>) {
@@ -122,13 +137,6 @@ function useWorkspaces(projects: Project[], worktrees: Record<string, Worktree[]
   }, [projects, worktrees])
 }
 
-interface Placement {
-  ws?: string
-  tabId?: string
-  target?: string
-  dir?: Dir
-}
-
 function NewSession({
   initial,
   placement,
@@ -140,19 +148,18 @@ function NewSession({
   worktrees: Record<string, Worktree[]>
   onClose: () => void
 }) {
-  const { agents, projects, projectId, refreshTerminals, settings } = useApp()
+  const { agents, projects, projectId, settings } = useApp()
   const updates = useCliUpdates()
-  const openChat = useChats((s) => s.open)
   const layout = useLayout()
   const [kind, setKind] = useState<SessionKind>(initial || agents.find((a) => a.installed)?.id || 'shell')
-  const [mode, setMode] = useState<'terminal' | 'chat' | 'acp'>('terminal')
+  const [mode, setMode] = useState<SessionMode>('terminal')
   const [acpAgent, setAcpAgent] = useState('')
   const placementProject = placement?.ws
     ? projects.find(
         (p) => placement.ws === norm(p.path) || (worktrees[p.id] || []).some((w) => norm(w.path) === placement.ws)
       )
     : undefined
-  const [project, setProject] = useState(placementProject?.id || projectId || projects[0]?.id)
+  const [project, setProject] = useState(placementProject?.id || projectId || activeProjects(projects)[0]?.id)
   const wts = (worktrees[project || ''] || []).filter((w) => !w.main)
   const [where, setWhere] = useState<string>(
     placement?.ws && placementProject && placement.ws !== norm(placementProject.path) ? placement.ws : 'main'
@@ -163,81 +170,148 @@ function NewSession({
   const [prompt, setPrompt] = useState('')
   const [permissionMode, setPermissionMode] = useState<PermissionMode>(DEFAULT_PERMISSION_MODE)
   const [busy, setBusy] = useState(false)
+  const [several, setSeveral] = useState(false)
+  const [choices, setChoices] = useState<ModelChoice[]>([])
+  const promptField = useRef<HTMLTextAreaElement>(null)
+  const kept = useRef<PermissionMode>(undefined)
+  const proposed = useRef({ branch: '', from: '' })
+  const going = useRef(false)
+  const open = useRef(true)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
   const info = agents.find((a) => a.id === kind)
   const offer = info && info.installed ? updates[info.id] : undefined
   const proj = projects.find((p) => p.id === project)
   useEffect(() => {
-    setPermissionMode(normalizePermissionMode(proj?.config.defaultPermissionMode, DEFAULT_PERMISSION_MODE))
+    setPermissionMode(
+      kept.current ?? normalizePermissionMode(proj?.config.defaultPermissionMode, DEFAULT_PERMISSION_MODE)
+    )
+    kept.current = undefined
   }, [proj?.id, proj?.config.defaultPermissionMode])
 
-  const start = () =>
-    attempt(async () => {
-      if (!proj) throw new Error('Wybierz projekt.')
-      if ((mode === 'acp' || kind !== 'shell') && !(await mayHandOver(prompt))) return
-      setBusy(true)
+  const agentKind = isAgent(kind)
+  const multi = several && agentKind && mode !== 'acp'
+  const draftOf = (): SessionDraft => {
+    if (!proj) throw new Error('Wybierz projekt.')
+    if (mode === 'acp' && !acpAgent) throw new Error('Wybierz agenta')
+    const wt = wts.find((w) => norm(w.path) === where)
+    return {
+      kind,
+      mode,
+      projectId: proj.id,
+      tree:
+        multi || where === 'new'
+          ? { branch, base: proj.config.baseBranch }
+          : wt
+            ? { path: wt.path, branch: wt.branch }
+            : { path: proj.path },
+      machine: multi ? '' : machine,
+      name: name.trim(),
+      prompt,
+      permissionMode,
+      acpAgent
+    }
+  }
+
+  const nameOk = !name || /^[a-z][a-z0-9_-]{0,31}$/.test(name)
+  const missing = !proj
+    ? 'Wybierz projekt.'
+    : !multi && agentKind && !info?.installed
+      ? 'Wybierz zainstalowanego agenta.'
+      : multi && !(choices.length && prompt.trim())
+        ? 'Wybierz modele i wpisz wiadomość.'
+        : (multi || where === 'new') && !branch.trim()
+          ? 'Wpisz nazwę gałęzi nowego worktree.'
+          : !nameOk
+            ? 'Popraw nazwę sesji: małe litery, cyfry, „-” i „_”, zaczyna się od litery, do 32 znaków.'
+            : ''
+
+  const start = (behind = false) => {
+    if (going.current) return
+    if (missing) return useApp.getState().toast('info', missing)
+    going.current = true
+    setBusy(true)
+    void attempt(async () => {
       try {
-        let cwd = proj.path
-        let worktree: string | undefined
-        if (where === 'new') {
-          const wt = await api.worktreeCreate({
-            projectId: proj.id,
-            branch: branch.trim(),
-            base: proj.config.baseBranch
-          })
-          cwd = wt.path
-          worktree = wt.branch
-        } else if (where !== 'main') {
-          const wt = wts.find((w) => norm(w.path) === where)
-          if (wt) {
-            cwd = wt.path
-            worktree = wt.branch
-          }
+        const draft = draftOf()
+        const branches = async (): Promise<string[]> => {
+          const { local, remote } = await api.gitBranches(draft.projectId)
+          return [
+            ...local,
+            ...remote,
+            ...useSessionStarts.getState().starts.flatMap(({ plan }) => plan.tree.branch ?? [])
+          ]
         }
-        const ws = norm(cwd)
-        const sameWs = placement?.ws === ws
-        if (mode === 'acp') {
-          if (!acpAgent) throw new Error('Wybierz agenta')
-          const t = await api.acpStart({
-            agentId: acpAgent,
-            cwd,
-            projectId: proj.id,
-            worktree,
-            prompt: prompt.trim() || undefined
-          })
-          layout.place({ type: 'term', id: t.id }, ws, sameWs ? placement : undefined)
-          await refreshTerminals()
-        } else if (mode === 'chat' && kind !== 'shell' && !kind.startsWith('custom:')) {
-          const id = openChat({
-            agent: kind as AgentId,
-            cwd,
-            projectId: proj.id,
-            title: name.trim() || AGENT_NAMES[kind],
-            allowEdits: allowsEdits(permissionMode),
-            permissionMode
-          })
-          layout.place({ type: 'chat', id }, ws, sameWs ? placement : undefined)
-          if (prompt.trim()) void useChats.getState().send(id, prompt)
-        } else {
-          const t = await api.termCreate({
-            kind,
-            cwd,
-            projectId: proj.id,
-            prompt: prompt.trim() || undefined,
-            name: name.trim() || undefined,
-            machine: machine || undefined,
-            worktree
-          })
-          layout.place({ type: 'term', id: t.id }, ws, sameWs ? placement : undefined)
-          await refreshTerminals()
+        const plans = multi ? plansOf(draft, choices, await branches()) : [draft]
+        if ((mode === 'acp' || kind !== 'shell') && !(await mayHandOver(prompt))) return
+        const { add, forget } = useSessionStarts.getState()
+        const clear = async () => {
+          setPrompt('')
+          setName('')
+          promptField.current?.focus()
+          if (!multi && where !== 'new') return
+          const from = proposed.current.branch === branch ? proposed.current.from : branch
+          const next = nextBranch(from, [...(await branches().catch(() => [])), branch])
+          proposed.current = { branch: next, from }
+          setBranch(next)
         }
-        layout.setWorkspace(ws)
+        if (behind) {
+          void add(plans, placement).then(tellFailed)
+          return await clear()
+        }
+        if (plans.length === 1) {
+          layout.setWorkspace(await openSession(plans[0], placement))
+          if (open.current) onClose()
+          return
+        }
+        const done = await add(plans, placement)
+        const failed = done.filter((s) => s.state === 'failed')
+        const first = done.find((s) => s.ws)?.ws
+        if (!first && open.current) {
+          const ids = new Set(done.map((s) => s.id))
+          forget((s) => ids.has(s.id))
+          throw new Error(failed[0]?.error)
+        }
+        tellFailed(failed)
+        if (first) layout.setWorkspace(first)
+        if (!open.current) return
+        if (failed.length) return await clear()
         onClose()
       } finally {
+        going.current = false
         setBusy(false)
       }
     })
+  }
 
-  const nameOk = !name || /^[a-z][a-z0-9_-]{0,31}$/.test(name)
+  const edit = (plan: SessionPlan): boolean => {
+    if (prompt.trim()) {
+      useApp.getState().toast('info', 'Najpierw wyślij albo wyczyść wiadomość, którą teraz piszesz.')
+      return false
+    }
+    const { tree } = plan
+    const main = projects.find((p) => p.id === plan.projectId)?.path
+    setKind(plan.kind)
+    setMode(plan.mode)
+    setProject(plan.projectId)
+    setWhere(!('path' in tree) ? 'new' : tree.path === main ? 'main' : norm(tree.path))
+    setBranch('path' in tree ? '' : tree.branch)
+    setMachine(plan.machine)
+    setName(plan.name)
+    setPrompt(plan.prompt)
+    setPermissionMode(plan.permissionMode)
+    if (plan.projectId !== project) kept.current = plan.permissionMode
+    setAcpAgent(plan.acpAgent)
+    setSeveral(Boolean(plan.choice))
+    setChoices(plan.choice ? [plan.choice] : [])
+    promptField.current?.focus()
+    return true
+  }
+
   return (
     <Modal
       wide
@@ -246,22 +320,19 @@ function NewSession({
       footer={
         <>
           <span className="small muted grow">
-            Enter w polu polecenia uruchamia. Agenci w osobnych worktree nie wchodzą sobie w drogę.
+            {tr(
+              `Enter w polu wiadomości uruchamia, ${formatShortcut('mod+enter')} uruchamia w tle i zostawia okno na następną.`
+            )}{' '}
+            {tr('Agenci w osobnych worktree nie wchodzą sobie w drogę.')}
           </span>
           <Button variant="outline" onPress={onClose}>
             Anuluj
           </Button>
-          <Button
-            isDisabled={
-              busy ||
-              !proj ||
-              !nameOk ||
-              (where === 'new' && !branch.trim()) ||
-              (kind !== 'shell' && !kind.startsWith('custom:') && !info?.installed)
-            }
-            onPress={() => void start()}
-          >
-            {busy ? <Spinner /> : null} Uruchom
+          <Button variant="outline" isDisabled={busy || Boolean(missing)} onPress={() => start(true)}>
+            Uruchom w tle
+          </Button>
+          <Button isDisabled={busy || Boolean(missing)} onPress={() => start()}>
+            {busy ? <Spinner /> : null} {multi && choices.length > 1 ? `Uruchom sesje: ${choices.length}` : 'Uruchom'}
           </Button>
         </>
       }
@@ -343,18 +414,23 @@ function NewSession({
       <div className="grid cols-3" style={{ gap: 10 }}>
         <Select
           label="Projekt"
-          items={projects.map((p) => ({ id: p.id, label: p.name }))}
+          items={activeProjects(projects, project).map((p) => ({ id: p.id, label: p.name }))}
           selectedKey={project}
           onSelectionChange={(k) => (setProject(String(k)), setWhere('main'))}
         />
         <Select
           label="Kopia robocza"
-          items={[
-            { id: 'main', label: `Główna (${proj?.path.split(/[\\/]/).pop()})` },
-            ...wts.map((w) => ({ id: norm(w.path), label: `⑂ ${w.branch}` })),
-            { id: 'new', label: '+ Nowy worktree…' }
-          ]}
-          selectedKey={where}
+          items={
+            multi
+              ? [{ id: 'new', label: 'Nowy worktree dla każdego modelu' }]
+              : [
+                  { id: 'main', label: `Główna (${proj?.path.split(/[\\/]/).pop()})` },
+                  ...wts.map((w) => ({ id: norm(w.path), label: `⑂ ${w.branch}` })),
+                  { id: 'new', label: '+ Nowy worktree…' }
+                ]
+          }
+          selectedKey={multi ? 'new' : where}
+          isDisabled={multi}
           onSelectionChange={(k) => setWhere(String(k))}
         />
         <Select
@@ -363,11 +439,12 @@ function NewSession({
             { id: '', label: 'Ten komputer' },
             ...(settings?.machines || []).map((m) => ({ id: m.id, label: `${m.label} (${m.host})` }))
           ]}
-          selectedKey={machine}
+          selectedKey={multi ? '' : machine}
+          isDisabled={multi}
           onSelectionChange={(k) => setMachine(String(k))}
         />
       </div>
-      {where === 'new' && (
+      {(multi || where === 'new') && (
         <label className="field">
           <span>Gałąź nowego worktree (powstanie z {proj?.config.baseBranch || 'HEAD'})</span>
           <RefInput
@@ -430,20 +507,40 @@ function NewSession({
             />
           </label>
         )}
+        {agentKind && mode !== 'acp' && (
+          <Checkbox className="several-models-on" isSelected={several} onChange={setSeveral}>
+            Wyślij do wybranych modeli
+          </Checkbox>
+        )}
       </div>
+      {multi && (
+        <SeveralModels
+          agent={info?.installed ? info.id : undefined}
+          cwd={proj?.path}
+          chosen={choices}
+          branches={branch.trim() && proj ? plansOf(draftOf(), choices, []).map((p) => p.tree.branch ?? '') : []}
+          onChange={setChoices}
+        />
+      )}
       {kind !== 'shell' && (
         <label className="field">
-          <span>Pierwsza wiadomość (opcjonalnie)</span>
+          <span>{multi ? 'Pierwsza wiadomość dla każdego modelu' : 'Pierwsza wiadomość (opcjonalnie)'}</span>
           <textarea
+            ref={promptField}
             className="sk-textarea"
             rows={3}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), void start())}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              start(e.metaKey || e.ctrlKey)
+            }}
             placeholder="np. /task PROJ-142 albo „Przejrzyj moduł płatności i zaproponuj testy”"
           />
         </label>
       )}
+      <SessionStarts onEdit={edit} />
     </Modal>
   )
 }
@@ -838,8 +935,13 @@ function TermPane({
           <X />
         </IconButton>
       </div>
+      <PaneFolderRepair t={t} />
       <div className="pane-body">
-        {t.acp ? <AcpPaneBody t={t} /> : <TerminalView id={t.id} onFocus={() => focus(tab.id, t.id)} />}
+        {t.acp ? (
+          <AcpPaneBody t={t} />
+        ) : (
+          <TerminalView key={t.startedAt} id={t.id} onFocus={() => focus(tab.id, t.id)} />
+        )}
         {showChanges && <PaneChanges t={t} visible={visible} />}
       </div>
       <PaneMessages t={t} />
@@ -889,6 +991,7 @@ function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose:
         </span>
         <StateChip status={chat.busy ? 'working' : 'idle'} />
         <span className="grow" />
+        <ChatProjectMenu chat={chat} />
         <IconButton label="Powiększ" size="sm" onPress={() => zoom(tab.id, chat.id)}>
           {tab.zoomed === chat.id ? <Minimize2 /> : <Maximize2 />}
         </IconButton>
@@ -978,11 +1081,13 @@ export default function Agents() {
   } = useApp()
   const terminals = useMemo(() => allTerminals.filter((t) => !t.hidden), [allTerminals])
   const now = useNow()
-  const chats = useChats((s) => s.chats)
+  const allChats = useChats((s) => s.chats)
+  const chats = useMemo(() => allChats.filter((c) => !c.archived), [allChats])
   const chatsLoaded = useChats((s) => s.loaded)
   useEffect(() => void useChats.getState().load(), [])
   const closeChat = useChats((s) => s.close)
   const layout = useLayout()
+  const { open: archiveOpen, hide: hideArchive } = useArchive()
   const [worktrees, setWorktrees] = useState<Record<string, Worktree[]>>({})
   const [creating, setCreating] = useState<{ kind?: SessionKind; placement?: Placement } | null>(null)
   const [newWt, setNewWt] = useState<Project | null>(null)
@@ -1005,6 +1110,7 @@ export default function Agents() {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [prefix, setPrefix] = useState(false)
   const { roots, of } = useWorkspaces(projects, worktrees)
+  const starting = useSessionStarts(anyPending)
 
   const loadWorktrees = useCallback(async () => {
     const entries = await Promise.all(
@@ -1017,15 +1123,15 @@ export default function Agents() {
     void loadWorktrees()
     const t = setInterval(() => void loadWorktrees(), 30_000)
     return () => clearInterval(t)
-  }, [loadWorktrees])
+  }, [loadWorktrees, starting])
 
   useEffect(() => {
-    if (!layout.loaded || !ready || !chatsLoaded) return
+    if (!layout.loaded || !ready || !chatsLoaded || starting) return
     const live = new Set([...terminals.map((t) => t.id), ...chats.map((c) => c.id)])
     for (const tab of layout.tabs) for (const p of leaves(tab.root)) if (!live.has(p.id)) layout.remove(p.id)
     for (const t of terminals) if (!layout.locate(t.id)) layout.place({ type: 'term', id: t.id }, of(t.cwd))
     for (const c of chats) if (!c.dock && !layout.locate(c.id)) layout.place({ type: 'chat', id: c.id }, of(c.cwd))
-  }, [terminals, chats, layout.loaded, ready, chatsLoaded, of])
+  }, [terminals, chats, layout.loaded, ready, chatsLoaded, of, starting])
 
   const wsKeys = useMemo(() => {
     const used = new Set(layout.tabs.map((t) => t.workspace))
@@ -1044,14 +1150,16 @@ export default function Agents() {
       const where = useLayout.getState().locate(id)
       if (!where) return
       useApp.getState().set({ inboxOpen: false })
+      hideArchive()
       layout.activate(where.workspace, where.id)
       layout.focus(where.id, id)
     },
-    [layout]
+    [layout, hideArchive]
   )
   const openTab = (t: { workspace: string; id: string }) => {
     setHerdr(false)
     set({ inboxOpen: false })
+    hideArchive()
     layout.activate(t.workspace, t.id)
   }
   const openFromInbox = (id: string) => {
@@ -1121,7 +1229,7 @@ export default function Agents() {
       if (!tab) return
       const target = tab.focused || leaves(tab.root)[0]?.id
       const src = target ? termById.get(target) || chatById.get(target) : undefined
-      const cwd = src?.cwd || projects[0]?.path
+      const cwd = src?.cwd || activeProjects(projects)[0]?.path
       if (!cwd) return
       const t = await api.termCreate({ kind: 'shell', cwd, projectId: src?.projectId })
       layout.place({ type: 'term', id: t.id }, tab.workspace, { tabId: tab.id, target, dir })
@@ -1343,31 +1451,41 @@ export default function Agents() {
     ],
     parks,
     now,
-    () => 0
+    byHand(parks)
   )
   const [chosenLabel, setLabelFilter] = useState('')
   const labelFilter = activeLabel(parks, chosenLabel)
   const shownRows = labelFilter ? rows.filter((row) => parks[row.id]?.label === labelFilter) : rows
+  const order = useSessionOrder(rows, shownRows, now, () => setPeek(undefined))
   const sessionsIn = (key: string) => shownRows.filter((row) => row.ws === key && !parks[row.id]?.group)
-  const groups = projects.map((p) => ({
-    project: p,
-    items: [
-      { key: norm(p.path), label: 'główna', wt: undefined as Worktree | undefined },
-      ...(worktrees[p.id] || []).filter((w) => !w.main).map((w) => ({ key: norm(w.path), label: w.branch, wt: w }))
-    ]
-  }))
+  const groups = projects
+    .map((p) => ({
+      project: p,
+      items: [
+        { key: norm(p.path), label: 'główna', wt: undefined as Worktree | undefined },
+        ...(worktrees[p.id] || []).filter((w) => !w.main).map((w) => ({ key: norm(w.path), label: w.branch, wt: w }))
+      ]
+    }))
+    .filter(
+      (g) => !g.project.archived || g.items.some((i) => wsKeys.includes(i.key) || rows.some((row) => row.ws === i.key))
+    )
   const orphans = wsKeys.filter((k) => !roots.some((r) => r.key === k))
   const openWs = (key: string) => {
+    hideArchive()
     layout.setWorkspace(key)
     if (!layout.tabs.some((t) => t.workspace === key)) layout.addTab(key)
   }
   const attention = terminals.filter((t) => isWaiting(t, parks, now)).length
+  const drop = useSessionDrop({ chats: chatById, terminals: termById }, openFromInbox)
 
   const agRow = (i: (typeof rows)[number], place?: string) => (
     <div
       key={i.id}
+      data-session={i.id}
+      data-files-over={drop.over === i.id || undefined}
       className={`ag-row ${tab?.focused === i.id && workspace === i.ws ? 'active' : ''} ${isSettled(parks[i.id]) ? 'settled' : ''}`}
       role="presentation"
+      {...order.rowProps(i.id)}
       onClick={() => jump(i.id)}
       onMouseEnter={(e) =>
         termById.has(i.id) && setPeek({ id: i.id, top: e.currentTarget.getBoundingClientRect().top })
@@ -1381,7 +1499,9 @@ export default function Agents() {
       <SessionLabelBadge id={i.id} />
       <SnoozeBadge id={i.id} />
       <SessionLabelMenu id={i.id} onMove={() => setPeek(undefined)} />
-      <SessionGroupMenu id={i.id} onMove={() => setPeek(undefined)} />
+      <SessionGroupMenu id={i.id} onMove={() => setPeek(undefined)}>
+        {(close) => <OrderItems id={i.id} order={order} close={close} />}
+      </SessionGroupMenu>
       <SessionParkControls id={i.id} />
       <span className={`state s-${i.status}`}>
         <span className={`status-dot ${i.status}`} /> {STATUS_LABEL[i.status]}
@@ -1455,8 +1575,11 @@ export default function Agents() {
                 <PanelLeftClose />
               </IconButton>
             </div>
-            <div style={{ padding: '6px 6px 12px' }}>
+            <div style={{ padding: '6px 6px 12px' }} {...drop.list}>
               <SessionLabelFilter value={labelFilter} onChange={setLabelFilter} />
+              <output className="sr-only" data-no-i18n>
+                {order.place}
+              </output>
               <SessionGroups rows={shownRows} stateOf={(list) => roll(list.map((i) => i.status))}>
                 {(i) => agRow(i, i.ws)}
               </SessionGroups>
@@ -1480,6 +1603,7 @@ export default function Agents() {
                       {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                       <span className="status-dot" style={{ background: project.color }} />
                       <strong className="grow ellipsis">{project.name}</strong>
+                      {project.archived && <span className="badge">w archiwum</span>}
                       {state && !open && <span className={`status-dot ${state}`} />}
                       <IconButton
                         label="Nowy worktree"
@@ -1503,11 +1627,12 @@ export default function Agents() {
                   {orphans.map((k) => wsRow(k, k.split('/').slice(-2).join('/')))}
                 </div>
               )}
-              {!projects.length && (
+              {!groups.length && (
                 <p className="muted small" style={{ padding: 8 }}>
                   Dodaj projekt na górnym pasku — każde repozytorium i jego worktree to osobny obszar.
                 </p>
               )}
+              <ArchiveButton />
             </div>
           </div>
         )}
@@ -1648,6 +1773,8 @@ export default function Agents() {
                 set({ inboxOpen: false })
               }}
             />
+          ) : archiveOpen ? (
+            <SessionArchive />
           ) : herdr ? (
             <HerdrPanel />
           ) : tab?.root ? (

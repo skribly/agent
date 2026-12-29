@@ -262,10 +262,10 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **Where:** ~/.claude/projects, ~/.codex/sessions, ~/.copilot/session-state (or the folders named by CLAUDE_CONFIG_DIR, CODEX_HOME, COPILOT_HOME)
 - **Access:** read only
-- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message. The first line is shown only in the history window and goes neither to a command nor to the network. It changes nothing in these files. If you turn on “Load earlier messages” in Settings → Privacy and network (off by default), opening a history session as a chat also reads the end of that one file and shows the last messages in the chat; they never reach the network or the logs.
+- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message. The first line is shown only in the history window and goes neither to a command nor to the network. It changes nothing in these files. If you turn on “Load earlier messages” in Settings → Privacy and network (off by default), opening a history session as a chat also reads the end of that one file and shows the last messages in the chat; they never reach the network or the logs. With “Search in messages” on in the history window (off by default), a search also reads the content of the listed files and shows the part of the message with the hit in that window, with keys masked; it stores nothing and sends nothing to the network or the logs.
 - **When:** Only after one-time consent for the agent (Settings → Privacy and network): when you open the token chart, the usage board or the session history and when you resume a session.
 - **Why:** To show usage and the list of past sessions, and to resume them without a database of its own.
-- **Code:** `src/main/services/usage.ts`, `src/main/services/native-sessions.ts`, `src/main/services/session-history.ts`
+- **Code:** `src/main/services/usage.ts`, `src/main/services/native-sessions.ts`, `src/main/services/session-history.ts`, `src/main/services/history-search.ts`
 
 ### Agent configuration (`agent-config`)
 
@@ -275,6 +275,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **When:** When you open plugins and MCP and after you confirm a change.
 - **Why:** To manage the MCP servers of all agents in one place.
 - **Code:** `src/main/services/integrations.ts`, `src/main/services/mcp-health.ts`
+
+### Your own Skribly server in an agent's configuration (`session-mcp`)
+
+- **Where:** ~/.claude.json, ~/.codex/config.toml, ~/.copilot/mcp-config.json, ~/.qwen/settings.json, ~/.gemini/settings.json, ~/.cursor/mcp.json, ~/.config/amp, ~/.config/opencode, ~/.config/goose (or the folders of CLAUDE_CONFIG_DIR, CODEX_HOME, COPILOT_HOME, XDG_CONFIG_HOME) and their counterparts in the project
+- **Access:** read only
+- **What:** Checks whether the agent's configuration already has the Skribly MCP server. It changes nothing there: the server for one session is handed to the agent at the start, from a file in the app's data folder.
+- **When:** When an agent session starts, only if you turn on the Skribly MCP server in Settings → Experimental.
+- **Why:** So every session has the same tools while your own entry stays as it is.
+- **Code:** `src/main/services/session-mcp.ts`
 
 ### Agent command guard (`agent-guard`)
 

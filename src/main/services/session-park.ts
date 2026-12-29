@@ -1,5 +1,5 @@
 /*
- * Keeps the pin, snooze, settled and group records of agent sessions in the main process.
+ * Keeps the pin, snooze, settled, group and order records of agent sessions in the main process.
  *
  * The records are stored in session-park.json so they survive a restart. Every change is sent once as
  * the park:update event. Closing a session on purpose forgets its record; records of sessions that no longer exist
@@ -7,6 +7,7 @@
  */
 import { emit } from '../bus'
 import { readJson, writeJson } from '../store'
+import { orderParks } from '@shared/session-order'
 import { patchPark, sanitizeParks, type SessionParkPatch, type SessionParks } from '@shared/session-park'
 
 const FILE = 'session-park'
@@ -45,6 +46,12 @@ function changed(): void {
 
 export function setPark(id: string, patch: SessionParkPatch): SessionParks {
   parks = patchPark(current(), id, patch)
+  changed()
+  return current()
+}
+
+export function orderSessions(ids: readonly string[]): SessionParks {
+  parks = orderParks(current(), ids)
   changed()
   return current()
 }

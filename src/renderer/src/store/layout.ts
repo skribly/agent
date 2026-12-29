@@ -6,7 +6,8 @@
  * main process holds the terminals; here is only where each panel stands. The layout survives a restart.
  * Splitting a panel in the same direction puts the new panel beside it, otherwise a new split appears.
  * Without hints a tab holds as many panels as Settings allows (three by default) and then a new tab opens, so panels do
- * not get too narrow; a new panel stands beside the others or below them, as Settings says.
+ * not get too narrow; a new panel stands beside the others or below them, as Settings says. A panel placed behind takes
+ * neither the tab on screen nor the focus nor the place of a maximised panel.
  */
 
 import { create } from 'zustand'
@@ -45,7 +46,11 @@ interface LayoutState extends Saved {
   closeTab: (id: string) => void
   activate: (ws: string, tabId: string) => void
   renameTab: (id: string, title: string) => void
-  place: (pane: PaneRef, ws: string, opts?: { tabId?: string; target?: string; dir?: Dir; newTab?: boolean }) => void
+  place: (
+    pane: PaneRef,
+    ws: string,
+    opts?: { tabId?: string; target?: string; dir?: Dir; newTab?: boolean; behind?: boolean }
+  ) => void
   remove: (paneId: string) => void
   resize: (tabId: string, path: number[], sizes: number[]) => void
   focus: (tabId: string, paneId: string) => void
@@ -173,8 +178,12 @@ export const useLayout = create<LayoutState>((set, get) => {
         const n = tab.root.children.length + 1
         root = { ...tab.root, children: [...tab.root.children, leaf], sizes: Array(n).fill(1 / n) }
       } else root = { type: 'split', dir: split, sizes: [0.5, 0.5], children: [tab.root, leaf] }
-      tabs = tabs.map((t) => (t.id === placedId ? patchTab(t, { root, focused: pane.id, zoomed: undefined }) : t))
-      update({ tabs, active: { ...get().active, [ws]: tab.id } })
+      const { behind } = opts
+      const shown = (t: TabLayout) =>
+        behind && t.focused ? { focused: t.focused, zoomed: t.zoomed } : { focused: pane.id, zoomed: undefined }
+      tabs = tabs.map((t) => (t.id === placedId ? patchTab(t, { root, ...shown(t) }) : t))
+      const { active } = get()
+      update({ tabs, active: { ...active, [ws]: (behind && active[ws]) || tab.id } })
     },
     remove: (paneId) => {
       const tabs = get().tabs.map((t) => {

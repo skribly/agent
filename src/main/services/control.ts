@@ -43,6 +43,7 @@ import { listProjects } from './projects'
 import { visualCheck } from './audits/visual'
 import { summarizeVisual } from '@shared/visual-pages'
 import { ownMethod } from '@shared/own-method'
+import { activeProjects } from '@shared/project-archive'
 import { readMachineLoad } from './resources'
 import {
   createTerminal,
@@ -240,7 +241,13 @@ function resolveProject(value: unknown): Project {
     projects.find((p) => p.name.toLowerCase() === v.toLowerCase()) ||
     projects.find((p) => path.resolve(p.path) === path.resolve(v))
   if (!found)
-    throw new RpcError(`Nie ma projektu „${v}”. Dostępne: ${projects.map((p) => p.name).join(', ') || '(brak)'}.`)
+    throw new RpcError(
+      `Nie ma projektu „${v}”. Dostępne: ${
+        activeProjects(projects)
+          .map((p) => p.name)
+          .join(', ') || '(brak)'
+      }.`
+    )
   return found
 }
 
@@ -454,8 +461,10 @@ const METHODS: Record<string, Method> = {
 
   'workspace.list': async () => {
     const list = listTerminals()
+    const inUse = (p: Project) => list.some((t) => t.projectId === p.id || inside(t.cwd, p.path))
+    const shown = listProjects().filter((p) => !p.archived || inUse(p))
     return Promise.all(
-      listProjects().map(async (project) => {
+      shown.map(async (project) => {
         const trees = await worktreeList(project.id).catch(() => [])
         const roots = trees.length ? trees : [{ path: project.path, branch: '', head: '', main: true }]
         const used = new Set<string>()

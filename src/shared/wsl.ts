@@ -18,16 +18,22 @@ export interface WslFolder {
   distro?: string
 }
 
+function withoutFinalSlashes(value: string): string {
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
+}
+
 export function wslFolder(winPath: string): WslFolder | undefined {
   const text = winPath.trim()
   const unc = /^\\\\(?:wsl\$|wsl\.localhost)\\([^\\]+)(?:\\(.*))?$/i.exec(text)
   if (unc) {
     const rest = (unc[2] || '').replace(/\\/g, '/')
-    return { path: `/${rest}`.replace(/\/+$/, '') || '/', distro: unc[1] }
+    return { path: withoutFinalSlashes(`/${rest}`) || '/', distro: unc[1] }
   }
   const drive = /^([A-Za-z]):[\\/]?(.*)$/.exec(text)
   if (!drive) return undefined
-  const rest = drive[2].replace(/\\/g, '/').replace(/\/+$/, '')
+  const rest = withoutFinalSlashes(drive[2].replace(/\\/g, '/'))
   return { path: `/mnt/${drive[1].toLowerCase()}${rest ? `/${rest}` : ''}` }
 }
 

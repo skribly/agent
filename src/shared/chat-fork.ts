@@ -15,6 +15,14 @@ export function forkMessages(messages: ForkMessage[], index: number): ForkMessag
 }
 
 export function forkTitle(title: string): string {
-  const base = title.replace(/\s+\(rozwidlenie\)\s*$/i, '').trim() || title.trim()
+  const trimmed = title.trimEnd()
+  const suffix = '(rozwidlenie)'
+  const start = trimmed.length - suffix.length
+  let rest = title
+  if (start > 0 && trimmed.slice(start).toLowerCase() === suffix) {
+    const before = trimmed.slice(0, start).trimEnd()
+    if (before.length < start) rest = before
+  }
+  const base = rest.trim() || title.trim()
   return base ? `${base} (rozwidlenie)` : 'Rozwidlenie'
 }

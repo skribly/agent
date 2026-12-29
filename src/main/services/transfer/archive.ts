@@ -162,6 +162,7 @@ function collectSection(env: TransferEnv, id: ExportSection): { value: unknown; 
         path: p.path,
         color: p.color,
         pinned: Boolean(p.pinned),
+        archived: p.archived || undefined,
         config: p.config
       }))
       return { value: list, count: list.length }
@@ -318,6 +319,7 @@ function planProjects(env: TransferEnv, data: unknown): PlanItem[] {
             color: p.color || '#6366f1',
             addedAt: e.now().toISOString(),
             pinned: p.pinned,
+            ...(r.archived === true ? { archived: true } : {}),
             config: p.config
           } as Project)
           e.write('projects', all)

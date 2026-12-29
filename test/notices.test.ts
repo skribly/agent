@@ -14,6 +14,7 @@ const ROOT = path.resolve(import.meta.dirname, '..')
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8')
 const notices = collect(ROOT)
 const file = read(NOTICES_FILE)
+const builtText = (name: string) => notices.built.find((p) => p.name === name)?.text
 
 describe('third-party notices', () => {
   it('list every runtime dependency with a licence and a text', () => {
@@ -42,6 +43,12 @@ describe('third-party notices', () => {
     const mermaid = notices.built.find((p) => p.name === 'mermaid')
     expect(mermaid?.text).toContain('Permission is hereby granted, free of charge')
     expect(mermaid?.text).toContain('Mike Bostock')
+  })
+
+  it('carry the licence of the fonts a package brings', () => {
+    expect(builtText('katex')).toContain('with Reserved Font Names KaTeX_AMS')
+    expect(builtText('@skribly/ui')).toContain('SIL OPEN FONT LICENSE Version 1.1')
+    expect(builtText('@skribly/ui')).toContain('The Inter Project Authors')
   })
 
   it('are the committed file, shipped by electron-builder and written by the build', () => {

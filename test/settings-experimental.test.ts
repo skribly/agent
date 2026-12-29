@@ -69,8 +69,8 @@ describe('experimental switches', () => {
   })
 
   it('hand the Skribly MCP server to a pane only when sessionMcp is on', () => {
-    expect(read('src/main/services/pty.ts')).toContain(
-      'const mcpFlags = getSettings().experimental.sessionMcp ? sessionMcpArgs(builtin) : []'
+    expect(read('src/main/services/session-mcp.ts')).toContain(
+      'if (!getSettings().experimental.sessionMcp) return NO_SESSION_MCP'
     )
   })
 

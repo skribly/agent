@@ -42,7 +42,7 @@ On the left is the **Workspaces** sidebar (hide it with its button or `Ctrl+B b`
 - one group per project (colored dot, collapsible on click), containing a **main** row and one row per worktree
   (branch name),
 - under each workspace, a list of its sessions: agent avatar, name (`@name`, if the session has one) and state;
-  clicking one takes you to its pane,
+  clicking one takes you to its pane, and dragging one [changes the order](session-tools.md#order-sessions-by-hand),
 - next to a workspace, a dot with the "rolled-up" state and the number of sessions,
 - in the header, a badge with the number of sessions waiting for you (_waiting for a decision_ or _done_),
 - **+** next to a project (on hover) creates a worktree, and the trash icon next to a worktree removes it.
@@ -62,6 +62,7 @@ The header of a terminal pane contains, from left to right:
 | ⑂ branch           | the session works in a separate worktree                                        |
 | machine            | the session runs on an SSH machine                                              |
 | **resumed**        | pane restored after a restart                                                   |
+| **folder missing** | the folder is gone; [the pane offers a repair](#when-the-folder-is-gone)        |
 | project            | project name (when there's no worktree)                                         |
 | state badge        | clicking it opens ["Why this state?"](#why-this-state)                          |
 | ⇄                  | [hand off work to another agent](#handing-off-work)                             |
@@ -84,12 +85,32 @@ Closing a tab closes all of its sessions (after a confirmation showing how many 
 | Name for the CLI and other agents | `[a-z][a-z0-9_-]{0,31}`, e.g. `reviewer`, `impl-1`                                                                           |
 | Mode                              | **Terminal** (interactive agent) or **Chat** (headless mode)                                                                 |
 | can modify files                  | chat only: whether the agent may edit files                                                                                  |
-| First message                     | sent right away; `Enter` starts the session                                                                                  |
+| Send to chosen models             | one message for several models, see [below](#send-one-message-to-several-models)                                             |
+| First message                     | sent right away; `Enter` starts the session, `Ctrl+Enter` (`⌘↵`) starts it in the background                                 |
 
 In terminal mode Skribly opens a login shell (`$SHELL -l`, and on Windows `pwsh` or `powershell.exe`) and types the
 agent command into it with the first message as an argument (Gemini and Copilot get it via `-i`). Agents that don't
 accept a message as an argument (OpenCode, Aider) get it typed in after launch. Sessions have the environment
 variable `SKRIBLY_TERMINAL=<id>`.
+
+### Start sessions in the background
+
+`Ctrl+Enter` (`⌘↵`) in the message field, or **Run in the background**, starts the session and leaves the dialog open
+with the same agent, project, mode and working copy. The message is empty and has the focus, so you can write the next
+one while the first session starts. When each session gets a new worktree, the dialog proposes the next free branch:
+`feature/basket`, then `feature/basket-2`.
+
+The sessions start one after another and are listed under the message. They do not take the tab you see or its focus.
+You can close the dialog; the rest still start. A session that did not start says why, and its message is kept until you
+close the app: **Try again** starts it as it was, **Edit** puts it back into the form.
+
+### Send one message to several models
+
+Turn on **Send to chosen models** in the Terminal or Chat mode, choose the models of an agent, then pick another agent
+to add its models too. **Default** is the model the agent uses without a choice, and a name the list does not have can be
+typed. **Run sessions** gives each model the same message, a session and a worktree of its own, on the branch you typed
+with the model at the end: `compare/basket-opus`, `compare/basket-sonnet`. A branch that exists already gets a number.
+With one model the branch stays as you typed it. The sessions run on this computer. Every model uses its own tokens.
 
 ## Keyboard shortcuts
 
@@ -123,12 +144,12 @@ your shell, change the prefix in that program.
 
 Global (app-wide) shortcuts:
 
-| Shortcut               | Action                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `⌘K`, `⌘⇧P`            | command palette: views, projects, "New session: <agent>", "New terminal", actions                      |
-| `⌘⇧U` (`Ctrl+Shift+U`) | attention inbox: the Agents view with the list of sessions that wait for you                           |
-| `⌘1` … `⌘9`            | sidebar views: Dashboard, Agents, Tasks, Code & git, Pipelines, Skills, Audits, Browser, Plugins & MCP |
-| `Esc`                  | closes the palette and dialogs                                                                         |
+| Shortcut               | Action                                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `⌘K`, `⌘⇧P`            | command palette: views, projects, "New session: <agent>", "New terminal", actions               |
+| `⌘⇧U` (`Ctrl+Shift+U`) | attention inbox: the Agents view with the list of sessions that wait for you                    |
+| `⌘1` … `⌘9`            | sidebar views: Dashboard, Agents, Tasks, Code & git, Pipelines, Skills, Audits, Browser, Docker |
+| `Esc`                  | closes the palette and dialogs                                                                  |
 
 ## Answer an approval from the pane or the notification
 
@@ -262,8 +283,8 @@ The buttons beside a session in the Agents view and its overview offer three way
   When the session works in a linked worktree and the project trusts a `settle` command from `.skribly/actions.json`,
   settling runs it there (see [checked-in setup and settle](tasks-and-trackers.md#checked-in-setup-and-settle)).
 
-There is no separate archive. To archive a session, settle it and close its pane: the agent keeps its own history, and
-the [session history](session-history.md) can open it again later.
+Unpinning, settling and snoozing can be taken back with **Undo** for a few seconds, and a session you are done with can
+move to the [archive](session-tools.md#archive-a-session), out of the sidebar and the search, until you restore it.
 
 In **Settings → Editor & notifications → Notifications** you can turn system notifications off, switch the sound on
 (it is off by default), and mute single agents or projects. A muted agent or project raises no system notification, but
@@ -317,6 +338,27 @@ the window but may not move to that item.
   a hint showing which command will start the agent again.
 
 The panes of earlier sessions, not only the ones open at the last quit, are in the [session history](session-history.md).
+
+### When the folder is gone
+
+A worktree can be removed, a disk unplugged or a project renamed while its sessions are still in the app. A terminal pane
+whose folder is gone starts in your home folder, and a chat cannot get an answer. Both show the missing folder and offer
+three ways on:
+
+| Button                           | Terminal pane                                                       | Chat                                                        |
+| -------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------- |
+| **Choose another folder…**       | starts again in that folder                                         | goes on in that folder                                      |
+| **Continue without the project** | starts again in an empty folder under the app data folder           | becomes a [chat without a project](#chat-without-a-project) |
+| **Check again**                  | starts again in the restored folder and resumes the agent's session | the offer goes away once the folder is back                 |
+
+- A pane keeps its name, title, pin and label. When its agent is working, the app asks before it starts the pane again.
+- Most agents keep a session with the folder it ran in. In another folder only Codex and Copilot CLI resume it; any other
+  agent starts a new session, and the first line of the pane says so. The old conversation stays in the agent's own
+  history.
+- A chat keeps its messages. In another folder its agent starts a new session and gets the earlier turns with the next
+  message.
+- A folder inside another project of the app moves the session to that project.
+- A chat checks its folder when you open it, when an answer ends and when you come back to the window.
 
 Quitting the app ends all terminal processes. Skribly doesn't keep a background server like tmux does. Continuity
 comes from the agents' native resume and state files (`STATE.md`, `handoff.md`).
@@ -430,13 +472,28 @@ opens** to **At the last message**: opening a chat then puts your last message a
 and its answer fit the view, the thread is at its end as before. A running answer is followed only while you are at the
 end of the thread, so it does not pull you away from the place where you read.
 
+### Formulas in answers
+
+LaTeX in an answer is drawn as a formula: `$$…$$`, `\[…\]` or a code block marked `math` on lines of its own, and
+`$…$` or `\(…\)` inside a sentence. A price (`$5`), a shell variable (`$HOME`) and everything in code stay text, and so
+does LaTeX with an error in it. The formula is drawn when its closing sign has arrived. A formula wider than the message
+scrolls sideways, also with the arrow keys after `Tab`. Selecting and quoting an answer gives the LaTeX source. The same
+formulas are drawn in Markdown previews and in the [Documents](documents.md) view. Nothing is fetched from the network,
+and a formula cannot hold a link, an image or a style of its own. Your own messages are shown as you typed them.
+
 ### Side chat
 
 **Czat poboczny** in the composer toolbar opens a short chat in the agent panel next to the session, for a question
 that should not mix into the main history. It starts in the supervised permission mode, keeps the last six user and
 agent turns of the main thread (each cut to 1200 characters) as read-only context, and sends that context with its
-first message (with every message for an agent that cannot resume a session). Nothing from the side chat is written
-into the main thread.
+first message (with every message for an agent that cannot resume a session). Nothing from the side chat goes into the
+main thread by itself.
+
+To bring a result back, press **Dodaj do głównej rozmowy** under an answer of the side chat. The app shows the main
+thread, in the agent panel or in its pane, and puts the answer as a quote into its message field, after the text that is
+already there. Nothing is sent until you send it, so you can shorten the quote or add a comment. The button is there while
+the main thread is open. Typing `@` in the main thread and picking the side chat adds the end of the side chat to the
+next message instead ([mentions](#mention-a-session-or-a-pull-request)).
 
 ### Mention a session or a pull request
 
@@ -473,10 +530,18 @@ project keeps its own conversations, and they return after a restart. Drag the l
 | Effort        | Claude Code only: `--effort` from low to max.                                                   |
 | `/`           | Commands from the agent, the project, your home folder and plugins. `/clear` starts over.       |
 | Plugins       | Turns Claude Code plugins on and off; the next message uses the change.                         |
-| Paperclip     | Attaches files, a folder or a window snapshot. You can also drop files or paste an image.       |
+| Paperclip     | Attaches files, a folder or a window snapshot. You can also drop or paste files.                |
 | Edit / Plan   | Whether the agent may change files.                                                             |
 | Remote        | Starts a Claude Code session with Remote Control, in the Agents view.                           |
 | Terminal icon | Continues the same conversation in a terminal.                                                  |
+
+A file over 25 MB is not attached: its path goes into the draft instead, whether you picked, dropped or pasted it, and
+the agent can read it from there. Only something without a path on this computer, such as a large screenshot on the
+clipboard, is refused.
+
+The name on a file chip, in the message box or under a sent message, opens a preview of the file as it is now: an image,
+highlighted code, rendered Markdown, a CSV or TSV table, a sound, or the list of files in a ZIP archive. A PDF opens in
+the system's PDF reader. The preview shows the first megabyte of a long text and never changes or unpacks a file.
 
 Under the message box you see the session time, subagents, context and cost, as far as the agent reports them.
 
@@ -484,6 +549,10 @@ Agent terminals have the same tools in a bar under the pane. They type into the 
 `/reload-plugins` and `/remote-control` behave as if typed by hand. The bar holds back while the agent is asking
 a question, because text sent then would answer it. Subagents and context in terminals come from the Claude Code
 transcript, so other agents show only the time.
+
+A message you send in the panel while the agent answers waits in a queue under the conversation. Its buttons move it up
+or down, open it in the message field to be edited, send it now or remove it. A message being edited is not sent, and
+sending it puts it back in its place in the queue.
 
 ### Window snapshot
 
@@ -508,7 +577,21 @@ the chat to that project's folder and opens the project. The agent's own session
 the next message starts a new session in the project and carries the earlier turns, like a rewound chat. Scratch
 chats stay in the panel's conversation menu, marked _bez projektu_, also while a project is open, so one started
 before you added a project can still be attached. Scratch folders are not removed automatically; **Usuń nieużywane
-foldery szkiców** in the same empty panel removes, after a confirmation, the ones no chat points at any more.
+foldery szkiców** in the same empty panel removes, after a confirmation, the ones no chat and no terminal pane uses any
+more.
+
+### Move a chat to another project
+
+The button with a folder and an arrow in the header of the agent panel, and in the header of a chat pane, lists the other
+projects. Picking one moves the chat to that project's folder with all its messages. The agent's own session belonged to
+the old folder, so the next message starts a new session there and carries the earlier turns. A chat of the panel stays
+open and the app switches to its new project; a chat pane moves to the workspace of that project.
+
+- A chat does not move while its agent answers.
+- Files are not moved, and the git checkpoints of the old repository are dropped, so **Rewind and restore files** is
+  offered again only for messages sent after the move.
+- A terminal session stays in its folder, because the conversation belongs to the running program. To go on elsewhere,
+  [hand its work over](#handing-off-work) or open it as a chat from the [session history](session-history.md).
 
 ## Herdr panel
 

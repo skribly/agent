@@ -49,7 +49,8 @@ and of a guest. It covers chats, diffs, the editor, settings and terminals, and 
 on.
 
 - The app cannot tell that a screen is shared or recorded. Turn it on before you start.
-- The text itself does not change, so copying still gives the real value.
+- The text itself does not change, so copying still gives the real value. A drawn LaTeX formula with private text in it
+  shows its source instead, with that text covered.
 - Web pages in the preview browser, images, window titles and system notifications are not covered.
 - It works by pattern. A secret without a known shape, or one split over several lines, can stay visible.
 
@@ -68,6 +69,9 @@ on.
   sandboxed, web security on, and only `http:`, `https:` or `about:blank` as a first address. New windows are blocked;
   the exception is `https:` login windows of known providers (Google, Apple, Microsoft, OpenAI, Anthropic, Cursor,
   GitHub), and other `https:` links go to the system browser.
+- Picking an element on a page adds nothing to it: the question runs in an isolated JavaScript world of the `<webview>`,
+  the page has no channel to the app, and the answer is checked and cut in the main process. Its text enters the composer
+  through the same key filter as a paste and is marked as page content (`src/main/services/page-pick.ts`).
 - `openExternal` from a button in the app accepts only `http(s)` URLs.
 - **Open file** with no editor chosen hands the file to the system, so a type that runs a program or a launcher (`.exe`,
   `.ps1`, `.app`, `.terminal`, `.workflow`, `.appref-ms`, a disk image and the rest of the list in

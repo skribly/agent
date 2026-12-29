@@ -18,7 +18,7 @@ Tick what goes in and press **Export…**. You choose where the `.zip` is saved.
 
 | Section    | What is in it                                                                                                         |
 | ---------- | --------------------------------------------------------------------------------------------------------------------- |
-| Projects   | Name, folder, colour, pin and the settings of each project.                                                           |
+| Projects   | Name, folder, colour, pin, archive mark and the settings of each project.                                             |
 | Pipelines  | The pipelines you saved, with the layout of their steps. (Nothing when you only use the built-in ones.)               |
 | Extensions | Your rules, prompts, skills, MCP entries and commands, with their agent or technology scope and the project switches. |
 | Settings   | The app settings.                                                                                                     |
@@ -60,7 +60,7 @@ usage.json
 
 | File              | Shape                                                                                                                                                                         |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `projects.json`   | `[{ name, path, color, pinned, config }]` (`config` holds the project's labels)                                                                                               |
+| `projects.json`   | `[{ name, path, color, pinned, archived?, config }]` (`config` holds the project's labels; `archived` is `true` only for an archived project)                                 |
 | `pipelines.json`  | `[{ id, name, description, steps, layout }]`, the same objects the Pipelines view saves                                                                                       |
 | `extensions.json` | `{ bundle, switches }`: `bundle` is the Extensions bundle (`format: "skribly-additions"`, see [Extensions](extensions.md)); `switches` is `[{ kind, name, scope, projects }]` |
 | `settings.json`   | the settings object, secrets masked                                                                                                                                           |
@@ -91,6 +91,7 @@ Rules the import keeps:
 - Some settings are never taken from an archive, because they start programs, open a port or point at another machine:
   `controlApi`, `customAgents`, `machines`, `shareBrowserWithAgents`, `cdpPort` and `autoUpdateAgents`.
 - A task is written only into a project that is on this computer. Take the project first, then import again.
+- A new project that was archived arrives archived. A project that is already on this computer keeps its own archive mark.
 - The usage numbers stay in the archive as a record; the app counts them again from your repositories.
 - A broken file skips only its own section. An archive from a newer version of the app, or a file that is not an
   archive (or is damaged, too large, or has a name that would leave the folder), is refused with a message.
@@ -118,14 +119,14 @@ understood and the preview says so.
 
 ### What is read from the agents
 
-| Agent       | Rules                                | Commands (as prompts)                  | Skills                        | MCP entries                                  |
-| ----------- | ------------------------------------ | -------------------------------------- | ----------------------------- | -------------------------------------------- |
-| Claude Code | `~/.claude/CLAUDE.md`                | `~/.claude/commands/*.md`              | `~/.claude/skills/*/SKILL.md` | `mcpServers` in `~/.claude.json`             |
-| Codex       | `~/.codex/AGENTS.md`                 | `~/.codex/prompts/*.md`                | `~/.codex/skills/*/SKILL.md`  | `[mcp_servers.*]` in `~/.codex/config.toml`  |
-| Cursor      | `~/.cursor/rules/*.mdc`, `*.md`      | `~/.cursor/commands/*.md`              |                               | `mcpServers` in `~/.cursor/mcp.json`         |
-| Gemini CLI  | `~/.gemini/GEMINI.md`                | `~/.gemini/commands/*.toml` (`prompt`) |                               | `mcpServers` in `~/.gemini/settings.json`    |
-| OpenCode    | `~/.config/opencode/AGENTS.md`       | `~/.config/opencode/command/*.md`      | `~/.config/opencode/skill/*`  | `mcp` in `~/.config/opencode/opencode.json`  |
-| Copilot     | `~/.copilot/copilot-instructions.md` |                                        |                               | `mcpServers` in `~/.copilot/mcp-config.json` |
+| Agent       | Rules                                | Commands (as prompts)                                                 | Skills                        | MCP entries                                  |
+| ----------- | ------------------------------------ | --------------------------------------------------------------------- | ----------------------------- | -------------------------------------------- |
+| Claude Code | `~/.claude/CLAUDE.md`                | `~/.claude/commands/*.md`                                             | `~/.claude/skills/*/SKILL.md` | `mcpServers` in `~/.claude.json`             |
+| Codex       | `~/.codex/AGENTS.md`                 | `~/.codex/prompts/*.md`                                               | `~/.codex/skills/*/SKILL.md`  | `[mcp_servers.*]` in `~/.codex/config.toml`  |
+| Cursor      | `~/.cursor/rules/*.mdc`, `*.md`      | `~/.cursor/commands/*.md`                                             |                               | `mcpServers` in `~/.cursor/mcp.json`         |
+| Gemini CLI  | `~/.gemini/GEMINI.md`                | `~/.gemini/commands/*.toml` (`prompt`)                                |                               | `mcpServers` in `~/.gemini/settings.json`    |
+| OpenCode    | `~/.config/opencode/AGENTS.md`       | `~/.config/opencode/command/*.md`, `~/.config/opencode/commands/*.md` | `~/.config/opencode/skill/*`  | `mcp` in `~/.config/opencode/opencode.json`  |
+| Copilot     | `~/.copilot/copilot-instructions.md` |                                                                       |                               | `mcpServers` in `~/.copilot/mcp-config.json` |
 
 A file that is not there is skipped, so the list follows what is installed. Only your home folder is read (not
 `CLAUDE_CONFIG_DIR` or `CODEX_HOME`).

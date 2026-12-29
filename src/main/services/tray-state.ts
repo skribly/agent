@@ -83,7 +83,7 @@ export function collectTrayState(canCheckUpdates: boolean): TrayMenuState {
   const projects = listProjects()
   const open = projects.filter((p) => openIds.has(p.id))
   const recent = projects
-    .filter((p) => !openIds.has(p.id))
+    .filter((p) => !openIds.has(p.id) && !p.archived)
     .toSorted((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.addedAt.localeCompare(a.addedAt))
     .slice(0, MENU_ITEMS_MAX)
   return {

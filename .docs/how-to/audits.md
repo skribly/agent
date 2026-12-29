@@ -13,7 +13,7 @@ agent as a task with one click.
    [Browser](browser.md). The 🛡 button in the browser brings the current URL here.
 3. **Run audit** (or `Enter` in the URL field).
 4. Filter by severity, click a finding to see details, the fix, **Open file** or **Documentation**.
-5. Select findings and click **Fix with agent (N)**, or **Fix this** next to a single one.
+5. Select findings and click **Fix with an agent (N)**, or **Fix this** next to a single one.
 
 ## Score
 
@@ -130,11 +130,11 @@ An audit of a local dev server (`http://localhost…`) will always report `https
 
 ## Sending findings to agents
 
-**Fix with agent** opens a dialog for choosing the target:
+**Fix with an agent** opens a dialog for choosing the target:
 
 - **new agent** (any installed one; the default is preselected): starts in the project directory with the title
   "Fixes: <kind>",
-- **To running: <session>**: the prompt goes to an existing pane as typed text.
+- **To the running: <session>**: the prompt goes to an existing pane as typed text.
 
 The agent gets a concise list instead of the whole report (up to 40 items):
 

@@ -9,6 +9,7 @@
  * - filterSessions: search by text and filter by agent and by project, newest first. Text in double quotes is a phrase
   (queryTerms) that must appear together and in order, with any run of spaces between its words; an opening quote
   without a closing one is ignored, so the words after it are searched one by one while the person is still typing.
+ * - matchesScope and sessionText: the agent and project filter, and the texts a search looks in without reading a file.
  * Everything here is pure, so it is tested without Electron.
  *
  * The first message of a session is cut to one plain line; text that the agents put in front of the real first message
@@ -68,6 +69,12 @@ export function queryTerms(query: string): { words: string[]; phrases: string[] 
   return { words: rest.replace(/"/g, ' ').split(/\s+/).filter(Boolean), phrases }
 }
 
+export const matchesScope = (s: HistorySession, filter: HistoryFilter): boolean =>
+  (filter.agent === 'all' || s.agent === filter.agent) && (!filter.project || s.project === filter.project)
+
+export const sessionText = (s: HistorySession, agentName: (id: AgentId) => string): string =>
+  [s.title, s.cwd, s.branch, s.projectName, agentName(s.agent), s.id].filter(Boolean).join(' ')
+
 export function filterSessions(
   sessions: readonly HistorySession[],
   filter: HistoryFilter,
@@ -75,11 +82,10 @@ export function filterSessions(
 ): HistorySession[] {
   const { words, phrases } = queryTerms(filter.query)
   return sessions
-    .filter((s) => filter.agent === 'all' || s.agent === filter.agent)
-    .filter((s) => !filter.project || s.project === filter.project)
+    .filter((s) => matchesScope(s, filter))
     .filter((s) => {
       if (!words.length && !phrases.length) return true
-      const hay = norm([s.title, s.cwd, s.branch, s.projectName, agentName(s.agent), s.id].filter(Boolean).join(' '))
+      const hay = norm(sessionText(s, agentName))
       return words.every((w) => hay.includes(w)) && phrases.every((p) => squash(hay).includes(p))
     })
     .toSorted((a, b) => b.endedAt - a.endedAt || a.key.localeCompare(b.key))

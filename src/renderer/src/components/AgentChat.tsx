@@ -4,8 +4,8 @@
  *
  * The composer is shared by the right-hand panel and the chat panes. A chat runs the agent once per message,
  * so /clear and /model act on the chat here, and every other command goes to the agent as typed. While the agent
- * answers, a new message is injected into the current turn when the agent accepts it, or joins the chat's queue and shows under the conversation until the turn ends, with a button to
- * take it back; /clear and /model are not taken during an answer and stay in the field. While prompt
+ * answers, a new message is injected into the current turn when the agent accepts it, or joins the chat's queue and shows under the conversation until the turn ends, with buttons to
+ * edit it in the composer (QueueEdit.tsx) and to take it back; /clear and /model are not taken during an answer and stay in the field. While prompt
  * suggestions are on (Settings → Agenci), their list (PromptSuggest.tsx) takes the place of the plain slash menu, and
  * the toolbar saves the current prompt to the library or opens it. A Compact button shows on a large idle chat,
  * and with autoCompact on the composer sends /compact once when a turn ends above the threshold or at 80% of a
@@ -15,7 +15,8 @@
  * attachments, with dependency and build folders skipped. HTML an agent writes in an answer can be opened as a
  * sandboxed preview under the message, with scripts off until they are allowed. A half-written prompt and its
  * attachments can be stashed in the app data folder and restored later; Ctrl or Cmd+S stashes when the composer
- * has content, or restores the latest stash when it is empty. A large paste becomes a text file unless you hold
+ * has content, or restores the latest stash when it is empty. A file over the size limit is not attached; its path goes
+ * into the draft, however it was added (lib/pasted-files.ts). A large paste becomes a text file unless you hold
  * Shift, so the prompt stays short. A selected span of an agent answer can be quoted into the next prompt, with the button or with Ctrl/Cmd+Shift+Q; a selection made with the keyboard (Shift and the arrow keys) also shows the button. A
  * message can rewind later turns and put that prompt back in the composer; the worktree can be restored to the
  * checkpoint from before that message when no other chat uses the same folder. A message can also open a new
@@ -48,6 +49,7 @@ import {
   GitPullRequest,
   Lightbulb,
   MessagesSquare,
+  Pencil,
   Reply,
   RotateCcw,
   Send,
@@ -57,6 +59,7 @@ import {
   Trash2,
   X
 } from 'lucide-react'
+import { withoutFileLines } from '@shared/attachment-preview'
 import { replyLabel } from '@shared/chat-reply'
 import { shellCommand, typedText, withoutShell } from '@shared/chat-shell'
 import { modeWithinPolicy } from '@shared/agent-policy'
@@ -70,8 +73,9 @@ import { autoCompactDue, offerCompact, overCompactThreshold } from '@shared/comp
 import { todosFromMessages } from '@shared/agent-todos'
 import { canSuggest } from '@shared/next-prompt'
 import { promptHistory, stepPromptHistory } from '@shared/prompt-history'
-import { draftWithPath, tooLargeToAttach } from '@shared/large-attachment'
+import { draftWithPath, splitLarge } from '@shared/large-attachment'
 import { attachPatch } from '@shared/scratch-chat'
+import { activeProjects } from '@shared/project-archive'
 import { Select } from '@skribly/ui/forms'
 import {
   addMention,
@@ -86,6 +90,7 @@ import {
 import type { PullRequestSummary } from '@shared/pull-request'
 import type { PrWatch } from '@shared/pr-watch'
 import { ChatFind } from './ChatFind'
+import { ChatFolderRepair } from './FolderRepair'
 import { GuestProposals, GuestShareButton } from './GuestShare'
 import { api, on } from '../lib/api'
 import { tr } from '../i18n'
@@ -93,11 +98,13 @@ import { useFollowEnd } from '../lib/chat-scroll'
 import { fitAbove } from '../lib/fit'
 import { formatShortcut } from '../lib/shortcuts'
 import { useTurnJump } from '../lib/chat-turns'
+import { useWaitingFiles } from '../store/composer-files'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
 import { otherChatUsesTree, userTurns } from '@shared/chat-rewind'
-import { sideNote } from '@shared/side-chat'
+import { isSideNote } from '@shared/side-chat'
 import { useLayout } from '../store/layout'
+import { followPane } from '../store/session-folder'
 import { useChats, type Chat, type ChatMessage } from '../store/chats'
 import { plural } from '../lib/format'
 import {
@@ -120,13 +127,18 @@ import { PromptLibrary, usePromptSuggest } from './PromptSuggest'
 import { HtmlMessagePreview } from './HtmlPreview'
 import { PermissionModePicker } from './PermissionModePicker'
 import { useCost } from '../lib/cost'
+import { pastedFiles } from '../lib/pasted-files'
 import { copyTable, type TableFormat } from '../lib/table-copy'
 import { markdownTables, type MarkdownTable } from '@shared/markdown-table'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { ApprovalBar } from './ApprovalBar'
+import { SentFiles } from './AttachmentPreview'
+import { AnswerText } from './Formula'
 import { ShipSession } from './ShipSession'
+import { AddToMain } from './SideResult'
 import { useChatSecrets } from './ChatSecrets'
+import { QueueEditBar, useQueueEdit } from './QueueEdit'
 
 const parseSlash = (text: string): string | undefined => /^\/([^\s]*)$/.exec(text)?.[1]
 
@@ -238,7 +250,12 @@ const MessageRow = memo(function MessageRow({
     </div>
   ) : (
     <div className={`bubble ${m.role}`}>
-      {m.text || (streaming ? '…' : '')}
+      {m.role === 'agent' && m.text ? (
+        <AnswerText text={m.text} />
+      ) : (
+        (m.files ? withoutFileLines(m.text, m.files) : m.text) || (streaming ? '…' : '')
+      )}
+      {m.files && <SentFiles files={m.files} />}
       {m.role === 'agent' && !streaming && <AnswerTables text={m.text} />}
       {m.role === 'agent' && m.text ? <HtmlMessagePreview text={m.text} /> : null}
       {turn !== undefined && (m.role === 'user' || m.text.trim()) ? (
@@ -281,6 +298,7 @@ const MessageRow = memo(function MessageRow({
               Odpowiedz
             </Button>
           ) : null}
+          {replyable ? <AddToMain chatId={chatId} text={m.text} /> : null}
         </div>
       ) : null}
     </div>
@@ -311,6 +329,8 @@ export function ChatThread({ chat }: { chat: Chat }) {
   const unqueue = useChats((s) => s.unqueue)
   const moveQueued = useChats((s) => s.moveQueued)
   const sendQueuedNow = useChats((s) => s.sendQueuedNow)
+  const editQueued = useChats((s) => s.editQueued)
+  const editing = useChats((s) => chat.id in s.queueEdits)
   const end = useRef<HTMLDivElement>(null)
   const quoteInto = useChats((s) => s.quoteInto)
   const chats = useChats((s) => s.chats)
@@ -334,7 +354,9 @@ export function ChatThread({ chat }: { chat: Chat }) {
   const atLastMessage = useApp((s) => s.settings?.chatOpensAt === 'last-message')
   useFollowEnd(end, chat, atLastMessage)
   const place = useTurnJump(end)
+  const archived = Boolean(chat.archived)
   useEffect(() => {
+    if (archived) return undefined
     const onUp = () => {
       const root = end.current?.parentElement
       const sel = window.getSelection()
@@ -365,13 +387,13 @@ export function ChatThread({ chat }: { chat: Chat }) {
       document.removeEventListener('keyup', onKey)
       document.removeEventListener('keydown', onKey)
     }
-  }, [chat.id, quoteInto])
+  }, [chat.id, quoteInto, archived])
 
   const turns = useMemo(() => userTurns(chat.messages), [chat.messages])
   const sharedTree = otherChatUsesTree(chats, chat.id, chat.cwd)
   const last = chat.messages.length - 1
   const renderMessage = (m: ChatMessage, i: number) => {
-    const turn = turns[i]
+    const turn = archived ? undefined : turns[i]
     return (
       <MessageRow
         chatId={chat.id}
@@ -381,8 +403,8 @@ export function ChatThread({ chat }: { chat: Chat }) {
         streaming={chat.busy && i === last}
         turn={turn}
         restoreHead={turn === undefined || sharedTree ? undefined : chat.messages[turn]?.head}
-        note={i === 0 && m.role === 'tool' && !!chat.side && m.text === sideNote(chat.side.title)}
-        replyable={m.role === 'agent' && !!m.text.trim() && !(chat.busy && i === last)}
+        note={i === 0 && m.role === 'tool' && !!chat.side && isSideNote(m.text, chat.side.title)}
+        replyable={!archived && m.role === 'agent' && !!m.text.trim() && !(chat.busy && i === last)}
       />
     )
   }
@@ -456,6 +478,9 @@ export function ChatThread({ chat }: { chat: Chat }) {
             >
               <ArrowDown />
             </IconButton>
+            <IconButton label="Edytuj wiadomość" size="sm" isDisabled={editing} onPress={() => editQueued(chat.id, i)}>
+              <Pencil />
+            </IconButton>
             <IconButton
               label="Wyślij teraz"
               size="sm"
@@ -510,7 +535,7 @@ export function ChatApproval({ chat }: { chat: Chat }) {
 }
 
 function ScratchAttach({ chat }: { chat: Chat }) {
-  const projects = useApp((s) => s.projects)
+  const projects = activeProjects(useApp((s) => s.projects))
   const patch = useChats((s) => s.patch)
   if (!projects.length) return null
   return (
@@ -526,6 +551,7 @@ function ScratchAttach({ chat }: { chat: Chat }) {
           const project = projects.find((p) => p.id === key)
           if (!project) return
           patch(chat.id, attachPatch(project))
+          if (!chat.dock) followPane(chat.id)
           useApp.getState().setProject(project.id)
           useApp.getState().toast('ok', tr('Przypięto czat do projektu {0}.').replace('{0}', project.name))
         }}
@@ -693,7 +719,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     trigger === '@'
       ? [
           ...allChats
-            .filter((c) => c.id !== chat.id && c.messages.length)
+            .filter((c) => c.id !== chat.id && c.messages.length && !c.archived)
             .slice(-8)
             .map((c): Mention => ({ kind: 'session', id: c.id, title: c.title })),
           ...(toolbox?.canPickModel ? toolbox.models : [])
@@ -776,6 +802,13 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   }, [])
 
   const [focusInsert, setFocusInsert] = useState(0)
+  useQueueEdit(chat.id, { text, files, mentions }, (draft, editing) => {
+    setText(editing ? secrets.take(draft.text) : draft.text)
+    setFiles(draft.files)
+    setMentions(draft.mentions)
+    setHistoryAt(null)
+    if (editing) setFocusInsert(Date.now())
+  })
   const { deliver } = secrets
   useEffect(() => {
     if (composerInsert?.chatId !== chat.id) return
@@ -802,9 +835,21 @@ export function ChatComposer({ chat }: { chat: Chat }) {
 
   const addFiles = (paths: string[]) =>
     void attempt(async () => {
-      const next = await expandPicked(paths)
-      if (next.length) setFiles((list) => [...new Set([...list, ...next])])
+      const expanded = await expandPicked(paths)
+      const { attach, draft } = splitLarge(expanded.files, expanded.large)
+      if (attach.length) setFiles((list) => [...new Set([...list, ...attach])])
+      if (!draft.length) return
+      setText((current) => draft.reduce(draftWithPath, current))
+      useApp
+        .getState()
+        .toast(
+          'info',
+          draft.length > 1
+            ? 'Pliki są za duże, żeby je dołączyć (limit 25 MB). Do szkicu trafiły ich ścieżki.'
+            : 'Plik jest za duży, żeby go dołączyć (limit 25 MB). Do szkicu trafiła jego ścieżka.'
+        )
     })
+  useWaitingFiles(chat.id, addFiles)
   const refreshStashes = () =>
     void api
       .chatStashList()
@@ -875,8 +920,10 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       setHistoryAt(null)
       setFiles([])
       setMentions([])
+      const edit = useChats.getState().endQueueEdit(chat.id)
       await send(chat.id, value, files, {
         reply: !value.startsWith('/'),
+        ...(edit ? { ahead: edit.ahead } : {}),
         ...(mentions.length
           ? {
               context: mentionContext(mentions, sessions),
@@ -895,21 +942,17 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   }
 
   const paste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const image = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'))
-    if (image) {
+    const clipboard = Array.from(e.clipboardData.files)
+    if (clipboard.length) {
       e.preventDefault()
-      const localPath = tooLargeToAttach(image.size) ? window.skribly?.pathForFile(image) || '' : ''
-      if (localPath) {
-        setText((current) => draftWithPath(current, localPath))
-        useApp
-          .getState()
-          .toast('info', 'Obraz jest za duży, żeby go dołączyć (limit 25 MB). Do szkicu trafiła jego ścieżka.')
-        return
-      }
       void attempt(async () => {
-        const buffer = new Uint8Array(await image.arrayBuffer())
-        const binary = Array.from(buffer, (b) => String.fromCharCode(b)).join('')
-        addFiles([await api.attachmentSave(image.name || 'image.png', btoa(binary))])
+        const { paths, refused } = await pastedFiles(
+          clipboard,
+          (file) => window.skribly?.pathForFile(file) || '',
+          (name, base64) => api.attachmentSave(name, base64)
+        )
+        if (paths.length) addFiles(paths)
+        if (refused) useApp.getState().toast('error', 'Plik jest za duży (limit 25 MB).')
       })
       return
     }
@@ -1009,6 +1052,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           })}
         </div>
       )}
+      <ChatFolderRepair chat={chat} />
       {chat.scratch && <ScratchAttach chat={chat} />}
       {mentionItems.length > 0 && (
         <div className="col chat-mention-list" role="listbox" aria-label={tr('Wspomnij')}>
@@ -1061,6 +1105,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       {secrets.chips}
       <GuestProposals chatId={chat.id} />
       <ReplyBar chatId={chat.id} />
+      <QueueEditBar chatId={chat.id} busy={chat.busy} onCancelled={() => input.current?.focus()} />
       <div role="status">
         {shellCommand(text) && (
           <span className="small muted" style={{ padding: '0 2px' }}>
@@ -1211,7 +1256,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </IconButton>
         </Tooltip>
         {!chat.side && (
-          <Tooltip content="Krótka rozmowa obok tej sesji; nic z niej nie trafia do głównej historii">
+          <Tooltip content="Krótka rozmowa obok tej sesji; nic z niej nie trafia samo do głównej historii">
             <IconButton
               label="Czat poboczny"
               tooltip={false}

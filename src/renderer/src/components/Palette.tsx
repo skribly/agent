@@ -1,9 +1,11 @@
 /*
  * This component provides the command palette for navigating and performing actions.
- * It searches views, projects, agents, settings, and application commands by keyboard.
+ * It searches views, projects, agents, settings, and application commands by keyboard, in the text as it is shown in
+ * the interface language (shownText reads the loaded dictionary and never asks the translation service).
  * Shortcuts are shown in the notation of the system.
  */
 import {
+  Archive,
   Bot,
   FolderOpen,
   Inbox,
@@ -25,11 +27,15 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toggleItemLabel } from '@shared/labels'
+import { matchesQuery } from '@shared/palette-search'
+import { activeProjects } from '@shared/project-archive'
 import { paletteSession } from '@shared/palette-session'
 import { hourFromNow, isPinned, isSettled, isSnoozed } from '@shared/session-park'
 import { useLayout } from '../store/layout'
-import { useNow } from './SessionParkControls'
+import { parkSessions, settleSessions, useNow } from './SessionParkControls'
+import { archiveSession, useArchive } from '../store/archive'
 import { useChats } from '../store/chats'
+import { shownText } from '../i18n'
 import { resolveTheme } from '@shared/themes'
 import { api } from '../lib/api'
 import { formatShortcut } from '../lib/shortcuts'
@@ -46,17 +52,6 @@ interface Command {
   icon?: LucideIcon
   render?: React.ReactNode
   run: () => void
-}
-
-const fuzzy = (text: string, query: string): boolean => {
-  const t = text.toLowerCase()
-  let i = 0
-  for (const ch of query.toLowerCase()) {
-    i = t.indexOf(ch, i)
-    if (i < 0) return false
-    i++
-  }
-  return true
 }
 
 export function Palette() {
@@ -81,7 +76,7 @@ export function Palette() {
         icon: n.icon,
         run: () => state.setView(n.id)
       })
-    for (const p of state.projects)
+    for (const p of activeProjects(state.projects))
       list.push({
         id: `project:${p.id}`,
         group: 'Projekty',
@@ -157,6 +152,13 @@ export function Palette() {
         label: 'Historia sesji agentów i wznowienie',
         icon: History,
         run: () => state.set({ view: 'agents', historyOpen: true })
+      },
+      {
+        id: 'act:archive',
+        group: 'Akcje',
+        label: 'Archiwum sesji',
+        icon: Archive,
+        run: () => useArchive.getState().show()
       },
       {
         id: 'act:recent',
@@ -248,13 +250,12 @@ export function Palette() {
         run: () => state.set({ tourOpen: true })
       }
     )
-    const known = new Set([...state.terminals.map((t) => t.id), ...chats.map((c) => c.id)])
+    const known = new Set([...state.terminals, ...chats.filter((c) => !c.archived)].map((s) => s.id))
     const session = paletteSession(layout, known)
     if (session) {
       const park = state.parks[session]
       const now = paletteNow
-      const apply = (patch: Parameters<typeof api.sessionPark>[1]) =>
-        void attempt(async () => state.set({ parks: await api.sessionPark(session, patch) }))
+      const apply = (patch: Parameters<typeof api.sessionPark>[1]) => void attempt(() => parkSessions([session], patch))
       const pinned = isPinned(park)
       const snoozed = isSnoozed(park, now)
       const settled = isSettled(park)
@@ -277,21 +278,30 @@ export function Palette() {
           label: settled ? 'Otwórz bieżącą sesję ponownie' : 'Oznacz bieżącą sesję jako załatwioną',
           run: () => {
             if (settled) return apply({ settledAt: null })
-            void attempt(async () => {
-              state.set({ parks: await api.sessionPark(session, { settledAt: Date.now() }) })
-              const result = await api.sessionSettleActions(session)
-              if (!result.ran) return
-              if (result.ok) state.toast('ok', 'Sesja załatwiona. Polecenie sprzątania z repozytorium zadziałało.')
-              else throw new Error(`Polecenie sprzątania z repozytorium nie powiodło się: ${result.message}`)
-            })
+            void attempt(() => settleSessions([session]))
           }
+        },
+        {
+          id: 'session:archive',
+          group: 'Sesja',
+          label: 'Przenieś bieżącą sesję do archiwum',
+          run: () => void attempt(() => archiveSession(session))
         }
       )
     }
     return list
   }, [state, layout, chats, paletteNow])
 
-  const filtered = commands.filter((c) => !query || fuzzy(`${c.label} ${c.hint || ''}`, query)).slice(0, 40)
+  const searching = query !== ''
+  const found = useMemo(
+    () =>
+      searching ? commands.map((c) => ({ c, text: `${shownText(c.label)} ${c.hint ? shownText(c.hint) : ''}` })) : [],
+    [commands, searching]
+  )
+  const filtered = (searching ? found.filter((f) => matchesQuery(f.text, query)).map((f) => f.c) : commands).slice(
+    0,
+    40
+  )
 
   useEffect(() => {
     input.current?.focus()

@@ -47,6 +47,7 @@ import { randomUUID } from 'node:crypto'
 import nodePath from 'node:path'
 import { agentToolbox, terminalStats } from './services/agent-tools'
 import { expandAttachments } from './services/attach-folder'
+import { attachmentPdf, attachmentPreview } from './services/attachment-preview'
 import { chatSend, chatSteer, chatSteerState, chatStop } from './services/chat'
 import { chatSecretRemove, chatSecrets, chatSecretSave } from './services/chat-secrets'
 import { chatStashList, chatStashRemove, chatStashSave } from './services/chat-stash'
@@ -57,12 +58,13 @@ import { costSummary, refreshEcbRates } from './services/cost'
 import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
 import { commitDiff, commitFiles } from './services/commit-diff'
+import { browserPick } from './services/page-pick'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
 import { HOOK_AGENTS } from '@shared/agent-hooks'
 import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
 import { getHistoryConsent } from './services/history-consent'
 import { codexRoots } from './services/usage'
-import { historyList, historyResume, historyTranscript } from './services/session-history'
+import { historyList, historyResume, historySearch, historyTranscript } from './services/session-history'
 import { docsGenerate } from './services/docs'
 import * as files from './services/files'
 import * as git from './services/git'
@@ -74,7 +76,7 @@ import { readSkillFindings } from './services/skill-findings'
 import { searchText } from './services/search'
 import { runHeadless } from './services/headless'
 import { canSuggest, nextPromptRequest, parseSuggestion } from '@shared/next-prompt'
-import { SCRATCH_DIR, scratchName, unusedScratch } from '@shared/scratch-chat'
+import { SCRATCH_DIR, unusedScratch } from '@shared/scratch-chat'
 import { shortTextTitle } from './services/short-text'
 import { scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
 import {
@@ -92,8 +94,10 @@ import {
 import { addProject, detectConfig, getProject, listProjects, removeProject, updateProject } from './services/projects'
 import { attentionSnapshot } from './services/attention'
 import { limitResume } from './services/limit-resume'
-import { listParks, setPark } from './services/session-park'
+import { listParks, orderSessions, setPark } from './services/session-park'
+import { archiveAdd, archiveList, archiveRemove, archiveRestore, withoutArchived } from './services/session-archive'
 import { sessionReopened } from './services/session-settle'
+import { missingFolders, newScratchDir, repairFolder } from './services/session-folder'
 import { closeSessionWindow, openSessionWindow, sessionWindows } from './session-windows'
 import { setVisiblePanes } from './services/notices'
 import {
@@ -471,6 +475,7 @@ const handlers: Api = {
   termWrite: async (id, data) => writeTerminal(id, data),
   termResize: async (id, cols, rows) => resizeTerminal(id, cols, rows),
   termKill: async (id) => (isAcpPaneId(id) ? killAcpPane(id) : killTerminal(id)),
+  termRepairFolder: async (id, fix) => repairFolder(String(id), fix),
   termBuffer: async (id) => terminalBuffer(id),
   termPreviews: async () => terminalPreviews(),
   termBroadcast: async (ids, text) => {
@@ -507,6 +512,15 @@ const handlers: Api = {
     if (patch.settledAt === null) sessionReopened(id)
     return setPark(id, patch)
   },
+  sessionOrder: async (ids) => {
+    if (!Array.isArray(ids) || ids.length > 1000 || ids.some((id) => typeof id !== 'string' || !id || id.length > 200))
+      throw new Error('Niepoprawne dane sesji.')
+    return orderSessions(ids)
+  },
+  archiveList: async () => archiveList(),
+  archiveAdd: async (id) => archiveAdd(String(id)),
+  archiveRestore: async (id) => archiveRestore(String(id)),
+  archiveRemove: async (id) => archiveRemove(String(id)),
   sessionSettleActions: async (id) => {
     const info = getTerminal(id)
     return info ? settleSessionWorktree(info.projectId, info.cwd) : { ran: false }
@@ -586,11 +600,8 @@ const handlers: Api = {
     if (!suggestion) throw new Error('Agent nie zaproponował wiadomości.')
     return suggestion
   },
-  scratchDir: async () => {
-    const dir = path.join(dataDir(), SCRATCH_DIR, scratchName(new Date(), Math.random().toString(36).slice(2)))
-    fs.mkdirSync(dir, { recursive: true })
-    return dir
-  },
+  scratchDir: async () => newScratchDir(),
+  foldersMissing: async (folders) => missingFolders(folders),
   chatTitle: async (question, answer) =>
     typeof question === 'string' && typeof answer === 'string' ? shortTextTitle(question, answer) : null,
   scratchClean: async (inUse) => {
@@ -601,7 +612,8 @@ const handlers: Api = {
     } catch {
       return 0
     }
-    const keep = Array.isArray(inUse) ? inUse.filter((p): p is string => typeof p === 'string') : []
+    const asked = Array.isArray(inUse) ? inUse.filter((p): p is string => typeof p === 'string') : []
+    const keep = [...asked, ...listTerminals().map((t) => t.cwd)]
     let removed = 0
     for (const name of unusedScratch(names, keep, root)) {
       const dir = path.join(root, name)
@@ -625,6 +637,11 @@ const handlers: Api = {
   windowCaptureList: async () => listWindows(windowCaptureDeps()),
   windowCaptureSave: async (id) => captureWindow(windowCaptureDeps(), id),
   imageDataUrl: async (file) => imageDataUrl(file),
+  attachmentPreview: async (file) => attachmentPreview(file),
+  attachmentPdfOpen: async (file) => {
+    const problem = await shell.openPath(attachmentPdf(file))
+    if (problem) throw new Error(problem)
+  },
   vcsCloneUrl: async (opts) => {
     const { url, parentDir, branch } = opts && typeof opts === 'object' ? opts : ({} as Partial<typeof opts>)
     if (
@@ -815,7 +832,7 @@ const handlers: Api = {
   commitRefine: async (projectId, agent, draft) => {
     if (draft !== undefined && typeof draft !== 'string') throw new Error('Niepoprawna wiadomość commita.')
     const project = getProject(projectId)
-    const prompt = commitPrompt(await collectCommitContext(project), draft)
+    const prompt = commitPrompt(await collectCommitContext(project), draft ?? '')
     const result = await runHeadless({ agent, cwd: project.path, prompt, allowEdits: false, timeoutMs: 120_000 })
     return cleanSuggestion(result.text, draft)
   },
@@ -957,9 +974,14 @@ const handlers: Api = {
         ? removeAgentHooks(agent, guardEnv())
         : hooksState(guardEnv())
   },
-  historyList: async () => historyList(),
+  historyList: async () => {
+    const history = await historyList()
+    return { ...history, sessions: withoutArchived(history.sessions) }
+  },
+  historySearch: async (filter) => historySearch(filter),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
+  browserPick,
   shotSave: async (projectId, dataUrl) => {
     if (typeof dataUrl !== 'string') throw new Error('Niepoprawne dane obrazu.')
     const base = projectId ? path.join(getProject(projectId).path, PROJECT_DIR, 'shots') : path.join(dataDir(), 'shots')

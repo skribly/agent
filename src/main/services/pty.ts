@@ -22,7 +22,8 @@
  * no usage limit on screen, and with no shell in front. Messages from the tracker (tracker-replies.ts) are published
  * with the pane and never saved. A brief pane runs one command for the chat and ends: it is never kept in tmux and
  * never saved, so it does not come back after a restart. A script is given to the shell as an argument instead of being
- * typed at its prompt.
+ * typed at its prompt. restartTerminal ends a pane and starts it again under the same id, with its pin, label and own
+ * window; what the ended process still sends is dropped, so it never reaches the new one.
  */
 import { withLegacyEnv } from '../legacy'
 import { randomUUID } from 'node:crypto'
@@ -66,13 +67,14 @@ import {
 import { parseKept, tmuxAttach, tmuxKill, tmuxList, tmuxServerSetup } from '@shared/keep-sessions'
 import { wslSpawn } from '@shared/wsl'
 import { wslAllowed } from '@shared/settings-experimental'
-import { sessionMcpArgs } from '@shared/session-mcp'
+import { NO_SESSION_MCP } from '@shared/session-mcp'
 import { run, which } from '../env'
 import { readJson, writeJson } from '../store'
 import { setApprovalSource } from './approvals'
 import { noticeSession } from './notices'
 import { forgetAttention, freezeAttention, recordAttention, seenAttention, unseenAttention } from './attention'
-import { forgetPark, freezeParks } from './session-park'
+import { sessionMcpFor } from './session-mcp'
+import { forgetPark, freezeParks, listParks, setPark } from './session-park'
 import { closeSessionWindow } from '../session-windows'
 import { agentSpec, customAgent, isCustomKind, resolveAgent } from './agents'
 import { validEffort } from '@shared/task-stages'
@@ -445,8 +447,7 @@ function launchLine(
     const modelFlags = model && spec.modelArgs ? spec.modelArgs(model) : []
     const effortFlags = validEffort(opts.effort) && spec.effortArgs ? spec.effortArgs(opts.effort) : []
     const base = resume || spec.interactive(opts.prompt)
-    const mcpFlags = getSettings().experimental.sessionMcp ? sessionMcpArgs(builtin) : []
-    const args = [...base, ...modelFlags, ...effortFlags, ...remoteFlags, ...mcpFlags, ...extraArgs]
+    const args = [...base, ...modelFlags, ...effortFlags, ...remoteFlags, ...extraArgs]
     const bin = program || (remote || which(spec.command) ? spec.command : resolveAgent(spec.id) || spec.command)
     const line = (isWin && bin !== spec.command ? '& ' : '') + [bin, ...args].map(remote ? posixQuote : quote).join(' ')
     return { line, typePrompt: Boolean(opts.prompt) && (Boolean(resume) || !base.length) }
@@ -545,9 +546,11 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   const builtin = builtinAgent(opts.kind)
   const custom = customAgent(opts.kind)
   const wsl = !machine && isWin ? wslFor(opts) : undefined
+  const here = builtin && !machine && !wsl && !extra.attach && !extra.args
+  const mcp = here ? sessionMcpFor(builtin, opts.cwd) : NO_SESSION_MCP
   const launched = extra.attach
     ? { typePrompt: false }
-    : launchLine(opts, Boolean(machine) || Boolean(wsl), extra.args, extra.program)
+    : launchLine(opts, Boolean(machine) || Boolean(wsl), extra.args ?? mcp.args, extra.program)
   const launch = launched.line && extra.exitAfter ? { ...launched, line: `${launched.line}; exit` } : launched
   const info: TerminalInfo = {
     id,
@@ -571,6 +574,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   const env = {
     ...process.env,
     ...trackerVars,
+    ...mcp.env,
     TERM: 'xterm-256color',
     COLORTERM: 'truecolor',
     ...withLegacyEnv({ SKRIBLY_TERMINAL: id }),
@@ -599,7 +603,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   if (!machine && settings.keepSessions && !extra.brief) {
     const tmux = keepTool()
     if (tmux) {
-      const names = Object.keys(env).filter((n) => n.startsWith('SKRIBLY_') || n in trackerVars)
+      const names = Object.keys(env).filter((n) => n.startsWith('SKRIBLY_') || n in trackerVars || n in mcp.env)
       const ready = await run(tmux, tmuxServerSetup(names), { timeout: 10_000 })
       if (ready.code === 0) {
         file = tmux
@@ -644,7 +648,9 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     session.screen.write(text)
   }
 
+  const replaced = () => sessions.has(id) && sessions.get(id) !== session
   pty.onData((data) => {
+    if (replaced()) return
     const t = Date.now()
     session.tape.write(data)
     session.received += data.length
@@ -662,6 +668,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   })
   pty.onExit(({ exitCode }) => {
     session.exited = true
+    if (replaced()) return
     session.info.exitCode = exitCode
     for (const t of session.timers) clearTimeout(t)
     evaluate(session, Date.now())
@@ -761,7 +768,7 @@ export function resizeTerminal(id: string, cols: number, rows: number): void {
   s.dirty = true
 }
 
-export function killTerminal(id: string, detach = false): void {
+function endTerminal(id: string, detach: boolean): void {
   const s = sessions.get(id)
   if (!s) return
   if (s.kept && !detach) void keptCommand(tmuxKill(id))
@@ -769,7 +776,6 @@ export function killTerminal(id: string, detach = false): void {
   sessions.delete(id)
   forgetAttention(id)
   forgetPark(id)
-  closeSessionWindow(id)
   try {
     s.pty.kill()
   } catch {}
@@ -777,6 +783,22 @@ export function killTerminal(id: string, detach = false): void {
     s.screen.dispose()
   } catch {}
   persistSoon()
+}
+
+export function killTerminal(id: string, detach = false): void {
+  if (!sessions.has(id)) return
+  closeSessionWindow(id)
+  endTerminal(id, detach)
+}
+
+export async function restartTerminal(id: string, opts: TerminalCreate, hint: string): Promise<TerminalInfo> {
+  const { kept } = get(id)
+  const park = listParks()[id]
+  endTerminal(id, true)
+  if (kept) await keptCommand(tmuxKill(id))
+  const info = await createTerminal({ ...opts, id }, { hint })
+  if (park) setPark(id, park)
+  return info
 }
 
 export const terminalPreviews = (): TerminalPreview[] =>

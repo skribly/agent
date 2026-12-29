@@ -166,7 +166,12 @@ export interface UsageProject {
   path: string
 }
 
-const trimEnd = (p: string): string => (p.length > 1 ? p.replace(/[\\/]+$/, '') : p)
+const trimEnd = (p: string): string => {
+  if (p.length <= 1) return p
+  let end = p.length
+  while (end > 0 && (p[end - 1] === '/' || p[end - 1] === '\\')) end -= 1
+  return p.slice(0, end)
+}
 const lastPart = (p: string): string => trimEnd(p).split(/[\\/]/).findLast(Boolean) || p
 
 export function projectOf(cwd: string, projects: readonly UsageProject[]): { path: string; name: string } {
