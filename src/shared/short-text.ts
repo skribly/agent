@@ -93,6 +93,17 @@ export function parseCompletion(body: unknown): string {
   return typeof content === 'string' ? content : ''
 }
 
+const EDGE_START = '"\'„“”`*#'
+const EDGE_END = '"\'„“”`*.'
+
+const withoutEdgeMarks = (value: string): string => {
+  let start = 0
+  while (start < value.length && EDGE_START.includes(value.charAt(start))) start += 1
+  let end = value.length
+  while (end > start && EDGE_END.includes(value.charAt(end - 1))) end -= 1
+  return value.slice(start, end)
+}
+
 export function cleanTitle(text: string): string {
   const line =
     text
@@ -100,10 +111,7 @@ export function cleanTitle(text: string): string {
       .split('\n')
       .map((l) => l.trim())
       .find(Boolean) || ''
-  const plain = line
-    .replace(/^(?:title|tytuł)\s*:\s*/i, '')
-    .replace(/^["'„“”`*#]+|["'„“”`*.]+$/g, '')
-    .trim()
+  const plain = withoutEdgeMarks(line.replace(/^(?:title|tytuł)\s*:\s*/i, '')).trim()
   return plain.length > TITLE_MAX ? `${plain.slice(0, TITLE_MAX - 1)}…` : plain
 }
 

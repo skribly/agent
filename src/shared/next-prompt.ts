@@ -44,15 +44,25 @@ export function nextPromptRequest(messages: TurnText[], goal?: string): string {
     .join('\n\n')
 }
 
+const EDGE_START = '"\'„“”`'
+const EDGE_END = '"\'„“”`'
+
+const withoutEdgeMarks = (value: string): string => {
+  let start = 0
+  while (start < value.length && EDGE_START.includes(value.charAt(start))) start += 1
+  let end = value.length
+  while (end > start && EDGE_END.includes(value.charAt(end - 1))) end -= 1
+  return value.slice(start, end)
+}
+
 export function parseSuggestion(text: string): string {
   const line =
     text
       .split('\n')
       .map((l) => l.trim())
       .find(Boolean) || ''
-  const clean = line
-    .replace(/^(?:propozycja|sugestia|suggestion|next message|następna wiadomość)\s*:\s*/i, '')
-    .replace(/^["'„“”`]+|["'„“”`]+$/g, '')
-    .trim()
+  const clean = withoutEdgeMarks(
+    line.replace(/^(?:propozycja|sugestia|suggestion|next message|następna wiadomość)\s*:\s*/i, '')
+  ).trim()
   return clean.length > MAX_SUGGESTION ? `${clean.slice(0, MAX_SUGGESTION - 1)}…` : clean
 }
