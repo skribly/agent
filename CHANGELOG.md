@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- Git instance addresses remove final slashes in one pass from the end.
 - Project paths, settled worktrees and scratch chat folders remove final separators in one pass from the end.
 - `scripts/privacy-doc.mjs` reads final newlines of the privacy document in one pass from the end.
 - Saving editor rules writes descriptions and file patterns on one line in a single pass.

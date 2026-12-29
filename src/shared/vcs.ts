@@ -42,7 +42,12 @@ export const VCS_DEFAULT_URL: Record<VcsKind, string> = {
   azure: ''
 }
 
-export const trimSlash = (url: string): string => url.trim().replace(/\/+$/, '')
+export const trimSlash = (url: string): string => {
+  const value = url.trim()
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
+}
 
 export function normalizeInstanceUrl(kind: VcsKind, url?: string): string {
   const raw = trimSlash(url || '') || VCS_DEFAULT_URL[kind]
