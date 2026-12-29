@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- Saving editor rules writes descriptions and file patterns on one line in a single pass.
 - `check-comments.mjs` reads the beginning of an Astro file before its header comment in one pass.
 - `check-standard.mjs` reads the links of Markdown files in one pass.
 - Document and terminal searches keep the position of a match after characters such as `İ`.
