@@ -5,6 +5,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 ## [Unreleased]
 
 - `check-standard.mjs` reads a centred logo block at the start of the README in one pass; a block of 160 KB that never closes took about 4 s.
+- `check-build.mjs` keeps the offsets of inline script and style blocks after characters such as `İ`, and finds many closed blocks without reading the whole file again for each one.
+- `check-build.mjs` finds inline script and style blocks in an HTML file in one pass; 16,000 unclosed openers took about 0.7 s.
 
 ### Added
 
