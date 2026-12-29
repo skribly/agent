@@ -1,8 +1,16 @@
 /*
- * Tests the side chat context, title and first prompt.
+ * Tests the side chat context, title, first prompt and the quote of an answer for the main thread.
  */
 import { describe, expect, it } from 'vitest'
-import { SIDE_TURNS, sideContext, sideNote, sidePrompt, sideTitle } from '../src/shared/side-chat'
+import {
+  isSideNote,
+  SIDE_TURNS,
+  sideContext,
+  sideNote,
+  sidePrompt,
+  sideResult,
+  sideTitle
+} from '../src/shared/side-chat'
 
 describe('side chat', () => {
   it('keeps the last user and agent turns', () => {
@@ -15,6 +23,20 @@ describe('side chat', () => {
   it('names the main thread', () => {
     expect(sideTitle('Login fix')).toBe('Pobocznie · Login fix')
     expect(sideNote('Login fix')).toContain('„Login fix”')
+  })
+  it('knows its note, also the one saved by an earlier version', () => {
+    expect(isSideNote(sideNote('Login'), 'Login')).toBe(true)
+    expect(isSideNote('Czat poboczny do „Login”. Nic stąd nie trafia do głównej rozmowy.', 'Login')).toBe(true)
+    expect(isSideNote(sideNote('Login'), 'Logout')).toBe(false)
+    expect(isSideNote('Bash ls', 'Login')).toBe(false)
+  })
+  it('quotes an answer whole under a lead, and nothing for an empty one', () => {
+    expect(sideResult('\nTwo causes:\n\n- cache\n', 'From the side chat:')).toBe(
+      'From the side chat:\n> Two causes:\n> \n> - cache\n\n'
+    )
+    const long = 'x'.repeat(50_000)
+    expect(sideResult(long, 'A:')).toContain(long)
+    expect(sideResult(' \n ', 'From the side chat:')).toBe('')
   })
   it('wraps the question with the context', () => {
     const p = sidePrompt({ of: 'c1', title: 'Login', context: 'Agent: done' }, 'Why?')

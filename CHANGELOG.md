@@ -24,6 +24,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Order sessions by hand.** A session in the sidebar of the Agents view can be dragged above or below another one of its list, or moved with Alt+↑ and Alt+↓ or from its menu, and the order stays after a restart. Pinned sessions stay first and snoozed or settled ones last. **Restore the default order** in the same menu forgets the order.
 - **Repair a session whose folder is missing.** A chat or a terminal session whose folder was removed, renamed or unplugged offers to choose another folder, to continue without the project, or to check again once the folder is back. A chat keeps its messages; a terminal pane keeps its name, pin and label and resumes its agent's session where the agent allows it. A message to an agent whose folder is gone now names the folder instead of blaming the agent's program.
 - **Move a chat to another project.** A button in the header of a chat lists the other projects and moves the chat there with its messages. The agent starts in the new project's folder and gets the earlier turns with the next message.
+- **Bring a result of a side chat into the main conversation.** **Add to the main conversation** under an answer of a side chat puts the answer as a quote into the message field of the main conversation and shows that conversation, in the agent panel or in its pane. Nothing is sent until you send it.
 
 ### Fixed
 

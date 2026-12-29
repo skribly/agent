@@ -22,8 +22,8 @@
  * on screen above a marker and starts a new native session on the next send; a later hand-off or replay carries only
  * the messages after the last marker (src/shared/chat-fresh.ts). A side chat is a separate docked chat that keeps a
  * small read-only context of the main thread (src/shared/side-chat.ts) and sends it with its first message; the main
- * thread never sees the side chat. With a short-text model set in the settings, a chat gets a title once, after its
- * first answer (src/shared/short-text.ts). The names of the secrets attached to a chat are saved with it, never a value
+ * thread sees only what the person brings from it. With a short-text model set in the settings, a chat gets a title
+ * once, after its first answer (src/shared/short-text.ts). The names of the secrets attached to a chat are saved with it, never a value
  * (src/shared/chat-secrets.ts); every message tells the agent which ones it can use.
  */
 

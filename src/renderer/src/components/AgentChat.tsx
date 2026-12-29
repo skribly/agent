@@ -99,7 +99,7 @@ import { useTurnJump } from '../lib/chat-turns'
 import { matchCommands } from '../lib/session'
 import { attempt, useApp } from '../store/app'
 import { otherChatUsesTree, userTurns } from '@shared/chat-rewind'
-import { sideNote } from '@shared/side-chat'
+import { isSideNote } from '@shared/side-chat'
 import { useLayout } from '../store/layout'
 import { followPane } from '../store/session-folder'
 import { useChats, type Chat, type ChatMessage } from '../store/chats'
@@ -131,6 +131,7 @@ import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { ApprovalBar } from './ApprovalBar'
 import { ShipSession } from './ShipSession'
+import { AddToMain } from './SideResult'
 import { useChatSecrets } from './ChatSecrets'
 import { QueueEditBar, useQueueEdit } from './QueueEdit'
 
@@ -287,6 +288,7 @@ const MessageRow = memo(function MessageRow({
               Odpowiedz
             </Button>
           ) : null}
+          {replyable ? <AddToMain chatId={chatId} text={m.text} /> : null}
         </div>
       ) : null}
     </div>
@@ -389,7 +391,7 @@ export function ChatThread({ chat }: { chat: Chat }) {
         streaming={chat.busy && i === last}
         turn={turn}
         restoreHead={turn === undefined || sharedTree ? undefined : chat.messages[turn]?.head}
-        note={i === 0 && m.role === 'tool' && !!chat.side && m.text === sideNote(chat.side.title)}
+        note={i === 0 && m.role === 'tool' && !!chat.side && isSideNote(m.text, chat.side.title)}
         replyable={m.role === 'agent' && !!m.text.trim() && !(chat.busy && i === last)}
       />
     )
@@ -1241,7 +1243,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </IconButton>
         </Tooltip>
         {!chat.side && (
-          <Tooltip content="Krótka rozmowa obok tej sesji; nic z niej nie trafia do głównej historii">
+          <Tooltip content="Krótka rozmowa obok tej sesji; nic z niej nie trafia samo do głównej historii">
             <IconButton
               label="Czat poboczny"
               tooltip={false}
