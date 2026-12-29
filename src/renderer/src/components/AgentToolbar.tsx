@@ -13,6 +13,7 @@
  * dependency, build, hidden and cache directories, up to a cap (src/shared/attach-folder.ts). Okno… lists the
  * windows open on the desktop and attaches a snapshot of the chosen one (ADR 0006, step 1). An attached image can be
  * marked with a pen, arrows and boxes before it is sent; the marked copy replaces the original in the list of files.
+ * A terminal gets every picked path; the chat composer keeps the files over the size limit out of its attachments.
  */
 import {
   Bot,
@@ -31,6 +32,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AgentCommand, AgentId, AgentModel, AgentToolbox, ClaudePlugin } from '@shared/types'
+import type { ExpandedAttachments } from '@shared/attach-folder'
 import { annotatedName, isImagePath } from '@shared/image-annotate'
 import { tr } from '../i18n'
 import { api } from '../lib/api'
@@ -317,12 +319,13 @@ function PluginList({
   )
 }
 
-export async function expandPicked(paths: string[]): Promise<string[]> {
-  if (!paths.length) return []
-  const { files, truncated } = await api.expandAttachments(paths)
+export async function expandPicked(paths: string[]): Promise<ExpandedAttachments> {
+  if (!paths.length) return { files: [] }
+  const expanded = await api.expandAttachments(paths)
+  const { files, truncated } = expanded
   if (truncated) useApp.getState().toast('info', `Dołączono ${files.length} plików. Reszta folderu została pominięta.`)
   else if (!files.length) useApp.getState().toast('info', 'W folderze nie ma plików do dołączenia.')
-  return files
+  return expanded
 }
 
 export function AttachButton({
@@ -344,7 +347,7 @@ export function AttachButton({
         kind === 'folder'
           ? [await api.pickFolder('Dołącz folder')].filter((p): p is string => !!p)
           : await api.pickFiles('Dołącz pliki')
-      const files = await expandPicked(picked)
+      const { files } = await expandPicked(picked)
       if (files.length) onFiles(files)
     })
   return (

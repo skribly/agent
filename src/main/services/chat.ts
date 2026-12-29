@@ -6,7 +6,9 @@
  * that process accepts it; otherwise the chat queue waits until the turn ends. A stopped or replaced call says nothing more: the error
  * and the end its killed process reports would otherwise close the next turn of the same chat and send its queue early.
  * The secrets of the chat go into the environment of the call, and a value the agent repeats is replaced with its name
- * before anything is shortened (headless.ts), so it does not land in the saved conversation.
+ * before anything is shortened (headless.ts), so it does not land in the saved conversation. A file over the attachment
+ * limit is only named in the text; when the person picked it for a draft, its folder is added like the folder of an
+ * attached file (attach-folder.ts).
  */
 import { hideSecrets } from '@shared/chat-secrets'
 import type { PermissionMode } from '@shared/permission-mode'
@@ -15,6 +17,7 @@ import { emit } from '../bus'
 import path from 'node:path'
 import { statSync } from 'node:fs'
 import { rememberCommands } from './agent-tools'
+import { namedLargeFiles } from './attach-folder'
 import { chatSecretEnv } from './chat-secrets'
 import { runHeadless } from './headless'
 import type { SteerReason } from '@shared/chat-steer'
@@ -91,7 +94,7 @@ export async function chatSend(opts: {
       sessionId: opts.sessionId,
       model: opts.model,
       effort: opts.effort,
-      addDirs: attachmentDirs(opts.files),
+      addDirs: attachmentDirs([...(opts.files ?? []), ...namedLargeFiles(opts.text)]),
       signal: controller.signal,
       env,
       hide,
