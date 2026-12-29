@@ -202,31 +202,18 @@ function cssComments(source) {
 }
 
 const isWord = (c) => c !== undefined && /[A-Za-z0-9_]/.test(c)
-const isSpace = (c) => c !== undefined && /\s/.test(c)
 
-function indexOfCI(text, needle, from) {
-  const lower = text.toLowerCase()
-  return lower.indexOf(needle, from)
-}
-
-function closerAfter(text, from, tag) {
-  let at = indexOfCI(text, '</', from)
-  while (at >= 0) {
-    if (text.slice(at + 2, at + 2 + tag.length).toLowerCase() === tag) {
-      let p = at + 2 + tag.length
-      while (isSpace(text[p])) p += 1
-      if (text[p] === '>') return { start: at, end: p + 1 }
-    }
-    at = indexOfCI(text, '</', at + 1)
-  }
-  return null
+function asciiLower(text) {
+  return text.replace(/[A-Z]/g, (c) => c.toLowerCase())
 }
 
 function blocks(text, tag) {
   const found = []
+  const lower = asciiLower(text)
+  const closer = /<\/(script|style)\s*>/gi
   let search = 0
   for (;;) {
-    const start = indexOfCI(text, `<${tag}`, search)
+    const start = lower.indexOf(`<${tag}`, search)
     if (start < 0) break
     const after = start + 1 + tag.length
     if (isWord(text[after])) {
@@ -235,10 +222,12 @@ function blocks(text, tag) {
     }
     const tagEnd = text.indexOf('>', after)
     if (tagEnd < 0) break
-    const close = closerAfter(text, tagEnd + 1, tag)
+    closer.lastIndex = tagEnd + 1
+    let close = closer.exec(text)
+    while (close !== null && close[1].toLowerCase() !== tag) close = closer.exec(text)
     if (close === null) break
-    found.push({ index: start, attrs: text.slice(after, tagEnd), body: text.slice(tagEnd + 1, close.start), bodyStart: tagEnd + 1 })
-    search = close.end
+    found.push({ index: start, attrs: text.slice(after, tagEnd), body: text.slice(tagEnd + 1, close.index), bodyStart: tagEnd + 1 })
+    search = closer.lastIndex
   }
   return found
 }

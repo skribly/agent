@@ -35,6 +35,13 @@ describe('inline script and style blocks in one pass', () => {
     expect(result.out).not.toMatch(/index\.html:9/)
   })
 
+  it('keeps reporting comments after characters whose lowercase form is longer', () => {
+    const result = run('İ<script>\n// one\n</script>\nİ<STYLE>\n/* two */\n</STYLE>\n')
+    expect(result.status).toBe(1)
+    expect(result.out).toMatch(/index\.html:2: comment in inline script/)
+    expect(result.out).toMatch(/index\.html:5: comment in inline style/)
+  })
+
   it('reads 200 KB of unclosed openers in well under a second', () => {
     const result = run(`${'<script>'.repeat(25_000)}\n${'<style>'.repeat(25_000)}`)
     expect(result.ms).toBeLessThan(1000)
