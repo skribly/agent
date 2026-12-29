@@ -22,6 +22,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- Question shapes remove final punctuation from words in one pass from the end.
 - Windows command arguments escape backslashes and quotes in one pass.
 - Tracker accounts and sessions remove outer slashes from addresses and scopes in one pass.
 - Provider addresses remove final slashes in one pass from the end.
