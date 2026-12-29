@@ -6,6 +6,7 @@ The first sentence of the header comment of every source file, by folder.
 
 Main process: window, tray, IPC, store and start-up.
 
+- `browser-keys.ts`: The find shortcut pressed inside the page of a browser tab.
 - `bus.ts`: Implements the main process event bus for broadcasting application events to renderer windows.
 - `children.ts`: The child processes that must not outlive the app, and the one flag that says it is quitting.
 - `cli-mode.ts`: The headless mode of the app binary: `<app> --skribly-cli <args>` runs the `skribly` command inside the app process, so the command needs no Node.js of its own while the RunAsNode fuse is off (.docs/adr/0001-cli-without-run-as-node.md).
@@ -258,6 +259,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `authors.ts`: The five authors of Skribly Agent, in the order the project shows them everywhere: the About and authors section of Settings, the authors table of README.md and AUTHORS.md (test/authors.test.ts keeps both files in step with this list).
 - `automation.ts`: Automation levels of a project: for each of commit, push and merge the person picks "ask first" (the default), "do it without asking" or "never".
 - `brand.ts`: The product colour of the Skribly Agent mark: the light, the dark and the high contrast value.
+- `browser-find.ts`: Finding text on the page of a browser tab: which key press asks for the find bar, in the app and in the page of a tab alike, and how the reports of Chromium's own search become the "2 of 5" of the bar.
 - `browser-search.ts`: What the address field of the browser view opens: an address as it is, a local host over http, a domain over https, and any other text as a search in the engine chosen in Settings.
 - `browser-tabs.ts`: Pure helpers for the tabs of the browser view: a copy of a tab placed right after it, with a new id.
 - `chat-activity.ts`: The quiet view and the tool log of a chat, as pure functions shared by the renderer and the tests.
@@ -460,6 +462,7 @@ Shared React components.
 - `ApprovalBar.tsx`: The bar under a pane whose agent waits for a decision: the question, the subagent name when the screen names one, the command or file it is about, and a button for each choice the screen offers (yes, yes and do not ask again, no), labelled with the agent's own words.
 - `AttachmentPreview.tsx`: The preview of an attached file, opened from its chip in a draft (AgentToolbar.tsx) or under a sent message: an image, a sound with the system's playback controls, a rendered Markdown file, a CSV or TSV table, highlighted JSON or code, the list of files in a ZIP archive, and a button that opens a PDF in the system's reader.
 - `AttentionInbox.tsx`: The attention inbox of the Agents view and the live region that announces its count.
+- `BrowserFind.tsx`: The find bar of a tab in the built-in browser.
 - `CardGrid.tsx`: This component lays out a collection of cards as a grid, or as the kit's swipe row in a narrow window.
 - `ChatFind.tsx`: The find bar of an open chat.
 - `ChatProjectMenu.tsx`: The menu in the header of a chat that moves it to another project of the app.

@@ -1351,6 +1351,25 @@ kbd {
   font-family: var(--mono);
   font-size: 12px;
 }
+.browser-find {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+.browser-find input {
+  flex: 0 1 260px;
+  min-width: 80px;
+}
+.browser-find output {
+  min-width: 52px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .browser-stage {
   flex: 1;
   min-height: 0;

@@ -23,6 +23,7 @@ import {
   Monitor,
   Plus,
   RotateCw,
+  Search,
   Share2,
   ShieldCheck,
   Smartphone,
@@ -30,17 +31,20 @@ import {
   X
 } from 'lucide-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { isFindKey } from '@shared/browser-find'
 import { browserAddress } from '@shared/browser-search'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
+import { BrowserFind } from '../components/BrowserFind'
 import { ImageAnnotate } from '../components/ImageAnnotate'
 import { Modal } from '../components/ui'
 import { tr } from '../i18n/current'
 import { Segmented } from '@skribly/ui/navigation'
 import { keepGuestUnzoomed } from '../lib/accessibility'
+import { formatShortcut } from '../lib/shortcuts'
 import { duplicateTab } from '@shared/browser-tabs'
-import { api, isDemo } from '../lib/api'
+import { api, isDemo, isMac, on } from '../lib/api'
 import { attempt, useApp } from '../store/app'
-import type { WebviewElement } from '../webview'
+import { webviewOf, type WebviewElement } from '../webview'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { Input } from '@skribly/ui/forms'
@@ -161,8 +165,6 @@ function TabView({
 
 const POPUPS = { allowpopups: 'true' } as object
 
-const webviewOf = (id?: string) => (id ? (document.getElementById(`wv-${id}`) as WebviewElement | null) : null)
-
 export default function Browser() {
   const { projects, projectId, info, browserOpen, settings, set } = useApp()
   const project = projects.find((p) => p.id === projectId)
@@ -178,6 +180,9 @@ export default function Browser() {
   const [menu, setMenu] = useState(false)
   const [share, setShare] = useState(false)
   const [shotSrc, setShotSrc] = useState<string | undefined>()
+  const [findTab, setFindTab] = useState('')
+  const findField = useRef<HTMLInputElement>(null)
+  const view = useRef<HTMLDivElement>(null)
   const active = tabs.find((t) => t.id === activeId) || tabs[0]
   const activeUrl = active?.url
 
@@ -223,6 +228,33 @@ export default function Browser() {
     // oxlint-disable-next-line react/set-state-in-effect
     if (browserOpen) openRequested(browserOpen)
   }, [browserOpen])
+
+  if (findTab && findTab !== active.id) setFindTab('')
+  const openFind = () => {
+    setFindTab(active.id)
+    findField.current?.select()
+  }
+  const findKey = useEffectEvent(openFind)
+  const findIn = useEffectEvent((contentsId: number) => {
+    try {
+      if (webviewOf(active.id)?.getWebContentsId() === contentsId) openFind()
+    } catch {}
+  })
+  useEffect(() => {
+    if (isDemo) return
+    const onKey = (e: KeyboardEvent) => {
+      const focused = document.activeElement
+      if (!isFindKey(e, isMac) || (focused !== document.body && !view.current?.contains(focused))) return
+      e.preventDefault()
+      findKey()
+    }
+    document.addEventListener('keydown', onKey)
+    const off = on('browser:find', ({ contentsId }) => findIn(contentsId))
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      off()
+    }
+  }, [])
 
   const addPreview = () => {
     const tab: Tab = {
@@ -283,7 +315,7 @@ export default function Browser() {
   const port = info?.cdpEndpoint
 
   return (
-    <div className="view flush">
+    <div className="view flush" ref={view}>
       <div className="btabs" role="tablist">
         {tabs.map((t) => (
           <div
@@ -410,6 +442,11 @@ export default function Browser() {
         <IconButton label="Duplikuj kartę" size="sm" onPress={() => duplicate(active.id)}>
           <CopyPlus />
         </IconButton>
+        {!isDemo && (
+          <IconButton label={`Szukaj na tej stronie (${formatShortcut('mod+f')})`} size="sm" onPress={openFind}>
+            <Search />
+          </IconButton>
+        )}
         <IconButton label="Zrzut ekranu dla agenta" size="sm" onPress={() => void shot()}>
           <Camera />
         </IconButton>
@@ -427,6 +464,10 @@ export default function Browser() {
           </Button>
         </Tooltip>
       </div>
+
+      {findTab === active.id && (
+        <BrowserFind key={active.id} tabId={active.id} field={findField} onClose={() => setFindTab('')} />
+      )}
 
       <div className="browser-stage">
         <div className="browser-frame" style={{ width, maxWidth: '100%' }}>

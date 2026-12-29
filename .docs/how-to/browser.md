@@ -35,9 +35,20 @@ another, and the session survives a restart.
 | ← → ⟳                             | back, forward, reload                                                                |
 | devices                           | **Full width**, **Laptop 1366**, **Tablet 820**, **Phone 390** (preview frame width) |
 | 🐞                                | the tab's developer tools                                                            |
+| 🔍                                | find on this page (Ctrl/⌘+F)                                                         |
 | 📷                                | screenshot for the agent                                                             |
 | 🛡                                 | WCAG / SEO audit of this page ([Audits](audits.md))                                  |
 | **Share** / **Agents can see it** | CDP sharing configuration                                                            |
+
+## Find on the page
+
+Ctrl+F (`⌘F` on macOS) in the page or in the toolbar, or 🔍, opens a find bar above the page. It counts the matches as you
+type and marks them on the page, frames included. **Enter** goes to the next match, **Shift+Enter** to the previous one,
+and **Esc** closes the bar and gives the focus back. A page that loads again is searched again. The bar belongs to one
+tab: going to another tab closes it. When embedded frames of a page hold several matches, the steps may pass over some of
+them; they are still counted and marked.
+
+The shortcut always opens this bar, also on a site that has a search of its own on the same key.
 
 ## Screenshot for the agent
 
