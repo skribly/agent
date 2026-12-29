@@ -15,22 +15,30 @@ export interface RemoteRef {
 
 const MAX_URL = 6000
 
+function withoutFinalSlashes(value: string): string {
+  let end = value.length
+  while (end > 0 && value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
+}
+
+function withoutOuterSlashes(value: string): string {
+  let start = 0
+  while (start < value.length && value[start] === '/') start += 1
+  return withoutFinalSlashes(value.slice(start))
+}
+
 export function parseRemote(remote: string): RemoteRef | undefined {
   const text = remote.trim()
   const scp = /^(?:[\w.-]+@)?([\w.-]+):(?!\/\/)(.+)$/.exec(text)
   const url = /^(?:https?|ssh|git):\/\/(?:[^@/]+@)?([\w.-]+)(?::\d+)?\/(.+)$/.exec(text)
   const m = url || scp
   if (!m) return undefined
-  const path = m[2].replace(/\.git$/, '').replace(/^\/+|\/+$/g, '')
+  const path = withoutOuterSlashes(m[2].replace(/\.git$/, ''))
   if (!/^[\w.-]+(\/[\w.-]+)+$/.test(path)) return undefined
   return { host: m[1].toLowerCase(), path }
 }
 
-const bare = (path: string): string =>
-  path
-    .replace(/\/+$/, '')
-    .replace(/\.git$/, '')
-    .replace(/\/+$/, '')
+const bare = (path: string): string => withoutFinalSlashes(withoutFinalSlashes(path).replace(/\.git$/, ''))
 
 export function repositoryUrl(remote: string): string | undefined {
   const text = remote.trim()
