@@ -159,7 +159,7 @@ test('a formula with private text shows its covered source while the screen is s
   const formula = answer(page).locator('.formula', { hasText: 'jan@example.com' })
   const source = formula.locator('.formula-source')
   await page.keyboard.press('ControlOrMeta+k')
-  await page.locator('.palette input').fill('Ukryj dane prywatne')
+  await page.locator('.palette input').fill('Hide private data')
   await page.getByRole('menuitem', { name: 'Hide private data while the screen is shared' }).click()
   await expect(formula).toHaveAttribute('data-private-formula')
   const covered = await page.evaluate(() =>
@@ -190,7 +190,7 @@ test('a Markdown preview shows its formulas', async () => {
 test('the Documents view shows its formulas', async () => {
   const { page } = launched
   await page.keyboard.press('ControlOrMeta+k')
-  await page.locator('.palette input').fill('Dokumenty')
+  await page.locator('.palette input').fill('Documents')
   await page.locator('.palette').getByRole('menuitem', { name: 'Documents' }).first().click()
   const view = page.locator('.view')
   await expect(view.locator('.formula .katex')).toHaveCount(2)
