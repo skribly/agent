@@ -101,6 +101,7 @@
  * pane); a click on a failure notification opens the Docker view on that container; a choice in the tray menu shows a
  * project in the Agents view or opens Settings.
  */
+import type { AttachmentPreview } from './attachment-preview'
 import type { CommitDiff, CommitFiles } from './commit-files'
 import type { AcpPaneStart, AcpRegistryChoice, AcpTranscript } from './acp-pane'
 import type { AcpRegistryEntry } from './acp-registry'
@@ -1414,6 +1415,8 @@ export interface Api {
   windowCaptureList(): Promise<WindowCaptureList>
   windowCaptureSave(id: string): Promise<WindowCaptureSaved>
   imageDataUrl(path: string): Promise<string>
+  attachmentPreview(path: string): Promise<AttachmentPreview>
+  attachmentPdfOpen(path: string): Promise<void>
   vcsCloneUrl(opts: { url: string; parentDir: string; branch?: string }): Promise<Project>
   vcsCloneCancel(): Promise<void>
   cloneFolder(): Promise<string | undefined>

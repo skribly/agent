@@ -7203,6 +7203,13 @@ export const mockApi: Api = {
   async imageDataUrl() {
     return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
   },
+  async attachmentPreview() {
+    await tick()
+    return { kind: 'missing' as const }
+  },
+  async attachmentPdfOpen() {
+    await tick()
+  },
   async vcsCloneUrl() {
     throw new Error('Klonowanie nie działa w trybie pokazowym.')
   },

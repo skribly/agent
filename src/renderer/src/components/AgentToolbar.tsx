@@ -14,6 +14,7 @@
  * windows open on the desktop and attaches a snapshot of the chosen one (ADR 0006, step 1). An attached image can be
  * marked with a pen, arrows and boxes before it is sent; the marked copy replaces the original in the list of files.
  * A terminal gets every picked path; the chat composer keeps the files over the size limit out of its attachments.
+ * The name on a file's chip opens its preview (AttachmentPreview.tsx).
  */
 import {
   Bot,
@@ -36,6 +37,7 @@ import type { ExpandedAttachments } from '@shared/attach-folder'
 import { annotatedName, isImagePath } from '@shared/image-annotate'
 import { tr } from '../i18n'
 import { api } from '../lib/api'
+import { AttachmentName } from './AttachmentPreview'
 import { ImageAnnotate } from './ImageAnnotate'
 import { WindowCaptureDialog } from './WindowCaptureDialog'
 import { formatDuration, formatTokens, matchCommands } from '../lib/session'
@@ -430,7 +432,7 @@ export function FileChips({
         const name = f.split(/[\\/]/).pop()
         return (
           <span key={f} className="badge" title={f}>
-            <Paperclip size={11} /> <span className="ellipsis">{name}</span>
+            <Paperclip size={11} /> <AttachmentName file={f} />
             {onReplace && isImagePath(f) && (
               <button
                 type="button"

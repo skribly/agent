@@ -38,6 +38,7 @@ import { endSubagent, isSubagentTool, startSubagent, stopSubagents, type Subagen
 import { parseIssueLink, type IssueLink } from '@shared/github-issues'
 import { tr } from '../i18n/current'
 import { api, on } from '../lib/api'
+import { messageFiles, withFileLines } from '@shared/attachment-preview'
 import { quoteBlock } from '@shared/chat-quote'
 import { withReply } from '@shared/chat-reply'
 import { shellBlock, withoutShell } from '@shared/chat-shell'
@@ -58,6 +59,7 @@ export interface ChatMessage {
   fresh?: boolean
   shell?: boolean
   change?: boolean
+  files?: string[]
 }
 
 export interface QueuedMessage {
@@ -213,9 +215,7 @@ export const useChats = create<ChatState>((set, get) => ({
       return update(id, (c) => ({ ...c, queue: returnQueued(c.queue || [], item, extra?.ahead ?? c.queue ?? []) }))
     }
     const label = extra?.note ? `${text}\n${extra.note}`.trim() : text
-    const shown = files.length
-      ? `${label}\n\n${files.map((f) => `📎 ${f.split(/[\\/]/).pop()}`).join('\n')}`.trim()
-      : label
+    const shown = withFileLines(label, files)
     const head = parseHead(await api.gitHead(chat.cwd).catch(() => undefined))
     const talk = withoutShell(sinceFresh(chat.messages))
     const replay = chat.rewound === true || chat.forked === true
@@ -239,7 +239,11 @@ export const useChats = create<ChatState>((set, get) => ({
       forked: false,
       startedAt: c.startedAt ?? Date.now(),
       handoffFrom: undefined,
-      messages: [...c.messages, { role: 'user', text: shown, ...(head ? { head } : {}) }, { role: 'agent', text: '' }]
+      messages: [
+        ...c.messages,
+        { role: 'user', text: shown, ...(head ? { head } : {}), ...(files.length ? { files } : {}) },
+        { role: 'agent', text: '' }
+      ]
     }))
     await api.chatSend({
       chatId: id,
@@ -494,13 +498,15 @@ const withStoppedSubagents = (stats?: ChatStats): ChatStats | undefined =>
 function restoreMessage(m: ChatMessage): ChatMessage | undefined {
   if (!m || !m.text) return undefined
   const head = parseHead(m.head)
+  const files = messageFiles(m.files)
   return {
     role: m.role,
     text: m.text,
     ...(head ? { head } : {}),
     ...(m.fresh === true ? { fresh: true } : {}),
     ...(m.shell === true ? { shell: true } : {}),
-    ...(m.change === true ? { change: true } : {})
+    ...(m.change === true ? { change: true } : {}),
+    ...(files.length ? { files } : {})
   }
 }
 

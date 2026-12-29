@@ -510,6 +510,10 @@ A file over 25 MB is not attached: its path goes into the draft instead, whether
 the agent can read it from there. Only something without a path on this computer, such as a large screenshot on the
 clipboard, is refused.
 
+The name on a file chip, in the message box or under a sent message, opens a preview of the file as it is now: an image,
+highlighted code, rendered Markdown, a CSV or TSV table, a sound, or the list of files in a ZIP archive. A PDF opens in
+the system's PDF reader. The preview shows the first megabyte of a long text and never changes or unpacks a file.
+
 Under the message box you see the session time, subagents, context and cost, as far as the agent reports them.
 
 Agent terminals have the same tools in a bar under the pane. They type into the session, so `/model`, `/effort`,
