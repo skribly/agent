@@ -182,11 +182,12 @@ const canon = (rules, p) => (typeof rules.real === 'function' && p ? rules.real(
 
 export const within = (rules, target) => Boolean(target) && inside(canon(rules, rules.folder), canon(rules, target))
 
-const plainPart = (part) =>
-  part
-    .toLowerCase()
-    .normalize('NFC')
-    .replace(/[. ]+$/, '')
+const plainPart = (part) => {
+  const value = part.toLowerCase().normalize('NFC')
+  let end = value.length
+  while (end > 0 && (value[end - 1] === '.' || value[end - 1] === ' ')) end -= 1
+  return value.slice(0, end)
+}
 
 export function isConfigPath(folder, target) {
   const base = fold(folder).split('/').length
