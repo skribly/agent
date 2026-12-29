@@ -6,7 +6,9 @@
  * message carries the earlier turns, the same way a rewound chat does. The commits recorded for a rewind belong to the
  * old repository and are dropped too, so a rewind never restores files of the new one from them. Codex and Copilot CLI
  * keep their sessions in one place for all folders, so a pane of those two resumes its session in the new folder.
+ * moveTargets gives the projects a chat can move to: every active one but its own.
  */
+import { activeProjects } from './project-archive'
 import type { SessionKind } from './types'
 
 export type FolderFix = { action: 'retry' } | { action: 'folder'; path: string } | { action: 'detach' }
@@ -30,6 +32,11 @@ export function projectAt<P extends { path: string }>(folder: string, projects: 
     .filter((p) => at === norm(p.path) || at.startsWith(`${norm(p.path)}/`))
     .toSorted((a, b) => norm(b.path).length - norm(a.path).length)[0]
 }
+
+export const moveTargets = <P extends { id: string; archived?: boolean }>(
+  projects: readonly P[],
+  current: string | undefined
+): P[] => activeProjects(projects).filter((p) => p.id !== current)
 
 export function movedChat<M extends { head?: string }>(
   chat: { cwd: string; messages: readonly M[] },

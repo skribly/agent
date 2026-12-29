@@ -3,13 +3,29 @@
  * drops, which agents continue a session in any folder, and the repairs accepted from the interface.
  */
 import { describe, expect, it } from 'vitest'
-import { movedChat, parseFolderFix, projectAt, resumesAnywhere, sameFolder } from '../src/shared/session-folder'
+import {
+  movedChat,
+  moveTargets,
+  parseFolderFix,
+  projectAt,
+  resumesAnywhere,
+  sameFolder
+} from '../src/shared/session-folder'
 
 const projects = [
   { id: 'a', path: '/work/app' },
   { id: 'b', path: '/work/app/packages/site' },
   { id: 'w', path: 'C:\\Work\\Shop' }
 ]
+
+describe('the projects a chat can move to', () => {
+  it('are the active ones without its own', () => {
+    const list = [{ id: 'a' }, { id: 'b', archived: true }, { id: 'c' }]
+    expect(moveTargets(list, 'a').map((p) => p.id)).toEqual(['c'])
+    expect(moveTargets(list, 'b').map((p) => p.id)).toEqual(['a', 'c'])
+    expect(moveTargets(list, undefined).map((p) => p.id)).toEqual(['a', 'c'])
+  })
+})
 
 describe('the project of a folder', () => {
   it('is the innermost project that holds the folder', () => {
