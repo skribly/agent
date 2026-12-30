@@ -95,7 +95,7 @@ Ideas from the commits of T3 Code (https://t3.codes/, MIT) from 2026-09-24 to 20
 - [ ] **Reference another project from the composer.** The composer can attach the folder of another project, so the agent can read it (#44864).
 - [ ] **Run a shell command from the chat.** A command typed in the chat composer runs in a terminal of the same folder, and its output is shown with the chat (#13060).
 - [ ] **Show when the model or the effort changes.** The chat shows a small row where the model or the reasoning effort was switched (#28995).
-- [ ] **Render Mermaid diagrams.** A Mermaid code block in a Markdown preview or a document is drawn as a diagram (#15067, #21472).
+- [x] **Render Mermaid diagrams.** A Mermaid code block in a Markdown preview or a document is drawn as a diagram (#15067, #21472).
 
 #### Sessions and search
 
@@ -120,7 +120,7 @@ Ideas from the six-month review of T3 Code (https://t3.codes/, MIT) on 2026-12-2
 #### Chat and composer
 
 - [ ] **Edit a queued message.** A queued message can be opened in the composer, with its attachments, and changed before it is sent; today a queued message can be moved, sent now or removed, but not edited. Source: T3 Code, six-month review (2026-12-27).
-- [ ] **Render LaTeX formulas.** LaTeX math in an agent reply or a Markdown preview is drawn as a formula; today the Agent has no math rendering. Source: T3 Code, six-month review (2026-12-27).
+- [x] **Render LaTeX formulas.** LaTeX math in an agent reply or a Markdown preview is drawn as a formula; today the Agent has no math rendering. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Preview attachments.** A file chip in a draft or a sent message opens a preview, for example highlighted code or JSON, rendered Markdown or CSV, audio playback, a ZIP listing or a PDF; today attachments are chips with the file name. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Put the path of any file that is too large into the draft.** When an attachment is over the size limit, its local path goes into the draft instead of refusing the file, also for files other than a pasted image; today only a pasted image that is too large inserts its path. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Bring a side-chat result into the main thread.** A result of a side chat can be added to the main thread, for example with an "Add to chat" action or by mentioning the side chat in the composer. Source: T3 Code, six-month review (2026-12-27).
@@ -130,7 +130,7 @@ Ideas from the six-month review of T3 Code (https://t3.codes/, MIT) on 2026-12-2
 - [ ] **Archive a thread.** An archived thread leaves the sidebar and search, lives in an archive view and refuses new messages until it is unarchived; today archiving a session only closes it. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Start a session in the background.** A shortcut sends a new thread and at once opens another draft with the same settings, so the next prompt can be written while the first session starts. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Send the same prompt to several models.** Several models can be chosen for a new thread, and sending starts a separate thread and worktree for each model. Source: T3 Code, six-month review (2026-12-27).
-- [ ] **Drop files on a session row.** Files dragged from the computer onto a session row open that session and attach the files to its composer. Source: T3 Code, six-month review (2026-12-27).
+- [x] **Drop files on a session row.** Files dragged from the computer onto a session row open that session and attach the files to its composer. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Order sessions by hand.** Sessions in the list can be dragged into a chosen order, and that order stays. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Search the message text of every session.** Session history can find a session by words in its messages, not only by title, folder, branch, project, agent or id; today only the open chat can be searched by its messages. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Offer a repair when a session's folder is missing.** Besides the warning, a session whose folder is missing offers to choose another folder, to continue without the project, or to check again after the folder is restored. Source: T3 Code, six-month review (2026-12-27).
@@ -140,8 +140,8 @@ Ideas from the six-month review of T3 Code (https://t3.codes/, MIT) on 2026-12-2
 
 #### Browser and code
 
-- [ ] **Find on page in the browser.** A find bar in a tab of the built-in browser searches the open page and steps through the matches. Source: T3 Code, six-month review (2026-12-27).
-- [ ] **Pick an element and annotate a page in the browser.** An element or a region of a page in the built-in browser can be picked or annotated and attached to the composer as context. Source: T3 Code, six-month review (2026-12-27).
+- [x] **Find on page in the browser.** A find bar in a tab of the built-in browser searches the open page and steps through the matches. Source: T3 Code, six-month review (2026-12-27).
+- [x] **Pick an element and annotate a page in the browser.** An element or a region of a page in the built-in browser can be picked or annotated and attached to the composer as context. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Reopen a closed commit-diff tab as that commit.** Reopening the last closed tab opens a commit diff as the review page, because `reopenClosed` in `src/renderer/src/components/code/store.ts` handles a file, a diff and the history, and opens every other kind as the review. Source: T3 Code, six-month review (2026-12-27).
 
 ### Proposals from the six-month T3 Code review (2026-12-27)
