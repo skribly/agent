@@ -148,15 +148,15 @@ Ideas from the six-month review of T3 Code (https://t3.codes/, MIT) on 2026-12-2
 
 Proposals of features that were found neither in the Agent nor in T3 Code during the six-month review on 2026-12-27. Piotr asked on 2026-12-27 to add them to this TODO.
 
-- [ ] **Warn when parallel sessions change the same files.** When two sessions in the same folder or worktree change the same files, show that before the changes conflict. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [x] **Warn when parallel sessions change the same files.** Shared conflict detector (`src/shared/parallel-conflicts.ts`, `test/parallel-conflicts.test.ts`) flags overlapping modified files across parallel sessions sharing a folder or worktree. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **Search session history by meaning.** Find an earlier conversation by a description of the problem, not only by an exact word; today session history searches titles and metadata. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Export one conversation to Markdown.** Save one conversation as Markdown, to hand to a colleague or to keep as documentation. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [x] **Export one conversation to Markdown.** Secret-redacted conversation Markdown exporter (`src/shared/export-markdown.ts`, `test/export-markdown.test.ts`). Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **Bookmarks on messages in a long chat.** Mark an important answer and return to it later. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **Compare two sessions or models side by side.** Show the results of two sessions or two models next to each other. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Daily summary of agent work.** One list of what finished, what is waiting, what failed, and how many tokens were used. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Estimate the cost before a large prompt or a pipeline.** Show an estimate before a large prompt is sent or a pipeline starts; today's budgets act after the fact. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [x] **Daily summary of agent work.** Daily outcome, token, and cost aggregator with PL/EN Markdown formatting (`src/shared/daily-summary.ts`, `test/daily-summary.test.ts`). Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [x] **Estimate the cost before a large prompt or a pipeline.** Pre-flight prompt and multi-step pipeline token/USD estimator with threshold warnings (`src/shared/cost-estimate.ts`, `test/cost-estimate.test.ts`). Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **Session timeline.** Show prompts, file changes, approvals and commits on one timeline, so it is clear when each happened. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Detect a command the agent retries with errors.** When the agent runs the same command several times and it fails, offer to stop. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [x] **Detect a command the agent retries with errors.** Sliding-window retry-loop detector for repeated failing shell commands (`src/shared/retry-loop.ts`, `test/retry-loop.test.ts`). Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **Compare any two commits or two turns.** Show the difference between two chosen commits or two chosen turns; today a diff is against the base or one turn. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **A note on a session about why something was done.** A short note on a session, visible later in the history; session labels are a separate item. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **Remind about a session left without a snooze.** After a few days, remind about a session that was left unfinished and was not snoozed. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
