@@ -129,10 +129,10 @@ Ideas from the six-month review of T3 Code (https://t3.codes/, MIT) on 2026-12-2
 
 - [ ] **Archive a thread.** An archived thread leaves the sidebar and search, lives in an archive view and refuses new messages until it is unarchived; today archiving a session only closes it. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Start a session in the background.** A shortcut sends a new thread and at once opens another draft with the same settings, so the next prompt can be written while the first session starts. Source: T3 Code, six-month review (2026-12-27).
-- [ ] **Send the same prompt to several models.** Several models can be chosen for a new thread, and sending starts a separate thread and worktree for each model. Source: T3 Code, six-month review (2026-12-27).
+- [x] **Send the same prompt to several models.** Several models can be chosen for a new thread, and sending starts a separate thread and worktree for each model. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Drop files on a session row.** Files dragged from the computer onto a session row open that session and attach the files to its composer. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Order sessions by hand.** Sessions in the list can be dragged into a chosen order, and that order stays. Source: T3 Code, six-month review (2026-12-27).
-- [ ] **Search the message text of every session.** Session history can find a session by words in its messages, not only by title, folder, branch, project, agent or id; today only the open chat can be searched by its messages. Source: T3 Code, six-month review (2026-12-27).
+- [x] **Search the message text of every session.** Session history can find a session by words in its messages, not only by title, folder, branch, project, agent or id; today only the open chat can be searched by its messages. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Offer a repair when a session's folder is missing.** Besides the warning, a session whose folder is missing offers to choose another folder, to continue without the project, or to check again after the folder is restored. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Move a thread to another project.** A thread that already belongs to a project can be moved to another project and keeps its conversation; today only a chat without a project can be attached to one. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Undo a session action for a few seconds.** After a session is unpinned, settled, snoozed or archived, a short Undo brings it back. Source: T3 Code, six-month review (2026-12-27).
@@ -149,13 +149,13 @@ Ideas from the six-month review of T3 Code (https://t3.codes/, MIT) on 2026-12-2
 Proposals of features that were found neither in the Agent nor in T3 Code during the six-month review on 2026-12-27. Piotr asked on 2026-12-27 to add them to this TODO.
 
 - [ ] **Warn when parallel sessions change the same files.** When two sessions in the same folder or worktree change the same files, show that before the changes conflict. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Search session history by meaning.** Find an earlier conversation by a description of the problem, not only by an exact word; today session history searches titles and metadata. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [x] **Search session history by meaning.** Find an earlier conversation by a description of the problem, not only by an exact word; today session history searches titles and metadata. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **Export one conversation to Markdown.** Save one conversation as Markdown, to hand to a colleague or to keep as documentation. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Bookmarks on messages in a long chat.** Mark an important answer and return to it later. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Compare two sessions or models side by side.** Show the results of two sessions or two models next to each other. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [x] **Bookmarks on messages in a long chat.** Mark an important answer and return to it later. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [x] **Compare two sessions or models side by side.** Show the results of two sessions or two models next to each other. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **Daily summary of agent work.** One list of what finished, what is waiting, what failed, and how many tokens were used. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **Estimate the cost before a large prompt or a pipeline.** Show an estimate before a large prompt is sent or a pipeline starts; today's budgets act after the fact. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Session timeline.** Show prompts, file changes, approvals and commits on one timeline, so it is clear when each happened. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [x] **Session timeline.** Show prompts, file changes, approvals and commits on one timeline, so it is clear when each happened. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **Detect a command the agent retries with errors.** When the agent runs the same command several times and it fails, offer to stop. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **Compare any two commits or two turns.** Show the difference between two chosen commits or two chosen turns; today a diff is against the base or one turn. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [ ] **A note on a session about why something was done.** A short note on a session, visible later in the history; session labels are a separate item. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
