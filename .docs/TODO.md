@@ -92,14 +92,14 @@ Ideas from the commits of T3 Code (https://t3.codes/, MIT) from 2026-09-24 to 20
 #### Chat and composer
 
 - [ ] **Reply to one earlier answer.** A reply action on an agent answer puts a "Replying to" bar above the composer that names the answer, and the sent message carries the quoted answer, so in a long chat it is clear which answer a message is about (#33124, #34181, #15703).
-- [ ] **Reference another project from the composer.** The composer can attach the folder of another project, so the agent can read it (#44864).
-- [ ] **Run a shell command from the chat.** A command typed in the chat composer runs in a terminal of the same folder, and its output is shown with the chat (#13060).
+- [x] **Reference another project from the composer.** The composer can attach the folder of another project, so the agent can read it (#44864).
+- [x] **Run a shell command from the chat.** A command typed in the chat composer runs in a terminal of the same folder, and its output is shown with the chat (#13060).
 - [ ] **Show when the model or the effort changes.** The chat shows a small row where the model or the reasoning effort was switched (#28995).
 - [ ] **Render Mermaid diagrams.** A Mermaid code block in a Markdown preview or a document is drawn as a diagram (#15067, #21472).
 
 #### Sessions and search
 
-- [ ] **Instructions for chat titles.** A setting adds your own instruction to how chat titles are written (#21882).
+- [x] **Instructions for chat titles.** A setting adds your own instruction to how chat titles are written (#21882).
 - [ ] **Labels on sessions.** A session can get a label, and the session list can be filtered by it (#29053).
 
 #### Files and layout
@@ -121,7 +121,7 @@ Ideas from the six-month review of T3 Code (https://t3.codes/, MIT) on 2026-12-2
 
 - [ ] **Edit a queued message.** A queued message can be opened in the composer, with its attachments, and changed before it is sent; today a queued message can be moved, sent now or removed, but not edited. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Render LaTeX formulas.** LaTeX math in an agent reply or a Markdown preview is drawn as a formula; today the Agent has no math rendering. Source: T3 Code, six-month review (2026-12-27).
-- [ ] **Preview attachments.** A file chip in a draft or a sent message opens a preview, for example highlighted code or JSON, rendered Markdown or CSV, audio playback, a ZIP listing or a PDF; today attachments are chips with the file name. Source: T3 Code, six-month review (2026-12-27).
+- [x] **Preview attachments.** A file chip in a draft or a sent message opens a preview, for example highlighted code or JSON, rendered Markdown or CSV, audio playback, a ZIP listing or a PDF; today attachments are chips with the file name. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Put the path of any file that is too large into the draft.** When an attachment is over the size limit, its local path goes into the draft instead of refusing the file, also for files other than a pasted image; today only a pasted image that is too large inserts its path. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Bring a side-chat result into the main thread.** A result of a side chat can be added to the main thread, for example with an "Add to chat" action or by mentioning the side chat in the composer. Source: T3 Code, six-month review (2026-12-27).
 
@@ -133,7 +133,7 @@ Ideas from the six-month review of T3 Code (https://t3.codes/, MIT) on 2026-12-2
 - [ ] **Drop files on a session row.** Files dragged from the computer onto a session row open that session and attach the files to its composer. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Order sessions by hand.** Sessions in the list can be dragged into a chosen order, and that order stays. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Search the message text of every session.** Session history can find a session by words in its messages, not only by title, folder, branch, project, agent or id; today only the open chat can be searched by its messages. Source: T3 Code, six-month review (2026-12-27).
-- [ ] **Offer a repair when a session's folder is missing.** Besides the warning, a session whose folder is missing offers to choose another folder, to continue without the project, or to check again after the folder is restored. Source: T3 Code, six-month review (2026-12-27).
+- [x] **Offer a repair when a session's folder is missing.** Besides the warning, a session whose folder is missing offers to choose another folder, to continue without the project, or to check again after the folder is restored. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Move a thread to another project.** A thread that already belongs to a project can be moved to another project and keeps its conversation; today only a chat without a project can be attached to one. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Undo a session action for a few seconds.** After a session is unpinned, settled, snoozed or archived, a short Undo brings it back. Source: T3 Code, six-month review (2026-12-27).
 - [ ] **Archive a project.** A finished project can be archived so it leaves the project pickers, while its threads, settings and files stay, and it can be unarchived later. Source: T3 Code, six-month review (2026-12-27).
