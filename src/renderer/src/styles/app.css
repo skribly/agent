@@ -252,6 +252,14 @@ body {
 .statusbar .item.clickable {
   cursor: pointer;
 }
+.statusbar button.item {
+  min-height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+}
 .statusbar .item.clickable:hover {
   color: var(--fg);
 }

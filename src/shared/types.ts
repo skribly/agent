@@ -1074,6 +1074,7 @@ export interface UpdateState {
   progress?: number
   message?: string
   releaseUrl?: string
+  command?: string
 }
 
 export interface CursorInfo {
@@ -1240,6 +1241,7 @@ export interface AppInfo {
   arch: string
   dataDir: string
   demo: boolean
+  portable?: boolean
   cdpEndpoint?: string
 }
 

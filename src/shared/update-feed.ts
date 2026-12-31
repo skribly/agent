@@ -6,7 +6,11 @@
  * the releases Atom feed, whose newest tag gives the download folder of latest-mac.yml and the zip. Every release,
  * a prerelease too, carries latest.yml, latest-mac.yml and latest-linux.yml (electron-builder.yml sets
  * detectUpdateChannel: false). compareVersions orders versions as semver does, so 1.1.0-beta.2 comes before 1.1.0.
+ * The portable build of Windows cannot be updated by the installer of the feed, which would put a second copy on the
+ * computer: portableUpdate says what the person does instead. A copy kept by Scoop is replaced by Scoop, which knows
+ * full releases only; for any other copy, and for a prerelease, the page of the release holds the new file.
  */
+import type { UpdateState } from './types'
 
 export const RELEASE_OWNER = 'skribly'
 export const RELEASE_REPO = 'agent'
@@ -74,4 +78,26 @@ export function newestTag(atom: string): string | undefined {
     })
     .filter((tag) => VERSION.test(tag) && tag.startsWith('v'))
   return tags.reduce<string | undefined>((best, tag) => (!best || newer(tag, best) ? tag : best), undefined)
+}
+
+export const SCOOP_UPDATE = 'scoop update skribly-agent'
+const SCOOP_FOLDER = /[\\/]apps[\\/]skribly-agent[\\/]/i
+
+export function portableUpdate(file: string, version: string): UpdateState {
+  const releaseUrl = `${RELEASES_PAGE}/tag/v${encodeURIComponent(version)}`
+  const byScoop = SCOOP_FOLDER.test(file) && !version.includes('-')
+  return byScoop
+    ? {
+        status: 'manual',
+        version,
+        releaseUrl,
+        command: SCOOP_UPDATE,
+        message: 'Tę kopię aktualizuje Scoop. Zamknij aplikację i wpisz w PowerShellu to polecenie:'
+      }
+    : {
+        status: 'manual',
+        version,
+        releaseUrl,
+        message: 'Wersja przenośna nie podmienia się sama. Pobierz nowy plik Skribly-Portable i zastąp nim obecny.'
+      }
 }

@@ -229,7 +229,7 @@ import {
   tasksMine,
   trackerProjects
 } from './services/trackers'
-import { updateCheck, updateInstall } from './services/updater'
+import { isPortable, updateCheck, updateInstall } from './services/updater'
 import { i18nCache, i18nClear, i18nOnline, i18nTranslate } from './services/i18n'
 import { deleteUserLanguage, exportLanguageFile, saveUserLanguage, userLanguages } from './services/user-languages'
 import { cleanSuggestion, collectCommitContext, commitPrompt } from './services/commit-context'
@@ -385,6 +385,7 @@ const handlers: Api = {
     arch: process.arch,
     dataDir: dataDir(),
     demo: false,
+    portable: isPortable(),
     cdpEndpoint: getSettings().shareBrowserWithAgents ? `http://127.0.0.1:${getSettings().cdpPort}` : undefined
   }),
   settingsGet: async () => getSettings(),
