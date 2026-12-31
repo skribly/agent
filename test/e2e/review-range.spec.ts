@@ -1,7 +1,8 @@
 /*
  * End-to-end check of the "between two points" scope of the review page on a real git repository: the page starts from
  * the commit before the newest one, two commits chosen in the lists show what changed between them, the swap button turns
- * the changes round and says so, a turn of a chat becomes a point, and the History panel opens the page from a commit.
+ * the changes round and says so, a turn of a chat with a stand-in agent (fake-agent.ts, macOS and Linux only) becomes a
+ * point, and the History panel opens the page from a commit.
  * axe finds nothing in the light and dark themes, wide and narrow. When RANGE_SHOTS names a folder, screenshots are saved
  * there.
  * Run: npm run build, then npm run test:e2e -- review-range
@@ -13,10 +14,13 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { fakeAgent, type FakeAgent } from './fake-agent'
 import { launchApp, openView, setTheme, type Launched } from './helpers'
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+const STAND_IN = process.platform !== 'win32'
 let launched: Launched
+let agent: FakeAgent | undefined
 let project = ''
 
 const write = (name: string, text: string): void => fs.writeFileSync(path.join(project, name), text)
@@ -48,11 +52,14 @@ const seed = (dir: string): void => {
 }
 
 test.beforeAll(async () => {
-  launched = await launchApp(seed)
+  if (STAND_IN) agent = fakeAgent()
+  launched = await launchApp(seed, agent?.env)
+  await agent?.ready(launched.page)
 })
 
 test.afterAll(async () => {
   await launched.close()
+  agent?.remove()
   fs.rmSync(project, { recursive: true, force: true })
 })
 
@@ -86,12 +93,13 @@ test('shows what changed between two chosen commits, and the same change backwar
 })
 
 test('the start of a turn is a point too', async () => {
+  test.skip(!STAND_IN, 'the stand-in agent is a shell script')
   const { page } = launched
   await page.evaluate(
     (cwd) =>
       (window as unknown as { skribly: { invoke: (m: string, ...a: unknown[]) => Promise<void> } }).skribly.invoke(
         'chatSend',
-        { chatId: 'range', agent: 'codex', cwd, text: 'hello', allowEdits: false }
+        { chatId: 'range', agent: 'claude', cwd, text: 'hello', allowEdits: false }
       ),
     project
   )
@@ -109,6 +117,7 @@ test('the start of a turn is a point too', async () => {
   await choose(page, 'From', /^Before the turn at/)
   await choose(page, 'To', /^Now/)
   await expect.poll(() => paths(page)).toEqual(['turn.md'])
+  agent?.finish('done')
 })
 
 test('a commit of the history opens the page with that commit as the first point', async () => {
@@ -118,7 +127,7 @@ test('a commit of the history opens the page with that commit as the first point
   await page.getByRole('treeitem', { name: /first/ }).click()
   await page.getByRole('button', { name: 'Compare with another point' }).click()
   await expect(picker(page).getByRole('button', { name: 'From' })).toContainText('first')
-  await expect.poll(() => paths(page)).toEqual(['app.ts', 'login.ts', 'notes.md', 'turn.md'])
+  await expect.poll(() => paths(page)).toEqual(['app.ts', 'login.ts', 'notes.md', ...(STAND_IN ? ['turn.md'] : [])])
 })
 
 for (const [theme, width] of [
