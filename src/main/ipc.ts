@@ -97,7 +97,7 @@ import { attentionSnapshot } from './services/attention'
 import { limitResume } from './services/limit-resume'
 import { listParks, orderSessions, setPark } from './services/session-park'
 import { archiveAdd, archiveList, archiveRemove, archiveRestore, withoutArchived } from './services/session-archive'
-import { sessionReopened } from './services/session-settle'
+import { sessionActivity, sessionUsed } from './services/session-settle'
 import { missingFolders, newScratchDir, repairFolder } from './services/session-folder'
 import { closeSessionWindow, openSessionWindow, sessionWindows } from './session-windows'
 import { setVisiblePanes } from './services/notices'
@@ -343,6 +343,8 @@ import { docsAsset, docsIndex, docsRead, docsSearch, docsStamp } from './service
 
 const selectedRepo = new Map<string, string>()
 
+const isSessionIds = (ids: unknown): ids is string[] =>
+  Array.isArray(ids) && ids.length <= 1000 && ids.every((id) => typeof id === 'string' && id && id.length <= 200)
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -510,13 +512,20 @@ const handlers: Api = {
   sessionParks: async () => listParks(),
   sessionPark: async (id, patch) => {
     if (typeof id !== 'string' || !id || id.length > 200 || !isRecord(patch)) throw new Error('Niepoprawne dane sesji.')
-    if (patch.settledAt === null) sessionReopened(id)
+    if (patch.settledAt === null) sessionUsed(id)
     return setPark(id, patch)
   },
   sessionOrder: async (ids) => {
-    if (!Array.isArray(ids) || ids.length > 1000 || ids.some((id) => typeof id !== 'string' || !id || id.length > 200))
-      throw new Error('Niepoprawne dane sesji.')
+    if (!isSessionIds(ids)) throw new Error('Niepoprawne dane sesji.')
     return orderSessions(ids)
+  },
+  sessionActivity: async (ids) => {
+    if (!isSessionIds(ids)) throw new Error('Niepoprawne dane sesji.')
+    return sessionActivity(ids)
+  },
+  sessionUsed: async (id) => {
+    if (!isSessionIds([id])) throw new Error('Niepoprawne dane sesji.')
+    sessionUsed(id)
   },
   archiveList: async () => archiveList(),
   archiveAdd: async (id) => archiveAdd(String(id)),
@@ -578,6 +587,7 @@ const handlers: Api = {
 
   chatSend: async (opts) => {
     if (!opts || typeof opts !== 'object') throw new Error('Brak rozmowy.')
+    sessionUsed(String(opts.chatId))
     void chatSend(opts)
   },
   chatSecrets: async () => chatSecrets(),

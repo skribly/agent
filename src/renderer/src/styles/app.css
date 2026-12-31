@@ -3877,6 +3877,41 @@ html.sk-a11y-font body {
   overflow: auto;
   flex: 1;
 }
+.left-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+.left-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.left-head h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.left-head p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.left-item {
+  flex-wrap: wrap;
+}
+.left-item .inbox-open {
+  flex: 1 1 260px;
+}
+.left-item .inbox-top {
+  flex-wrap: wrap;
+}
+.left-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+}
 .inbox-head {
   flex-wrap: wrap;
   gap: 8px;

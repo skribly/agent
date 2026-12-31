@@ -322,6 +322,7 @@ const DEFAULT_SETTINGS: Settings = {
   restoreSessions: true,
   keepSessions: false,
   settleAfterDays: 0,
+  remindAfterDays: 3,
   settleMerged: false,
   worktreesDir: `${HOME}/Projekty/.worktrees`,
   machines: [{ id: 'm1', label: 'serwer-ci', host: 'deploy@ci.example.com' }],
@@ -1010,8 +1011,14 @@ function write(sim: Sim, text: string): void {
 
 const marks: AttentionMarks = {}
 let parks: SessionParks = {}
+const usedAt = new Map<string, number>()
 let archivedSims: ArchivedTerminal[] = []
 let sessionWindowIds: string[] = []
+
+function markUsed(id: string): void {
+  usedAt.set(id, Date.now())
+  emitLocal('session:activity', { id, at: Date.now() })
+}
 
 function setMark(id: string, mark: AttentionMark | undefined): void {
   if (mark) marks[id] = mark
@@ -1030,6 +1037,7 @@ function track(sim: Sim, status: TerminalStatus): void {
 function setStatus(sim: Sim, status: TerminalStatus): void {
   if (sim.info.status === status) return
   sim.info.status = status
+  if (!demoHas('left') && (status === 'working' || status === 'blocked')) markUsed(sim.info.id)
   if (status === 'blocked') {
     const approval = parseApproval(screenLines(sim.buffer).slice(-40), sim.info.agent)
     if (approval) sim.info.approval = approval
@@ -7260,6 +7268,13 @@ export const mockApi: Api = {
   async sessionOrder(ids) {
     parks = orderParks(parks, ids)
     return parks
+  },
+  async sessionActivity(ids) {
+    const start = Date.now() - (demoHas('left') ? 4 * DAY : 0)
+    return Object.fromEntries(ids.map((id) => [id, usedAt.get(id) ?? start]))
+  },
+  async sessionUsed(id) {
+    markUsed(id)
   },
   async archiveList() {
     return archivedSims

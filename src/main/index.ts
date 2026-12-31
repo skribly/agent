@@ -53,7 +53,7 @@ import { initUpdater, updateCheck } from './services/updater'
 import { watchTray } from './services/tray-state'
 import { watchTurns } from './services/turn-snapshots'
 import { watchAutoCompact } from './services/auto-compact'
-import { watchSessionSettle } from './services/session-settle'
+import { pruneActivities, watchSessionSettle } from './services/session-settle'
 import { watchAgentClis } from './services/cli-auto-update'
 import { recoverPipelineRuns } from './services/pipelines'
 import { secureAppSession, secureMainWindow, secureSession } from './window-security'
@@ -296,7 +296,9 @@ function startApp(): void {
       withPath: async () => {
         await restoreSessions().catch(() => 0)
         pruneAttention(listTerminals().map((t) => t.id))
-        pruneParks([...listTerminals(), ...readJson<Array<{ id: string }>>('chats', [])].map((s) => s.id))
+        const sessions = [...listTerminals(), ...readJson<Array<{ id: string }>>('chats', [])].map((s) => s.id)
+        pruneParks(sessions)
+        pruneActivities(sessions)
       },
       services: () => {
         applySystemCertificates(getSettings().systemCertificates !== false)

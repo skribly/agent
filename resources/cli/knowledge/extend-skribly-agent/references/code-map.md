@@ -405,12 +405,12 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `session-compare.ts`: Compares two agent sessions or model runs side by side, reporting file overlap, unique edits, token and cost deltas, duration differences, and Markdown tables.
 - `session-folder.ts`: Pure rules for the working folder of a session: moving a chat to another folder or project, and repairing a session whose folder is gone.
 - `session-handoff.ts`: Builds the prompt that hands a chat from one agent to another without starting a new thread.
+- `session-left.ts`: Pure rules for reminding about an agent session that was left without a snooze, shared by the renderer and tests.
 - `session-mcp.ts`: One MCP entry for every agent session the app starts (behind the experimental switch `experimental.sessionMcp`): how the Skribly MCP server (`skribly mcp`) is handed to one session, without writing any of the agent's own configuration files.
 - `session-order.ts`: Pure rules for the order of agent sessions that a person sets by hand in the sidebar of the Agents view.
 - `session-park.ts`: Pure rules for pinning and snoozing agent sessions, shared by the main process, the renderer and tests.
 - `session-search.ts`: Searches the message text by exact phrase, words and trigrams, across the messages of every stored agent session, returning ranked sessions with matched snippets.
 - `session-settle.ts`: Pure rules for settling a finished session automatically, shared by the main process, Settings and tests.
-- `session-stale-reminder.ts`: Identifies unfinished agent sessions that have been idle for several days without being snoozed or archived so the app can surface gentle reminders.
 - `session-timeline.ts`: Builds a unified chronological timeline for an agent session from prompts, file changes, approvals, and git commits so users can trace what happened when.
 - `settings-experimental.ts`: The switches of Settings → Eksperymentalne: features that pass their tests but could not be tried against the real tool they depend on, so they stay hidden until the person turns them on.
 - `ship-flow.ts`: Plans the one-button finish of a session: commit what changed, push the branch and open a pull or merge request.
@@ -537,6 +537,7 @@ Shared React components.
 - `Labels.tsx`: The labels of the open project in the look of the kit: a badge per label (a kit tone, or a custom colour that passed the 3:1 check, filled with it and with black or white text, whichever contrasts more), a menu that puts labels on one item (opened from a button or from the context menu of a task, a TODO item or a pipeline), the manager where a label is created, renamed, recoloured and deleted, and the filter and group bar of a list.
 - `LanguageSettings.tsx`: Settings, "Language and translation": the interface language select and "Translate the Agent", where a user adds or fixes a language without a build.
 - `LayoutSettings.tsx`: Settings → Układ i skróty: the view shown at start, the sidebar (pinned at start, labels, panel width), the panels of a tab (how many, where a new one stands), the agent panel (open at start, width) and the keyboard shortcuts.
+- `LeftSessions.tsx`: The reminder about agent sessions that were left without a snooze: a part of the attention inbox and one message.
 - `Logo.tsx`: The Skribly Agent mark, drawn by the Logo of @skribly/ui (kind `agent`), the same mark as ui.skribly.pl.
 - `McpHealth.tsx`: The two dialogs behind the buttons of an MCP server row: the health check and the copy of one entry to another agent.
 - `MermaidBlock.tsx`: One Mermaid diagram of a document or a Markdown preview: the drawing as an image, with its source one click below for a screen reader and for copying.

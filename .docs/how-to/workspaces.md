@@ -283,6 +283,9 @@ The buttons beside a session in the Agents view and its overview offer three way
   When the session works in a linked worktree and the project trusts a `settle` command from `.skribly/actions.json`,
   settling runs it there (see [checked-in setup and settle](tasks-and-trackers.md#checked-in-setup-and-settle)).
 
+A session in which nothing happened for a few days and that was not snoozed stands in a list of its own at the bottom of
+the inbox: see [a session you left](session-tools.md#be-reminded-about-a-session-you-left).
+
 Unpinning, settling and snoozing can be taken back with **Undo** for a few seconds, and a session you are done with can
 move to the [archive](session-tools.md#archive-a-session), out of the sidebar and the search, until you restore it.
 

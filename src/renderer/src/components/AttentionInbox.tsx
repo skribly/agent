@@ -7,7 +7,8 @@
  * keyboard: the arrows move between rows, Enter or a digit opens the pane, S marks a row as seen and Escape leaves.
  * Rows join the entries with their live sessions and leave out those that are gone or hidden. The waited times are
  * refreshed by a timer that runs only while the window is visible. The live region speaks when the count changes,
- * never on the first load and never with a sound.
+ * never on the first load and never with a sound. Sessions that were left for days stand below in a list of their own
+ * (LeftSessions.tsx); a question that was seen and left moves there. The arrows go through both lists.
  */
 import { Inbox } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -19,6 +20,7 @@ import { api, on } from '../lib/api'
 import { tr } from '../i18n/current'
 import { ago, dateTime as fullStamp } from '../lib/format'
 import { attempt, useApp } from '../store/app'
+import { LeftSessions, useLeftSessions } from './LeftSessions'
 import { AgentAvatar, Empty } from './ui'
 import { Button } from '@skribly/ui/actions'
 
@@ -112,11 +114,14 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
   useClock()
   const next = useRef(0)
   const list = useRef<HTMLUListElement>(null)
+  const leftList = useRef<HTMLUListElement>(null)
+  const left = useLeftSessions()
   const back = useRef<HTMLButtonElement>(null)
   const rows = useMemo(() => {
-    const all = inboxRows(attention, terminals, parks)
+    const away = new Set(left.map((s) => s.id))
+    const all = inboxRows(attention, terminals, parks).filter((r) => !away.has(r.entry.id))
     return [...all.filter((r) => !r.entry.seen), ...all.filter((r) => r.entry.seen)]
-  }, [attention, terminals, parks])
+  }, [attention, terminals, parks, left])
   const setView = useApp((s) => s.setView)
   const setProject = useApp((s) => s.setProject)
   const [local, setLocal] = useState<LocalTask[]>([])
@@ -138,17 +143,18 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
   const unseen = rows.filter((r) => !r.entry.seen).length
   const seenable = rows.filter((r) => r.entry.reason !== 'blocked')
 
-  const buttons = (): HTMLButtonElement[] => [
-    ...(list.current?.querySelectorAll<HTMLButtonElement>('button.inbox-open') ?? [])
-  ]
+  const lists = () => [list.current, leftList.current]
+  const buttons = (): HTMLButtonElement[] =>
+    lists().flatMap((ul) => [...(ul?.querySelectorAll<HTMLButtonElement>('button.inbox-open') ?? [])])
   useEffect(() => {
-    if (list.current?.contains(document.activeElement)) return
-    if (rows.length) buttons()[Math.min(next.current, rows.length - 1)]?.focus()
+    if (lists().some((ul) => ul?.contains(document.activeElement))) return
+    const all = buttons()
+    if (all.length) all[Math.min(next.current, all.length - 1)].focus()
     else back.current?.focus()
-  }, [rows.length])
+  }, [rows.length, left.length])
 
   const key = (e: React.KeyboardEvent) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.metaKey || e.ctrlKey || e.altKey || !e.currentTarget.contains(e.target as Node)) return
     const all = buttons()
     const at = all.findIndex((b) => b === document.activeElement)
     const row = at >= 0 ? rows[at] : undefined
@@ -243,13 +249,19 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
             )
           })}
         </ul>
-      ) : waiting.length ? null : (
+      ) : waiting.length || left.length ? null : (
         <Empty
           icon={<Inbox />}
           title="Nikt na Ciebie nie czeka"
           text="Gdy agent poprosi o zgodę, zakończy się błędem albo skończy pracę, pojawi się tutaj."
         />
       )}
+      <LeftSessions
+        left={left}
+        listRef={leftList}
+        onOpen={onOpen}
+        onAct={(index) => (next.current = rows.length + index)}
+      />
       {waiting.length > 0 && (
         <>
           <h3 className="inbox-sub">Zadania, które czekają na Ciebie ({waiting.length})</h3>

@@ -1,6 +1,7 @@
 /*
  * Settling sessions automatically: the pure rules (who may be settled, days without activity, merged commits) and the
- * service that watches activity, asks gh about the branch of a session and sets the mark, on in-memory files.
+ * service that watches activity, asks gh about the branch of a session and sets the mark, on in-memory files. The times
+ * of the last activity that the service gives to the reminder about left sessions are checked here too.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -32,7 +33,8 @@ const state = vi.hoisted(() => ({
   pulls: '[]',
   gh: [] as string[][],
   visible: true,
-  offline: false
+  offline: false,
+  told: [] as unknown[]
 }))
 
 vi.mock('electron', () => ({
@@ -40,6 +42,7 @@ vi.mock('electron', () => ({
     getAllWindows: () => [{ isDestroyed: () => false, isVisible: () => state.visible, isMinimized: () => false }]
   }
 }))
+vi.mock('../src/main/bus', () => ({ emit: (name: string, payload: unknown) => state.told.push([name, payload]) }))
 vi.mock('../src/main/store', () => ({
   readJson: <T>(name: string, fallback: T): T => (state.files.get(name) as T) ?? fallback,
   writeJson: (name: string, value: unknown) => state.files.set(name, structuredClone(value))
@@ -131,6 +134,7 @@ describe('the service', () => {
     state.files.clear()
     Object.assign(state, { parks: {}, input: 0, branch: 'feat/x', head: HEAD, ancestor: false, gh: [], visible: true })
     state.offline = false
+    state.told = []
     state.list = [session()]
     state.pulls = JSON.stringify([{ state: 'MERGED', headRefOid: HEAD }])
     svc = await import('../src/main/services/session-settle')
@@ -163,7 +167,7 @@ describe('the service', () => {
     vi.setSystemTime(NOW + 7 * DAY_MS)
     expect(await svc.sweepSessions(days)).toEqual(['t1'])
     state.parks = {}
-    svc.sessionReopened('t1')
+    svc.sessionUsed('t1')
     expect(await svc.sweepSessions(days)).toEqual([])
   })
 
@@ -171,7 +175,7 @@ describe('the service', () => {
     expect(await svc.sweepSessions(merged)).toEqual(['t1'])
     expect(state.gh[0]).toContain('feat/x')
     state.parks = {}
-    svc.sessionReopened('t1')
+    svc.sessionUsed('t1')
     expect(await svc.sweepSessions(merged)).toEqual([])
     state.head = TIP
     state.pulls = JSON.stringify([{ state: 'MERGED', headRefOid: TIP }])
@@ -199,6 +203,36 @@ describe('the service', () => {
     state.list = [session({ projectId: undefined }), session({ id: 't2', machine: 'm' })]
     expect(await svc.sweepSessions(merged)).toEqual([])
     expect(state.gh).toEqual([])
+  })
+
+  it('starts to count a session at the first question about it and keeps the time across a restart', async () => {
+    expect(svc.sessionActivity(['t1', 'chat-1'])).toEqual({ t1: NOW, 'chat-1': NOW })
+    vi.advanceTimersByTime(2000)
+    vi.setSystemTime(NOW + 2 * DAY_MS)
+    vi.resetModules()
+    svc = await import('../src/main/services/session-settle')
+    expect(svc.sessionActivity(['t1', 'chat-1'])).toEqual({ t1: NOW, 'chat-1': NOW })
+    state.input = NOW + DAY_MS
+    expect(svc.sessionActivity(['t1'])).toEqual({ t1: NOW + DAY_MS })
+  })
+
+  it('tells about a new activity once a minute', () => {
+    svc.sessionUsed('chat-1')
+    svc.sessionUsed('chat-1')
+    expect(state.told).toEqual([['session:activity', { id: 'chat-1', at: NOW }]])
+    vi.setSystemTime(NOW + 60_000)
+    svc.sessionUsed('chat-1')
+    expect(state.told).toHaveLength(2)
+  })
+
+  it('a check for settling keeps the times of chats, and a start drops those of closed sessions', async () => {
+    svc.sessionActivity(['t1', 'chat-1', 'gone'])
+    vi.setSystemTime(NOW + DAY_MS)
+    await svc.sweepSessions(days)
+    expect(svc.sessionActivity(['chat-1'])).toEqual({ 'chat-1': NOW })
+    svc.pruneActivities(['t1', 'chat-1'])
+    vi.advanceTimersByTime(2000)
+    expect(Object.keys(state.files.get('session-activity') as object)).toEqual(['t1', 'chat-1'])
   })
 
   it('leaves the session alone when the answer of gh cannot be read', async () => {

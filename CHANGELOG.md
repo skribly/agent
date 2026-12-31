@@ -39,6 +39,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Bookmarks on answers.** **Bookmark** under an answer of the agent marks it, and the bookmark button in the header of the chat lists the marked answers and moves the conversation to the one you pick. Bookmarks are saved with the chat.
 - **A note on a session.** The tag button on the row of a session in the Agents view also takes a short note, for example why something was done or what the session waits for. The row shows a sign with the note, the session archive shows the note and finds a session by it, and API keys in it are masked.
 - **Send one message to several models.** **New session** can send the same message to several models, also of different agents. Each gets a session and a git worktree of its own.
+- **A reminder about a session you left.** An agent session or a chat in the Agents view in which nothing happened for three days, and which is not pinned, snoozed or settled, is listed under **Sessions you left** in the Inbox, and the app says so once. From there you go back to it, snooze it (**For a week** is new) or mark it as settled. Settings → Sessions & control → **Remind about sessions you left** changes the number of days or turns it off.
 
 ### Changed
 

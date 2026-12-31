@@ -34,6 +34,7 @@ import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'rea
 import { AgentDock, dockWidth } from './components/AgentDock'
 import { AppSidebar } from './components/AppSidebar'
 import { AttentionAnnouncer } from './components/AttentionInbox'
+import { LeftSessionsAlarm } from './components/LeftSessions'
 import { SessionParkAlarms } from './components/SessionParkAlarms'
 import { LabelManager } from './components/Labels'
 import { CloneRepo } from './components/CloneRepo'
@@ -606,6 +607,7 @@ export function App() {
       <LanguageBanner />
       <AttentionAnnouncer />
       <SessionParkAlarms />
+      <LeftSessionsAlarm />
     </>
   )
 }

@@ -76,6 +76,24 @@ same check-mark button. Settings → Sessions & control can set the mark for you
 Only an idle or ended agent session is settled. A session that works or asks, a pinned or snoozed one and a plain
 terminal are left alone. The `settle` command of `.skribly/actions.json` runs only when you settle a session by hand.
 
+## Be reminded about a session you left
+
+A session in which nothing happened for three days, and which is neither pinned nor snoozed or settled, stands under
+**Sessions you left** in the **Inbox** of the Agents view. The app says so once, with a button that opens the inbox, and
+the Inbox button shows the number of these sessions while nobody waits for you.
+
+- Press the session to go back to it. That counts as activity, so the days start anew.
+- **Snooze** offers **Until tomorrow morning**, **For a week** and **For good**. When the snooze ends and nothing happened in
+  the meantime, the session is on the list again.
+- **Settled** marks it as finished work.
+
+A question that you saw and did not answer is on this list too. A result you have not seen stays in the upper list. A chat
+of the agent panel, a plain terminal and a session that works are never listed.
+
+Settings → Sessions & control → **Remind about sessions you left** (`remindAfterDays`) sets 1, 3, 7, 14 or 30 days or
+**Never**. The days are counted from the first start of a version that has the reminder, so older sessions do not come up
+at once. The times are kept in `session-activity.json` in the app data folder, and nothing leaves the computer.
+
 ## Group sessions from several projects
 
 1. In the sidebar of the Agents view, point at a session and press **Order and group of the session**.
