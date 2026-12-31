@@ -283,7 +283,7 @@ body {
   .work-day-money {
     display: none;
   }
-  .work-day-budget > span {
+  .work-day-button .work-day-budget > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -347,8 +347,14 @@ body {
   padding-top: 16px;
   border-top: 1px solid var(--border);
 }
-.work-day-part > dl {
+.work-day-part > dl,
+.work-day-meter {
   align-self: stretch;
+}
+.work-day-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .work-day-question.work-day-question {
   max-width: 100%;

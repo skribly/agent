@@ -12,9 +12,9 @@
  */
 import { ChevronUp, CircleDot, TriangleAlert, Workflow } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { COST_AGENTS, toCurrency } from '@shared/cost'
+import { toCurrency } from '@shared/cost'
 import { dayBudget, isAgentPane, type DayBudget, type HarnessState } from '@shared/harness'
-import { consentState, normalizeHistoryConsent } from '@shared/history-consent'
+import { readsAny } from '@shared/history-consent'
 import { api, on } from '../lib/api'
 import { useCost, type CostTools } from '../lib/cost'
 import { formatTokens } from '../lib/session'
@@ -25,7 +25,7 @@ import { Meter } from '@skribly/ui/feedback'
 import { Popover } from '@skribly/ui/overlays'
 
 const BUDGET_TONE = { ok: 'accent', near: 'warn', over: 'danger' } as const
-const BUDGET_NOTE = { ok: undefined, near: 'Blisko budżetu dnia', over: 'Budżet dnia przekroczony' } as const
+const BUDGET_NOTE = { near: 'Blisko budżetu dnia', over: 'Budżet dnia przekroczony' } as const
 
 function useHarnessState(): HarnessState | undefined {
   const [state, setState] = useState<HarnessState>()
@@ -59,12 +59,21 @@ function Fact({ name, value }: { name: string; value: string | number }) {
   )
 }
 
+function BudgetNote({ level }: { level: DayBudget['level'] }) {
+  if (level === 'ok') return null
+  return (
+    <span className={`work-day-budget ${level}`}>
+      <TriangleAlert size={12} aria-hidden="true" /> <span>{BUDGET_NOTE[level]}</span>
+    </span>
+  )
+}
+
 function DayUse({ state, tools, budget }: { state: HarnessState; tools: CostTools; budget?: DayBudget }) {
-  const consent = normalizeHistoryConsent(useApp((s) => s.settings?.historyConsent))
+  const allowed = useApp((s) => readsAny(s.settings?.historyConsent))
   const setView = useApp((s) => s.setView)
   const { use } = state
   const daily = tools.cost.budgets.total.daily
-  if (!use && !COST_AGENTS.some((agent) => consentState(consent, agent) === 'allowed'))
+  if (!use && !allowed)
     return (
       <div className="work-day-part">
         <p>Tokeny i koszt dnia pojawią się, gdy pozwolisz czytać historię agentów.</p>
@@ -82,14 +91,16 @@ function DayUse({ state, tools, budget }: { state: HarnessState; tools: CostTool
       </dl>
       {tools.shown && use.unpriced > 0 && <p>Część tokenów pochodzi z modeli bez ceny, więc nie ma jej w koszcie.</p>}
       {budget && (
-        <Meter
-          label="Budżet dnia"
-          size="sm"
-          tone={BUDGET_TONE[budget.level]}
-          value={Math.min(100, budget.share * 100)}
-          valueLabel={`${tools.money(use.usd)} / ${tools.local(daily)}`}
-          status={BUDGET_NOTE[budget.level]}
-        />
+        <div className="work-day-meter">
+          <Meter
+            label="Budżet dnia"
+            size="sm"
+            tone={BUDGET_TONE[budget.level]}
+            value={Math.min(100, budget.share * 100)}
+            valueLabel={`${tools.money(use.usd)} / ${tools.local(daily)}`}
+          />
+          <BudgetNote level={budget.level} />
+        </div>
       )}
       {tools.shown && !budget && (
         <Button variant="outline" size="sm" onPress={() => openSettingsSection('cost', setView)}>
@@ -127,11 +138,7 @@ export function HarnessStatusBar() {
               · {tools.money(usd)} <span>dziś</span>
             </span>
           )}
-          {budget && budget.level !== 'ok' && (
-            <span className={`work-day-budget ${budget.level}`}>
-              <TriangleAlert size={12} aria-hidden="true" /> <span>{BUDGET_NOTE[budget.level]}</span>
-            </span>
-          )}
+          {budget && <BudgetNote level={budget.level} />}
           <ChevronUp size={12} aria-hidden="true" />
         </Button>
       }

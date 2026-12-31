@@ -325,7 +325,7 @@ const DEFAULT_SETTINGS: Settings = {
   updateChannel: 'stable',
   networkOff: false,
   maskPrivate: false,
-  historyConsent: {},
+  historyConsent: { claude: true, codex: true, copilot: true },
   historyTranscript: false,
   trackerWatch: true,
   systemCertificates: true,
