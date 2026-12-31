@@ -310,8 +310,19 @@ const toggleDock = () => {
 
 export function App() {
   const state = useApp()
-  const { view, settings, set, dockOpen, cloneOpen, stopAgentsOpen, labelsOpen, viewBack, viewForward, goViewBack, goViewForward } =
-    state
+  const {
+    view,
+    settings,
+    set,
+    dockOpen,
+    cloneOpen,
+    stopAgentsOpen,
+    labelsOpen,
+    viewBack,
+    viewForward,
+    goViewBack,
+    goViewForward
+  } = state
   const [drag, setDrag] = useState<{ base: number; width: number }>()
   const savedDock = settings?.panels.dockWidth ?? dockWidth()
   const dockSize = drag && drag.base === savedDock ? drag.width : savedDock
