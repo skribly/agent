@@ -135,3 +135,7 @@ export function formatHarnessHealthLine(health: HarnessHealthSummary, locale: 'p
   }
   return `${tag} Harness: running ${health.runningCount} · waiting ${health.waitingCount} · conflicts ${health.conflictCount} · budget ${health.budget.utilizationPct}%`
 }
+
+export function isHarnessReady(health: HarnessHealthSummary): boolean {
+  return health.status === 'healthy' && health.canStartSession
+}

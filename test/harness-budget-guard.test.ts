@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import {
   evaluateHarnessBudgetGuard,
   formatHarnessHealthLine,
+  isHarnessReady,
   summarizeHarnessHealth
 } from '../src/main/services/harness-budget-guard'
 
@@ -60,5 +61,7 @@ describe('evaluateHarnessBudgetGuard', () => {
     expect(formatHarnessHealthLine(health, 'en')).toBe(
       '[BLOCKED] Harness: running 1 · waiting 0 · conflicts 1 · budget 20%'
     )
+    expect(isHarnessReady(health)).toBe(false)
+    expect(isHarnessReady({ ...health, status: 'healthy', canStartSession: true, conflictCount: 0 })).toBe(true)
   })
 })
