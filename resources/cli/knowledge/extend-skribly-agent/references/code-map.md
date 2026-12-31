@@ -106,6 +106,7 @@ One module per feature of the main process.
 - `ledger-export.ts`: Exports the 90-day outbound network ledger to a user-chosen JSON or CSV file through the native save dialog.
 - `ledger.ts`: Persistent 90-day outbound network ledger for Skribly Agent (W3-A-T21).
 - `limit-resume.ts`: Continues a session after its usage limit resets, when the person asked for it on the limit badge of that session.
+- `local-skills.ts`: The skills found on this computer, for the colon list of the chat composer (shared/skill-colon-expand.ts): the skill folders of the agents in the folder of the chat first, then the ones in the home folder.
 - `mac-updater.ts`: Checks for and applies application updates on macOS.
 - `mcp-cost.ts`: The cost tools of `skribly mcp`: the cost of one local task, session by session, and the cost of today and of this month per agent.
 - `mcp-health.ts`: The health check of the MCP servers that the agents have configured, and the copy of one server entry from one agent to another.
@@ -416,7 +417,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `ship-flow.ts`: Plans the one-button finish of a session: commit what changed, push the branch and open a pull or merge request.
 - `short-text.ts`: An optional OpenAI-compatible endpoint for short text, such as a chat title, so a frontier agent is not spent on naming.
 - `side-chat.ts`: A side chat on a session: a short parallel chat for a question that should not mix into the main history.
-- `skill-colon-expand.ts`: Detects colon skill triggers (`:skill-name`) at the composer cursor, filters matching local skills, and expands the chosen skill body into the prompt.
+- `skill-colon-expand.ts`: The colon list of the chat composer: `:` and a part of a name lists the skills on this computer, and a pick puts the text of the skill into the message, where the person can cut and change it before sending.
 - `skill-findings.ts`: The findings file of an agent-skills skill run, read as data: `.skribly/findings/<skill>.json`, version 1, the shape of agent-skills `schema/findings.schema.json` (written by the review and security-audit skills).
 - `skill-offer.ts`: Which skills to offer to an agent session: the skills that are on for its project (enabled by hand or fitting the stack and installed, as the agent-skills CLI reports them) but not yet in the place where this agent reads skills.
 - `slash-edges.ts`: Tracker accounts and sessions remove outer slashes from addresses and scopes by reading from both ends.
