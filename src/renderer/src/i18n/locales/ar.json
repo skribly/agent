@@ -4969,5 +4969,7 @@
   "Zapisz rozmowę jako Markdown": "حفظ المحادثة بصيغة Markdown",
   "Zapisano rozmowę jako Markdown.": "حُفظت المحادثة بصيغة Markdown.",
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "لا يوجد في هذه المحادثة ما يمكن حفظه بعد.",
-  "Niepoprawne dane czatu.": "بيانات الدردشة غير صالحة."
+  "Niepoprawne dane czatu.": "بيانات الدردشة غير صالحة.",
+  "Zakładka": "إشارة مرجعية",
+  "Zakładki w rozmowie": "الإشارات المرجعية في المحادثة"
 }

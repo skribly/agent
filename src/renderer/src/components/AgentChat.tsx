@@ -43,6 +43,7 @@ import {
   ArchiveRestore,
   ArrowDown,
   ArrowUp,
+  Bookmark,
   BookMarked,
   BookmarkPlus,
   Clock,
@@ -249,7 +250,7 @@ const MessageRow = memo(function MessageRow({
       {m.text}
     </div>
   ) : (
-    <div className={`bubble ${m.role}`}>
+    <div className={`bubble ${m.role}${m.bookmark ? ' marked' : ''}`} data-message={i}>
       {m.role === 'agent' && m.text ? (
         <AnswerText text={m.text} />
       ) : (
@@ -297,6 +298,16 @@ const MessageRow = memo(function MessageRow({
               <Reply size={13} aria-hidden />
               Odpowiedz
             </Button>
+          ) : null}
+          {replyable ? (
+            <ToggleButton
+              size="sm"
+              isSelected={m.bookmark === true}
+              onChange={() => useChats.getState().toggleBookmark(chatId, i)}
+            >
+              <Bookmark size={13} aria-hidden />
+              Zakładka
+            </ToggleButton>
           ) : null}
           {replyable ? <AddToMain chatId={chatId} text={m.text} /> : null}
         </div>
@@ -410,7 +421,7 @@ export function ChatThread({ chat }: { chat: Chat }) {
   }
 
   return (
-    <section className="chat" aria-label="Rozmowa" tabIndex={0}>
+    <section className="chat" data-chat={chat.id} aria-label="Rozmowa" tabIndex={0}>
       <ChatFind end={end} />
       {log.length ? (
         <div className="toolbar-row chat-activity">

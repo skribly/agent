@@ -4969,5 +4969,7 @@
   "Zapisz rozmowę jako Markdown": "Guardar la conversación como Markdown",
   "Zapisano rozmowę jako Markdown.": "La conversación se guardó como Markdown.",
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "Todavía no hay nada que guardar en esta conversación.",
-  "Niepoprawne dane czatu.": "Datos del chat no válidos."
+  "Niepoprawne dane czatu.": "Datos del chat no válidos.",
+  "Zakładka": "Marcador",
+  "Zakładki w rozmowie": "Marcadores de la conversación"
 }

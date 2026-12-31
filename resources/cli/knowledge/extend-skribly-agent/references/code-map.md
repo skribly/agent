@@ -266,6 +266,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `browser-search.ts`: What the address field of the browser view opens: an address as it is, a local host over http, a domain over https, and any other text as a search in the engine chosen in Settings.
 - `browser-tabs.ts`: Pure helpers for the tabs of the browser view: a copy of a tab placed right after it, with a new id.
 - `chat-activity.ts`: The quiet view and the tool log of a chat, as pure functions shared by the renderer and the tests.
+- `chat-bookmarks.ts`: Bookmarks on the answers of a chat.
 - `chat-export.ts`: One chat as a Markdown file: the messages of the person and the answers of the agent, under a short list of the project, the agent and the date.
 - `chat-find.ts`: Finding text in the messages of an open chat: where a query matches in one text, which match to show first and which one comes next.
 - `chat-fork.ts`: Pure helpers for forking a chat from a chosen message: a new session keeps the earlier turns, including that message, and the original chat is unchanged.
@@ -473,6 +474,7 @@ Shared React components.
 - `BrowserFind.tsx`: The find bar of a tab in the built-in browser.
 - `BrowserPick.tsx`: The picking mode of a tab in the built-in browser: a clear layer over the page takes the pointer and the keys, so nothing on the page is clicked, and draws a frame around the element under the pointer.
 - `CardGrid.tsx`: This component lays out a collection of cards as a grid, or as the kit's swipe row in a narrow window.
+- `ChatBookmarks.tsx`: The list of bookmarked answers in the header of a chat.
 - `ChatExport.tsx`: The button that saves a chat as a Markdown file, in the header of a chat and beside a chat read in the archive.
 - `ChatFind.tsx`: The find bar of an open chat.
 - `ChatProjectMenu.tsx`: The menu in the header of a chat that moves it to another project of the app.

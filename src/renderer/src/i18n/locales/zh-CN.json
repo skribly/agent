@@ -4969,5 +4969,7 @@
   "Zapisz rozmowę jako Markdown": "将对话保存为 Markdown",
   "Zapisano rozmowę jako Markdown.": "对话已保存为 Markdown。",
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "此对话中还没有可保存的内容。",
-  "Niepoprawne dane czatu.": "聊天数据无效。"
+  "Niepoprawne dane czatu.": "聊天数据无效。",
+  "Zakładka": "书签",
+  "Zakładki w rozmowie": "对话中的书签"
 }
