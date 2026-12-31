@@ -14,6 +14,7 @@
  */
 import {
   dayTotals,
+  isAgentPane,
   markDay,
   nextPaneRun,
   paneMark,
@@ -81,8 +82,6 @@ function mark(id: string, what: HarnessMark): void {
   later('settle', SETTLE_MS, changed)
   changed()
 }
-
-const isAgentPane = (t: TerminalInfo): boolean => !t.hidden && (Boolean(t.agent) || t.kind !== 'shell')
 
 export function onPaneStatus(info: TerminalInfo): void {
   if (!isAgentPane(info)) return

@@ -13,7 +13,7 @@
 import { ChevronUp, CircleDot, TriangleAlert, Workflow } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { COST_AGENTS, toCurrency } from '@shared/cost'
-import { dayBudget, type DayBudget, type HarnessState } from '@shared/harness'
+import { dayBudget, isAgentPane, type DayBudget, type HarnessState } from '@shared/harness'
 import { consentState, normalizeHistoryConsent } from '@shared/history-consent'
 import { api, on } from '../lib/api'
 import { useCost, type CostTools } from '../lib/cost'
@@ -104,7 +104,7 @@ export function HarnessStatusBar() {
   const state = useHarnessState()
   const tools = useCost('status')
   const { terminals, attention, setView } = useApp()
-  const panes = terminals.filter((t) => !t.hidden && (t.agent || t.kind !== 'shell') && t.status === 'working').length
+  const panes = terminals.filter((t) => isAgentPane(t) && t.status === 'working').length
   const working = panes + (state?.chats ?? 0) + (state?.runs ?? 0)
   const questions = state?.questions ?? []
   const waiting = attention.length + questions.length

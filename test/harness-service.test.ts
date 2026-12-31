@@ -47,6 +47,8 @@ vi.mock('../src/main/services/pipelines', () => ({
   }
 }))
 
+const OVER_ACP: Partial<TerminalInfo> = { kind: 'shell', agent: undefined, acp: { agentId: 'a', name: 'A' } }
+
 const load = async () => {
   vi.resetModules()
   const service = await import('../src/main/services/harness')
@@ -98,7 +100,7 @@ describe('the harness of real sessions', () => {
     const { harnessState, stopHarness } = await load()
     turn('a')
     turn('a')
-    turn('acp-1')
+    turn('acp-1', OVER_ACP)
     fake.chatTurn?.('chat', false)
     fake.chatTurn?.('chat', true)
     run(['running', 'pending'])
@@ -119,7 +121,7 @@ describe('the harness of real sessions', () => {
   it('counts a pane that works now, in a terminal or over ACP', async () => {
     const { harnessState, stopHarness } = await load()
     fake.panes = [pane('a', 'working'), pane('b', 'idle')]
-    fake.acp = [pane('acp-1', 'working')]
+    fake.acp = [pane('acp-1', 'working', OVER_ACP)]
     fake.chats = ['chat']
     fake.runs = ['r1']
     expect(harnessState()).toMatchObject({ chats: 1, runs: 1, today: { sessions: 4, turns: 0, failed: 0 } })

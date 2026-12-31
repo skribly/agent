@@ -10,10 +10,11 @@
  * for an answer in the middle of a turn, is done or idle. An agent that only starts also prints for a moment, so a
  * pane that goes straight to idle needs MIN_TURN_MS of work to count. A pane that ends with an exit code other than
  * zero while it worked failed. dayBudget compares the use of the day with the daily budget from Settings, at the same
- * two thresholds as the notifications (80% and 100%); without a budget there is nothing to compare.
+ * two thresholds as the notifications (80% and 100%); without a budget there is nothing to compare. isAgentPane says
+ * which panes count: those that run an agent, over ACP too, but no plain shell and no hidden pane.
  */
 import type { WaitingPipelineQuestion } from './pipeline-questions'
-import type { TerminalStatus } from './types'
+import type { TerminalInfo, TerminalStatus } from './types'
 
 export const MIN_TURN_MS = 6000
 
@@ -23,6 +24,9 @@ export interface HarnessTally {
   turns: number
   failed: number
 }
+
+export const isAgentPane = (pane: Pick<TerminalInfo, 'kind' | 'agent' | 'acp' | 'hidden'>): boolean =>
+  !pane.hidden && (Boolean(pane.agent ?? pane.acp) || pane.kind !== 'shell')
 
 export interface HarnessDay {
   day: string
