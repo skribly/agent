@@ -2162,14 +2162,14 @@ function Updates({ settings }: { settings: Settings }) {
         </Button>
       </Head>
       <div className="card col" style={{ gap: 12, marginBottom: 14 }}>
-        <div className="row" style={{ gap: 12 }}>
+        <div className="row wrap" style={{ gap: 12 }}>
           <div className="stat">
             <div className="icon" style={{ marginBottom: 0 }}>
               <Download size={18} />
             </div>
           </div>
           <div className="grow">
-            <div className="row" style={{ gap: 6 }}>
+            <div className="row wrap" style={{ gap: 6 }}>
               <strong>Skribly {info?.version}</strong>
               {info?.demo && <span className="badge warn">demo</span>}
               {update.version && update.version !== info?.version && (

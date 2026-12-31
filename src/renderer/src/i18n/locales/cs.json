@@ -763,6 +763,7 @@
   "Wersja przenośna nie podmienia się sama. Pobierz nowy plik Skribly-Portable i zastąp nim obecny.": "Přenosná verze se sama nenahradí. Stáhněte nový soubor Skribly-Portable a nahraďte jím ten současný.",
   "Wersja przenośna nie podmienia się sama. Aplikacja mówi, gdy na GitHub Releases jest nowa.": "Přenosná verze se sama nenahradí. Aplikace řekne, když je na GitHub Releases nová.",
   "Sprawdza przy starcie i co 4 godziny i mówi, gdy jest nowa wersja. Niczego nie pobiera ani nie instaluje.": "Kontroluje při startu a každé 4 hodiny a řekne, když je nová verze. Nic nestahuje ani neinstaluje.",
+  "nowa:": "nová:",
   "Nowa wersja do pobrania": "Ke stažení je nová verze",
   "Nowa wersja do pobrania ręcznie.": "Nová verze je ke stažení ručně.",
   "Nowa wersja jest pobrana i zainstaluje się przy ponownym uruchomieniu.": "Nová verze je stažena a nainstaluje se při opětovném spuštění.",

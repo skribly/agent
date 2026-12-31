@@ -763,6 +763,7 @@
   "Wersja przenośna nie podmienia się sama. Pobierz nowy plik Skribly-Portable i zastąp nim obecny.": "النسخة المحمولة لا تستبدل نفسها. نزّل ملف Skribly-Portable الجديد وضعه مكان الملف الحالي.",
   "Wersja przenośna nie podmienia się sama. Aplikacja mówi, gdy na GitHub Releases jest nowa.": "النسخة المحمولة لا تستبدل نفسها. يخبرك التطبيق عندما تتوفر نسخة جديدة في GitHub Releases.",
   "Sprawdza przy starcie i co 4 godziny i mówi, gdy jest nowa wersja. Niczego nie pobiera ani nie instaluje.": "يتحقق عند البدء وكل 4 ساعات ويخبرك عند توفر نسخة جديدة. لا ينزّل شيئًا ولا يثبّت شيئًا.",
+  "nowa:": "الجديد:",
   "Nowa wersja do pobrania": "إصدار جديد متاح",
   "Nowa wersja do pobrania ręcznie.": "يتوفر إصدار جديد للتنزيل يدويًا.",
   "Nowa wersja jest pobrana i zainstaluje się przy ponownym uruchomieniu.": "نُزِّل الإصدار الجديد وسيُثبَّت عند إعادة التشغيل.",

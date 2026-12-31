@@ -763,6 +763,7 @@
   "Wersja przenośna nie podmienia się sama. Pobierz nowy plik Skribly-Portable i zastąp nim obecny.": "ポータブル版は自動では置き換わりません。新しい Skribly-Portable ファイルをダウンロードして、現在のファイルと入れ替えてください。",
   "Wersja przenośna nie podmienia się sama. Aplikacja mówi, gdy na GitHub Releases jest nowa.": "ポータブル版は自動では置き換わりません。GitHub Releases に新しい版が出るとアプリが知らせます。",
   "Sprawdza przy starcie i co 4 godziny i mówi, gdy jest nowa wersja. Niczego nie pobiera ani nie instaluje.": "起動時と 4 時間ごとに確認し、新しい版があると知らせます。ダウンロードやインストールは行いません。",
+  "nowa:": "新しい版:",
   "Nowa wersja do pobrania": "新しいバージョンがあります",
   "Nowa wersja do pobrania ręcznie.": "新しいバージョンを手動でダウンロードできます。",
   "Nowa wersja jest pobrana i zainstaluje się przy ponownym uruchomieniu.": "新しいバージョンをダウンロードしました。再起動時にインストールされます。",
