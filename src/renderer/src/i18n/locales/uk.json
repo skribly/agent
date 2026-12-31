@@ -3783,7 +3783,7 @@
   "Oznacz sesję jako nieobejrzaną": "Позначити сеанс як непереглянутий",
   "Oznacz sesję jako obejrzaną": "Позначити сеанс як переглянутий",
   "oznacz sesję jako nieobejrzaną albo obejrzaną": "позначити сеанс як непереглянутий або переглянутий",
-  "Kolejność i grupa sesji": "Порядок і група сесії",
+  "Grupa sesji": "Група сесії",
   "Przenieś wyżej": "Перемістити вище",
   "Przenieś niżej": "Перемістити нижче",
   "Przywróć domyślną kolejność": "Відновити типовий порядок",
@@ -4974,5 +4974,7 @@
   "Zakładki w rozmowie": "Закладки в розмові",
   "Notatka sesji": "Нотатка до сесії",
   "Usuń notatkę": "Видалити нотатку",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Чому щось зроблено, на що чекає сесія…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Чому щось зроблено, на що чекає сесія…",
+  "Działania sesji": "Дії сесії",
+  "Przypięta": "Закріплено"
 }

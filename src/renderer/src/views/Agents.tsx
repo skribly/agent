@@ -61,16 +61,17 @@ import { ChatApproval, ChatComposer, ChatThread } from '../components/AgentChat'
 import { PermissionModeSelect } from '../components/PermissionModePicker'
 import { HerdrPanel } from '../components/HerdrPanel'
 import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
-import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
+import { SnoozeBadge, useNow } from '../components/SessionParkControls'
 import { SessionStarts } from '../components/SessionStarts'
 import { SeveralModels } from '../components/SeveralModels'
-import { SessionGroupMenu, SessionGroups } from '../components/SessionGroups'
+import { SessionGroups } from '../components/SessionGroups'
+import { SessionMenu, SessionPinMark } from '../components/SessionMenu'
 import { SessionNoteMark } from '../components/SessionNote'
-import { SessionLabelBadge, SessionLabelFilter, SessionLabelMenu } from '../components/SessionLabels'
+import { SessionLabelBadge, SessionLabelFilter } from '../components/SessionLabels'
 import { canMarkUnread, isUnread, releaseUnread, setUnread } from '../lib/unread'
 import { activeLabel, isAway, isSettled, sortByParkThen } from '@shared/session-park'
 import { byHand } from '@shared/session-order'
-import { OrderItems, useSessionOrder } from '../components/SessionOrder'
+import { useSessionOrder } from '../components/SessionOrder'
 import { ApprovalBar } from '../components/ApprovalBar'
 import { PaneMessages } from '../components/PaneMessages'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
@@ -1502,13 +1503,10 @@ export default function Agents() {
         {i.label}
       </span>
       <SessionLabelBadge id={i.id} />
+      <SessionPinMark id={i.id} />
       <SessionNoteMark id={i.id} />
       <SnoozeBadge id={i.id} />
-      <SessionLabelMenu id={i.id} onMove={() => setPeek(undefined)} />
-      <SessionGroupMenu id={i.id} onMove={() => setPeek(undefined)}>
-        {(close) => <OrderItems id={i.id} order={order} close={close} />}
-      </SessionGroupMenu>
-      <SessionParkControls id={i.id} />
+      <SessionMenu id={i.id} title={i.label} order={order} onMove={() => setPeek(undefined)} />
       <span className={`state s-${i.status}`}>
         <span className={`status-dot ${i.status}`} /> {STATUS_LABEL[i.status]}
       </span>

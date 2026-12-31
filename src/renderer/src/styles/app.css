@@ -1960,6 +1960,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 32px;
   margin-inline-start: 30px;
   padding: 3px 8px;
   border-radius: 6px;
@@ -2045,16 +2046,23 @@ kbd {
 .hover-only {
   opacity: 0;
 }
-.ag-row:not(:hover, :focus-within) .hover-only {
-  width: 0;
-  min-width: 0;
-  padding: 0;
-  border-width: 0;
-  overflow: hidden;
+@media (hover: hover) {
+  .ag-row:not(:hover, :focus-within, :has([aria-expanded='true'])) .hover-only {
+    width: 0;
+    overflow: hidden;
+  }
+}
+@media (hover: none) {
+  .ag-row .hover-only {
+    opacity: 1;
+  }
 }
 .ag-row.settled .state,
-.ag-row:hover .state {
+.ag-row:is(:hover, :focus-within, :has([aria-expanded='true'])) .state {
   font-size: 0;
+}
+.session-menu-part {
+  padding-inline-start: 21px;
 }
 .ws-fold {
   display: flex;
@@ -2071,8 +2079,7 @@ kbd {
   cursor: pointer;
 }
 .ws-head .hover-only:focus-within,
-.ag-row:focus-within .hover-only,
-.ag-row:hover .hover-only,
+.ag-row:is(:hover, :focus-within, :has([aria-expanded='true'])) .hover-only,
 .ws-head:hover .hover-only,
 .ws-row:hover .hover-only {
   opacity: 1;

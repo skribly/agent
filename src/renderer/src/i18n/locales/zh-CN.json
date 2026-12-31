@@ -3783,7 +3783,7 @@
   "Oznacz sesję jako nieobejrzaną": "将会话标为未查看",
   "Oznacz sesję jako obejrzaną": "将会话标为已查看",
   "oznacz sesję jako nieobejrzaną albo obejrzaną": "将会话标为未查看或已查看",
-  "Kolejność i grupa sesji": "会话的顺序和分组",
+  "Grupa sesji": "会话的分组",
   "Przenieś wyżej": "上移",
   "Przenieś niżej": "下移",
   "Przywróć domyślną kolejność": "恢复默认顺序",
@@ -4974,5 +4974,7 @@
   "Zakładki w rozmowie": "对话中的书签",
   "Notatka sesji": "会话备注",
   "Usuń notatkę": "删除备注",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "为什么这样做、会话在等什么…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "为什么这样做、会话在等什么…",
+  "Działania sesji": "会话操作",
+  "Przypięta": "已置顶"
 }

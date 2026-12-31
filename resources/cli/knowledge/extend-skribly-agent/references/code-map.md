@@ -527,10 +527,11 @@ Shared React components.
 - `SessionGroups.tsx`: Named groups of agent sessions in the sidebar of the Agents view, above the projects.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
 - `SessionLabels.tsx`: Labels of agent sessions in the sidebar of the Agents view.
+- `SessionMenu.tsx`: The one menu of a session in the sidebar of the Agents view.
 - `SessionNote.tsx`: The note on an agent session in the sidebar of the Agents view: why something was done or what the session waits for.
 - `SessionOrder.tsx`: The order of the sessions in the sidebar of the Agents view, set by hand (rules in src/shared/session-order.ts).
 - `SessionParkAlarms.tsx`: When a timed snooze ends, refresh the attention inbox so the session is listed again without a click.
-- `SessionParkControls.tsx`: Pin and snooze controls for one agent session, used on the session list and the overview cards.
+- `SessionParkControls.tsx`: Pin and snooze controls for one agent session: the buttons of the overview cards (SessionParkControls) and the items they share with the menu of a session in the sidebar (SessionMenu.tsx).
 - `SessionStarts.tsx`: The sessions that start behind the New session dialog (store/session-starts.ts): which wait, which start, which work and which did not start and why.
 - `SessionWindow.tsx`: One agent session in a window of its own: its terminal or ACP conversation, the approval bar and the toolbar, with the files its folder changed beside it.
 - `SeveralModels.tsx`: The model choice of the New session dialog: the models of the chosen agent as checkboxes, a field for a model the list does not have, and the chosen ones with the git branch each will get.

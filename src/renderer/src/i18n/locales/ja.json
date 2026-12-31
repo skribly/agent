@@ -3783,7 +3783,7 @@
   "Oznacz sesję jako nieobejrzaną": "セッションを未確認にする",
   "Oznacz sesję jako obejrzaną": "セッションを確認済みにする",
   "oznacz sesję jako nieobejrzaną albo obejrzaną": "セッションを未確認または確認済みにする",
-  "Kolejność i grupa sesji": "セッションの順序とグループ",
+  "Grupa sesji": "セッションのグループ",
   "Przenieś wyżej": "上へ移動",
   "Przenieś niżej": "下へ移動",
   "Przywróć domyślną kolejność": "既定の順序に戻す",
@@ -4974,5 +4974,7 @@
   "Zakładki w rozmowie": "会話のブックマーク",
   "Notatka sesji": "セッションのメモ",
   "Usuń notatkę": "メモを削除",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "何かをした理由、セッションが待っているもの…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "何かをした理由、セッションが待っているもの…",
+  "Działania sesji": "セッションの操作",
+  "Przypięta": "ピン留め済み"
 }

@@ -1,7 +1,7 @@
 /*
  * The note on an agent session in the sidebar of the Agents view: why something was done or what the session waits for.
  * It is kept in the session's park record beside the label (src/shared/session-park.ts), so it goes with the session to
- * the archive, where it is shown and searched. SessionNoteForm sits in the menu of the label (SessionLabels.tsx);
+ * the archive, where it is shown and searched. SessionNoteForm sits in the menu of the session (SessionLabels.tsx);
  * SessionNoteMark is the sign on the row of a session with a note and shows the note on hover.
  */
 import { StickyNote } from 'lucide-react'

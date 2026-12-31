@@ -3783,7 +3783,7 @@
   "Oznacz sesję jako nieobejrzaną": "Marcar la sesión como no vista",
   "Oznacz sesję jako obejrzaną": "Marcar la sesión como vista",
   "oznacz sesję jako nieobejrzaną albo obejrzaną": "marcar la sesión como no vista o vista",
-  "Kolejność i grupa sesji": "Orden y grupo de la sesión",
+  "Grupa sesji": "Grupo de la sesión",
   "Przenieś wyżej": "Mover hacia arriba",
   "Przenieś niżej": "Mover hacia abajo",
   "Przywróć domyślną kolejność": "Restaurar el orden predeterminado",
@@ -4974,5 +4974,7 @@
   "Zakładki w rozmowie": "Marcadores de la conversación",
   "Notatka sesji": "Nota de la sesión",
   "Usuń notatkę": "Eliminar la nota",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Por qué se hizo algo, qué espera la sesión…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Por qué se hizo algo, qué espera la sesión…",
+  "Działania sesji": "Acciones de la sesión",
+  "Przypięta": "Fijada"
 }

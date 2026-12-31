@@ -3,8 +3,9 @@
  *
  * A session is dragged above or below another one of its own list (a group, or a workspace without a group). The same
  * works without dragging: Alt+↑ and Alt+↓ while a button of the row has the focus, and two items in the menu of the
- * row (OrderItems). A move goes past the visible neighbour, so a label filter does not hide its effect. The new place is
- * said to screen readers, and a focus that the browser drops when the row moves comes back to the same button.
+ * session (OrderItems, in SessionMenu.tsx). A move goes past the visible neighbour, so a label filter does not hide its
+ * effect. The new place is said to screen readers, and a focus that the browser drops when the row moves comes back to
+ * the same button.
  */
 import { ArrowDown, ArrowUp, ListRestart } from 'lucide-react'
 import { useRef, useState, type DragEvent, type FocusEvent, type HTMLAttributes, type KeyboardEvent } from 'react'

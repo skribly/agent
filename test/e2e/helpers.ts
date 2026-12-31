@@ -14,6 +14,7 @@
  * View names of the checks map to the nearest real views: workspaces is worktrees, usage is resources, extensions is claude.
  * clickSwitch clicks the visible label of a kit switch: its input is clipped to one pixel and positioned against a far
  * ancestor, so a forced click on the input lands on whatever element sits at that point, often another switch.
+ * openSessionMenu points at the row of a session in the sidebar of the Agents view and opens its one menu.
  */
 
 import { _electron as electron, type ElectronApplication, type Locator, type Page } from '@playwright/test'
@@ -229,4 +230,14 @@ export async function openViewQuick(page: Page, name: ViewName, wait = 320): Pro
   await goTo(page, VIEWS[name])
   await page.keyboard.press('Escape')
   await page.waitForTimeout(wait)
+}
+
+export const sessionRow = (page: Page, title: string): Locator =>
+  page.locator('.ws-side .ag-row').filter({ has: page.locator('.ellipsis').getByText(title, { exact: true }) })
+
+export async function openSessionMenu(page: Page, title: string): Promise<void> {
+  await sessionRow(page, title).hover()
+  await sessionRow(page, title)
+    .getByRole('button', { name: /^Session actions/ })
+    .click()
 }

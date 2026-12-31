@@ -3783,7 +3783,7 @@
   "Oznacz sesję jako nieobejrzaną": "Marquer la session comme non vue",
   "Oznacz sesję jako obejrzaną": "Marquer la session comme vue",
   "oznacz sesję jako nieobejrzaną albo obejrzaną": "marquer la session comme non vue ou vue",
-  "Kolejność i grupa sesji": "Ordre et groupe de la session",
+  "Grupa sesji": "Groupe de la session",
   "Przenieś wyżej": "Déplacer vers le haut",
   "Przenieś niżej": "Déplacer vers le bas",
   "Przywróć domyślną kolejność": "Rétablir l’ordre par défaut",
@@ -4974,5 +4974,7 @@
   "Zakładki w rozmowie": "Signets de la conversation",
   "Notatka sesji": "Note sur la session",
   "Usuń notatkę": "Supprimer la note",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Pourquoi quelque chose a été fait, ce que la session attend…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Pourquoi quelque chose a été fait, ce que la session attend…",
+  "Działania sesji": "Actions de la session",
+  "Przypięta": "Épinglée"
 }

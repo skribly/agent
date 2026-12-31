@@ -4,8 +4,8 @@
  * A group joins sessions from any project under one name (the `group` of the session's park record). A grouped session
  * is listed in its group instead of under its workspace. SessionGroups folds, pins and settles a whole group, renames it
  * and takes it apart; settling runs the settle command of each worktree, like settling one session does.
- * SessionGroupMenu, beside each session, puts it in a group, starts a new one or takes it out, and holds the items that
- * change its place in the list (SessionOrder.tsx). A session that joins or leaves a group loses its place set by hand.
+ * SessionGroupItems, in the menu of the session (SessionMenu.tsx), put it in a group, start a new one or take it out. A
+ * session that joins or leaves a group loses its place set by hand.
  */
 import { CheckCheck, ChevronDown, ChevronRight, Folders, Pencil, Pin, PinOff } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -42,51 +42,31 @@ function NameField({ initial = '', label, onSave }: { initial?: string; label: s
   )
 }
 
-export function SessionGroupMenu({
-  id,
-  onMove,
-  children
-}: {
-  id: string
-  onMove: () => void
-  children: (close: () => void) => ReactNode
-}) {
+export function SessionGroupItems({ id, close, onMove }: { id: string; close: () => void; onMove: () => void }) {
   const parks = useApp((s) => s.parks)
   const current = parks[id]?.group
   const names = [...new Set(Object.values(parks).flatMap((p) => p.group ?? []))].toSorted((a, b) => a.localeCompare(b))
   const move = (group: string | null) => {
     onMove()
     void attempt(() => parkSessions([id], { group, order: null }))
+    close()
   }
   return (
-    <span className="session-park hover-only" role="presentation" onClick={(e) => e.stopPropagation()}>
-      <Popover label="Kolejność i grupa sesji" width={240} active={Boolean(current)} button={<Folders size={13} />}>
-        {(close) => (
-          <>
-            {children(close)}
-            <NameField label="Nowa grupa" onSave={(name) => (move(name), close())} />
-            {names
-              .filter((name) => name !== current)
-              .map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  className="tb-item"
-                  translate="no"
-                  onClick={() => (move(name), close())}
-                >
-                  {name}
-                </button>
-              ))}
-            {current && (
-              <button type="button" className="tb-item" onClick={() => (move(null), close())}>
-                Wyjmij z grupy
-              </button>
-            )}
-          </>
-        )}
-      </Popover>
-    </span>
+    <>
+      <NameField label="Nowa grupa" onSave={move} />
+      {names
+        .filter((name) => name !== current)
+        .map((name) => (
+          <button key={name} type="button" className="tb-item" translate="no" onClick={() => move(name)}>
+            {name}
+          </button>
+        ))}
+      {current && (
+        <button type="button" className="tb-item" onClick={() => move(null)}>
+          Wyjmij z grupy
+        </button>
+      )}
+    </>
   )
 }
 

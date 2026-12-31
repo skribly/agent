@@ -5,6 +5,9 @@ context, see when a usage limit resets, watch a pull request, and the limits you
 
 ## Pin and snooze
 
+Point at a session in the sidebar of the Agents view and press **Session actions** (the three dots at the end of its
+row). The menu holds everything you can do with the session; with the keyboard, `Tab` stops at the same button.
+
 - **Pin the session** puts it at the top of its list.
 - **Snooze the session** hides it from the attention inbox and the "waiting for you" list **For an hour**, **Until
   tomorrow morning** or **For good**. The same menu clears a snooze.
@@ -22,8 +25,8 @@ command of the repository did in the worktree stays done. A session that was set
 An archived session leaves the sidebar, the overview, the agent panel, the `@` list of the composer, the session
 history and the remote view, and it takes no messages until you restore it.
 
-1. Open the clock menu beside the session in the Agents view and choose **Move to the archive**, press the archive button
-   beside a conversation in the list of the agent panel, or run **Move the current session to the archive** from the
+1. Open **Session actions** on the row of the session in the Agents view and choose **Move to the archive**, press the
+   archive button beside a conversation in the list of the agent panel, or run **Move the current session to the archive** from the
    command palette. When the agent still works, the app asks first, because archiving stops it.
 2. **Session archive** at the bottom of the sidebar (or in the command palette) opens the archive in place of the panes,
    with a search by title, agent, folder, project and note. Press a chat to read it; `Esc` goes back.
@@ -64,8 +67,8 @@ where to save the file. The button waits until the answer ends.
 
 ## Settle a session automatically
 
-A settled session leaves the attention inbox and the "waiting for you" list for good, until you open it again with the
-same check-mark button. Settings → Sessions & control can set the mark for you; both settings are off by default:
+**Mark the session as settled** in **Session actions** takes a finished session out of the attention inbox and the
+"waiting for you" list for good, until you open it again in the same menu. Settings → Sessions & control can set the mark for you; both settings are off by default:
 
 - **Settle sessions without activity** (`settleAfterDays`: never, 1, 3, 7, 14 or 30 days). Activity is an agent's turn, a
   question or text you type. Opening a settled session again starts the count anew.
@@ -78,7 +81,7 @@ terminal are left alone. The `settle` command of `.skribly/actions.json` runs on
 
 ## Group sessions from several projects
 
-1. In the sidebar of the Agents view, point at a session and press **Order and group of the session**.
+1. In the sidebar of the Agents view, open **Session actions** on the row of a session and press **Group of the session**.
 2. Type a name under **New group** and press Enter, or pick a group you already have.
 
 The session moves from its project to the group, above the projects. The header of a group folds it, and its buttons pin
@@ -88,7 +91,8 @@ kept in `session-park.json` too.
 
 ## Write a note on a session
 
-1. In the sidebar of the Agents view, point at a session and press **Session label and note**.
+1. In the sidebar of the Agents view, open **Session actions** on the row of a session and press **Session label and
+   note**.
 2. Write why something was done, or what the session waits for (up to 500 characters), and press **Save the note**.
 
 The row then shows a note sign; hover over it to read the note, or open the same menu to change or delete it. The note
@@ -102,8 +106,8 @@ the sessions of one workspace that are in no group. A line shows where the sessi
 
 Without dragging:
 
-- press `Alt+↑` or `Alt+↓` while a button of the session's row has the focus, or
-- press **Order and group of the session** and choose **Move up** or **Move down**.
+- press `Alt+↑` or `Alt+↓` while the button of the session's row has the focus, or
+- open **Session actions** and choose **Move up** or **Move down**.
 
 The order stays after a restart; it is kept in `session-park.json`. Pinned sessions stay at the top and snoozed or settled
 ones at the bottom, each in their own chosen order, and a new session is added at the end. A session that joins or leaves
