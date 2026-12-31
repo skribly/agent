@@ -184,7 +184,7 @@ function ProjectPicker() {
 }
 
 function StatusBar() {
-  const { terminals, update, info, projectId, setView } = useApp()
+  const { terminals, update, info, projectId } = useApp()
   const themeMode = useThemeMode()
   const releaseUrl = update.releaseUrl
   const [loaded, setLoaded] = useState({ id: projectId, name: '' })
@@ -238,7 +238,11 @@ function StatusBar() {
           type="button"
           className="item clickable"
           style={{ color: 'var(--accent)' }}
-          onClick={() => (update.command ? openSettingsSection('updates', setView) : void api.openExternal(releaseUrl))}
+          onClick={() =>
+            update.command
+              ? openSettingsSection('updates', useApp.getState().setView)
+              : void api.openExternal(releaseUrl)
+          }
         >
           <Download size={13} /> Nowa wersja do pobrania
         </button>
