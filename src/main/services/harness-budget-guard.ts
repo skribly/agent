@@ -83,3 +83,47 @@ export function evaluateHarnessBudgetGuard(
     reason: 'Within daily budget'
   }
 }
+
+export interface HarnessHealthSummary {
+  status: 'healthy' | 'degraded' | 'blocked'
+  canStartSession: boolean
+  runningCount: number
+  waitingCount: number
+  failedCount: number
+  conflictCount: number
+  budget: HarnessBudgetGuardDecision
+}
+
+export function summarizeHarnessHealth(
+  snapshot: HarnessSnapshot,
+  options: HarnessBudgetGuardOptions
+): HarnessHealthSummary {
+  let runningCount = 0
+  let waitingCount = 0
+  let failedCount = 0
+
+  for (const session of snapshot.sessions) {
+    if (session.status === 'running') runningCount += 1
+    else if (session.status === 'waiting') waitingCount += 1
+    else if (session.status === 'failed') failedCount += 1
+  }
+
+  const budget = evaluateHarnessBudgetGuard(snapshot, options)
+  const conflictCount = snapshot.conflicts.length
+  const status: HarnessHealthSummary['status'] =
+    !budget.allowed || conflictCount > 0
+      ? 'blocked'
+      : budget.level === 'warning' || waitingCount > 0 || failedCount > 0
+        ? 'degraded'
+        : 'healthy'
+
+  return {
+    status,
+    canStartSession: budget.allowed && conflictCount === 0,
+    runningCount,
+    waitingCount,
+    failedCount,
+    conflictCount,
+    budget
+  }
+}
