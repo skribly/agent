@@ -4,6 +4,7 @@
  * Two sessions that change one file warn each other with a way to the other one, pass axe in every theme and are put
  * away together. A command that keeps failing shows a message while the session is not on the screen, and Stop the
  * agent sends Esc to that agent only and leaves its session open.
+ * The app gets a shell without the person's profile, where a real claude may come first in the PATH.
  * The stand-in takes what is typed: "edit <file>" and "fail <command>" start a turn that lasts until "end" or Esc.
  * SKRIBLY_E2E_SHOTS=<folder> saves screenshots there. Run: npm run build, then npm run test:e2e -- session-warnings
  */
@@ -102,10 +103,12 @@ test.beforeAll(async () => {
   fs.mkdirSync(path.join(repo, 'src'), { recursive: true })
   fs.mkdirSync(bin)
   fs.writeFileSync(path.join(bin, 'claude'), AGENT, { mode: 0o755 })
-  fs.writeFileSync(path.join(bin, 'silent-shell'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+  fs.writeFileSync(path.join(bin, 'plain-shell'), '#!/bin/sh\n[ "$1" = -ilc ] && exit 0\nexec /bin/sh\n', {
+    mode: 0o755
+  })
   launched = await launchApp(undefined, {
     PATH: [bin, path.dirname(process.execPath), process.env.PATH ?? ''].join(path.delimiter),
-    SHELL: path.join(bin, 'silent-shell'),
+    SHELL: path.join(bin, 'plain-shell'),
     CLAUDE_CONFIG_DIR: path.join(temp, 'claude')
   })
   const { page } = launched
