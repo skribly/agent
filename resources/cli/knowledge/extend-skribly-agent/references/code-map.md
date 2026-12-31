@@ -657,6 +657,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `fit.ts`: Keeps the app's own floating boxes inside the window: the overlays that do not come from the kit (whose React Aria popovers flip and shift on their own), such as the label menu opened at the pointer, the session peek beside the sidebar and the menus that open above a composer.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
 - `harness-preload-client.ts`: Adapts the Electron preload `window.skribly` bridge into a typed HarnessRendererClient for useHarnessStatus, returning null safely outside Electron (SSR, browser preview, or demo mode).
+- `help-centre.ts`: The address of the Skribly Agent topic in the help centre, help.skribly.pl.
 - `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
 - `mark-seen.ts`: Marks a finished or unseen session as looked at while its pane is on screen and the window has the focus, unless the person marked it as unseen and has not opened it anew (unread.ts).
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions and LaTeX formulas (math.ts).
