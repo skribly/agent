@@ -83,6 +83,12 @@ describe('registerHarnessIpc', () => {
     expect(budget.allowed).toBe(false)
     expect(budget.level).toBe('blocked')
 
+    const health = (await handlers.get(HARNESS_IPC_CHANNELS.getHealth)?.({
+      estimatedNextCostUsd: 1
+    })) as { status: string; canStartSession: boolean }
+    expect(health.status).toBe('healthy')
+    expect(health.canStartSession).toBe(true)
+
     disposeIpc()
     expect(handlers.size).toBe(0)
 

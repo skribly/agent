@@ -5,7 +5,12 @@
  */
 
 import { buildHarnessStatusView, type HarnessStatusViewModel } from '../../shared/harness-status-view'
-import { evaluateHarnessBudgetGuard, type HarnessBudgetGuardDecision } from './harness-budget-guard'
+import {
+  evaluateHarnessBudgetGuard,
+  summarizeHarnessHealth,
+  type HarnessBudgetGuardDecision,
+  type HarnessHealthSummary
+} from './harness-budget-guard'
 import { buildHarnessDailyDigest, type HarnessDigestReport } from './harness-digest'
 import { createObservableHarnessRuntime, type ObservableHarnessRuntime } from './harness-events'
 import { createHarnessHandoffQueue, type HarnessHandoffQueue } from './harness-handoff-queue'
@@ -25,6 +30,7 @@ export interface HarnessBootstrap {
   getStatusView(locale?: 'pl' | 'en'): HarnessStatusViewModel
   getDailyDigest(date: string, locale?: 'pl' | 'en'): HarnessDigestReport
   checkBudget(estimatedNextCostUsd?: number): HarnessBudgetGuardDecision
+  getHealth(estimatedNextCostUsd?: number): HarnessHealthSummary
   dispose(): void
 }
 
@@ -85,6 +91,12 @@ export function createHarnessBootstrap(options?: HarnessBootstrapOptions): Harne
     },
     checkBudget(estimatedNextCostUsd = 0) {
       return evaluateHarnessBudgetGuard(runtime.getSnapshot(), {
+        dailyBudgetUsd: dailyBudgetUsd ?? 0,
+        estimatedNextCostUsd
+      })
+    },
+    getHealth(estimatedNextCostUsd = 0) {
+      return summarizeHarnessHealth(runtime.getSnapshot(), {
         dailyBudgetUsd: dailyBudgetUsd ?? 0,
         estimatedNextCostUsd
       })

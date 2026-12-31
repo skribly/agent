@@ -15,7 +15,7 @@ import {
 } from '../../shared/harness-ipc'
 import type { HarnessStatusViewModel } from '../../shared/harness-status-view'
 import type { HarnessBootstrap } from './harness-bootstrap'
-import type { HarnessBudgetGuardDecision } from './harness-budget-guard'
+import type { HarnessBudgetGuardDecision, HarnessHealthSummary } from './harness-budget-guard'
 import type { EnqueueHandoffInput, HandoffQueueItem } from './harness-handoff-queue'
 
 export interface HarnessIpcAdapter {
@@ -79,6 +79,12 @@ export function registerHarnessIpc(
     ipc.handle<HarnessBudgetCheckRequest | undefined, HarnessBudgetGuardDecision>(
       HARNESS_IPC_CHANNELS.checkBudget,
       (req) => bootstrap.checkBudget(req?.estimatedNextCostUsd)
+    )
+  )
+
+  cleanups.push(
+    ipc.handle<HarnessBudgetCheckRequest | undefined, HarnessHealthSummary>(HARNESS_IPC_CHANNELS.getHealth, (req) =>
+      bootstrap.getHealth(req?.estimatedNextCostUsd)
     )
   )
 
