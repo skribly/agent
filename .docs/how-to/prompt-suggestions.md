@@ -8,17 +8,25 @@ sent until you press `Enter` on your own message; a suggestion only fills the fi
 
 ## What is suggested
 
-| You type              | The list shows                                                                                                               |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| nothing (empty field) | starters for this folder, then your newest saved prompts                                                                     |
-| `/` and a word        | the [agent-skills](skills.md) skills installed in the project with their one-line description, then the agent's own commands |
-| any other line        | your saved prompts whose name or text contains every word you typed; the prompts of the open project come first              |
+| You type                                | The list shows                                                                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| nothing (empty field)                   | starters for this folder, then your newest saved prompts                                                                     |
+| `/` and a word                          | the [agent-skills](skills.md) skills installed in the project with their one-line description, then the agent's own commands |
+| `:` and a name, anywhere in the message | the skills on this computer; taking one puts its **text** into the message (see below)                                       |
+| any other line                          | your saved prompts whose name or text contains every word you typed; the prompts of the open project come first              |
 
 - **Skills** come from the agent-skills CLI of the synced skills repository (`list --json` for the descriptions and
   `project list --project <folder> --json` for what is installed and not switched off). Without the CLI the skill
   folders installed in the project are read. The list is asked for on the first `/` and kept for two minutes. For
   Codex the skill is inserted as `$name`, for the other agents as `/name`. A skill replaces an agent command of the
   same name, because it carries the description.
+- **The text of a skill.** A slash names a skill for the agent to load. A colon puts the words of the skill into the
+  message, where you can cut and change them before you send, so it also works with an agent that knows no skills. The
+  list holds the skills in the folder of the chat (`.claude/skills`, `.agents/skills` and the folders of the other
+  agents) and then your personal ones in the home folder; a skill of the project wins over a personal one of the same
+  name. The colon opens the list only at the start of a word, so a time such as `10:30` or an address opens nothing. The
+  front matter is left out, and when the skill has more files, their folder is named under its text. Nothing is read
+  before you type a colon.
 - **Starters** appear when the empty field gets the focus. They use only what is on this computer:
   - **Resume task** when the folder belongs to a task (a pane of the task in the same folder, the task's worktree, or
     its branch checked out there). With the `task` skill installed it is `/task <key>`.
@@ -40,11 +48,11 @@ sent until you press `Enter` on your own message; a suggestion only fills the fi
 | `Enter` (nothing marked) | send the message as usual                                    |
 | `Tab` (nothing marked)   | move the focus as usual                                      |
 
-After a `/` the first suggestion is marked, so `Tab` or `Enter` takes it at once. On an empty field and on free text
-nothing is marked until you press an arrow, so sending and moving the focus work as before. The field keeps the focus
-the whole time (the WAI-ARIA combobox pattern: the field points at the list and at the marked option), and a screen
-reader hears how many suggestions there are and which keys work. The list fits a narrow window; long descriptions
-wrap there.
+After a `/`, and after a `:` with at least two letters, the first suggestion is marked, so `Tab` or `Enter` takes it at
+once. On an empty field, on free text and after a bare `:` nothing is marked until you press an arrow, so sending and
+moving the focus work as before. The field keeps the focus the whole time (the WAI-ARIA combobox pattern: the field
+points at the list and at the marked option), and a screen reader hears how many suggestions there are and which keys
+work. The list fits a narrow window; long descriptions wrap there.
 
 ## Saved prompts
 

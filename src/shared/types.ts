@@ -226,6 +226,7 @@ import type { PlanScan } from './plan'
 import type { PageMark, PickRequest } from './page-pick'
 import type { DocFile, DocHit, DocsIndex } from './documents'
 import type { PromptContext, PromptSettings, PromptSkill } from './prompt-suggest'
+import type { LocalSkill, LocalSkillText } from './skill-colon-expand'
 import type { ExpandedAttachments } from './attach-folder'
 export type AgentId =
   | 'claude'
@@ -1575,6 +1576,8 @@ export interface Api {
   skillsSwitch(opts: { projectId: string; action: 'enable' | 'disable'; skills: string[] }): Promise<string[]>
   skillsTrain(opts: { projectId: string; agent: AgentId }): Promise<TerminalInfo>
   promptSkills(projectId: string): Promise<PromptSkill[]>
+  localSkills(cwd: string): Promise<LocalSkill[]>
+  localSkillText(cwd: string, name: string): Promise<LocalSkillText>
   promptContext(opts: { projectId?: string; cwd: string }): Promise<PromptContext>
   docsGenerate(opts: { projectId: string; agent: AgentId }): Promise<{ created: string[]; terminal?: TerminalInfo }>
 

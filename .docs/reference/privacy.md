@@ -314,12 +314,12 @@ Every network call of the app goes through one small module, `src/main/services/
 
 ### Agent commands and skills (`agent-commands`)
 
-- **Where:** .claude/commands, .claude/skills, .agents/skills, ~/.claude/skills, ~/.codex/prompts, ~/.cursor/commands, ~/.gemini/commands, ~/.config/opencode/command and their counterparts in the project
+- **Where:** .claude/commands, .claude/skills, .agents/skills, ~/.claude/skills, ~/.agents/skills, ~/.codex/skills, ~/.codex/prompts, ~/.cursor/commands, ~/.cursor/skills, ~/.gemini/commands, ~/.gemini/skills, ~/.copilot/skills, ~/.config/opencode and their counterparts in the project
 - **Access:** read only
 - **What:** Reads the agents' commands and skills to show them and to insert them into a pane.
-- **When:** When you open the agent's command suggestions in a pane.
+- **When:** When you open the agent's command suggestions in a pane, and when you type a colon in the message field.
 - **Why:** So that you can see what the agent can do in this project.
-- **Code:** `src/main/services/agent-tools.ts`
+- **Code:** `src/main/services/agent-tools.ts`, `src/main/services/local-skills.ts`
 
 ### Project folders (`project-folders`)
 

@@ -1151,12 +1151,13 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         className="sk-textarea"
         value={text}
         rows={2}
-        placeholder={`Wiadomość do ${AGENT_NAMES[chat.agent]}… (/ polecenia, Shift+Enter nowa linia)`}
+        placeholder={`Wiadomość do ${AGENT_NAMES[chat.agent]}… (/ polecenia, : treść skilla, Shift+Enter nowa linia)`}
         {...suggest.inputProps}
         onChange={(e) => {
           const { inputType } = e.nativeEvent as InputEvent
           typed.current = typedText(text ? (typed.current ?? '') : '', text, e.target.value, inputType)
           setText(e.target.value)
+          suggest.track(e.target)
           setHistoryAt(null)
         }}
         onPaste={paste}
