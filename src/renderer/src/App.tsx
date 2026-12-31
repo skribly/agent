@@ -49,6 +49,7 @@ import { formatShortcut, inTextField } from './lib/shortcuts'
 import { Spinner } from './components/ui'
 import { DockerStatus } from './components/DockerStatus'
 import { HarnessStatusBar } from './components/HarnessStatusBar'
+import { createPreloadHarnessClient } from './lib/harness-preload-client'
 import { api, isDemo, isMac, on, platform } from './lib/api'
 import { openDeepLink } from './lib/deep-link-open'
 import {
@@ -186,6 +187,7 @@ function ProjectPicker() {
 function StatusBar() {
   const { terminals, update, info, projectId } = useApp()
   const uiLanguage = useI18n((s) => s.lang)
+  const [harnessClient] = useState(() => (isDemo ? null : createPreloadHarnessClient()))
   const themeMode = useThemeMode()
   const releaseUrl = update.releaseUrl
   const [loaded, setLoaded] = useState({ id: projectId, name: '' })
@@ -220,6 +222,7 @@ function StatusBar() {
       <HarnessStatusBar
         status={{ runningCount: working, waitingCount: waiting, conflictCount: 0, totalCostUsd: 0 }}
         locale={uiLanguage === 'pl' ? 'pl' : 'en'}
+        client={harnessClient}
       />
       {info?.cdpEndpoint && (
         <span className="item" title="Agenci mogą sterować przeglądarką podglądu przez Chrome DevTools Protocol">
