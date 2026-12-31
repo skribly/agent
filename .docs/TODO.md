@@ -47,7 +47,7 @@ The repository's own tasks, kept by the generator: `- [ ] **Title.** One or two 
 
 ### Plugin sandbox
 
-- [ ] **OS sandbox on Windows.** Plugin code runs (the approved test and node runs of a build, the review page's tests) get the macOS profile or bubblewrap, but Windows has no built-in equivalent, so they still only ask and run with the person's rights; try an AppContainer (low-box token with only the plugin folder granted) or Windows Sandbox (`.wsb` with the folder mapped, Pro and Enterprise only) and keep "ask" with the warning wherever neither is there.
+- [ ] **OS sandbox on Windows.** Plugin code runs with the macOS profile or bubblewrap, but on Windows it still only asks and runs with the person's rights. Try an AppContainer (a low-box token with only the plugin folder granted) or Windows Sandbox (`.wsb` with the folder mapped, Pro and Enterprise only), and keep "ask" with the warning wherever neither is there. Who: agent; review by a person.
 
 ### Moved into the release package
 
@@ -59,7 +59,7 @@ The login bypass for screenshots (risky), the dictation command bar and voice in
 
 ### Testing and errors through the Agent (2026-11-20)
 
-- [ ] **One MCP entry for every session.** The Agent sets up the Skribly MCP server for every agent session it starts, so each coding agent sees the same tools.
+- [ ] **One MCP entry for every session.** Built behind Settings → Experimental (`experimental.sessionMcp`, off at first) for the agents that take a server for one session and for every ACP agent. Left: try it with real agents and decide whether it is on by default. Who: person.
 
 ### Sessions, ideas from T3 Code (2026-11-28)
 
@@ -83,7 +83,7 @@ Ideas taken from the open-source T3 Code project (https://t3.codes/, MIT) that w
 
 Ideas from the December 2026 commits of T3 Code (https://t3.codes/, MIT) that the Agent does not have yet.
 
-- [ ] **Expand a skill into the prompt with a colon.** To verify: typing `:` in the composer inserts the text of a local skill.
+- [ ] **Expand a skill into the prompt with a colon.** Typing `:` in the composer inserts the text of a local skill. The rules are in `src/shared/skill-colon-expand.ts` with tests; left: the list in the composer. Who: agent.
 
 ### Ideas from T3 Code (last 3 months review)
 
@@ -148,30 +148,41 @@ Ideas from the six-month review of T3 Code (https://t3.codes/, MIT) on 2026-12-2
 
 Proposals of features that were found neither in the Agent nor in T3 Code during the six-month review on 2026-12-27. Piotr asked on 2026-12-27 to add them to this TODO.
 
-- [ ] **Warn when parallel sessions change the same files.** When two sessions in the same folder or worktree change the same files, show that before the changes conflict. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Search session history by meaning.** Find an earlier conversation by a description of the problem, not only by an exact word; today session history searches titles and metadata. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [ ] **Warn when parallel sessions change the same files.** When two sessions in the same folder or worktree change the same files, show that before the changes conflict. The check is in `src/shared/parallel-conflicts.ts` with tests; left: feed it with the files of real sessions and show the warning. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27). Who: agent.
+- [ ] **Search session history by meaning.** Find an earlier conversation by a description of the problem; today the history finds words in the messages. `src/shared/session-search.ts` compares spelling, not meaning, and nothing calls it. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27). Who: agent.
 - [x] **Export one conversation to Markdown.** Save one conversation as Markdown, to hand to a colleague or to keep as documentation. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
 - [x] **Bookmarks on messages in a long chat.** Mark an important answer and return to it later. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Compare two sessions or models side by side.** Show the results of two sessions or two models next to each other. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Daily summary of agent work.** One list of what finished, what is waiting, what failed, and how many tokens were used. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Estimate the cost before a large prompt or a pipeline.** Show an estimate before a large prompt is sent or a pipeline starts; today's budgets act after the fact. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Session timeline.** Show prompts, file changes, approvals and commits on one timeline, so it is clear when each happened. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Detect a command the agent retries with errors.** When the agent runs the same command several times and it fails, offer to stop. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Compare any two commits or two turns.** Show the difference between two chosen commits or two chosen turns; today a diff is against the base or one turn. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **A note on a session about why something was done.** A short note on a session, visible later in the history; session labels are a separate item. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
-- [ ] **Remind about a session left without a snooze.** After a few days, remind about a session that was left unfinished and was not snoozed. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [ ] **Compare two sessions or models side by side.** Show the results of two sessions or two models next to each other. The comparison is in `src/shared/session-compare.ts` with tests; left: the data of real sessions and the view. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27). Who: agent.
+- [ ] **Daily summary of agent work.** One list of what finished, what is waiting, what failed and how many tokens were used. The summary is in `src/shared/daily-summary.ts` with tests; left: the data of real sessions and the view. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27). Who: agent.
+- [ ] **Estimate the cost before a large prompt or a pipeline.** Show an estimate before a large prompt is sent or a pipeline starts. The arithmetic is in `src/shared/cost-estimate.ts` with tests; left: the price table of the app and the notice before sending. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27). Who: agent.
+- [ ] **Session timeline.** Show prompts, file changes, approvals and commits on one timeline. The order and the filters are in `src/shared/session-timeline.ts` with tests; left: the data of real sessions and the view. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27). Who: agent.
+- [ ] **Detect a command the agent retries with errors.** When the agent runs the same command several times and it fails, offer to stop. The check is in `src/shared/retry-loop.ts` with tests; left: feed it with the commands of real sessions and show the offer. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27). Who: agent.
+- [ ] **Compare any two commits or two turns.** Show the difference between two chosen commits or two chosen turns. The range is worked out in `src/shared/compare-range.ts` with tests; left: the choice and the view. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27). Who: agent.
+- [x] **A note on a session about why something was done.** A short note on a session, visible later in the history. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27).
+- [ ] **Remind about a session left without a snooze.** After a few days, remind about a session that was left unfinished and was not snoozed. The rule is in `src/shared/session-stale-reminder.ts` with tests; left: the reminder in the app. Source: Grok Bot proposal, six-month T3 Code review (2026-12-27). Who: agent.
+
+### Harness of several agents (2026-12-31)
+
+- [ ] **Connect the harness to real sessions.** `src/main/services/harness-*.ts` (sessions, conflicts, budget, handoffs, digest) has tests, but `src/main/index.ts` does not start it and no real session reports to it. Its channels also bypass `src/main/ipc.ts` and the event bridge of the preload, so the renderer would not reach them. Who: agent.
+- [ ] **Count the daily budget and the digest of the harness per day.** Both add up every session since the app started, whatever day is asked for. Fix it before the parts are shown. Who: agent.
+- [ ] **Show the harness in the status bar.** The components are in `src/renderer/src/components/` (HarnessStatusBar, HarnessHealthPill, HarnessBudgetBanner, HandoffQueueBar, HarnessDigestCard) without styles. They wait for the two tasks above, because without real data they showed a fixed $0.00. Who: agent.
+
+### Open pull requests (2026-12-31)
+
+- [ ] **Release 1.4.0.** Pull request #714 is held: the end-to-end run fails on macOS and Windows. After that come the tag and the release. Who: person (the owner).
+- [ ] **Close three pull requests that repeat finished features.** #706, #707 and #708 bring second versions of features that are already on `develop`, with other rules. Who: person (the owner).
 
 ### Ideas from Herdr (to verify whether we want to add)
 
 Ideas from the commits of Herdr (herdrdev/herdr, herdrdev/herdr-core and herdrdev/herdr-app) from 2026-09-24 to 2026-12-24. This section is only for a decision by Piotr: do not implement any item of it unless Piotr decides that we want it. It is separate from the T3 Code sections above.
 
-- [ ] **The Herdr panel also sees the new Herdr.** To verify: whether we want to add. The Herdr panel looks only for the `herdr` command, while the new Herdr app installs `herdr-core` and `hc`.
-- [ ] **Pane state reported by the program through OSC 7501.** To verify: whether we want to add. A program in a pane reports its own working, waiting or done state with an escape sequence, beside the screen reading and the agent hooks.
-- [ ] **Do not hand the app's own variables to panes.** To verify: whether we want to add. A pane starts with the environment of the app, which can carry variables of the program that started the app; such variables could be removed for panes.
-- [ ] **Copy on select in a terminal.** To verify: whether we want to add. An optional setting copies the selected terminal text as soon as it is selected.
-- [ ] **Terminal display settings.** To verify: whether we want to add. Ligatures, line height, scroll speed and the weight of terminal text can be set; today only the text size is shared with terminals.
-- [ ] **File paths in terminal output open in the editor.** To verify: whether we want to add. A path with a line number in a terminal pane opens that file at the line; today a terminal opens only web links.
-- [ ] **Show when a remote client uses a pane.** To verify: whether we want to add. A pane shows when a phone or browser of the remote view or a guest is looking at it or sending to it.
-- [ ] **More than one prefix key.** To verify: whether we want to add. The prefix of the pane shortcuts (Ctrl+B today) can get a second key.
-- [ ] **Move panes by dragging.** To verify: whether we want to add. A pane can be dragged by a grip to another place in the layout, with a preview of where it lands.
-- [ ] **Resize panes from the keyboard.** To verify: whether we want to add. A shortcut changes the size of the focused pane; today splits are resized by dragging.
+- [ ] **The Herdr panel also sees the new Herdr.** To verify: whether we want to add. The Herdr panel looks only for the `herdr` command, while the new Herdr app installs `herdr-core` and `hc`. Who: person.
+- [ ] **Pane state reported by the program through OSC 7501.** To verify: whether we want to add. A program in a pane reports its own working, waiting or done state with an escape sequence, beside the screen reading and the agent hooks. Who: person.
+- [ ] **Do not hand the app's own variables to panes.** To verify: whether we want to add. A pane starts with the environment of the app, which can carry variables of the program that started the app; such variables could be removed for panes. Who: person.
+- [ ] **Copy on select in a terminal.** To verify: whether we want to add. An optional setting copies the selected terminal text as soon as it is selected. Who: person.
+- [ ] **Terminal display settings.** To verify: whether we want to add. Ligatures, line height, scroll speed and the weight of terminal text can be set; today only the text size is shared with terminals. Who: person.
+- [ ] **File paths in terminal output open in the editor.** To verify: whether we want to add. A path with a line number in a terminal pane opens that file at the line; today a terminal opens only web links. Who: person.
+- [ ] **Show when a remote client uses a pane.** To verify: whether we want to add. A pane shows when a phone or browser of the remote view or a guest is looking at it or sending to it. Who: person.
+- [ ] **More than one prefix key.** To verify: whether we want to add. The prefix of the pane shortcuts (Ctrl+B today) can get a second key. Who: person.
+- [ ] **Move panes by dragging.** To verify: whether we want to add. A pane can be dragged by a grip to another place in the layout, with a preview of where it lands. Who: person.
+- [ ] **Resize panes from the keyboard.** To verify: whether we want to add. A shortcut changes the size of the focused pane; today splits are resized by dragging. Who: person.
