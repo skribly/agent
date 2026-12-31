@@ -59,3 +59,8 @@ export function buildAgentHubPulseCard(
     caption
   }
 }
+
+export function formatAgentHubDigest(status: HarnessStatusInput, locale: 'pl' | 'en' = 'pl'): string {
+  const card = buildAgentHubPulseCard(status, { locale })
+  return `[${card.severity.toUpperCase()}] ${card.title}: ${card.caption}`
+}

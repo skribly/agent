@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { buildAgentHubPulseCard } from '../src/shared/harness-hub-pulse'
+import { buildAgentHubPulseCard, formatAgentHubDigest } from '../src/shared/harness-hub-pulse'
 
 describe('buildAgentHubPulseCard', () => {
   it('maps conflicts and budget overruns to critical, waiting to attention, and active runs to ok', () => {
@@ -28,5 +28,11 @@ describe('buildAgentHubPulseCard', () => {
     )
     expect(okCard.severity).toBe('ok')
     expect(okCard.caption).toBe('Aktywne sesje: 2 · Koszt: $1.25')
+    expect(
+      formatAgentHubDigest(
+        { runningCount: 2, waitingCount: 0, conflictCount: 0, totalCostUsd: 1.25, dailyBudgetUsd: 10 },
+        'pl'
+      )
+    ).toBe('[OK] Skribly Agent: Aktywne sesje: 2 · Koszt: $1.25')
   })
 })
