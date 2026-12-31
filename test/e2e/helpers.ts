@@ -79,6 +79,7 @@ export const VIEWS = {
   code: 'code',
   pipelines: 'pipelines',
   usage: 'resources',
+  work: 'work',
   extensions: 'claude',
   settings: 'settings',
   extend: 'extend'
@@ -97,6 +98,7 @@ export const SECTION_OF: Record<string, string> = {
   pipelines: 'content',
   skills: 'content',
   resources: 'insights',
+  work: 'insights',
   audits: 'insights',
   docker: 'insights',
   claude: 'settings',

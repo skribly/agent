@@ -12,6 +12,7 @@
 import {
   Blocks,
   BookOpen,
+  ChartGantt,
   Container,
   FolderGit2,
   Gauge,
@@ -57,6 +58,12 @@ export const NAV: NavItem[] = [
     hint: 'Wtyczki Claude Code, serwery MCP agentów, Claude Design'
   },
   { id: 'worktrees', label: 'Drzewa robocze', icon: FolderGit2, hint: 'Wszystkie git worktree projektów i ich stan' },
+  {
+    id: 'work',
+    label: 'Praca agentów',
+    icon: ChartGantt,
+    hint: 'Dzień pracy, oś czasu sesji i porównanie dwóch sesji'
+  },
   { id: 'resources', label: 'Zasoby', icon: Gauge, hint: 'Pamięć, procesor i porty procesów każdego panelu' },
   { id: 'plan', label: 'Plan', icon: ListChecks, hint: 'Pola wyboru z plików planu projektu: co zrobione, co otwarte' },
   { id: 'documents', label: 'Dokumenty', icon: BookOpen, hint: 'README, changelog, .docs i decyzje projektu' }
@@ -94,6 +101,7 @@ export const VIEW_ICONS: Record<ViewId, IconName> = {
   claude: 'ops.integration',
   worktrees: 'vcs.branch',
   resources: 'ops.gauge',
+  work: 'nav.reports',
   plan: 'status.checked',
   documents: 'file.document',
   extend: 'nav.components',
@@ -116,7 +124,12 @@ export const SECTIONS: NavSection[] = [
       { label: 'Projekt', views: ['plan', 'documents'] }
     ]
   },
-  { id: 'insights', label: 'Wgląd', icon: 'nav.analytics', groups: [{ views: ['audits', 'resources', 'docker'] }] },
+  {
+    id: 'insights',
+    label: 'Wgląd',
+    icon: 'nav.analytics',
+    groups: [{ views: ['work', 'audits', 'resources', 'docker'] }]
+  },
   {
     id: 'settings',
     label: 'Ustawienia',

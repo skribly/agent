@@ -52,6 +52,7 @@ const FEATURES: Partial<Record<ViewId, string>> = {
   themes: 'Motywy z VS Code, Cursora i Windsurfa albo z Open VSX — osobno na dzień i na noc.',
   worktrees:
     'Wszystkie git worktree projektów: gałąź, ostatni commit, zmiany, scalenie i panel, który w nich pracuje. Bezpieczne usuwanie.',
+  work: 'Co zrobili agenci danego dnia: co czeka na Ciebie, co się zatrzymało, co się skończyło. Oś czasu jednej sesji i porównanie dwóch.',
   resources:
     'Pamięć, procesor i porty całego drzewa procesów każdego panelu obok wolnej pamięci komputera, z ostrzeżeniem, gdy jej brakuje.'
 }

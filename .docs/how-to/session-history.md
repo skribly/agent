@@ -89,10 +89,11 @@ Skribly only reads these files and never writes into them (see also the [privacy
 
 - Only the **first 256 KB** of each file is read, so a huge session costs the same as a small one. From it the app takes
   the id, the start time, the folder, the branch and the first line of the first message you wrote. The list needs
-  nothing more; the rest of a file is read only while you [search in messages](#searching-in-messages).
+  nothing more; the rest of a file is read only while you [search in messages](#searching-in-messages) or look at it in
+  the [Agent work](agent-work.md) view.
 - The end time is the time the file was last changed.
-- The **first line** is cut to one plain line of 140 characters and is shown only in this window. It is not logged, not
-  sent anywhere and not part of any command.
+- The **first line** is cut to one plain line of 140 characters and is shown only in this window and in the Agent work
+  view. It is not logged, not sent anywhere and not part of any command.
 - **Tokens** come from the same reader as the [usage board](usage-board.md) and cover the last 14 days. An older session,
   or one whose files carry no token numbers, shows none, not a zero.
 - Files that are broken, empty or not in the layout above are skipped.

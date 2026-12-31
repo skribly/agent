@@ -356,6 +356,18 @@ export function listSessions(options: ListOptions = {}): HistoryResult {
 let last: HistorySession[] = []
 let lastFiles = new Map<string, string>()
 
+export const historyFile = (key: string): string | undefined => lastFiles.get(key)
+
+export async function historyEntry(agent: unknown, id: unknown): Promise<{ session: HistorySession; file: string }> {
+  if (!isHistoryAgent(agent) || !isSessionId(id)) throw new Error('To nie jest sesja z listy.')
+  const key = `${agent}:${id}`
+  if (!lastFiles.has(key)) await historyList()
+  const session = last.find((s) => s.key === key)
+  const file = lastFiles.get(key)
+  if (!session || !file) throw new Error('Tej sesji nie ma już na liście. Odśwież listę.')
+  return { session, file }
+}
+
 export async function historyList(): Promise<HistoryResult> {
   const consent = await ensureHistoryConsent({ ask: true })
   const roots = historyRootsFor(consent, defaultRoots())

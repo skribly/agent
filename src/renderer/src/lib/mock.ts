@@ -151,6 +151,7 @@ import { DEFAULT_COST, addCost, effectivePrices, emptyCost, normalizeCost, reque
 import { createVcsMockApi } from './mock-vcs'
 import { createWorktreesMockApi } from './mock-worktrees'
 import { createResourcesMockApi } from './mock-resources'
+import { createWorkMockApi } from './mock-work'
 import { createPlanMockApi } from './mock-plan'
 import { createGuardMockApi } from './mock-guard'
 import { createDraftsMockApi } from './mock-drafts'
@@ -8944,6 +8945,14 @@ export const mockApi: Api = {
       resume: id
     })
   },
+
+  ...createWorkMockApi({
+    history: () => historyDemo().sessions,
+    panes: () => [...sims.values()].map((s) => clone(s.info)),
+    projects: () => projects,
+    demo: demoHas,
+    tick
+  }),
 
   async historyTranscript(agent, id) {
     await tick(60, 140)

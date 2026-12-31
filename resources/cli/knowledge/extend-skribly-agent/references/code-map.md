@@ -152,6 +152,7 @@ One module per feature of the main process.
 - `session-mcp.ts`: Decides which agent sessions of the app get the Skribly MCP server (Settings → Experimental → sessionMcp) and prepares it: the two files the flags of src/shared/session-mcp.ts point at live in `session-mcp/` of the data folder and name the app's own `skribly` command by its full path, so a chat, a pipeline or a kept pane finds it without the PATH of a new pane.
 - `session-park.ts`: Keeps the pin, snooze, settled, group and order records of agent sessions in the main process.
 - `session-settle.ts`: Settles finished agent sessions by itself when Settings → Sessions & control asks for it: after a chosen number of days without activity (settleAfterDays) or once the pull request of the session's branch is merged (settleMerged).
+- `session-work.ts`: Reads what the agents did for the Agent work view: every session of one local day, and one whole session.
 - `settings.ts`: This service defines application defaults and reads and writes user settings.
 - `short-text.ts`: Calls the optional OpenAI-compatible endpoint for short text, set in Settings → Agenci, to give a chat a title.
 - `skill-findings.ts`: Reads the findings files the agent-skills skills leave in a project: every `.skribly/findings/<skill>.json` of the project folder, at most 20 files of at most 256 KB each, parsed and checked by `sanitizeFindings`.
@@ -307,7 +308,6 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `cost-estimate.ts`: Estimates token counts and USD cost before sending a large prompt or starting a multi-step pipeline, so users see an upfront warning when an action exceeds their configured threshold.
 - `cost.ts`: The cost estimate of token use: pure functions shared by the main process (tray, budgets), the renderer (board, chart, dashboard, toolbar, Settings) and the tests.
 - `csv-table.ts`: Reads a CSV or TSV text into rows for the preview of an attached file.
-- `daily-summary.ts`: Aggregates a single day's agent work across finished, waiting, running, and failed sessions along with token and cost totals, and formats a bilingual Polish/English Markdown digest.
 - `deep-link.ts`: The "Open in Skribly Agent" link: `skribly://open?tracker=<host>&issue=<KEY>` (with optional `&session=<id>`), plus the legacy `skribly://task/<KEY>` and `skryba://` forms.
 - `diff-notes.ts`: Notes on a diff: the type of one note, the checks that keep a stored note sane, the order the notes are read in and the single message that carries them to an agent.
 - `docker.ts`: This module parses Docker command output and classifies container activity and alerts.
@@ -402,7 +402,6 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `scratch-chat.ts`: Scratch chats: a thread that is not tied to a project, run in an empty folder under the app data folder, that can be attached to a project later.
 - `secret-text.ts`: Finds API keys and tokens in a text by the shape their services give them, and masks a value for display.
 - `session-archive.ts`: Pure rules for archived sessions and for taking back a session action, shared by the main process, the renderer and tests.
-- `session-compare.ts`: Compares two agent sessions or model runs side by side, reporting file overlap, unique edits, token and cost deltas, duration differences, and Markdown tables.
 - `session-folder.ts`: Pure rules for the working folder of a session: moving a chat to another folder or project, and repairing a session whose folder is gone.
 - `session-handoff.ts`: Builds the prompt that hands a chat from one agent to another without starting a new thread.
 - `session-mcp.ts`: One MCP entry for every agent session the app starts (behind the experimental switch `experimental.sessionMcp`): how the Skribly MCP server (`skribly mcp`) is handed to one session, without writing any of the agent's own configuration files.
@@ -411,7 +410,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `session-search.ts`: Searches the message text by exact phrase, words and trigrams, across the messages of every stored agent session, returning ranked sessions with matched snippets.
 - `session-settle.ts`: Pure rules for settling a finished session automatically, shared by the main process, Settings and tests.
 - `session-stale-reminder.ts`: Identifies unfinished agent sessions that have been idle for several days without being snoozed or archived so the app can surface gentle reminders.
-- `session-timeline.ts`: Builds a unified chronological timeline for an agent session from prompts, file changes, approvals, and git commits so users can trace what happened when.
+- `session-work.ts`: What an agent did in a session, worked out from the lines of its own session file: the pure rules behind the Agent work view (one day, one session on a timeline, two sessions side by side).
 - `settings-experimental.ts`: The switches of Settings → Eksperymentalne: features that pass their tests but could not be tried against the real tool they depend on, so they stay hidden until the person turns them on.
 - `ship-flow.ts`: Plans the one-button finish of a session: commit what changed, push the branch and open a pull or merge request.
 - `short-text.ts`: An optional OpenAI-compatible endpoint for short text, such as a chat title, so a frontier agent is not spent on naming.
@@ -477,6 +476,7 @@ One file per screen of the activity bar.
 - `TaskManage.tsx`: This component displays a task and manages its comments, assignment, timing, and agent actions.
 - `Tasks.tsx`: This component lists project tasks and provides filtering, searching, and task creation controls.
 - `Themes.tsx`: This component displays built-in and imported themes with preview and selection controls.
+- `Work.tsx`: The Agent work view: what the agents did on one day, in one place, read from their own session files.
 - `Worktrees.tsx`: The Worktrees view: every git worktree of every project in the app in one list, with its branch, last commit and its age, the distance to its upstream and to the project's main branch, whether it is clean and merged, and the pane of the app that works in its folder.
 
 ## `src/renderer/src/components/`
@@ -680,6 +680,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `mock-tokens.ts`: Demo data of the tokens of a task: WEB-142 has two sessions (one large that ended a day ago, so the advice to start fresh shows), WEB-151 one small session, any other task none.
 - `mock-tracker-watch.ts`: Demo data of the tracker watcher: WEB-142 is marked "changed in tracker" with a new comment from a colleague and a changed description, and opening the task in the demo clears the mark, as the app does.
 - `mock-vcs.ts`: Supplies deterministic demo data and behavior for Git service accounts and activity.
+- `mock-work.ts`: Demo data of the Agent work view: the demo sessions of the history and the demo panes that run now, each with a made-up course (messages, changed files, permissions, commits).
 - `mock-worktrees.ts`: Demo data of the Worktrees view: a board built from the demo projects, their worktrees in ./mock and a few more trees with fixed states (changes, merged, pushed, locked, detached, a folder that is gone), so every badge and every reason a removal is refused can be seen.
 - `mock.ts`: Implements the in-browser mock of the main process API with realistic project data.
 - `monaco.ts`: Configures Monaco workers, editor motion options, and application themes.

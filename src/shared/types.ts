@@ -223,6 +223,7 @@ import type { TaskTokens } from './task-tokens'
 import type { DraftKind, StageModels, TaskSize, TaskStageId } from './task-stages'
 import type { ResourcesSnapshot, StopRequest } from './resources'
 import type { PlanScan } from './plan'
+import type { WorkDay, WorkDetail } from './session-work'
 import type { PageMark, PickRequest } from './page-pick'
 import type { DocFile, DocHit, DocsIndex } from './documents'
 import type { PromptContext, PromptSettings, PromptSkill } from './prompt-suggest'
@@ -1680,6 +1681,8 @@ export interface Api {
   historySearch(filter: HistoryFilter): Promise<HistorySearchResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
   historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>
+  workDay(day: string): Promise<WorkDay>
+  workSession(agent: AgentId, id: string): Promise<WorkDetail>
   shotSave(projectId: string | undefined, dataUrl: string): Promise<string>
   browserPick(contentsId: number, request: PickRequest): Promise<PageMark | undefined>
 
