@@ -6,6 +6,7 @@
 import { Bot, Clock, FolderGit2, FolderPlus, GitCommitHorizontal, ListTodo, PlayCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { CostSummary, DashboardData } from '@shared/types'
+import { readsAny } from '@shared/history-consent'
 import { activeProjects } from '@shared/project-archive'
 import { AgentAvatar, Empty } from '../components/ui'
 import { Onboarding } from '../components/Onboarding'
@@ -29,6 +30,7 @@ export function Home() {
   const activity = useActivity()
   const [vcsAccounts, setVcsAccounts] = useState<number>()
   const cost = useCost('dashboard')
+  const allowed = useApp((s) => readsAny(s.settings?.historyConsent))
   const [costSummary, setCostSummary] = useState<CostSummary>()
   useEffect(() => {
     if (!cost.shown) return
@@ -140,7 +142,7 @@ export function Home() {
           <div className="value">{data?.commitsWeek ?? 0}</div>
           <div className="label">Twoich commitów w 7 dni</div>
         </div>
-        {cost.shown && <CostStatCard tools={cost} summary={costSummary} />}
+        {cost.shown && <CostStatCard tools={cost} summary={allowed ? costSummary : undefined} />}
       </CardGrid>
 
       <RecentWorkCard />

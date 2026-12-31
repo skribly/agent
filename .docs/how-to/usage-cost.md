@@ -1,9 +1,9 @@
 # Usage cost
 
 Skribly Agent shows what the tokens of your coding agents would cost next to the token counts: on the usage board, on
-the token chart, on the dashboard, in the session toolbar and in the tray menu. It is an **estimate** worked out on this
-computer, from the session files the agents already leave and a dated price table that ships with the app. It needs no
-account, no key and no paid service, and it sends nothing anywhere.
+the token chart, on the dashboard, in the session toolbar, in the status bar and in the tray menu. It is an
+**estimate** worked out on this computer, from the session files the agents already leave and a dated price table that
+ships with the app. It needs no account, no key and no paid service, and it sends nothing anywhere.
 
 ← [Documentation index](../README.md)
 
@@ -71,6 +71,7 @@ of premium requests times that price. Its tokens are still counted, never priced
 | Copilot CLI: premium request price                              | Empty means in the plan; a price makes Copilot's cost premium requests times that price.                                                   |
 | Budgets                                                         | Daily and monthly limits in your currency, in total and per agent. A quiet bar on the usage board shows each one.                          |
 | Notify at 80% / at 100%                                         | One system notification per budget and day or month, each switchable. Nothing is ever blocked.                                             |
+| Status bar                                                      | One switch for today's cost beside the agents that work and wait.                                                                          |
 | Model prices                                                    | The table in force, your prices marked; edit, add a model, reset.                                                                          |
 
 Amounts you type (budgets, plan prices, the premium request price) are in the currency you chose. Model prices are in
@@ -86,6 +87,8 @@ USD per million tokens, as on the pricing pages.
 - **Dashboard**: a card with today's cost and this month's.
 - **Session toolbar**: the cost of the current Claude Code session in a terminal, from its transcript (for a very long
   session only its end is read, marked "≥"); in chat, the cost Claude Code reports itself.
+- **Status bar**: today's cost beside the agents that work and wait, and a note at 80% and 100% of the daily budget. The
+  panel behind it shows the budget bar. A day without a cost shows no amount.
 - **Tray menu**: today's cost next to today's tokens.
 
 ## Subscription limits in the title bar

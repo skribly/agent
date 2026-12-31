@@ -391,7 +391,13 @@ describe('turning cost off', () => {
     for (const place of COST_PLACES) expect(costShown(off, place)).toBe(false)
     for (const place of COST_PLACES) expect(costShown(DEFAULT_COST, place)).toBe(true)
     const noTray = normalizeCost({ places: { tray: false } })
-    expect(COST_PLACES.filter((p) => costShown(noTray, p))).toEqual(['board', 'chart', 'dashboard', 'toolbar'])
+    expect(COST_PLACES.filter((p) => costShown(noTray, p))).toEqual([
+      'board',
+      'chart',
+      'dashboard',
+      'toolbar',
+      'status'
+    ])
     expect(costShown(undefined, 'board')).toBe(false)
   })
 

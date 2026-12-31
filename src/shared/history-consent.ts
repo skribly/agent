@@ -28,6 +28,9 @@ export function normalizeHistoryConsent(value: unknown): HistoryConsent {
 export const consentState = (consent: HistoryConsent, agent: AgentId): 'allowed' | 'refused' | 'unasked' =>
   consent[agent as HistoryAgent] === true ? 'allowed' : consent[agent as HistoryAgent] === false ? 'refused' : 'unasked'
 
+export const readsAny = (consent: HistoryConsent | undefined): boolean =>
+  HISTORY_AGENTS.some((agent) => consentState(normalizeHistoryConsent(consent), agent) === 'allowed')
+
 export const withheldAgents = (consent: HistoryConsent): HistoryAgent[] =>
   HISTORY_AGENTS.filter((id) => consent[id] !== true)
 
