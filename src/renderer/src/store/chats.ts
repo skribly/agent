@@ -195,6 +195,7 @@ export const useChats = create<ChatState>((set, get) => ({
   load: async () => {
     if (get().loaded) return
     const saved = await api.chatsGet().catch(() => [])
+    if (get().loaded) return
     set({ chats: restoreChats(saved as Chat[]), loaded: true })
   },
   open: (c) => {

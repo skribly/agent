@@ -5,9 +5,9 @@
  * Settings (src/shared/session-left.ts). LeftSessions lists them in the inbox: a press on a row opens the session,
  * which counts as coming back to it, and beside it stand the two other ways out, a snooze and the mark of a settled
  * session, both with the usual Undo. LeftSessionsAlarm reads the times of the last activity when the app starts, when
- * the window is shown again, for a new session and every ten minutes while the window is visible, and says once about a session that was left;
- * what was said is kept in this browser profile, so a restart does not say it again. With the setting on "Never" it
- * reads nothing.
+ * the window is shown again, for a new session and every ten minutes while the window is visible, and says once about a
+ * session that was left; what was said is kept in this browser profile, so a restart does not say it again. With the
+ * setting on "Never" it reads nothing.
  */
 import { CheckCheck, Clock } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
