@@ -7095,6 +7095,10 @@ export const mockApi: Api = {
     return []
   },
   async chatsSet() {},
+  async chatExport() {
+    await tick()
+    return null
+  },
   async chatStashList() {
     return []
   },

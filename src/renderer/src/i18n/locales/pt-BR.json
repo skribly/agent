@@ -4965,5 +4965,9 @@
   "uruchamia się": "iniciando",
   "nie ruszyła": "não iniciou",
   "Sesja „{0}” działa.": "A sessão “{0}” está em execução.",
-  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "A sessão “{0}” não iniciou. A mensagem dela aguarda na janela de nova sessão. Motivo: {1}"
+  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "A sessão “{0}” não iniciou. A mensagem dela aguarda na janela de nova sessão. Motivo: {1}",
+  "Zapisz rozmowę jako Markdown": "Salvar a conversa como Markdown",
+  "Zapisano rozmowę jako Markdown.": "A conversa foi salva como Markdown.",
+  "W tej rozmowie nie ma jeszcze nic do zapisania.": "Ainda não há nada para salvar nesta conversa.",
+  "Niepoprawne dane czatu.": "Dados do chat inválidos."
 }

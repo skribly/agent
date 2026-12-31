@@ -4965,5 +4965,9 @@
   "uruchamia się": "قيد البدء",
   "nie ruszyła": "لم تبدأ",
   "Sesja „{0}” działa.": "الجلسة “{0}” تعمل.",
-  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "لم تبدأ الجلسة “{0}”. رسالتها محفوظة في نافذة الجلسة الجديدة. السبب: {1}"
+  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "لم تبدأ الجلسة “{0}”. رسالتها محفوظة في نافذة الجلسة الجديدة. السبب: {1}",
+  "Zapisz rozmowę jako Markdown": "حفظ المحادثة بصيغة Markdown",
+  "Zapisano rozmowę jako Markdown.": "حُفظت المحادثة بصيغة Markdown.",
+  "W tej rozmowie nie ma jeszcze nic do zapisania.": "لا يوجد في هذه المحادثة ما يمكن حفظه بعد.",
+  "Niepoprawne dane czatu.": "بيانات الدردشة غير صالحة."
 }

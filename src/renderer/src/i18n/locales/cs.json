@@ -4965,5 +4965,9 @@
   "uruchamia się": "spouští se",
   "nie ruszyła": "nespustila se",
   "Sesja „{0}” działa.": "Relace „{0}“ běží.",
-  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "Relace „{0}“ se nespustila. Její zpráva čeká v okně nové relace. Důvod: {1}"
+  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "Relace „{0}“ se nespustila. Její zpráva čeká v okně nové relace. Důvod: {1}",
+  "Zapisz rozmowę jako Markdown": "Uložit konverzaci jako Markdown",
+  "Zapisano rozmowę jako Markdown.": "Konverzace byla uložena jako Markdown.",
+  "W tej rozmowie nie ma jeszcze nic do zapisania.": "V této konverzaci zatím není co uložit.",
+  "Niepoprawne dane czatu.": "Neplatná data chatu."
 }

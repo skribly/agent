@@ -40,6 +40,19 @@ history and the remote view, and it takes no messages until you restore it.
 - Deleting a terminal session from the archive removes only the entry, so the session shows in the
   [session history](session-history.md) again. Deleting a chat removes its messages for good.
 
+## Save a conversation as Markdown
+
+Press **Save the conversation as Markdown** in the header of a chat, or beside a chat you read in the archive, and choose
+where to save the file. The button waits until the answer ends.
+
+- The file holds the title, the project, the agent, the date, your messages and the answers. Tool steps, shell commands
+  with their output and errors are left out. An attached file is named, but its content and its folder are not in the file.
+- API keys in the shapes the app knows (see [Give a chat a secret](#give-a-chat-a-secret)) are masked, also in the title
+  and the suggested file name. Read the file before you pass it on: a password in plain words is not recognised.
+- After a restart the app keeps the last 200 messages of a chat, so the file holds at most those.
+- The app writes the file only when you confirm the save dialog. A terminal session has no such button; its conversation
+  is in the history of its agent.
+
 ## Settle a session automatically
 
 A settled session leaves the attention inbox and the "waiting for you" list for good, until you open it again with the
