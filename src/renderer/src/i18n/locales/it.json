@@ -4974,5 +4974,15 @@
   "Zakładki w rozmowie": "Segnalibri della conversazione",
   "Notatka sesji": "Nota sulla sessione",
   "Usuń notatkę": "Elimina la nota",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Perché qualcosa è stato fatto, che cosa aspetta la sessione…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Perché qualcosa è stato fatto, che cosa aspetta la sessione…",
+  "Kolejka przekazań ({0})": "Coda dei passaggi ({0})",
+  "Dowolny": "Qualsiasi",
+  "Budżet dzienny zablokowany ({0}%)": "Budget giornaliero bloccato ({0}%)",
+  "Ostrzeżenie budżetu ({0}%)": "Avviso di budget ({0}%)",
+  "Raport dzienny agentów ({0})": "Rapporto giornaliero degli agenti ({0})",
+  "Ukończone: {0}": "Completate: {0}",
+  "Zadania w Trackerze: {0}": "Attività in Tracker: {0}",
+  "Zablokowany": "Bloccato",
+  "Gotowy": "Pronto",
+  "Stan sesji agentów": "Stato delle sessioni degli agenti"
 }

@@ -4974,5 +4974,15 @@
   "Zakładki w rozmowie": "Lesezeichen in der Unterhaltung",
   "Notatka sesji": "Notiz zur Sitzung",
   "Usuń notatkę": "Notiz löschen",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Warum etwas gemacht wurde, worauf die Sitzung wartet…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Warum etwas gemacht wurde, worauf die Sitzung wartet…",
+  "Kolejka przekazań ({0})": "Übergabe-Warteschlange ({0})",
+  "Dowolny": "Beliebig",
+  "Budżet dzienny zablokowany ({0}%)": "Tagesbudget gesperrt ({0} %)",
+  "Ostrzeżenie budżetu ({0}%)": "Budgetwarnung ({0} %)",
+  "Raport dzienny agentów ({0})": "Tagesbericht der Agenten ({0})",
+  "Ukończone: {0}": "Abgeschlossen: {0}",
+  "Zadania w Trackerze: {0}": "Aufgaben im Tracker: {0}",
+  "Zablokowany": "Gesperrt",
+  "Gotowy": "Bereit",
+  "Stan sesji agentów": "Status der Agentensitzungen"
 }

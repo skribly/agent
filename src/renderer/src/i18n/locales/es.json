@@ -4974,5 +4974,15 @@
   "Zakładki w rozmowie": "Marcadores de la conversación",
   "Notatka sesji": "Nota de la sesión",
   "Usuń notatkę": "Eliminar la nota",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Por qué se hizo algo, qué espera la sesión…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Por qué se hizo algo, qué espera la sesión…",
+  "Kolejka przekazań ({0})": "Cola de traspasos ({0})",
+  "Dowolny": "Cualquiera",
+  "Budżet dzienny zablokowany ({0}%)": "Presupuesto diario bloqueado ({0} %)",
+  "Ostrzeżenie budżetu ({0}%)": "Aviso de presupuesto ({0} %)",
+  "Raport dzienny agentów ({0})": "Informe diario de agentes ({0})",
+  "Ukończone: {0}": "Terminadas: {0}",
+  "Zadania w Trackerze: {0}": "Tareas en Tracker: {0}",
+  "Zablokowany": "Bloqueado",
+  "Gotowy": "Listo",
+  "Stan sesji agentów": "Estado de las sesiones de agentes"
 }

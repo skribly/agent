@@ -4974,5 +4974,15 @@
   "Zakładki w rozmowie": "Закладки в розмові",
   "Notatka sesji": "Нотатка до сесії",
   "Usuń notatkę": "Видалити нотатку",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Чому щось зроблено, на що чекає сесія…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Чому щось зроблено, на що чекає сесія…",
+  "Kolejka przekazań ({0})": "Черга передач ({0})",
+  "Dowolny": "Будь-який",
+  "Budżet dzienny zablokowany ({0}%)": "Денний бюджет заблоковано ({0}%)",
+  "Ostrzeżenie budżetu ({0}%)": "Попередження про бюджет ({0}%)",
+  "Raport dzienny agentów ({0})": "Щоденний звіт агентів ({0})",
+  "Ukończone: {0}": "Завершено: {0}",
+  "Zadania w Trackerze: {0}": "Завдання в Tracker: {0}",
+  "Zablokowany": "Заблоковано",
+  "Gotowy": "Готово",
+  "Stan sesji agentów": "Стан сесій агентів"
 }

@@ -4974,5 +4974,15 @@
   "Zakładki w rozmowie": "الإشارات المرجعية في المحادثة",
   "Notatka sesji": "ملاحظة على الجلسة",
   "Usuń notatkę": "حذف الملاحظة",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "لماذا جرى شيء ما، وما الذي تنتظره الجلسة…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "لماذا جرى شيء ما، وما الذي تنتظره الجلسة…",
+  "Kolejka przekazań ({0})": "قائمة انتظار التسليم ({0})",
+  "Dowolny": "أي وكيل",
+  "Budżet dzienny zablokowany ({0}%)": "الميزانية اليومية محظورة ({0}%)",
+  "Ostrzeżenie budżetu ({0}%)": "تحذير الميزانية ({0}%)",
+  "Raport dzienny agentów ({0})": "التقرير اليومي للوكلاء ({0})",
+  "Ukończone: {0}": "المكتملة: {0}",
+  "Zadania w Trackerze: {0}": "المهام في Tracker: {0}",
+  "Zablokowany": "محظور",
+  "Gotowy": "جاهز",
+  "Stan sesji agentów": "حالة جلسات الوكلاء"
 }
