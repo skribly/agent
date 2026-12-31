@@ -155,3 +155,35 @@ Ideas from the commits of Herdr (herdrdev/herdr, herdrdev/herdr-core and herdrde
 - [ ] **More than one prefix key.** To verify: whether we want to add. The prefix of the pane shortcuts (Ctrl+B today) can get a second key. Who: person.
 - [ ] **Move panes by dragging.** To verify: whether we want to add. A pane can be dragged by a grip to another place in the layout, with a preview of where it lands. Who: person.
 - [ ] **Resize panes from the keyboard.** To verify: whether we want to add. A shortcut changes the size of the focused pane; today splits are resized by dragging. Who: person.
+
+### Where the work stopped on 31 December 2026
+
+- [ ] **One button that stops every agent.** Branch `feat/stop-every-agent` at `ac293110`: the code, the texts in eleven languages, the guide, the changelog, the unit tests and the browser test are written, and the screens were looked at at 1280 and 390 px; #755 and #759 go first; left: run `npm run check` (the last run stopped at the format of `App.tsx`, which is repaired since), then `npm run test:e2e -- session-warnings harness-status`, then open the pull request. Who: agent.
+- [ ] **Warn that two worktrees will conflict before anybody merges them.** Branch `feat/worktree-conflicts` at `e91822fb`: everything is written, 141 related unit tests, types, lint and format pass, and the screens were looked at; left: run `npm run check`, then `npm run test:e2e -- worktree-conflicts worktree-actions`, then open the pull request. Who: agent.
+- [ ] **Steps of a pipeline that run together do not write over each other.** Branch `feat/pipeline-shared-files` at `8b6d5889`: the note with the button that orders the steps and the warning while they run are written, related unit tests, types, lint and format pass, and the screens were looked at; #759 goes first; left: run `npm run check`, then `npm run test:e2e -- pipeline-files session-warnings`, then open the pull request. A worktree of its own for each step is not built and needs a decision: changes of the earlier step are not committed, so somebody has to say whether the app merges the work back. Who: agent; the decision by a person.
+- [ ] **Screenshots in Polish too.** Branch `feat/polish-screenshots` at `ec6f642d`: the script takes both languages, 40 Polish pictures are committed, a covered title in the Code view is repaired, and lint and format pass; left: run `npm run check`, then open the pull request; after the merge the Polish pages of the documentation can use the files with the ending `-pl`. Who: agent.
+- [ ] **Remind about a session left without a snooze.** Not started. Note: `src/shared/session-stale-reminder.ts` has a status type nothing else uses and no caller, so build on `services/session-settle.ts`: a setting for the number of days, open, snooze and settle in the reminder, and no reminder for a session that is pinned, snoozed, settled or working. Who: agent.
+- [ ] **Search session history by meaning.** Not started: it needs a decision first about a local embedding model, an index on disk, the consent for it and the new dependency (an ADR). Who: person.
+
+### Proposals of 31 December 2026
+
+- [ ] **A terminal knows its own conversation from the start.** The app guesses which conversation file belongs to a Claude Code terminal (the newest one in the folder), so two terminals in one folder can swap conversations and costs after a restart. Give the conversation its number at the start with `--session-id`; the guess stays only for a conversation begun later with `/clear` and for Codex. Who: agent.
+- [ ] **Warn that two worktrees will conflict before anybody merges them.** The Worktrees view does not compare branches with each other. While it is open, ask `git merge-tree --write-tree` (git 2.38 or newer, changes nothing on disk) and show the files of a pair that conflicts, with a way to both sessions. Who: agent.
+- [ ] **One button that stops every agent.** In the panel of today's work and in the command palette, with a question that lists the agents. It ends only the running turns; sessions stay open and files stay as they are. It uses `interruptPane` and `cancelAcpTurn`. Who: agent.
+- [ ] **Steps of a pipeline that run together do not write over each other.** Steps of one stage share the project folder. Connect them to the warning the chats have, warn while a pipeline is made with two writing steps in one stage, then offer a worktree for each. Who: agent.
+- [ ] **Text in a terminal does not touch the edge of its panel.** `.term-host` and `.diff-note-line-glyph` in `app.css` hold a padding the browser cannot read, so there is none. Repair it and check that the terminal still counts its columns and rows. Who: agent.
+- [ ] **A portable Windows build does not install a second copy.** The updater downloads and runs the normal installer on every Windows, also for the portable version that Scoop installs. When `PORTABLE_EXECUTABLE_FILE` is set, only say that a new version is out and show `scoop update skribly-agent` or the download. Who: agent.
+- [ ] **Help in the menu leads to help.skribly.pl.** No screen links the help centre. Add "Help" with the topic of the Agent. Who: agent.
+- [ ] **Screenshots in Polish too.** The Polish pages of docs.skribly.pl show English screens. Let the screenshot script write both languages, the Polish files with the ending `-pl`. Who: agent.
+
+### By hand, beside the proposals of 31 December 2026
+
+- [ ] **Try the conversation number with a real Claude Code.** Two terminals in one folder, a restart, and a conversation in which nothing was written yet. Who: person.
+- [ ] **Look at the terminal padding on macOS and Windows.** The width of the scrollbar differs there. Who: person.
+- [ ] **Say in the notes of 1.4.0 how a Scoop installation updates.** Version 1.3.0 from Scoop still installs a second copy when 1.4.0 comes out: ask those people to run `scoop update skribly-agent` or to switch automatic updates off first. Who: person.
+- [ ] **Read the readers of sessions and costs before the next release (#755, #759).** `src/main/services/cost.ts`, `harness.ts`, `session-watch.ts`, `native-sessions.ts` and `cancelAcpTurn` in `acp/panes.ts`; try #759 with a real Claude Code and a real Codex. When all are merged, run `node scripts/knowledge.mjs` once. Who: person.
+- [ ] **Read what reads the session files for the day view (#763).** The app reads them only after the person allowed it. Who: person.
+- [ ] **Try on real machines.** A portable build on Windows (#762), a terminal that knows its conversation with a real Claude Code (#764, after #759), the space around the terminal text on macOS and Windows (#761). Who: person.
+- [ ] **Merge #762 before the release of 1.4.0.** The release notes tell people with Scoop to run `scoop update skribly-agent`, because 1.3.0 still installs a second copy. Who: person.
+- [ ] **Should "Stop every agent" stop pipelines too?** Today it leaves them running and says so. Who: person.
+- [ ] **Should each step of a pipeline get its own worktree?** And who merges the work back. Not built until decided. Who: person.
