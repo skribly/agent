@@ -12,7 +12,7 @@ import { usePendingHandoffs } from '../../src/renderer/src/lib/use-pending-hando
 
 function Probe({ client }: { client?: HarnessRendererClient | null }) {
   const items = usePendingHandoffs({ client })
-  return createElement(HandoffQueueBar, { items, locale: 'pl' })
+  return createElement(HandoffQueueBar, { items })
 }
 
 describe('usePendingHandoffs', () => {
