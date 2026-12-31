@@ -12,6 +12,7 @@ import type { Pipeline, PipelineRun } from '../src/shared/types'
 const state = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
   calls: [] as string[],
+  watched: [] as string[],
   fail: new Set<string>(),
   dir: '',
   dirs: [] as string[]
@@ -27,7 +28,9 @@ vi.mock('../src/main/legacy', () => ({ PROJECT_DIR: '.skribly' }))
 vi.mock('../src/main/services/git', () => ({ excludeLocally: async () => undefined }))
 vi.mock('../src/main/services/projects', () => ({ getProject: (id: string) => ({ id, path: state.dir }) }))
 vi.mock('../src/main/services/headless', () => ({
-  runHeadless: async ({ prompt }: { prompt: string }) => {
+  runHeadless: async (opts: { prompt: string; watchId?: string; watchTitle?: string }) => {
+    const { prompt } = opts
+    state.watched.push(`${opts.watchId} ${opts.watchTitle}`)
     const role = /Jesteś w roli: (\w+)/.exec(prompt)?.[1] ?? '?'
     state.calls.push(role)
     return state.fail.has(role) ? { code: 1, text: '' } : { code: 0, text: `wynik ${role}` }
@@ -64,9 +67,18 @@ beforeEach(() => {
   state.dirs.push(state.dir)
   state.store = new Map([['pipelines', [PIPELINE]]])
   state.calls = []
+  state.watched = []
   state.fail = new Set()
 })
 afterAll(() => state.dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })))
+
+it('gives every step to the watch over sessions under its role and the name of the pipeline', async () => {
+  const run = await pipelineRun({ pipelineId: 'pp', projectId: 'p', goal: 'g' })
+  await settled(run.id)
+  expect(state.watched.toSorted()).toEqual(
+    ['build', 'plan', 'review', 'tests'].map((id) => `pipeline:${run.id}:${id} ${id} (Test)`)
+  )
+})
 
 describe('pipeline resume', () => {
   it('pauses on a failed step and resumes without running the done steps again', async () => {

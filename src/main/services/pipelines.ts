@@ -8,7 +8,9 @@
  * concurrency pool so only a few of that kind of work run at once and the rest wait in order. A run may carry tags and
  * a subject (a task, a pull request or a session) so it can be found from them. The run folder is made and handoff.md
  * written, read and appended through contained.ts without following a symbolic link, so a link planted in `.skribly/runs`
- * of a cloned repository never sends the handoff outside the project or feeds an outside file to the next agent.
+ * of a cloned repository never sends the handoff outside the project or feeds an outside file to the next agent. The
+ * steps of a stage share the project folder, so each is given to the watch over sessions (session-watch.ts), which warns
+ * when two of them change one file.
  *
  * A run is saved on every step change with the result of each finished step and a copy of its pipeline. A failed step
  * pauses the run, and a run that was still running when the app closed is paused on the next start
@@ -23,6 +25,7 @@ import type { Pipeline, PipelineRun } from '@shared/types'
 import { formatAnswer, parseAnswer, parseQuestion, type WaitingPipelineQuestion } from '@shared/pipeline-questions'
 import os from 'node:os'
 import { normalizePipeline, pruneLayout, upsertPipeline } from '@shared/pipeline-layout'
+import { pipelineWorkId } from '@shared/pipeline-writers'
 import { emit } from '../bus'
 import { PROJECT_DIR } from '../legacy'
 import { readJson, writeJson } from '../store'
@@ -381,6 +384,8 @@ function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }
                 prompt,
                 allowEdits: step.allowEdits,
                 signal: controller.signal,
+                watchId: pipelineWorkId(run.id, step.id),
+                watchTitle: `${step.role} (${pipeline.name})`,
                 onEvent: (event) => {
                   if (event.t === 'text') state.output += event.text
                   if (event.t === 'tool') state.output += `\n▸ ${event.name}: ${event.detail}\n`

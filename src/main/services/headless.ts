@@ -66,6 +66,7 @@ export interface HeadlessOptions {
   env?: Record<string, string>
   hide?: (text: string) => string
   watchId?: string
+  watchTitle?: string
 }
 
 export function withOptions(
@@ -304,7 +305,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     })
     child.once('spawn', () => {
       countRun(opts.agent, 1)
-      if (opts.watchId) workFeed.emit('start', opts.watchId, opts.cwd)
+      if (opts.watchId) workFeed.emit('start', opts.watchId, opts.cwd, opts.watchTitle)
       child.once('close', () => {
         countRun(opts.agent, -1)
         if (opts.watchId) workFeed.emit('end', opts.watchId)

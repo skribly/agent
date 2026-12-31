@@ -4075,7 +4075,7 @@ html.sk-a11y-font body {
 .main[data-lt760] .pipelines-split {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: none;
-  grid-auto-rows: auto;
+  grid-auto-rows: max-content;
   overflow: auto;
 }
 .main[data-lt760] .pipelines-split > .pane {
@@ -4986,6 +4986,56 @@ html.sk-a11y-font body {
   display: inline-flex;
   flex: none;
   color: var(--muted);
+}
+.pipelines-split .session-warning {
+  padding: 12px;
+  border-width: 1px;
+  border-radius: var(--radius);
+}
+.pipelines-split .session-warning .approval-command {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pipelines-split .parallel-writers,
+.pipelines-split .parallel-writers-done {
+  margin: 12px;
+}
+.parallel-writers {
+  display: flex;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--warn) 10%, var(--bg));
+}
+.parallel-writers > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+.parallel-writers-text {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.parallel-writers-text p,
+.parallel-writers-text ul {
+  margin: 0;
+  padding: 0;
+}
+.parallel-writers-text li {
+  list-style: none;
+}
+.parallel-writers-done {
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 .session-warning-mark {
   display: inline-flex;

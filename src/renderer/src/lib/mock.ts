@@ -141,6 +141,7 @@ import {
   type AdditionItem
 } from '@shared/additions'
 import { normalizePipeline, pruneLayout, upsertPipeline } from '@shared/pipeline-layout'
+import { pipelineWorkId } from '@shared/pipeline-writers'
 import { emitLocal } from './api'
 import { version as APP_VERSION } from '../../../../package.json'
 import type { PrWatch } from '@shared/pr-watch'
@@ -1016,9 +1017,32 @@ let sessionWindowIds: string[] = []
 
 const demoAway = new Set<string>()
 
+function demoPipelineWarnings(): SessionWarnings {
+  const working = [...liveRuns.values()].flatMap((run) => {
+    const pipeline = pipelines.find((p) => p.id === run.pipelineId)
+    const steps = (pipeline?.steps ?? []).filter(
+      (step) => step.allowEdits && run.steps.some((s) => s.stepId === step.id && s.status === 'running')
+    )
+    return steps.map((step) => ({ id: pipelineWorkId(run.id, step.id), title: `${step.role} (${pipeline?.name})` }))
+  })
+  if (working.length < 2) return {}
+  return Object.fromEntries(
+    working
+      .filter(({ id }) => !demoAway.has(`conflict:${id}`))
+      .map(({ id, title }) => [
+        id,
+        {
+          title,
+          conflict: { files: ['src/lib/dates.ts'], sessions: working.map((w) => w.id).filter((other) => other !== id) }
+        }
+      ])
+  )
+}
+
 function demoWarnings(): SessionWarnings {
+  const steps = demoPipelineWarnings()
   const [first, second] = [...sims.values()].map((sim) => sim.info).filter((info) => info.agent && !info.hidden)
-  if (localStorage.getItem('skribly.demo.warnings') !== 'on' || !first || !second) return {}
+  if (localStorage.getItem('skribly.demo.warnings') !== 'on' || !first || !second) return steps
   const files = ['src/board/filters.ts', 'src/board/index.ts', 'src/lib/dates.ts', 'test/board.test.ts']
   const part = (id: string, other: string, retry?: SessionWarning['retry']): SessionWarning => ({
     ...(demoAway.has(`conflict:${id}`) ? {} : { conflict: { files, sessions: [other] } }),
@@ -1028,7 +1052,8 @@ function demoWarnings(): SessionWarnings {
     [first.id]: part(first.id, second.id, { command: 'npm test -- board', times: 3 }),
     [second.id]: part(second.id, first.id)
   }
-  return Object.fromEntries(Object.entries(all).filter(([, warning]) => warning.conflict ?? warning.retry))
+  const told = Object.fromEntries(Object.entries(all).filter(([, warning]) => warning.conflict ?? warning.retry))
+  return { ...told, ...steps }
 }
 
 function setMark(id: string, mark: AttentionMark | undefined): void {
@@ -5599,6 +5624,7 @@ const history = (): PipelineRun[] => (runHistory ??= initialRuns())
 
 function publishRun(run: PipelineRun): void {
   emitLocal('pipeline:update', clone(run))
+  emitLocal('session:warnings', demoWarnings())
 }
 
 function finishRun(run: PipelineRun): void {

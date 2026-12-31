@@ -196,7 +196,7 @@ One module per feature of the main process.
 - `visual-store.ts`: The screenshots of the visual regression check, kept in the app's data folder under `visual/<project>/`: one baseline per page and width (`<page>-<width>.png`, taken before a release) and the latest capture next to it (`<page>-<width>.after.png`).
 - `window-capture.ts`: Lists the windows open on the desktop and saves a snapshot of one as an attachment of the draft.
 - `window-text.ts`: Reads the on-screen text of a window snapshot with the system's own text recognition (ADR 0006, step 2), with no OCR library added.
-- `work-feed.ts`: The door through which the parts that run agents tell the watch over sessions (session-watch.ts) what happens, without knowing it: a headless run of a chat says when it starts (with its folder) and ends and passes on each line of its JSON stream, and an ACP pane passes on each session/update.
+- `work-feed.ts`: The door through which the parts that run agents tell the watch over sessions (session-watch.ts) what happens, without knowing it: a headless run of a chat or of a pipeline step says when it starts (with its folder, and a title when the interface has none for it) and ends and passes on each line of its JSON stream, and an ACP pane passes on each session/update.
 - `worktree-board.ts`: Reads the worktrees of every project for the Worktrees view and removes one only after checking it again.
 - `worktree-pool.ts`: Busy-folder detection and the pool of prepared worktrees.
 - `worktrees.ts`: This service creates, lists, and removes Git worktrees for project agents.
@@ -364,6 +364,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `pipeline-dag.ts`: Plans and validates multi-agent pipeline execution DAGs, grouping independent steps into parallel waves, detecting cycles or missing dependencies, and enforcing per-wave concurrency caps.
 - `pipeline-layout.ts`: Pure layout logic for the pipeline canvas ("Potoki"), shared by the main process and the renderer.
 - `pipeline-questions.ts`: Pure helpers for a pipeline step that asks a person a question: described choices, an optional required reason and links, a recorded answer, and a withdrawn question that no longer matters.
+- `pipeline-writers.ts`: Steps of a pipeline that work at the same time and may change files in the same project folder.
 - `plan-limits.ts`: Subscription limits of Claude Code and Codex for the title bar: the shapes, the parsers of what each agent records, and the small rules the renderer and the main process share.
 - `plan.ts`: The plan of a project as Markdown checkboxes: the parser of one file and the summary of the Plan view.
 - `plugin-api.ts`: The contract of a Skribly Agent plugin, version 1 of the extension API (.docs/adr/0002-plugin-api.md): the manifest a plugin ships as skribly-plugin.json, what it may contribute, the permissions it declares and the range of API versions it was built for.
@@ -550,6 +551,7 @@ Shared React components.
 - `Palette.tsx`: This component provides the command palette for navigating and performing actions.
 - `PaneChanges.tsx`: The change preview beside an agent pane: the files that the pane's working folder changed, with added and removed lines, opened from the pane header.
 - `PaneMessages.tsx`: The strip under a pane with the messages people wrote to its session on the issue page of Skribly Tracker: who wrote each one, when, and the text, as plain text that is never translated and never drawn as Markdown.
+- `ParallelWriters.tsx`: The note about steps of a pipeline that would change files at the same time in one folder: which steps, in which stage, and a button that puts them one after another.
 - `PermissionModePicker.tsx`: The four permission modes of a session: supervised, accept edits, auto (with the agent's own review) and full access.
 - `PlanLimits.tsx`: Subscription limits in the title bar, and the recorder setting in Settings → Cost.
 - `PolicySettings.tsx`: The managed policy section in Settings: the effective caps for the open project, the files they come from, and a form that writes only the machine file in the app data directory.

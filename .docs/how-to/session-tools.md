@@ -228,9 +228,10 @@ gets a triangle in the sidebar, and a message with **Show** appears when you are
 
 The app never stops an agent by itself.
 
-What is watched: every chat and ACP session, and Claude Code and Codex in a terminal once you allow reading the history
+What is watched: every chat and ACP session, the [steps of a pipeline](pipelines.md#steps-that-change-files-at-the-same-time)
+that run Claude Code or Codex, and Claude Code and Codex in a terminal once you allow reading the history
 of that agent (Settings → Privacy and network), because then the app reads the new lines of its session file. Not
-watched: other agents in a terminal, sessions on another machine, pipelines, and changes made by a command such as
+watched: other agents in a terminal, sessions on another machine, and changes made by a command such as
 `sed`. When two terminals run the same agent in the same folder, a failing command is reported only for the terminal
 that shows it on its screen.
 

@@ -81,6 +81,7 @@ interface State {
   inboxOpen: boolean
   historyOpen: boolean
   focusTerminal?: string
+  focusPipelineWork?: { runId: string; stepId: string }
   theme: ThemeData
   systemDark: boolean
   systemContrast: boolean
