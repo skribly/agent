@@ -11,8 +11,13 @@ export const HARNESS_IPC_CHANNELS = {
   enqueueHandoff: 'harness:enqueue-handoff',
   claimHandoff: 'harness:claim-handoff',
   completeHandoff: 'harness:complete-handoff',
-  listPendingHandoffs: 'harness:list-pending-handoffs'
+  listPendingHandoffs: 'harness:list-pending-handoffs',
+  checkBudget: 'harness:check-budget'
 } as const
+
+export interface HarnessBudgetCheckRequest {
+  estimatedNextCostUsd?: number
+}
 
 export interface HarnessStatusRequest {
   locale?: 'pl' | 'en'

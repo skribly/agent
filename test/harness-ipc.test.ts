@@ -77,6 +77,12 @@ describe('registerHarnessIpc', () => {
     })) as { status: string }
     expect(completed.status).toBe('completed')
 
+    const budget = (await handlers.get(HARNESS_IPC_CHANNELS.checkBudget)?.({
+      estimatedNextCostUsd: 25
+    })) as { allowed: boolean; level: string }
+    expect(budget.allowed).toBe(false)
+    expect(budget.level).toBe('blocked')
+
     disposeIpc()
     expect(handlers.size).toBe(0)
 
