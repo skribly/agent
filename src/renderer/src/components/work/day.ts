@@ -4,14 +4,7 @@
  * filter, the project a changed file belongs to, and the summary of a day as Markdown.
  */
 import { useCallback, useMemo } from 'react'
-import {
-  dayRange,
-  relativePath,
-  workState,
-  type WorkEvent,
-  type WorkSession,
-  type WorkState
-} from '@shared/agent-work'
+import { dayRange, relativePath, workState, type WorkEvent, type WorkSession, type WorkState } from '@shared/agent-work'
 import type { TerminalStatus, UsageRow } from '@shared/types'
 import { addUsage, localDay } from '@shared/usage'
 import { tr } from '../../i18n/current'
