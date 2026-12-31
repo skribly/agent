@@ -1,9 +1,9 @@
 # Usage cost
 
 Skribly Agent shows what the tokens of your coding agents would cost next to the token counts: on the usage board, on
-the token chart, on the dashboard, in the session toolbar, in the status bar and in the tray menu. It is an **estimate** worked out on this
-computer, from the session files the agents already leave and a dated price table that ships with the app. It needs no
-account, no key and no paid service, and it sends nothing anywhere.
+the token chart, on the dashboard, in the session toolbar, in the status bar and in the tray menu. It is an
+**estimate** worked out on this computer, from the session files the agents already leave and a dated price table that
+ships with the app. It needs no account, no key and no paid service, and it sends nothing anywhere.
 
 ← [Documentation index](../README.md)
 
@@ -58,20 +58,21 @@ of premium requests times that price. Its tokens are still counted, never priced
 
 ## Settings → Cost
 
-| Option                                                                      | What it does                                                                                                                               |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Show cost                                                                   | One switch for the whole app; off hides cost everywhere (on by default).                                                                   |
-| Usage board, token chart, dashboard, session toolbar, status bar, tray menu | One switch per place.                                                                                                                      |
-| Currency                                                                    | USD by default; EUR, PLN and other common codes, or any ISO 4217 code.                                                                     |
-| Rate typed by hand                                                          | How much of your currency one USD costs. Used when the ECB rate is off or does not list the currency.                                      |
-| Daily ECB rate                                                              | Off by default. Downloads the free daily reference rates of the European Central Bank (no key), at most every 12 hours; the date is shown. |
-| Decimal places                                                              | 0 to 4 digits after the decimal point.                                                                                                     |
-| Tiny amounts as "< 0.01"                                                    | Shows that there is a cost smaller than the smallest step instead of a zero.                                                               |
-| I pay a subscription (per agent)                                            | Labels the cost as API equivalent and shows the plan and its monthly price beside it.                                                      |
-| Copilot CLI: premium request price                                          | Empty means in the plan; a price makes Copilot's cost premium requests times that price.                                                   |
-| Budgets                                                                     | Daily and monthly limits in your currency, in total and per agent. A quiet bar on the usage board shows each one.                          |
-| Notify at 80% / at 100%                                                     | One system notification per budget and day or month, each switchable. Nothing is ever blocked.                                             |
-| Model prices                                                                | The table in force, your prices marked; edit, add a model, reset.                                                                          |
+| Option                                                          | What it does                                                                                                                               |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Show cost                                                       | One switch for the whole app; off hides cost everywhere (on by default).                                                                   |
+| Usage board, token chart, dashboard, session toolbar, tray menu | One switch per place.                                                                                                                      |
+| Currency                                                        | USD by default; EUR, PLN and other common codes, or any ISO 4217 code.                                                                     |
+| Rate typed by hand                                              | How much of your currency one USD costs. Used when the ECB rate is off or does not list the currency.                                      |
+| Daily ECB rate                                                  | Off by default. Downloads the free daily reference rates of the European Central Bank (no key), at most every 12 hours; the date is shown. |
+| Decimal places                                                  | 0 to 4 digits after the decimal point.                                                                                                     |
+| Tiny amounts as "< 0.01"                                        | Shows that there is a cost smaller than the smallest step instead of a zero.                                                               |
+| I pay a subscription (per agent)                                | Labels the cost as API equivalent and shows the plan and its monthly price beside it.                                                      |
+| Copilot CLI: premium request price                              | Empty means in the plan; a price makes Copilot's cost premium requests times that price.                                                   |
+| Budgets                                                         | Daily and monthly limits in your currency, in total and per agent. A quiet bar on the usage board shows each one.                          |
+| Notify at 80% / at 100%                                         | One system notification per budget and day or month, each switchable. Nothing is ever blocked.                                             |
+| Status bar                                                      | One switch for today's cost beside the agents that work and wait.                                                                          |
+| Model prices                                                    | The table in force, your prices marked; edit, add a model, reset.                                                                          |
 
 Amounts you type (budgets, plan prices, the premium request price) are in the currency you chose. Model prices are in
 USD per million tokens, as on the pricing pages.
@@ -88,7 +89,7 @@ USD per million tokens, as on the pricing pages.
   session only its end is read, marked "≥"); in chat, the cost Claude Code reports itself.
 - **Status bar**: today's cost beside the agents that work and wait, and a note at 80% and 100% of the daily budget. The
   panel behind it shows the budget bar. A day without a cost shows no amount.
-- **Tray menu**: today's cost next to today's tokens, the same numbers as in the status bar.
+- **Tray menu**: today's cost next to today's tokens.
 
 ## Subscription limits in the title bar
 
