@@ -140,13 +140,23 @@ import {
   type AdditionItem
 } from '@shared/additions'
 import { normalizePipeline, pruneLayout, upsertPipeline } from '@shared/pipeline-layout'
+import { dayTotals, emptyDay, markDay, nextPaneRun, paneMark, type HarnessMark, type PaneRun } from '@shared/harness'
 import { emitLocal } from './api'
 import { version as APP_VERSION } from '../../../../package.json'
 import type { PrWatch } from '@shared/pr-watch'
 import { allRepos, findRepo } from '@shared/project-repos'
 import { isProblem, makeAlert } from '@shared/docker'
 import { parseSchedule, type AppSchedule } from '@shared/app-schedule'
-import { BOARD_PERIODS, DEFAULT_PERIOD, buildCoverage, lastDays, localDay, zoneName } from '@shared/usage'
+import {
+  BOARD_PERIODS,
+  DEFAULT_KINDS,
+  DEFAULT_PERIOD,
+  buildCoverage,
+  lastDays,
+  localDay,
+  sumKinds,
+  zoneName
+} from '@shared/usage'
 import { DEFAULT_COST, addCost, effectivePrices, emptyCost, normalizeCost, requestUsd, rowCost } from '@shared/cost'
 import { createVcsMockApi } from './mock-vcs'
 import { createWorktreesMockApi } from './mock-worktrees'
@@ -1027,8 +1037,22 @@ function track(sim: Sim, status: TerminalStatus): void {
   if (next !== prev) setMark(sim.info.id, next)
 }
 
+let demoDay = emptyDay('')
+const demoPanes = new Map<string, PaneRun>()
+const demoChats = new Set<string>()
+
+function markDemoDay(id: string, mark: HarnessMark | undefined): void {
+  if (mark) demoDay = markDay(demoDay, localDay(Date.now()), id, mark)
+  emitLocal('harness:changed', {})
+}
+
 function setStatus(sim: Sim, status: TerminalStatus): void {
   if (sim.info.status === status) return
+  if (sim.info.kind !== 'shell') {
+    const before = demoPanes.get(sim.info.id)
+    demoPanes.set(sim.info.id, nextPaneRun(before, status, Date.now()))
+    markDemoDay(sim.info.id, paneMark(before, { status, exitCode: sim.info.exitCode }, Date.now()))
+  }
   sim.info.status = status
   if (status === 'blocked') {
     const approval = parseApproval(screenLines(sim.buffer).slice(-40), sim.info.agent)
@@ -5587,6 +5611,7 @@ function finishRun(run: PipelineRun): void {
   liveRuns.delete(run.id)
   runHistory = [run, ...history().filter((r) => r.id !== run.id)].slice(0, 30)
   publishRun(run)
+  markDemoDay(run.id, undefined)
 }
 
 async function runStep(run: PipelineRun, step: PipelineStep, project: Project): Promise<void> {
@@ -5610,6 +5635,7 @@ async function runStep(run: PipelineRun, step: PipelineStep, project: Project): 
   state.status = 'done'
   state.finishedAt = iso()
   publishRun(run)
+  markDemoDay(run.id, 'turn')
 }
 
 async function runPipeline(run: PipelineRun, pipeline: Pipeline, project: Project): Promise<void> {
@@ -7470,6 +7496,8 @@ export const mockApi: Api = {
     chatTokens.set(opts.chatId, token)
     const alive = () => chatTokens.get(opts.chatId) === token
     const emit = (event: ChatEvent) => alive() && emitLocal('chat:event', { chatId: opts.chatId, event })
+    demoChats.add(opts.chatId)
+    markDemoDay(opts.chatId, undefined)
     const reply = chatReply(opts.text, opts.agent, opts.cwd)
     await delay(600)
     const stream = async (parts: string[], base: number, spread: number): Promise<boolean> => {
@@ -7489,6 +7517,8 @@ export const mockApi: Api = {
       sessionId: opts.sessionId || sessionId(),
       cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined
     })
+    demoChats.delete(opts.chatId)
+    markDemoDay(opts.chatId, 'turn')
   },
   async chatSecrets() {
     return demoSecrets
@@ -7523,6 +7553,8 @@ export const mockApi: Api = {
   },
   async chatStop(chatId) {
     chatTokens.set(chatId, (chatTokens.get(chatId) ?? 0) + 1)
+    demoChats.delete(chatId)
+    markDemoDay(chatId, undefined)
   },
   async chatNextPrompt() {
     await tick()
@@ -8607,6 +8639,28 @@ export const mockApi: Api = {
   },
   async pipelineWaiting() {
     return []
+  },
+  async harnessState() {
+    await tick()
+    const today = localDay(Date.now())
+    const prices = effectivePrices(settings.cost.overrides)
+    const cost = emptyCost()
+    let tokens = 0
+    for (const row of usageBoardDemo(7).rows) {
+      if (row.date !== today) continue
+      tokens += sumKinds(row, DEFAULT_KINDS)
+      addCost(cost, rowCost(row, row.agent, row.model, prices, requestUsd(settings.cost)))
+    }
+    const working = [...sims.values()].filter((s) => s.info.kind !== 'shell' && s.info.status === 'working')
+    const runs = [...liveRuns.values()].filter((r) => r.status === 'running').map((r) => r.id)
+    return {
+      day: today,
+      today: dayTotals(demoDay, today, [...working.map((s) => s.info.id), ...demoChats, ...runs]),
+      chats: demoChats.size,
+      runs: runs.length,
+      questions: [],
+      use: { tokens, usd: cost.total, unpriced: cost.unpriced }
+    }
   },
   async pipelineAnswer() {
     throw new Error('To pytanie już nie czeka na odpowiedź.')

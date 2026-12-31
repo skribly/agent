@@ -9,6 +9,8 @@
  * before anything is shortened (headless.ts), so it does not land in the saved conversation. A file over the attachment
  * limit is only named in the text; when the person picked it for a draft, its folder is added like the folder of an
  * attached file (attach-folder.ts).
+ * Every turn that ends on its own is reported once to onChatTurn with whether it failed: the call threw, or the agent
+ * left with an error code and no answer. A stopped or replaced turn is not reported.
  */
 import { hideSecrets } from '@shared/chat-secrets'
 import type { PermissionMode } from '@shared/permission-mode'
@@ -26,11 +28,22 @@ const running = new Map<string, AbortController>()
 const runningListeners = new Set<() => void>()
 const runningChanged = (): void => runningListeners.forEach((listener) => listener())
 
-export function onChatRunningChange(listener: () => void): void {
+export function onChatRunningChange(listener: () => void): () => void {
   runningListeners.add(listener)
+  return () => runningListeners.delete(listener)
 }
 
 export const runningChats = (): number => running.size
+export const runningChatIds = (): string[] => [...running.keys()]
+
+type TurnListener = (chatId: string, failed: boolean) => void
+const turnListeners = new Set<TurnListener>()
+
+export function onChatTurn(listener: TurnListener): () => void {
+  turnListeners.add(listener)
+  return () => turnListeners.delete(listener)
+}
+
 const live = new Map<string, { write?: (text: string) => boolean }>()
 
 export function chatSteerState(chatId: string): { busy: boolean; injectable: boolean } {
@@ -81,11 +94,12 @@ export async function chatSend(opts: {
   runningChanged()
   live.set(opts.chatId, {})
   let env: Record<string, string> | undefined
+  let failed = false
   const hide = (text: string): string => (env ? hideSecrets(text, env) : text)
   try {
     env = opts.secrets?.length ? await chatSecretEnv(opts.secrets) : undefined
     if (controller.signal.aborted) return
-    await runHeadless({
+    const { code, text } = await runHeadless({
       agent: opts.agent,
       cwd: opts.cwd,
       prompt: withAttachments(opts.text, opts.files),
@@ -104,8 +118,10 @@ export async function chatSend(opts: {
         emit('chat:event', { chatId: opts.chatId, event })
       }
     })
+    failed = code !== 0 && !text.trim()
   } catch (error) {
     if (controller.signal.aborted) return
+    failed = true
     emit('chat:event', { chatId: opts.chatId, event: { t: 'error', message: hide((error as Error).message) } })
     emit('chat:event', { chatId: opts.chatId, event: { t: 'done' } })
   } finally {
@@ -113,6 +129,7 @@ export async function chatSend(opts: {
       running.delete(opts.chatId)
       live.delete(opts.chatId)
       runningChanged()
+      if (!controller.signal.aborted) turnListeners.forEach((listener) => listener(opts.chatId, failed))
     }
   }
 }

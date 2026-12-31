@@ -24,8 +24,8 @@
 import type { UsageAgent, UsageCounts, UsageCost, UsageExtra } from './types'
 import { PRICES, type ModelPrice, type PriceProvider, type TierPrice } from './prices'
 
-export type CostPlace = 'board' | 'chart' | 'dashboard' | 'toolbar' | 'tray'
-export const COST_PLACES: CostPlace[] = ['board', 'chart', 'dashboard', 'toolbar', 'tray']
+export type CostPlace = 'board' | 'chart' | 'dashboard' | 'toolbar' | 'status' | 'tray'
+export const COST_PLACES: CostPlace[] = ['board', 'chart', 'dashboard', 'toolbar', 'status', 'tray']
 export const COST_AGENTS: UsageAgent[] = ['claude', 'codex', 'copilot']
 export const COMMON_CURRENCIES = ['USD', 'EUR', 'PLN', 'GBP', 'CHF', 'CZK', 'SEK', 'NOK', 'DKK', 'JPY', 'CAD', 'AUD']
 export const MAX_DECIMALS = 4
@@ -92,7 +92,7 @@ const noPlan = (): CostPlan => ({ on: false, plan: '', monthly: 0 })
 
 export const DEFAULT_COST: CostSettings = {
   show: true,
-  places: { board: true, chart: true, dashboard: true, toolbar: true, tray: true },
+  places: { board: true, chart: true, dashboard: true, toolbar: true, status: true, tray: true },
   currency: 'USD',
   rate: 1,
   ecb: false,

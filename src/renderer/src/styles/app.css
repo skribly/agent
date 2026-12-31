@@ -258,6 +258,90 @@ body {
 .statusbar .grow {
   flex: 1;
 }
+.work-day-button.work-day-button {
+  height: 24px;
+  min-height: 24px;
+  flex: none;
+  padding: 0 8px;
+  gap: 6px;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.work-day-button.work-day-button:hover,
+.work-day-button.work-day-button[aria-expanded='true'] {
+  color: var(--fg);
+}
+.work-day-budget {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+.work-day-budget.near {
+  color: color-mix(in srgb, var(--warn) 82%, var(--fg));
+}
+.work-day-budget.over {
+  color: color-mix(in srgb, var(--danger) 82%, var(--fg));
+}
+.work-day {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(296px, calc(100vw - 48px));
+  padding: 4px;
+}
+.work-day dl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.work-day dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.work-day dt {
+  color: var(--muted);
+}
+.work-day dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.work-day h3,
+.work-day p {
+  margin: 0;
+}
+.work-day h3 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.work-day p {
+  color: var(--muted);
+}
+.work-day-part {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.work-day-part > dl {
+  align-self: stretch;
+}
+.work-day-question.work-day-question {
+  max-width: 100%;
+  height: auto;
+  min-height: 32px;
+  padding-block: 6px;
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+}
 
 .view {
   flex: 1;

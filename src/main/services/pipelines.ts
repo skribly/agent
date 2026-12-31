@@ -13,7 +13,8 @@
  * A run is saved on every step change with the result of each finished step and a copy of its pipeline. A failed step
  * pauses the run, and a run that was still running when the app closed is paused on the next start
  * (recoverPipelineRuns). Resuming goes on from the first stage that was not handed off: done steps keep their result,
- * the others run again. A stage is appended to handoff.md only when all of its steps are done.
+ * the others run again. A stage is appended to handoff.md only when all of its steps are done. Every change of a run is
+ * also handed to the listeners of onPipelineRun inside the main process.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -262,7 +263,18 @@ export function pipelineRuns(): PipelineRun[] {
   return [...unsaved, ...stored.map((r) => runs.get(r.id) ?? r)].slice(0, 30)
 }
 
+const runListeners = new Set<(run: PipelineRun) => void>()
+
+export function onPipelineRun(listener: (run: PipelineRun) => void): () => void {
+  runListeners.add(listener)
+  return () => runListeners.delete(listener)
+}
+
+export const runningPipelineIds = (): string[] =>
+  [...runs.values()].filter((run) => run.status === 'running').map((run) => run.id)
+
 function persist(run: PipelineRun, save = true) {
+  runListeners.forEach((listener) => listener(run))
   emit('pipeline:update', JSON.parse(JSON.stringify(run)))
   if (save) writeJson('runs', [run, ...saved().filter((r) => r.id !== run.id)].slice(0, 30))
   if (save && run.status !== 'running' && !controllers.has(run.id)) runs.delete(run.id)

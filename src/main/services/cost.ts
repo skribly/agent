@@ -3,16 +3,20 @@
  * notifications and the optional daily rate of the European Central Bank.
  *
  * - currentPrices is the shipped table with the user's overrides from Settings, rebuilt only when they change.
- * - costSummary prices the use of this calendar month (a reader of its own, at most 31 days, kept for a minute)
- *   per agent and in total, in USD. A call made while a scan for other prices runs waits for it and prices again, so
- *   it never gets the answer for the old prices. Nothing runs on its own: the dashboard asks for it, and the tray asks after one
- *   of its own changes, only when a budget is set.
+ * - costSummary prices the use of this calendar month (a reader of its own, at most 31 days, kept for a minute and
+ *   never past midnight) per agent and in total, in USD. It reads only the agents whose history the person allowed.
+ *   A call made while a scan for other prices runs waits for it and prices again, so it never gets the answer for the
+ *   old prices. Nothing runs on its own: the dashboard asks for it, and the tray asks after one of its own changes,
+ *   only when a budget is set.
+ * - dayUse gives the tokens and the cost of today from the report the dashboard already keeps (usage.ts), so the tray
+ *   and the status bar show the same number. It never asks for consent and gives nothing for a day without use.
  * - checkBudgets raises one system notification per budget, threshold (80% and 100%, each switchable) and day or
  *   month; what was raised is remembered in budget-alerts.json so a restart does not repeat it. It never blocks.
  * - refreshEcbRates reads eurofxref-daily.xml (free, no key) through the network switch, at most every 12 hours and
  *   only while the option is on, and keeps the rates with their date in Settings.
  */
 import { Notification } from 'electron'
+import type { HarnessUse } from '@shared/harness'
 import type { CostSummary, CostTotals, Settings, UsageAgent } from '@shared/types'
 import {
   COST_AGENTS,
@@ -30,13 +34,15 @@ import {
   type BudgetScope,
   type PricedModel
 } from '@shared/cost'
-import { localDay } from '@shared/usage'
+import { usageRootsFor } from '@shared/history-consent'
+import { DEFAULT_KINDS, localDay, sumKinds } from '@shared/usage'
 import { emit } from '../bus'
 import { readJson, writeJson } from '../store'
+import { getHistoryConsent } from './history-consent'
 import { netFetch } from './network'
 import { getSettings, setSettings } from './settings'
 import { mt, uiLanguage } from './ui-language'
-import { UsageIndex } from './usage'
+import { UsageIndex, usageReport } from './usage'
 
 export const ECB_URL = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'
 const ECB_FRESH_MS = 12 * 3_600_000
@@ -65,15 +71,16 @@ const totals = (): CostTotals => ({ today: emptyCost(), month: emptyCost() })
 export async function costSummary(now = Date.now()): Promise<CostSummary> {
   const settings = getSettings()
   const table = currentPrices(settings)
-  const key = `${pricesKey}|${requestUsd(settings.cost)}`
+  const day = localDay(now)
+  const roots = usageRootsFor(getHistoryConsent())
+  const key = `${day}|${pricesKey}|${requestUsd(settings.cost)}|${JSON.stringify(roots)}`
   if (summary && summary.key === key && now - summary.at < SUMMARY_TTL_MS) return summary.value
   if (inflight?.key === key) return inflight.value
   const previous = inflight?.value
   const value = (async () => {
     await previous?.catch(() => undefined)
-    const day = localDay(now)
     const month = day.slice(0, 7)
-    const report = await monthIndex.scan({ days: Number(day.slice(8, 10)), now, prices: table })
+    const report = await monthIndex.scan({ days: Number(day.slice(8, 10)), now, prices: table, ...roots })
     const out: CostSummary = {
       day,
       month,
@@ -102,6 +109,18 @@ export async function costSummary(now = Date.now()): Promise<CostSummary> {
   })
   inflight = { key, value }
   return value
+}
+
+export async function dayUse(now = Date.now()): Promise<HarnessUse | undefined> {
+  const table = currentPrices()
+  const perRequest = requestUsd(getSettings().cost)
+  const report = await usageReport(table, usageRootsFor(getHistoryConsent()))
+  const today = report.days.find((d) => d.date === localDay(now, report.timeZone))
+  if (!today) return undefined
+  const tokens = today.rows.reduce((sum, row) => sum + sumKinds(row, DEFAULT_KINDS), 0)
+  const cost = emptyCost()
+  for (const row of today.rows) addCost(cost, rowCost(row, row.agent, row.model, table, perRequest))
+  return tokens > 0 || cost.total > 0 ? { tokens, usd: cost.total, unpriced: cost.unpriced } : undefined
 }
 
 const ALERTS_FILE = 'budget-alerts'
