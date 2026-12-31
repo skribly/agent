@@ -9,7 +9,7 @@
  * Nothing polls. A change sends one harness:changed, folded over FOLD_MS, and a window that is visible asks for the
  * state; a hidden one asks when it comes back. Asking also reads the use of today (dayUse in cost.ts, at most once a
  * minute, only agents whose history the person allowed) and sends another change when that number moved. Because the
- * use is up to a minute old, the end of a turn schedules one more change after SETTLE_MS. One timer waits for
+ * use is up to a minute old, one more change follows SETTLE_MS after the last turn that ended. One timer waits for
  * midnight, so yesterday's numbers do not stay on the screen.
  */
 import {
@@ -38,12 +38,14 @@ import { onSettingsChange } from './settings'
 const FILE = 'harness-day'
 const FOLD_MS = 250
 const SAVE_MS = 2000
-const SETTLE_MS = 61_000
+const USE_TTL_MS = 60_000
+const SETTLE_MS = USE_TTL_MS + 1000
 
 type StepStatus = PipelineRun['steps'][number]['status']
 
 let day: HarnessDay | undefined
 let use: { day: string; value: HarnessUse } | undefined
+let useRead = { day: '', at: 0 }
 const panes = new Map<string, PaneRun>()
 const steps = new Map<string, StepStatus>()
 const timers: Partial<Record<'fold' | 'save' | 'settle' | 'midnight', NodeJS.Timeout>> = {}
@@ -74,6 +76,8 @@ const changed = (): void => later('fold', FOLD_MS, () => emit('harness:changed',
 function mark(id: string, what: HarnessMark): void {
   day = markDay(current(), localDay(Date.now()), id, what)
   later('save', SAVE_MS, save)
+  clearTimeout(timers.settle)
+  timers.settle = undefined
   later('settle', SETTLE_MS, changed)
   changed()
 }
@@ -106,6 +110,9 @@ export function onRun(run: PipelineRun): void {
 }
 
 async function readUse(today: string): Promise<void> {
+  const now = Date.now()
+  if (useRead.day === today && now - useRead.at < USE_TTL_MS) return
+  useRead = { day: today, at: now }
   const value = await dayUse().catch(() => undefined)
   const next = value && { day: today, value }
   if (JSON.stringify(next) === JSON.stringify(use)) return
@@ -147,7 +154,10 @@ export function startHarness(): void {
     onChatRunningChange(changed),
     onChatTurn((chatId, failed) => mark(chatId, failed ? 'failed' : 'turn')),
     onPipelineRun(onRun),
-    onSettingsChange(changed)
+    onSettingsChange(() => {
+      useRead = { day: '', at: 0 }
+      changed()
+    })
   ]
   waitForMidnight()
 }

@@ -8646,7 +8646,7 @@ export const mockApi: Api = {
     const prices = effectivePrices(settings.cost.overrides)
     const cost = emptyCost()
     let tokens = 0
-    for (const row of usageBoardDemo(7).rows) {
+    for (const row of usageBoardDemo(30).rows) {
       if (row.date !== today) continue
       tokens += sumKinds(row, DEFAULT_KINDS)
       addCost(cost, rowCost(row, row.agent, row.model, prices, requestUsd(settings.cost)))

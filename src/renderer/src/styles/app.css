@@ -279,6 +279,18 @@ body {
   gap: 4px;
   font-weight: 600;
 }
+@media (max-width: 899px) {
+  .work-day-money {
+    display: none;
+  }
+  .work-day-budget > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 .work-day-budget.near {
   color: color-mix(in srgb, var(--warn) 82%, var(--fg));
 }
@@ -289,8 +301,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  width: min(296px, calc(100vw - 48px));
-  padding: 4px;
+  width: min(288px, calc(100vw - 72px));
+}
+.work-day-panel [role='dialog'] {
+  padding: 16px;
+}
+.work-day-panel [slot='title'] {
+  margin-bottom: 12px;
 }
 .work-day dl {
   display: flex;

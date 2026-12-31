@@ -60,7 +60,7 @@ function Fact({ name, value }: { name: string; value: string | number }) {
 }
 
 function DayUse({ state, tools, budget }: { state: HarnessState; tools: CostTools; budget?: DayBudget }) {
-  const consent = useApp((s) => normalizeHistoryConsent(s.settings?.historyConsent))
+  const consent = normalizeHistoryConsent(useApp((s) => s.settings?.historyConsent))
   const setView = useApp((s) => s.setView)
   const { use } = state
   const daily = tools.cost.budgets.total.daily
@@ -115,6 +115,7 @@ export function HarnessStatusBar() {
     <Popover
       title="Praca agentów dzisiaj"
       placement="top start"
+      className="work-day-panel"
       trigger={
         <Button variant="ghost" size="sm" className="work-day-button">
           <CircleDot size={13} aria-hidden="true" color={working ? 'var(--ok)' : undefined} />
@@ -122,13 +123,13 @@ export function HarnessStatusBar() {
             {working} pracuje · {waiting} czeka
           </span>
           {usd > 0 && (
-            <span>
-              {tools.money(usd)} <span>dziś</span>
+            <span className="work-day-money">
+              · {tools.money(usd)} <span>dziś</span>
             </span>
           )}
           {budget && budget.level !== 'ok' && (
             <span className={`work-day-budget ${budget.level}`}>
-              <TriangleAlert size={12} aria-hidden="true" /> {BUDGET_NOTE[budget.level]}
+              <TriangleAlert size={12} aria-hidden="true" /> <span>{BUDGET_NOTE[budget.level]}</span>
             </span>
           )}
           <ChevronUp size={12} aria-hidden="true" />
