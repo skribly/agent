@@ -30,6 +30,7 @@ import { isSubagentTool, subagentCall } from '@shared/subagents'
 import fs from 'node:fs'
 import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
+import { claimSession } from './native-sessions'
 import { listProjects } from './projects'
 import { sessionMcpFor } from './session-mcp'
 import { trackerEnv } from './trackers/env'
@@ -257,6 +258,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     else child.stdin.end()
     let text = ''
     let sessionId = opts.sessionId
+    let claimed = false
     let summary: Extract<ChatEvent, { t: 'done' }> = { t: 'done' }
     let pending = ''
     let stderr = ''
@@ -285,6 +287,9 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       pending = lines.pop() || ''
       for (const line of lines) {
         if (opts.watchId) workFeed.emit('line', opts.watchId, hide(line))
+        const own = claimed ? undefined : /"(?:session_id|thread_id)"\s*:\s*"([^"]+)"/.exec(line)
+        if (own) claimSession(own[1])
+        claimed ||= Boolean(own)
         const thread = /"thread_id"\s*:\s*"([^"]+)"/.exec(line)
         if (thread) sessionId = thread[1]
         handle(parseLine(line, hide))

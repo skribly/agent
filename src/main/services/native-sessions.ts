@@ -6,8 +6,9 @@
  * ~/.claude/projects/<cwd with every char outside [a-zA-Z0-9] replaced by "-">/<uuid>.jsonl and shortens very long paths
  * with a hash, so the folder is found by prefix. Codex keeps ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<uuid>.jsonl,
  * matched by cwd and time; its first line is `{type:"session_meta", payload:{id, cwd, ...}}` (older versions have the
- * fields at the top level). A failed folder read must never stop a terminal. sessionFile gives the file of a known
- * session, for the services that read it with the person's consent.
+ * fields at the top level). A failed folder read must never stop a terminal. A chat or a pipeline step in the same folder
+ * leaves a session file too, so a headless run claims its id (claimSession) and no terminal takes it. sessionFile gives
+ * the file of a known session, for the services that read it with the person's consent.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -156,10 +157,15 @@ export function sessionFile(agent: AgentId, cwd: string, id: string): string | u
 
 export const DISCOVERABLE: AgentId[] = ['claude', 'codex']
 
+const ownRuns = new Set<string>()
+
+export const claimSession = (id: string): void => void ownRuns.add(id)
+
 export function findSession(agent: AgentId, cwd: string, since: number, taken: Set<string>): string | undefined {
   try {
-    if (agent === 'claude') return findClaudeSession(cwd, since, taken)
-    if (agent === 'codex') return findCodexSession(cwd, since, taken)
+    const others = new Set([...taken, ...ownRuns])
+    if (agent === 'claude') return findClaudeSession(cwd, since, others)
+    if (agent === 'codex') return findCodexSession(cwd, since, others)
   } catch {}
   return undefined
 }

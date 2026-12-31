@@ -1,6 +1,6 @@
 /*
  * A headless run with a watchId tells the watch over sessions when it starts and ends, and hands over the lines of its
- * stream with the secrets hidden; a run without one says nothing. The child process, agents and projects are stand-ins.
+ * stream with the secrets hidden; a run without one says nothing. Every run claims its session file. The child process, agents and projects are stand-ins.
  */
 import { EventEmitter } from 'node:events'
 import os from 'node:os'
@@ -20,7 +20,7 @@ vi.mock('node:child_process', async (load) => ({
     })
     setImmediate(() => {
       child.emit('spawn')
-      child.stdout.write('{"type":"tool_call","key":"secret"}\n{"half":')
+      child.stdout.write('{"type":"system","session_id":"own-1","key":"secret"}\n{"half":')
       setImmediate(() => child.emit('close', 0))
     })
     return child
@@ -30,6 +30,8 @@ vi.mock('../src/main/services/agents', async (load) => ({
   ...(await load<typeof Agents>()),
   agentPath: () => '/bin/agent'
 }))
+const claimSession = vi.hoisted(() => vi.fn<(id: string) => void>())
+vi.mock('../src/main/services/native-sessions', async (load) => ({ ...(await load<object>()), claimSession }))
 vi.mock('electron', () => ({ app: { getPath: () => os.tmpdir() } }))
 vi.mock('../src/main/services/projects', () => ({ listProjects: () => [] }))
 vi.mock('../src/main/services/trackers/env', () => ({ trackerEnv: async () => ({}) }))
@@ -59,13 +61,15 @@ it('tells the start, each whole line and the end of a watched run', async () => 
   await runHeadless({ ...run, watchId: 'chat' })
   expect(all).toEqual([
     ['start', 'chat', os.tmpdir()],
-    ['line', 'chat', '{"type":"tool_call","key":"***"}'],
+    ['line', 'chat', '{"type":"system","session_id":"own-1","key":"***"}'],
     ['end', 'chat']
   ])
 })
 
-it('says nothing about any other run', async () => {
+it('says nothing about any other run, but claims its session file too', async () => {
   const all = heard()
+  claimSession.mockClear()
   await runHeadless(run)
   expect(all).toEqual([])
+  expect(claimSession).toHaveBeenCalledExactlyOnceWith('own-1')
 })

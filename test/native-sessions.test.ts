@@ -8,9 +8,11 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  claimSession,
   claudeProjectKey,
   findClaudeSession,
   findCodexSession,
+  findSession,
   parseCodexMeta,
   sessionFile
 } from '../src/main/services/native-sessions'
@@ -54,6 +56,14 @@ describe('Claude Code', () => {
     expect(findClaudeSession('/repo/app', since, new Set([A]))).toBeUndefined()
     expect(findClaudeSession('/repo/app', Date.now() + 60_000, new Set())).toBeUndefined()
     expect(findClaudeSession('/repo/other', since, new Set())).toBeUndefined()
+  })
+
+  it('a chat in the same folder does not give its session to a terminal', () => {
+    const since = Date.now() - 1000
+    write('.claude', 'projects', claudeProjectKey('/repo/app'), `${B}.jsonl`)
+    expect(findSession('claude', '/repo/app', since, new Set())).toBe(B)
+    claimSession(B)
+    expect(findSession('claude', '/repo/app', since, new Set())).toBeUndefined()
   })
 })
 
