@@ -389,7 +389,7 @@ function discover(s: Session): void {
   const taken = new Set(
     [...sessions.values()].flatMap((o) => (o !== s && o.info.agentSession ? [o.info.agentSession] : []))
   )
-  const found = findSession(agent, s.info.cwd, s.agentSince, taken)
+  const found = findSession(agent, s.info.cwd, s.agentSince, taken, s.info.agentSession ? 'last' : 'first')
   if (found && found !== s.info.agentSession) {
     s.info.agentSession = found
     noteTask(s.info)

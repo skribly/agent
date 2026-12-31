@@ -58,6 +58,17 @@ describe('Claude Code', () => {
     expect(findClaudeSession('/repo/other', since, new Set())).toBeUndefined()
   })
 
+  it('two terminals started together in one folder keep their own sessions', async () => {
+    const since = Date.now() - 1000
+    const folder = ['.claude', 'projects', claudeProjectKey('/repo/app')]
+    write(...folder, `${A}.jsonl`)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    write(...folder, `${B}.jsonl`)
+    expect(findSession('claude', '/repo/app', since, new Set(), 'first')).toBe(A)
+    expect(findSession('claude', '/repo/app', since, new Set([A]), 'first')).toBe(B)
+    expect(findSession('claude', '/repo/app', since, new Set(), 'last')).toBe(B)
+  })
+
   it('a chat in the same folder does not give its session to a terminal', () => {
     const since = Date.now() - 1000
     write('.claude', 'projects', claudeProjectKey('/repo/app'), `${B}.jsonl`)
