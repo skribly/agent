@@ -40,6 +40,7 @@ import {
 } from 'lucide-react'
 import { parseQuestion, type WaitingPipelineQuestion } from '@shared/pipeline-questions'
 import { groupByLabel, matchesLabel, pipelineItemKey } from '@shared/labels'
+import { pipelineWorkId } from '@shared/pipeline-writers'
 import { filterRuns, parseSubject, parseTags, subjectLabel, type RunSubjectKind } from '@shared/run-links'
 import type { AppSchedule, ScheduleActionKind, ScheduleTriggerKind } from '@shared/app-schedule'
 import { scheduleExamples, type ScheduleExample } from '@shared/schedule-examples'
@@ -83,11 +84,10 @@ import {
   setStepRect,
   type Rect
 } from '@shared/pipeline-layout'
-import { pipelineWorkId } from '@shared/pipeline-writers'
-import { ParallelWriters } from '../components/ParallelWriters'
-import { SessionWarningBar, SessionWarningMark } from '../components/SessionWarnings'
 import { AgentAvatar, AGENT_NAMES, Choice, Empty, Markdown, Modal, Spinner } from '../components/ui'
 import { api, on } from '../lib/api'
+import { ParallelWriters } from '../components/ParallelWriters'
+import { SessionWarningBar, SessionWarningMark } from '../components/SessionWarnings'
 import { ago } from '../lib/format'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'

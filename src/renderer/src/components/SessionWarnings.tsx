@@ -1,6 +1,7 @@
 /*
  * The warnings about an agent session: another session changes the same files at the same time, or the agent keeps
- * running a command that keeps failing. A step of a pipeline counts as a session too.
+ * running a command that keeps failing. A step of a pipeline counts as a session too: it opens in the Pipelines view,
+ * and stopping it stops its run.
  *
  * SessionWarningBar sits above the message field of a pane, a chat and a session window. It names the files and the other
  * session with a way to open it, or the command with an offer to stop the agent, which goes first when there are both.
@@ -23,6 +24,7 @@ import {
   openSessionPane,
   putAway,
   stopAgent,
+  stopPipelineOf,
   titleOfSession,
   useSessionWarnings
 } from '../store/session-warnings'
@@ -69,7 +71,7 @@ export function SessionWarningBar({ id, alone }: { id: string; alone?: boolean }
           </code>
         </div>
         <div className="row approval-actions">
-          <Button size="sm" onPress={() => stopAgent(id)}>
+          <Button size="sm" onPress={() => (pipelineWorkOf(id) ? stopPipelineOf(id) : stopAgent(id))}>
             {pipelineWorkOf(id) ? 'Zatrzymaj potok' : 'Zatrzymaj agenta'}
           </Button>
           <Button size="sm" variant="outline" onPress={() => void putAway(id, 'retry')}>

@@ -1,9 +1,8 @@
 /*
  * The warnings of the watch over sessions (src/main/services/session-watch.ts) in a window: the current list, how to
  * put one away and how to stop the agent it is about. The list comes as the session:warnings event and is asked for once
- * when the window opens. Opening the other session also moves the keyboard to its message field; a step of a pipeline
- * opens in the Pipelines view. Stopping ends the turn the agent is in, the session stays open: Esc in a terminal, a
- * cancelled turn over ACP, the stop of a chat. For a step of a pipeline it stops the run.
+ * when the window opens. Opening the other session also moves the keyboard to its message field. Stopping ends the turn the agent is in, the session stays open: Esc in a terminal, a cancelled
+ * turn over ACP, the stop of a chat.
  */
 import { create } from 'zustand'
 import { pipelineWorkOf } from '@shared/pipeline-writers'
@@ -44,24 +43,24 @@ export const titleOfSession = (id: string): string | undefined =>
   useSessionWarnings.getState().warnings[id]?.title
 
 export function openSessionPane(id: string): void {
-  const pipelineWork = pipelineWorkOf(id)
-  if (pipelineWork) {
-    useApp.getState().set({ view: 'pipelines', focusPipelineWork: pipelineWork })
+  const step = pipelineWorkOf(id)
+  if (step) {
+    useApp.getState().set({ view: 'pipelines', focusPipelineWork: step })
     return
   }
   useApp.getState().set({ view: 'agents', focusTerminal: id })
   setTimeout(() => document.querySelector<HTMLElement>(`[data-pane="${CSS.escape(id)}"] textarea`)?.focus(), 80)
 }
 
+export function stopPipelineOf(id: string): void {
+  const step = pipelineWorkOf(id)
+  if (step) void attempt(() => api.pipelineStop(step.runId))
+}
+
 export const putAway = (id: string, kind: WarningKind): Promise<unknown> =>
   attempt(() => api.sessionWarningDismiss(id, kind))
 
 export function stopAgent(id: string): void {
-  const pipelineWork = pipelineWorkOf(id)
-  if (pipelineWork) {
-    void attempt(() => api.pipelineStop(pipelineWork.runId))
-    return
-  }
   if (useChats.getState().chats.some((chat) => chat.id === id)) {
     useChats.getState().stop(id)
     return
