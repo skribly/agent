@@ -145,7 +145,7 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
 
   const lists = () => [list.current, leftList.current]
   const buttons = (): HTMLButtonElement[] =>
-    lists().flatMap((ul) => [...(ul?.querySelectorAll<HTMLButtonElement>('button.inbox-open') ?? [])])
+    lists().flatMap((ul) => Array.from(ul?.querySelectorAll<HTMLButtonElement>('button.inbox-open') ?? []))
   useEffect(() => {
     if (lists().some((ul) => ul?.contains(document.activeElement))) return
     const all = buttons()
