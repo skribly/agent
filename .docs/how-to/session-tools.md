@@ -26,8 +26,8 @@ history and the remote view, and it takes no messages until you restore it.
    beside a conversation in the list of the agent panel, or run **Move the current session to the archive** from the
    command palette. When the agent still works, the app asks first, because archiving stops it.
 2. **Session archive** at the bottom of the sidebar (or in the command palette) opens the archive in place of the panes,
-   with a search by title, agent, folder and project. Press a chat to read it; `Esc` goes back.
-3. **Restore** opens the session where it was, with its pin, snooze, group and label. The bin deletes it from the archive
+   with a search by title, agent, folder, project and note. Press a chat to read it; `Esc` goes back.
+3. **Restore** opens the session where it was, with its pin, snooze, group, label and note. The bin deletes it from the archive
    after a confirmation.
 
 - A chat stays in `chats.json` with its messages. A chat of the agent panel whose project was removed opens in the
@@ -85,6 +85,15 @@ The session moves from its project to the group, above the projects. The header 
 the whole group, settle it (with the same trusted settle command as for one session), rename it or take it apart. Taking
 a group apart closes nothing: its sessions go back under their projects. A group ends with its last session, and it is
 kept in `session-park.json` too.
+
+## Write a note on a session
+
+1. In the sidebar of the Agents view, point at a session and press **Session label and note**.
+2. Write why something was done, or what the session waits for (up to 500 characters), and press **Save the note**.
+
+The row then shows a note sign; hover over it to read the note, or open the same menu to change or delete it. The note
+goes with the session to the [archive](#archive-a-session), which shows it and searches it. It is kept in
+`session-park.json`, is not sent to the agent, and API keys of a known shape are masked before it is saved.
 
 ## Order sessions by hand
 

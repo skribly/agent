@@ -4899,7 +4899,7 @@
   "Odpowiedz": "Répondre",
   "Odpowiadasz na": "En réponse à",
   "Anuluj odpowiedź": "Annuler la réponse",
-  "Etykieta sesji": "Étiquette de session",
+  "Etykieta i notatka sesji": "Étiquette et note de la session",
   "Usuń etykietę": "Retirer l'étiquette",
   "Filtruj sesje według etykiety": "Filtrer les sessions par étiquette",
   "Zapisz jako…": "Enregistrer sous…",
@@ -4971,5 +4971,8 @@
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "Il n’y a encore rien à enregistrer dans cette conversation.",
   "Niepoprawne dane czatu.": "Données de discussion non valides.",
   "Zakładka": "Signet",
-  "Zakładki w rozmowie": "Signets de la conversation"
+  "Zakładki w rozmowie": "Signets de la conversation",
+  "Notatka sesji": "Note sur la session",
+  "Usuń notatkę": "Supprimer la note",
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Pourquoi quelque chose a été fait, ce que la session attend…"
 }

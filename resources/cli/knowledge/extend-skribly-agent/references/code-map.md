@@ -527,6 +527,7 @@ Shared React components.
 - `SessionGroups.tsx`: Named groups of agent sessions in the sidebar of the Agents view, above the projects.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
 - `SessionLabels.tsx`: Labels of agent sessions in the sidebar of the Agents view.
+- `SessionNote.tsx`: The note on an agent session in the sidebar of the Agents view: why something was done or what the session waits for.
 - `SessionOrder.tsx`: The order of the sessions in the sidebar of the Agents view, set by hand (rules in src/shared/session-order.ts).
 - `SessionParkAlarms.tsx`: When a timed snooze ends, refresh the attention inbox so the session is listed again without a click.
 - `SessionParkControls.tsx`: Pin and snooze controls for one agent session, used on the session list and the overview cards.

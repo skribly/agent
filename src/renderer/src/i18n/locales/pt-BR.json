@@ -4899,7 +4899,7 @@
   "Odpowiedz": "Responder",
   "Odpowiadasz na": "Respondendo a",
   "Anuluj odpowiedź": "Cancelar a resposta",
-  "Etykieta sesji": "Rótulo da sessão",
+  "Etykieta i notatka sesji": "Rótulo e nota da sessão",
   "Usuń etykietę": "Remover rótulo",
   "Filtruj sesje według etykiety": "Filtrar sessões por rótulo",
   "Zapisz jako…": "Salvar como…",
@@ -4971,5 +4971,8 @@
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "Ainda não há nada para salvar nesta conversa.",
   "Niepoprawne dane czatu.": "Dados do chat inválidos.",
   "Zakładka": "Marcador",
-  "Zakładki w rozmowie": "Marcadores da conversa"
+  "Zakładki w rozmowie": "Marcadores da conversa",
+  "Notatka sesji": "Nota da sessão",
+  "Usuń notatkę": "Excluir a nota",
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Por que algo foi feito, o que a sessão espera…"
 }

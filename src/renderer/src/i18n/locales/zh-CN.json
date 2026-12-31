@@ -4899,7 +4899,7 @@
   "Odpowiedz": "回复",
   "Odpowiadasz na": "回复",
   "Anuluj odpowiedź": "取消回复",
-  "Etykieta sesji": "会话标签",
+  "Etykieta i notatka sesji": "会话标签和备注",
   "Usuń etykietę": "移除标签",
   "Filtruj sesje według etykiety": "按标签筛选会话",
   "Zapisz jako…": "另存为…",
@@ -4971,5 +4971,8 @@
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "此对话中还没有可保存的内容。",
   "Niepoprawne dane czatu.": "聊天数据无效。",
   "Zakładka": "书签",
-  "Zakładki w rozmowie": "对话中的书签"
+  "Zakładki w rozmowie": "对话中的书签",
+  "Notatka sesji": "会话备注",
+  "Usuń notatkę": "删除备注",
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "为什么这样做、会话在等什么…"
 }

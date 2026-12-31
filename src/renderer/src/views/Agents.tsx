@@ -65,6 +65,7 @@ import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionP
 import { SessionStarts } from '../components/SessionStarts'
 import { SeveralModels } from '../components/SeveralModels'
 import { SessionGroupMenu, SessionGroups } from '../components/SessionGroups'
+import { SessionNoteMark } from '../components/SessionNote'
 import { SessionLabelBadge, SessionLabelFilter, SessionLabelMenu } from '../components/SessionLabels'
 import { canMarkUnread, isUnread, releaseUnread, setUnread } from '../lib/unread'
 import { activeLabel, isAway, isSettled, sortByParkThen } from '@shared/session-park'
@@ -1501,6 +1502,7 @@ export default function Agents() {
         {i.label}
       </span>
       <SessionLabelBadge id={i.id} />
+      <SessionNoteMark id={i.id} />
       <SnoozeBadge id={i.id} />
       <SessionLabelMenu id={i.id} onMove={() => setPeek(undefined)} />
       <SessionGroupMenu id={i.id} onMove={() => setPeek(undefined)}>
