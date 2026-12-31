@@ -127,3 +127,11 @@ export function summarizeHarnessHealth(
     budget
   }
 }
+
+export function formatHarnessHealthLine(health: HarnessHealthSummary, locale: 'pl' | 'en' = 'en'): string {
+  const tag = `[${health.status.toUpperCase()}]`
+  if (locale === 'pl') {
+    return `${tag} Harness: aktywni ${health.runningCount} · czeka ${health.waitingCount} · konflikty ${health.conflictCount} · budzet ${health.budget.utilizationPct}%`
+  }
+  return `${tag} Harness: running ${health.runningCount} · waiting ${health.waitingCount} · conflicts ${health.conflictCount} · budget ${health.budget.utilizationPct}%`
+}

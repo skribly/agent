@@ -4,7 +4,11 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { evaluateHarnessBudgetGuard, summarizeHarnessHealth } from '../src/main/services/harness-budget-guard'
+import {
+  evaluateHarnessBudgetGuard,
+  formatHarnessHealthLine,
+  summarizeHarnessHealth
+} from '../src/main/services/harness-budget-guard'
 
 describe('evaluateHarnessBudgetGuard', () => {
   it('allows under budget, warns at 80%+, and blocks when projected spend hits 100%', () => {
@@ -50,5 +54,11 @@ describe('evaluateHarnessBudgetGuard', () => {
     expect(health.status).toBe('blocked')
     expect(health.canStartSession).toBe(false)
     expect(health.conflictCount).toBe(1)
+    expect(formatHarnessHealthLine(health, 'pl')).toBe(
+      '[BLOCKED] Harness: aktywni 1 · czeka 0 · konflikty 1 · budzet 20%'
+    )
+    expect(formatHarnessHealthLine(health, 'en')).toBe(
+      '[BLOCKED] Harness: running 1 · waiting 0 · conflicts 1 · budget 20%'
+    )
   })
 })
