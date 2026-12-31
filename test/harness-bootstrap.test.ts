@@ -5,11 +5,12 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import { createHarnessBootstrap } from '../src/main/services/harness-bootstrap'
+import type { TrackerSyncedSession } from '../src/main/services/harness-tracker-sync'
 import type { HarnessStatusViewModel } from '../src/shared/harness-status-view'
 
 describe('createHarnessBootstrap', () => {
   it('pushes live status views, syncs Tracker issues, builds digests, and stops on dispose', () => {
-    const pushSession = vi.fn()
+    const pushSession = vi.fn<(payload: TrackerSyncedSession) => void>()
     const statuses: HarnessStatusViewModel[] = []
 
     const controller = createHarnessBootstrap({
