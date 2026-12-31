@@ -1038,7 +1038,6 @@ export default function Pipelines() {
               >
                 <div className="col grow" style={{ gap: 6 }}>
                   <Input
-                    className="grow"
                     placeholder="Cel, np. „Dodaj eksport raportu do CSV z filtrami jak w widoku tabeli”"
                     value={goal}
                     onChange={(e) => setGoal(e.target.value)}

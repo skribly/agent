@@ -66,7 +66,7 @@ export function PromptCostNotice({
     price
   })
   return (
-    <div className={estimate ? `cost-notice${estimate.overflow ? ' warn' : ''}` : undefined}>
+    <div className={estimate ? `cost-notice${estimate.overflow ? ' warn' : ''}` : 'cost-notice-idle'}>
       <output className="sr-only">{estimate ? <span>Duży prompt</span> : null}</output>
       {estimate && (
         <>

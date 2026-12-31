@@ -3339,6 +3339,9 @@ html.sk-a11y-font body {
   max-height: 180px;
   resize: none;
 }
+.cost-notice-idle {
+  display: contents;
+}
 .cost-notice {
   display: flex;
   align-items: flex-start;
@@ -3348,6 +3351,7 @@ html.sk-a11y-font body {
   border-radius: 8px;
   background: var(--panel);
   font-size: 12px;
+  margin-bottom: 4px;
 }
 .cost-notice.warn {
   border-color: color-mix(in srgb, var(--warn) 55%, var(--border));
@@ -3372,6 +3376,10 @@ html.sk-a11y-font body {
 }
 .cost-notice-line {
   font-size: 12px;
+}
+.cost-notice .num,
+.cost-notice-line .num {
+  white-space: normal;
 }
 .cost-notice .cost-btn.cost-btn,
 .cost-notice-line .cost-btn.cost-btn {

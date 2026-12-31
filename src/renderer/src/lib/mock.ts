@@ -7493,6 +7493,7 @@ export const mockApi: Api = {
     const emit = (event: ChatEvent) => alive() && emitLocal('chat:event', { chatId: opts.chatId, event })
     const reply = chatReply(opts.text, opts.agent, opts.cwd)
     await delay(600)
+    if (opts.agent === 'claude') emit({ t: 'init', model: opts.model || 'claude-opus-5' })
     const stream = async (parts: string[], base: number, spread: number): Promise<boolean> => {
       if (!parts.length) return true
       if (!alive()) return false
@@ -7508,7 +7509,8 @@ export const mockApi: Api = {
     emit({
       t: 'done',
       sessionId: opts.sessionId || sessionId(),
-      cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined
+      cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined,
+      ...(opts.agent === 'claude' ? { tokens: 38_400, contextWindow: 200_000 } : {})
     })
   },
   async chatSecrets() {
