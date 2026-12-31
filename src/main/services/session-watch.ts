@@ -11,7 +11,7 @@
  * Nothing polls. The session file of a working pane is read READ_MS after the pane printed something, only while a window
  * is shown, and once more when the turn stops. Work that goes on within SAME_TURN_MS of its end is the same turn, because
  * a screen can look idle for a moment. A warning the person put away stays away for that file or command until the next
- * turn. The state goes out as session:warnings only when it changed; a failing command in a session nobody looks at also
+ * turn. The state goes out as session:warnings only when it changed; a failing command in a pane nobody looks at also
  * raises a quiet notification. Two terminals of one agent in one folder can be told apart only by their screens, so there
  * a failing command is reported only for the terminal that shows it: the offer to stop must not name the wrong agent.
  * The watch never stops an agent by itself: interruptPane runs when the person asks.

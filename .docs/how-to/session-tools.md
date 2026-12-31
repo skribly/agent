@@ -222,8 +222,9 @@ gets a triangle in the sidebar, and a message with **Show** appears when you are
   files away in both sessions; another shared file warns again. Sessions in separate worktrees never share a file.
 - **The agent keeps repeating a command that fails.** The same command failed three times in a row with no file changed
   between, or six times in one turn in spite of the changes. **Stop the agent** ends the turn and leaves the session open
-  (Esc in a terminal). **Let it go on** puts the warning away for this command until the next turn. A session that is not
-  on the screen also raises a system notification, with the same switches as a session that waits for a decision.
+  (Esc in a terminal). **Let it go on** puts the warning away for this command until the next turn. A terminal or ACP
+  session that is not on the screen also raises a system notification, with the same switches as a session that waits
+  for a decision.
 
 The app never stops an agent by itself.
 
