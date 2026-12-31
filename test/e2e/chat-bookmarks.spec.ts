@@ -68,7 +68,7 @@ test('a bookmarked answer is found again after a restart', async () => {
   await mark.click()
   await expect(mark).toHaveAttribute('aria-pressed', 'true')
   await expect(list(launched.page)).toHaveText('1')
-  await expect.poll(saved).toContain('"bookmark":true')
+  await expect.poll(saved).toMatch(/"bookmark": *true/)
 
   const chats = saved()
   await launched.close()
