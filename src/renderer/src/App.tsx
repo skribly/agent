@@ -51,6 +51,7 @@ import { DockerStatus } from './components/DockerStatus'
 import { HandoffQueueBar } from './components/HandoffQueueBar'
 import { HarnessBudgetBanner } from './components/HarnessBudgetBanner'
 import { HarnessDigestCard } from './components/HarnessDigestCard'
+import { HarnessHealthPill } from './components/HarnessHealthPill'
 import { HarnessStatusBar } from './components/HarnessStatusBar'
 import { createPreloadHarnessClient } from './lib/harness-preload-client'
 import { usePendingHandoffs } from './lib/use-pending-handoffs'
@@ -230,6 +231,7 @@ function StatusBar() {
         locale={uiLanguage === 'pl' ? 'pl' : 'en'}
         client={harnessClient}
       />
+      <HarnessHealthPill locale={uiLanguage === 'pl' ? 'pl' : 'en'} client={harnessClient} />
       <HarnessBudgetBanner locale={uiLanguage === 'pl' ? 'pl' : 'en'} client={harnessClient} />
       <HandoffQueueBar items={pendingHandoffs} locale={uiLanguage === 'pl' ? 'pl' : 'en'} />
       <HarnessDigestCard date={digestDate} locale={uiLanguage === 'pl' ? 'pl' : 'en'} client={harnessClient} />
