@@ -23,7 +23,7 @@ describe('useHarnessStatus', () => {
     const html = renderToStaticMarkup(createElement(Probe, { client: null }))
     expect(html).toContain('data-tone="warning"')
     expect(html).toContain('Aktywne: 2')
-    expect(html).toContain('Czekaja: 1')
+    expect(html).toContain('Czekają: 1')
   })
 
   it('accepts a typed HarnessRendererClient without throwing during SSR', () => {

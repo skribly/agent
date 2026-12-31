@@ -25,7 +25,7 @@ describe('HarnessStatusBar', () => {
 
     expect(html).toContain('data-tone="danger"')
     expect(html).toContain('Aktywne: 3')
-    expect(html).toContain('Czekaja: 1')
+    expect(html).toContain('Czekają: 1')
     expect(html).toContain('Konflikty: 2')
     expect(html).toContain('$4.20 (84%)')
   })

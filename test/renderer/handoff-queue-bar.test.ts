@@ -22,7 +22,7 @@ describe('HandoffQueueBar', () => {
       })
     )
 
-    expect(html).toContain('Kolejka handoffow (2)')
+    expect(html).toContain('Kolejka przekazań (2)')
     expect(html).toContain('codex')
     expect(html).toContain('SKR-88')
     expect(html).toContain('dowolny')

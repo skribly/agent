@@ -56,7 +56,7 @@ describe('evaluateHarnessBudgetGuard', () => {
     expect(health.canStartSession).toBe(false)
     expect(health.conflictCount).toBe(1)
     expect(formatHarnessHealthLine(health, 'pl')).toBe(
-      '[BLOCKED] Harness: aktywni 1 · czeka 0 · konflikty 1 · budzet 20%'
+      '[BLOCKED] Harness: aktywni 1 · czeka 0 · konflikty 1 · budżet 20%'
     )
     expect(formatHarnessHealthLine(health, 'en')).toBe(
       '[BLOCKED] Harness: running 1 · waiting 0 · conflicts 1 · budget 20%'

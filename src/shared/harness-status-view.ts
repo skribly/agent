@@ -37,7 +37,7 @@ export function buildHarnessStatusView(input: HarnessStatusInput, locale: 'pl' |
     pills.push({
       id: 'waiting',
       tone: 'warning',
-      label: isPl ? `Czekaja: ${input.waitingCount}` : `Waiting: ${input.waitingCount}`
+      label: isPl ? `Czekają: ${input.waitingCount}` : `Waiting: ${input.waitingCount}`
     })
   }
 

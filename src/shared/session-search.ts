@@ -1,5 +1,5 @@
 /*
- * Provides full-text and semantic token/trigram search across the message text
+ * Searches the message text by exact phrase, words and trigrams, across the messages
  * of every stored agent session, returning ranked sessions with matched snippets.
  */
 
@@ -23,7 +23,7 @@ export interface SessionSearchMatch {
   sessionId: string
   title: string
   score: number
-  matchKind: 'exact' | 'semantic'
+  matchKind: 'exact' | 'similar'
   messageId: string
   role: SearchableMessage['role']
   snippet: string
@@ -154,7 +154,7 @@ export function searchSessionMessages(
           sessionId: session.id,
           title: session.title,
           score,
-          matchKind: exactHit ? 'exact' : 'semantic',
+          matchKind: exactHit ? 'exact' : 'similar',
           messageId: message.id,
           role: message.role,
           snippet: buildSnippet(message.text, matchedTerms[0] ?? query),

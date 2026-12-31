@@ -29,7 +29,7 @@ describe('harness-digest', () => {
     expect(report.totalTokens).toBe(4300)
     expect(report.totalCostUsd).toBe(0.04)
     expect(report.linkedIssues).toEqual(['TRK-10', 'TRK-12'])
-    expect(report.markdown).toContain('# Raport dzienny agentow — 2026-12-31')
+    expect(report.markdown).toContain('# Raport dzienny agentów — 2026-12-31')
     expect(report.markdown).toContain('TRK-10, TRK-12')
   })
 })

@@ -14,7 +14,7 @@ export interface HandoffBarItem {
 export function HandoffQueueBar({ items, locale = 'en' }: { items: readonly HandoffBarItem[]; locale?: 'pl' | 'en' }) {
   if (items.length === 0) return null
   const isPl = locale === 'pl'
-  const heading = isPl ? `Kolejka handoffow (${items.length})` : `Handoff queue (${items.length})`
+  const heading = isPl ? `Kolejka przekazań (${items.length})` : `Handoff queue (${items.length})`
 
   return (
     <output aria-label={heading} className="harness-handoff-bar" data-count={items.length}>

@@ -26,10 +26,10 @@ export function HarnessBudgetBanner({
   const label =
     decision.level === 'blocked'
       ? isPl
-        ? `Budzet dzienny zablokowany (${decision.utilizationPct}%)`
+        ? `Budżet dzienny zablokowany (${decision.utilizationPct}%)`
         : `Daily budget blocked (${decision.utilizationPct}%)`
       : isPl
-        ? `Ostrzezenie budzetu (${decision.utilizationPct}%)`
+        ? `Ostrzeżenie budżetu (${decision.utilizationPct}%)`
         : `Budget warning (${decision.utilizationPct}%)`
 
   return (

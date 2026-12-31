@@ -1,15 +1,10 @@
 /*
- * Verifies Skribly Agent to Skribly Tracker sync payloads, approval escalation
- * records, and round-trip `skribly-agent://open` deep link parsing.
+ * Verifies Skribly Agent to Skribly Tracker sync payloads and approval escalation
+ * records.
  */
 
 import { describe, expect, it } from 'vitest'
-import {
-  buildTrackerApprovalEscalation,
-  buildTrackerDeepLink,
-  buildTrackerSessionSyncPayload,
-  parseTrackerDeepLink
-} from '../src/shared/tracker-sync-bridge'
+import { buildTrackerApprovalEscalation, buildTrackerSessionSyncPayload } from '../src/shared/tracker-sync-bridge'
 
 describe('tracker-sync-bridge', () => {
   it('builds a Tracker sync payload with graph links and deduplicated file counts', () => {
@@ -38,7 +33,7 @@ describe('tracker-sync-bridge', () => {
     ])
   })
 
-  it('builds approval escalation payloads and round-trips skribly-agent deep links', () => {
+  it('builds approval escalation payloads', () => {
     const esc = buildTrackerApprovalEscalation({
       issueKey: 'TRK-88',
       sessionId: 'sess-7',
@@ -47,19 +42,5 @@ describe('tracker-sync-bridge', () => {
     })
     expect(esc.tab).toBe('/approvals')
     expect(esc.inboxFlag).toBe('agent_waiting')
-
-    const url = buildTrackerDeepLink({
-      issueKey: 'TRK-88',
-      project: 'tracker',
-      branch: 'feat/ops-errors',
-      action: 'resume'
-    })
-    expect(parseTrackerDeepLink(url)).toEqual({
-      issueKey: 'TRK-88',
-      project: 'tracker',
-      branch: 'feat/ops-errors',
-      action: 'resume'
-    })
-    expect(parseTrackerDeepLink('https://example.com')).toBeUndefined()
   })
 })

@@ -1,6 +1,6 @@
 /*
- * Verifies exact and semantic token/trigram search across all stored sessions'
- * message bodies, ranking exact matches above semantic matches.
+ * Verifies exact and word/trigram search across all stored sessions'
+ * message bodies, ranking exact matches above similar matches.
  */
 
 import { describe, expect, it } from 'vitest'
@@ -37,12 +37,12 @@ describe('session-search', () => {
     expect(results[0].snippet).toContain('statement timeout')
   })
 
-  it('finds semantic matches by related problem description tokens and trigrams', () => {
+  it('finds similar matches by related problem description tokens and trigrams', () => {
     const results = searchSessionMessages(sessions, 'postgres pool overload')
 
     expect(results.length).toBeGreaterThanOrEqual(1)
     expect(results[0].sessionId).toBe('s1')
-    expect(results[0].matchKind).toBe('semantic')
+    expect(results[0].matchKind).toBe('similar')
   })
 
   it('returns an empty list for blank queries', () => {

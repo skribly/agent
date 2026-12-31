@@ -23,7 +23,7 @@ export function HarnessDigestCard({
   if (!report) return null
 
   const isPl = locale === 'pl'
-  const heading = isPl ? `Raport dzienny agentow (${report.date})` : `Daily agent digest (${report.date})`
+  const heading = isPl ? `Raport dzienny agentów (${report.date})` : `Daily agent digest (${report.date})`
 
   return (
     <details className="harness-digest-card" data-conflicts={report.conflictCount}>
@@ -31,7 +31,7 @@ export function HarnessDigestCard({
         <strong>{heading}</strong>
         <span>
           {' '}
-          · {isPl ? `Ukonczone: ${report.finished}` : `Finished: ${report.finished}`} · $
+          · {isPl ? `Ukończone: ${report.finished}` : `Finished: ${report.finished}`} · $
           {report.totalCostUsd.toFixed(2)}
         </span>
       </summary>

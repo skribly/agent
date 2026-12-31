@@ -26,15 +26,15 @@ describe('HarnessDigestCard', () => {
           totalCostUsd: 1.75,
           conflictCount: 0,
           linkedIssues: ['SKR-10', 'SKR-11'],
-          markdown: '# Raport dzienny agentow — 2026-12-31'
+          markdown: '# Raport dzienny agentów — 2026-12-31'
         }
       })
     )
 
-    expect(html).toContain('Raport dzienny agentow (2026-12-31)')
-    expect(html).toContain('Ukonczone: 4')
+    expect(html).toContain('Raport dzienny agentów (2026-12-31)')
+    expect(html).toContain('Ukończone: 4')
     expect(html).toContain('$1.75')
     expect(html).toContain('SKR-10, SKR-11')
-    expect(html).toContain('# Raport dzienny agentow — 2026-12-31')
+    expect(html).toContain('# Raport dzienny agentów — 2026-12-31')
   })
 })

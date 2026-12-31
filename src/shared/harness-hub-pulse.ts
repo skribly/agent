@@ -36,15 +36,15 @@ export function buildAgentHubPulseCard(
   const caption =
     conflicts > 0
       ? isPl
-        ? `Konflikty plikow agentow: ${conflicts}`
+        ? `Konflikty plików agentów: ${conflicts}`
         : `Agent file conflicts: ${conflicts}`
       : budgetExceeded
         ? isPl
-          ? `Budzet dzienny przekroczony (${pct}%)`
+          ? `Budżet dzienny przekroczony (${pct}%)`
           : `Daily budget exceeded (${pct}%)`
         : waiting > 0
           ? isPl
-            ? `Sesje czekajace na decyzje: ${waiting}`
+            ? `Sesje czekające na decyzję: ${waiting}`
             : `Sessions waiting for input: ${waiting}`
           : isPl
             ? `Aktywne sesje: ${running} · Koszt: $${status.totalCostUsd.toFixed(2)}`

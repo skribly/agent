@@ -43,16 +43,16 @@ export function buildHarnessDailyDigest(
 
   const linkedIssues = [...issueSet].toSorted((a, b) => a.localeCompare(b))
   const lines = [
-    isPl ? `# Raport dzienny agentow — ${options.date}` : `# Agent daily digest — ${options.date}`,
+    isPl ? `# Raport dzienny agentów — ${options.date}` : `# Agent daily digest — ${options.date}`,
     '',
     isPl
-      ? `- Ukonczone: ${finished} · Aktywne: ${running} · Czekajace: ${waiting} · Bledy: ${failed}`
+      ? `- Ukończone: ${finished} · Aktywne: ${running} · Czekające: ${waiting} · Błędy: ${failed}`
       : `- Finished: ${finished} · Running: ${running} · Waiting: ${waiting} · Failed: ${failed}`,
     isPl
       ? `- Tokeny: ${totalTokens} · Koszt: $${snapshot.totalCostUsd.toFixed(4)}`
       : `- Tokens: ${totalTokens} · Cost: $${snapshot.totalCostUsd.toFixed(4)}`,
     isPl
-      ? `- Aktywne konflikty plikow: ${snapshot.conflicts.length}`
+      ? `- Aktywne konflikty plików: ${snapshot.conflicts.length}`
       : `- Active file conflicts: ${snapshot.conflicts.length}`,
     isPl
       ? `- Zadania Trackera: ${linkedIssues.join(', ') || 'brak'}`

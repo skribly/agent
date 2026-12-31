@@ -42,6 +42,6 @@ describe('HarnessBudgetBanner', () => {
       })
     )
     expect(blockedHtml).toContain('data-budget-level="blocked"')
-    expect(blockedHtml).toContain('Budzet dzienny zablokowany (105%)')
+    expect(blockedHtml).toContain('Budżet dzienny zablokowany (105%)')
   })
 })
