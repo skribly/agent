@@ -323,6 +323,7 @@ async function describeAgent(spec: (typeof AGENTS)[number]): Promise<AgentInfo> 
     headlessArgs: _h,
     json: _j,
     resumeArgs: _r,
+    sessionArgs: _s,
     modelArgs: _m,
     modelCommand: _c,
     effortArgs: _e,
