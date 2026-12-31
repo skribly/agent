@@ -1,6 +1,8 @@
 /*
  * End-to-end check of the warnings about agent sessions, with a stand-in for Claude Code that runs in real terminals,
  * draws the working screen and writes its own session file, so no model is called and nothing of the person is read.
+ * The file has the id the app started the stand-in with and appears with the first message, so each session belongs to
+ * its own terminal also when the second one speaks first.
  * Two sessions that change one file warn each other with a way to the other one, pass axe in every theme and are put
  * away together. A command that keeps failing shows a message while the session is not on the screen, and Stop the
  * agent sends Esc to that agent only and leaves its session open.
@@ -21,13 +23,12 @@ let temp = ''
 const ids: string[] = []
 
 const AGENT = `#!/usr/bin/env node
-const { randomUUID } = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 if (!process.stdin.isTTY) { console.log('9.9.9 (fake)'); process.exit(0) }
 const cwd = fs.realpathSync(process.cwd())
 const dir = path.join(process.env.CLAUDE_CONFIG_DIR, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'))
-const file = path.join(dir, randomUUID() + '.jsonl')
+const file = path.join(dir, process.argv[process.argv.indexOf('--session-id') + 1] + '.jsonl')
 let calls = 0
 let working = 0
 const write = (type, content) =>
@@ -50,7 +51,6 @@ const start = () => {
   working = setInterval(() => process.stdout.write('\\r* Working… (' + ++second + 's · esc to interrupt)'), 500)
 }
 fs.mkdirSync(dir, { recursive: true })
-write('user', { type: 'text', text: 'hello' })
 process.stdin.setRawMode(true)
 let typed = ''
 process.stdin.on('data', (data) => {
@@ -61,6 +61,7 @@ process.stdin.on('data', (data) => {
   typed = ''
   if (name === 'end') return stop('Done')
   start()
+  write('user', { type: 'text', text: process.env.SKRIBLY_TERMINAL })
   if (name === 'edit') use('Edit', { file_path: path.join(cwd, rest.join(' ')) }, false)
   else for (let i = 0; i < 3; i += 1) use('Bash', { command: rest.join(' ') }, true)
 })
@@ -122,7 +123,9 @@ test.beforeAll(async () => {
   await page.waitForSelector('[data-rail="bar"]', { state: 'attached' })
   await settle(page, 300)
   await goTo(page, 'agents')
-  await expect.poll(async () => (await sessions()).filter((s) => s.agentSession).length, { timeout: 30_000 }).toBe(2)
+  await expect
+    .poll(async () => (await sessions()).filter((s) => s.status === 'idle').length, { timeout: 30_000 })
+    .toBe(2)
 })
 
 test.afterAll(async () => {
@@ -134,12 +137,23 @@ test('two sessions that change one file warn each other', async () => {
   test.setTimeout(60_000)
   const { page } = launched
   const [first, second] = ids
-  await type(first, 'edit src/shared.ts')
   await type(second, 'edit src/shared.ts')
+  await type(first, 'edit src/shared.ts')
   await expect(sameFiles(first)).toContainText('src/shared.ts', { timeout: 30_000 })
   await expect(sameFiles(first)).toContainText('Also changed by: Second')
   await expect(sameFiles(second)).toContainText('Also changed by: First')
   await expect(page.locator('.session-warning-mark')).toHaveCount(2)
+})
+
+test('each session belongs to the terminal it was started in', async () => {
+  const folder = path.join(temp, 'claude', 'projects')
+  const [project] = fs.readdirSync(folder)
+  const owners = (await sessions()).map((s) => ({
+    terminal: s.id,
+    said: fs.readFileSync(path.join(folder, project, `${s.agentSession}.jsonl`), 'utf8')
+  }))
+  expect(owners).toHaveLength(2)
+  for (const { terminal, said } of owners) expect(said).toContain(terminal)
 })
 
 for (const theme of THEMES)
