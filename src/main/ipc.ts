@@ -71,7 +71,8 @@ import * as files from './services/files'
 import * as git from './services/git'
 import { diffNotes } from './services/diff-notes'
 import { reviewMarks } from './services/review-marks'
-import { lastTurn } from './services/turn-snapshots'
+import { reviewRangeFiles, reviewTurns } from './services/review-range'
+import { lastTurn, startTurn } from './services/turn-snapshots'
 import { reviewScope } from '@shared/review'
 import { readSkillFindings } from './services/skill-findings'
 import { searchText } from './services/search'
@@ -578,6 +579,7 @@ const handlers: Api = {
 
   chatSend: async (opts) => {
     if (!opts || typeof opts !== 'object') throw new Error('Brak rozmowy.')
+    void startTurn(opts.cwd, new Date(), { agent: opts.agent })
     void chatSend(opts)
   },
   chatSecrets: async () => chatSecrets(),
@@ -765,8 +767,13 @@ const handlers: Api = {
   gitCommitDiff: async (projectId, hash, file, from) => commitDiff(cwdOf(projectId), hash, file, from),
   gitStage: async (projectId, list, stage) => git.stage(cwdOf(projectId), list, stage),
   gitDiscard: async (projectId, list) => git.discard(cwdOf(projectId), list),
-  reviewLoad: async (projectId, scope) => {
+  reviewTurns: async (projectId) => reviewTurns(cwdOf(projectId)),
+  reviewLoad: async (projectId, scope, range) => {
     const mode = reviewScope(scope)
+    if (mode === 'range') {
+      const changed = await reviewRangeFiles(cwdOf(projectId), range)
+      return { scope: mode, files: changed, reviewed: reviewMarks.reviewed(projectId, mode, changed) }
+    }
     if (mode === 'turn') {
       const cwd = cwdOf(projectId)
       const turn = await lastTurn(cwd)
