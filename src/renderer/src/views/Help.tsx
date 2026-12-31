@@ -14,6 +14,7 @@ import {
   GraduationCap,
   Info,
   Keyboard,
+  LifeBuoy,
   ListTodo,
   PlayCircle,
   Rocket,
@@ -25,11 +26,13 @@ import type { ReactNode } from 'react'
 import { Logo } from '../components/Logo'
 import { TOUR } from '../components/Tour'
 import { api, isDemo } from '../lib/api'
+import { helpCentreUrl } from '../lib/help-centre'
 import { formatShortcut, shortcutKeys } from '../lib/shortcuts'
 import { plural } from '../lib/format'
 import { openSettingsSection } from '../lib/settings-section'
 import { NAV, NAV_BOTTOM } from '../nav'
 import { attempt, useApp, type ViewId } from '../store/app'
+import { useI18n } from '../i18n'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
 import { Button } from '@skribly/ui/actions'
 
@@ -184,6 +187,13 @@ export default function Help() {
           </Button>
           <Button variant="outline" onPress={() => set({ paletteOpen: true })}>
             <Command /> Paleta poleceń <kbd>{formatShortcut('mod+k')}</kbd>
+          </Button>
+          <Button
+            variant="outline"
+            data-open="help-centre"
+            onPress={() => void api.openExternal(helpCentreUrl(useI18n.getState().lang))}
+          >
+            <LifeBuoy /> Centrum pomocy
           </Button>
           <span className="small muted">
             {plural(TOUR.length, 'krok', 'kroki', 'kroków')} · około {minutes} min

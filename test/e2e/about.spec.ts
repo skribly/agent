@@ -2,7 +2,8 @@
  * The About and authors section of Settings in the built app: opened from the Settings list, it shows the five
  * authors of src/shared/authors.ts with their photos, the version with the update channel and its check button, and
  * the MIT licence text, and the axe-core WCAG 2.0, 2.1 and 2.2 A and AA rules report no violation in any of the four
- * themes. The same section opens from the button on the Help view.
+ * themes. The same section opens from the button on the Help view. The help menu of the title bar and the Help view
+ * open the topic of the app in the help centre.
  * Run: npm run build, then npm run test:e2e -- about
  */
 
@@ -43,6 +44,22 @@ test('the Help view opens the About and authors section', async () => {
   await openViewById(page, 'help')
   await page.locator('[data-open="about"]').click()
   await expect(page.locator('[data-section="about"]')).toBeVisible()
+})
+
+test('the help menu and the Help view open the help centre', async () => {
+  const { app, page } = launched
+  await app.evaluate(({ shell }) => {
+    const seen: string[] = []
+    Object.assign(globalThis, { openedAddresses: seen })
+    shell.openExternal = async (url: string) => void seen.push(url)
+  })
+  const opened = () => app.evaluate(() => (globalThis as unknown as { openedAddresses: string[] }).openedAddresses)
+  await page.getByRole('button', { name: 'Help: tour, shortcuts, documentation' }).click()
+  await page.getByRole('menuitem', { name: 'Help centre' }).click()
+  await expect.poll(opened).toEqual(['https://help.skribly.pl/topics/agent/'])
+  await openViewById(page, 'help')
+  await page.locator('[data-open="help-centre"]').click()
+  await expect.poll(opened).toHaveLength(2)
 })
 
 for (const theme of THEMES) {
