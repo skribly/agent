@@ -5,8 +5,8 @@
  * An archived session leaves the lists and the search and takes no messages until it is restored. A chat carries the
  * mark itself (`archived`, in chats.json). A terminal session is a running program, so archiving closes it and keeps a
  * record with everything needed to resume it: its agent, the agent's own session id, the folder and the title. Both
- * keep the pin, snooze, label and group of the session, so restoring puts them back. Stored marks and records that are
- * not well formed are dropped, and an unknown field is ignored.
+ * keep the pin, snooze, label, note and group of the session, so restoring puts them back. Stored marks and records
+ * that are not well formed are dropped, and an unknown field is ignored.
  *
  * undoPark gives the change that takes a pin, snooze or settle back to what the session had before, and sessionAction
  * names the change a person can take back.
@@ -39,6 +39,7 @@ export interface ArchiveRow {
   agent: SessionKind
   cwd: string
   projectId?: string
+  note?: string
   at: number
 }
 
@@ -114,6 +115,7 @@ export function archiveRows(
               agent: c.agent,
               cwd: c.cwd,
               projectId: c.projectId,
+              note: c.archived.park?.note,
               at: c.archived.at
             }
           ]
@@ -126,13 +128,16 @@ export function archiveRows(
       agent: t.agent ?? t.kind,
       cwd: t.cwd,
       projectId: t.projectId,
+      note: t.park?.note,
       at: t.at
     }))
   ]
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   return rows
     .filter((row) => {
-      const hay = [row.title, row.agent, row.cwd, projectName(row.projectId) ?? ''].join('\n').toLowerCase()
+      const hay = [row.title, row.agent, row.cwd, projectName(row.projectId) ?? '', row.note ?? '']
+        .join('\n')
+        .toLowerCase()
       return words.every((word) => hay.includes(word))
     })
     .toSorted((a, b) => b.at - a.at || a.title.localeCompare(b.title))
@@ -152,6 +157,7 @@ export function undoPark(before: SessionPark | undefined, patch: SessionParkPatc
   if (patch.settledAt !== undefined) undo.settledAt = before?.settledAt ?? null
   if (patch.group !== undefined) undo.group = before?.group ?? null
   if (patch.label !== undefined) undo.label = before?.label ?? null
+  if (patch.note !== undefined) undo.note = before?.note ?? null
   if (patch.order !== undefined) undo.order = before?.order ?? null
   return undo
 }

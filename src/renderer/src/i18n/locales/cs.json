@@ -4899,7 +4899,7 @@
   "Odpowiedz": "Odpovědět",
   "Odpowiadasz na": "Odpovídáte na",
   "Anuluj odpowiedź": "Zrušit odpověď",
-  "Etykieta sesji": "Štítek relace",
+  "Etykieta i notatka sesji": "Štítek a poznámka relace",
   "Usuń etykietę": "Odebrat štítek",
   "Filtruj sesje według etykiety": "Filtrovat relace podle štítku",
   "Zapisz jako…": "Uložit jako…",
@@ -4971,5 +4971,8 @@
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "V této konverzaci zatím není co uložit.",
   "Niepoprawne dane czatu.": "Neplatná data chatu.",
   "Zakładka": "Záložka",
-  "Zakładki w rozmowie": "Záložky v konverzaci"
+  "Zakładki w rozmowie": "Záložky v konverzaci",
+  "Notatka sesji": "Poznámka k relaci",
+  "Usuń notatkę": "Smazat poznámku",
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Proč se něco udělalo, na co relace čeká…"
 }

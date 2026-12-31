@@ -4899,7 +4899,7 @@
   "Odpowiedz": "返信",
   "Odpowiadasz na": "返信先",
   "Anuluj odpowiedź": "返信を取り消す",
-  "Etykieta sesji": "セッションのラベル",
+  "Etykieta i notatka sesji": "セッションのラベルとメモ",
   "Usuń etykietę": "ラベルを削除",
   "Filtruj sesje według etykiety": "ラベルでセッションを絞り込む",
   "Zapisz jako…": "名前を付けて保存…",
@@ -4971,5 +4971,8 @@
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "この会話にはまだ保存する内容がありません。",
   "Niepoprawne dane czatu.": "チャットのデータが正しくありません。",
   "Zakładka": "ブックマーク",
-  "Zakładki w rozmowie": "会話のブックマーク"
+  "Zakładki w rozmowie": "会話のブックマーク",
+  "Notatka sesji": "セッションのメモ",
+  "Usuń notatkę": "メモを削除",
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "何かをした理由、セッションが待っているもの…"
 }

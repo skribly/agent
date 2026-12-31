@@ -4899,7 +4899,7 @@
   "Odpowiedz": "Відповісти",
   "Odpowiadasz na": "Відповідь на",
   "Anuluj odpowiedź": "Скасувати відповідь",
-  "Etykieta sesji": "Мітка сесії",
+  "Etykieta i notatka sesji": "Мітка й нотатка сесії",
   "Usuń etykietę": "Прибрати мітку",
   "Filtruj sesje według etykiety": "Фільтрувати сесії за міткою",
   "Zapisz jako…": "Зберегти як…",
@@ -4971,5 +4971,8 @@
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "У цій розмові ще немає чого зберігати.",
   "Niepoprawne dane czatu.": "Неправильні дані чату.",
   "Zakładka": "Закладка",
-  "Zakładki w rozmowie": "Закладки в розмові"
+  "Zakładki w rozmowie": "Закладки в розмові",
+  "Notatka sesji": "Нотатка до сесії",
+  "Usuń notatkę": "Видалити нотатку",
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Чому щось зроблено, на що чекає сесія…"
 }

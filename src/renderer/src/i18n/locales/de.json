@@ -4899,7 +4899,7 @@
   "Odpowiedz": "Antworten",
   "Odpowiadasz na": "Antwort auf",
   "Anuluj odpowiedź": "Antwort abbrechen",
-  "Etykieta sesji": "Sitzungsbeschriftung",
+  "Etykieta i notatka sesji": "Beschriftung und Notiz der Sitzung",
   "Usuń etykietę": "Beschriftung entfernen",
   "Filtruj sesje według etykiety": "Sitzungen nach Beschriftung filtern",
   "Zapisz jako…": "Speichern unter…",
@@ -4971,5 +4971,8 @@
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "In dieser Unterhaltung gibt es noch nichts zu speichern.",
   "Niepoprawne dane czatu.": "Ungültige Chatdaten.",
   "Zakładka": "Lesezeichen",
-  "Zakładki w rozmowie": "Lesezeichen in der Unterhaltung"
+  "Zakładki w rozmowie": "Lesezeichen in der Unterhaltung",
+  "Notatka sesji": "Notiz zur Sitzung",
+  "Usuń notatkę": "Notiz löschen",
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Warum etwas gemacht wurde, worauf die Sitzung wartet…"
 }

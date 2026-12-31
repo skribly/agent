@@ -4968,6 +4968,11 @@ html.sk-a11y-font body {
   border-radius: 999px;
   padding: 0 6px;
 }
+.session-note {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}
 .session-label-filter {
   display: flex;
   flex-wrap: wrap;

@@ -37,6 +37,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Start a session in the background.** `Ctrl+Enter` (`⌘↵`) in **New session** starts the session and leaves the dialog open with the same settings, so the next message can be written while the first session starts. A session that did not start keeps its message.
 - **Save a conversation as Markdown.** A button in the header of a chat, and beside a chat read in the session archive, saves the conversation as a Markdown file in a place you choose. The file holds your messages and the answers; tool steps, shell commands and errors are left out, and API keys are masked.
 - **Bookmarks on answers.** **Bookmark** under an answer of the agent marks it, and the bookmark button in the header of the chat lists the marked answers and moves the conversation to the one you pick. Bookmarks are saved with the chat.
+- **A note on a session.** The tag button on the row of a session in the Agents view also takes a short note, for example why something was done or what the session waits for. The row shows a sign with the note, the session archive shows the note and finds a session by it, and API keys in it are masked.
 - **Send one message to several models.** **New session** can send the same message to several models, also of different agents. Each gets a session and a git worktree of its own.
 
 ### Changed

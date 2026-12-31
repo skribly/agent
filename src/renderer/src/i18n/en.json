@@ -4899,7 +4899,7 @@
   "Odpowiedz": "Reply",
   "Odpowiadasz na": "Replying to",
   "Anuluj odpowiedź": "Cancel the reply",
-  "Etykieta sesji": "Session label",
+  "Etykieta i notatka sesji": "Session label and note",
   "Usuń etykietę": "Remove label",
   "Filtruj sesje według etykiety": "Filter sessions by label",
   "Zapisz jako…": "Save as…",
@@ -4971,5 +4971,8 @@
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "There is nothing to save in this conversation yet.",
   "Niepoprawne dane czatu.": "Invalid chat data.",
   "Zakładka": "Bookmark",
-  "Zakładki w rozmowie": "Bookmarks in the conversation"
+  "Zakładki w rozmowie": "Bookmarks in the conversation",
+  "Notatka sesji": "Note on the session",
+  "Usuń notatkę": "Delete the note",
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Why something was done, what the session waits for…"
 }

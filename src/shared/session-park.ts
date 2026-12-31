@@ -7,10 +7,12 @@
  * as a snoozed one, but for good and with its own mark, until the person reopens it; a snooze comes back by itself.
  * A session can also belong to one named group. The name is part of its record, so a group is simply every session with
  * that name, whatever project it works in: it needs no list of its own and ends with its last session.
+ * A note says why something was done or what the session waits for; keys in it are masked before it is stored.
  * The place that a person gave a session by hand is in its record too (session-order.ts).
  * Stored records that are not well formed are dropped, so a damaged file cannot break the lists. An empty record is removed. Nothing here reads the clock except the helpers
  * that take `now` as an argument.
  */
+import { hideKeys } from './secret-text'
 
 export type SnoozeUntil = number | 'forever'
 
@@ -20,6 +22,7 @@ export interface SessionPark {
   settledAt?: number
   group?: string
   label?: string
+  note?: string
   order?: number
 }
 
@@ -38,6 +41,7 @@ export interface SessionParkPatch {
   settledAt?: number | null
   group?: string | null
   label?: string | null
+  note?: string | null
   order?: number | null
 }
 
@@ -48,6 +52,17 @@ export const SESSION_LABEL_MAX = 24
 export const sessionLabel = (value: unknown): string | undefined =>
   typeof value === 'string'
     ? value.replace(/\s+/g, ' ').trim().slice(0, SESSION_LABEL_MAX).trim() || undefined
+    : undefined
+
+export const SESSION_NOTE_MAX = 500
+
+export const sessionNote = (value: unknown): string | undefined =>
+  typeof value === 'string'
+    ? hideKeys(value.slice(0, SESSION_NOTE_MAX * 4))
+        .replace(/\r\n?/g, '\n')
+        .trim()
+        .slice(0, SESSION_NOTE_MAX)
+        .trim() || undefined
     : undefined
 
 export const labelsInUse = (parks: SessionParks): string[] =>
@@ -129,6 +144,8 @@ export function compactPark(park: SessionPark): SessionPark | undefined {
   if (group) next.group = group
   const label = sessionLabel(park.label)
   if (label) next.label = label
+  const note = sessionNote(park.note)
+  if (note) next.note = note
   if (validPlace(park.order)) next.order = park.order
   return Object.keys(next).length ? next : undefined
 }
@@ -148,6 +165,8 @@ export function patchPark(parks: SessionParks, id: string, patch: SessionParkPat
   else if (patch.group !== undefined) merged.group = patch.group
   if (patch.label === null) delete merged.label
   else if (patch.label !== undefined) merged.label = patch.label
+  if (patch.note === null) delete merged.note
+  else if (patch.note !== undefined) merged.note = patch.note
   const next = compactPark(merged)
   const out = { ...parks }
   if (next) out[id] = next
@@ -172,6 +191,7 @@ export function sanitizeParks(raw: unknown): SessionParks {
       settledAt: validTime(rec.settledAt) ? rec.settledAt : undefined,
       group: groupName(rec.group),
       label: sessionLabel(rec.label),
+      note: sessionNote(rec.note),
       order: validPlace(rec.order) ? rec.order : undefined
     })
     if (park) out[id] = park
