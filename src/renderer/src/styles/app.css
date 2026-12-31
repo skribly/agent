@@ -4055,6 +4055,63 @@ html.sk-a11y-font body {
   --sk-accent: var(--agent-mark);
 }
 
+.worktree-conflicts,
+.worktree-conflicts-none {
+  margin: 20px 0 24px;
+}
+.worktree-conflicts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--warn) 50%, var(--border));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--warn) 8%, var(--bg));
+}
+.worktree-conflicts h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.worktree-conflicts p,
+.worktree-conflicts ul,
+.worktree-conflicts-none p {
+  margin: 0;
+  padding: 0;
+}
+.worktree-conflicts ul {
+  list-style: none;
+}
+.worktree-conflicts > ul > li {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+.worktree-conflicts > ul > li:last-child {
+  padding-bottom: 0;
+}
+.worktree-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+}
+.worktree-conflicts h2 > svg,
+.worktree-pair > svg {
+  flex: none;
+}
+.worktree-pair-files {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
 .wt-branch {
   flex: 0 1 auto;
   min-width: 6ch;

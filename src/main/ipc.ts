@@ -334,6 +334,7 @@ import {
 } from './services/vcs'
 import { activityConfigSet, activityConfigState, getActivity, invalidateActivity } from './services/activity'
 import { removeWorktreeChecked, worktreeBoard } from './services/worktree-board'
+import { worktreeConflicts } from './services/worktree-conflicts'
 import { resourcesRead, resourcesStop } from './services/resources'
 import { planPatternsOf } from '@shared/plan'
 import { allRepos, findRepo } from '@shared/project-repos'
@@ -1181,6 +1182,7 @@ const handlers: Api = {
   },
   pickFolder: async (title) => pickFolder(title),
   worktreeBoard: async () => worktreeBoard(listProjects(), listTerminals()),
+  worktreeConflicts: async () => worktreeConflicts(listProjects()),
   worktreeRemoveChecked: async ({ projectId, path: tree }) =>
     removeWorktreeChecked(getProject(projectId), tree, listTerminals()),
   resourcesRead: async () => resourcesRead(terminalProcesses()),

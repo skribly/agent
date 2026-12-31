@@ -47,20 +47,24 @@ const livePanes = (panes: readonly TerminalInfo[]): TerminalInfo[] =>
 
 const paneOf = (t: TerminalInfo): WorktreePane => ({ id: t.id, title: t.name || t.title, agent: t.agent, kind: t.kind })
 
-async function pool<T, R>(items: readonly T[], fn: (item: T) => Promise<R>): Promise<R[]> {
+export async function pool<T, R>(
+  items: readonly T[],
+  fn: (item: T, at: number) => Promise<R>,
+  limit = LIMIT
+): Promise<R[]> {
   const out: R[] = Array.from({ length: items.length })
   let next = 0
   const worker = async (): Promise<void> => {
     if (next >= items.length) return
     const i = next++
-    out[i] = await fn(items[i])
+    out[i] = await fn(items[i], i)
     return worker()
   }
-  await Promise.all(Array.from({ length: Math.min(LIMIT, items.length) }, worker))
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
   return out
 }
 
-async function mainRef(project: Project): Promise<{ name: string; ref: string } | undefined> {
+export async function mainRef(project: Project): Promise<{ name: string; ref: string } | undefined> {
   const name = project.config.baseBranch || 'main'
   if (name.startsWith('-')) return undefined
   const refs = [`refs/heads/${name}`, `refs/remotes/origin/${name}`]
@@ -136,8 +140,18 @@ async function readTree(
   return row
 }
 
-const listTrees = async (project: Project): Promise<Worktree[]> =>
+export const listTrees = async (project: Project): Promise<Worktree[]> =>
   parseWorktrees((await git(project.path, ['worktree', 'list', '--porcelain'])).trim())
+
+export function uniqueTrees<T extends { tree: Worktree }>(all: readonly T[]): T[] {
+  const seen = new Set<string>()
+  return all.filter((x) => {
+    const key = real(x.tree.path)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
 
 export async function worktreeBoard(
   projects: readonly Project[],
@@ -156,14 +170,7 @@ export async function worktreeBoard(
       }
     })
   )
-  const seen = new Set<string>()
-  const all = listed.flatMap((l) => l.trees.map((tree) => ({ ...l, tree })))
-  const unique = all.filter((x) => {
-    const key = real(x.tree.path)
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
+  const unique = uniqueTrees(listed.flatMap((l) => l.trees.map((tree) => ({ ...l, tree }))))
   const reals = unique.map((x) => real(x.tree.path))
   const owner = new Map<string, WorktreePane[]>()
   for (const t of livePanes(terminals)) {

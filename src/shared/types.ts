@@ -176,7 +176,7 @@ import type {
   SourceResult
 } from './transfer'
 import type { AdditionCheck, AdditionInput, AdditionItem, AdditionsImportPreview, AdditionsState } from './additions'
-import type { WorktreeBoard } from './worktree-board'
+import type { WorktreeBoard, WorktreeConflicts } from './worktree-board'
 import type { ForkInfo, ForkPrDraft, ForkPrResult, ForkState } from './agent-fork'
 import type {
   ExtensionProfile,
@@ -1821,6 +1821,7 @@ export interface Api {
   activityConfigSet(patch: Partial<ActivityConfig>): Promise<ActivityConfigState>
   pickFolder(title?: string): Promise<string | null>
   worktreeBoard(): Promise<WorktreeBoard>
+  worktreeConflicts(): Promise<WorktreeConflicts>
   worktreeRemoveChecked(opts: { projectId: string; path: string }): Promise<void>
   resourcesRead(): Promise<ResourcesSnapshot>
   resourcesStop(request: StopRequest): Promise<void>

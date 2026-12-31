@@ -33,6 +33,20 @@ Rows are grouped by project. Each row is one entry of `git worktree list --porce
 | Agent badge               | A pane of the app whose folder is this tree or a folder inside it. Panes on another machine and ended panes are not counted. |
 | Last line                 | The subject of the last commit and how long ago it was made.                                                                 |
 
+## Worktrees that will conflict
+
+Agents that work side by side in their own worktrees do not see each other's changes, so two of them can change the same
+lines and nobody notices before the merge. After the list is read, the view compares the trees of each project and shows
+above the list the pairs that will conflict: both branches, the files, and a button to the session that works in either
+tree. Both rows are marked with **Conflicts with** and the name of the other branch.
+
+- Git merges the two trees on trial (`git merge-tree --write-tree`), so branches, the index and your folders stay as they
+  are. This needs git 2.38 or newer; with an older one the view says so.
+- Changes without a commit and new files count too. The main folder takes part when it holds work of its own.
+- Only trees that changed a file of the same name are compared, at most 60 pairs in one project; the view says when some
+  were left out.
+- It compares the trees with each other. Whether a branch conflicts with the main branch you see when you update it.
+
 ## Filters and search
 
 - **All**, **With changes**, **Merged** and **No agent** narrow the list.
@@ -74,7 +88,8 @@ spaces, quotes or `$( )` in its name is safe.
 
 ## Privacy
 
-The view runs only local `git` commands in your project folders; it makes no network call. See the
+The view runs only local `git` commands in your project folders; it makes no network call. The trial merge keeps its
+temporary files in the system's folder for them and removes them at once. See the
 [privacy sheet](../reference/privacy.md) (**Worktree folders**).
 
 ## Windows: panes in WSL

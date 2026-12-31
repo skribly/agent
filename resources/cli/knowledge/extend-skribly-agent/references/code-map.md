@@ -195,6 +195,7 @@ One module per feature of the main process.
 - `window-capture.ts`: Lists the windows open on the desktop and saves a snapshot of one as an attachment of the draft.
 - `window-text.ts`: Reads the on-screen text of a window snapshot with the system's own text recognition (ADR 0006, step 2), with no OCR library added.
 - `worktree-board.ts`: Reads the worktrees of every project for the Worktrees view and removes one only after checking it again.
+- `worktree-conflicts.ts`: Finds the worktrees of a project whose changes will conflict when they are merged, for the Worktrees view.
 - `worktree-pool.ts`: Busy-folder detection and the pool of prepared worktrees.
 - `worktrees.ts`: This service creates, lists, and removes Git worktrees for project agents.
 
@@ -594,6 +595,7 @@ Shared React components.
 - `VcsSettings.tsx`: Provides account, repository, folder, and author identity settings for Git services.
 - `VisualRegression.tsx`: The visual regression tab of the Audits view.
 - `WindowCaptureDialog.tsx`: Shows the windows open on the desktop so the person can attach a snapshot of one to the draft.
+- `WorktreeConflicts.tsx`: The pairs of worktrees that will conflict when they are merged, above the list of the Worktrees view: the two branches, the files both changed in the same place, and a button to the session of either tree, so the agents can be told before anybody merges.
 - `WorktreePool.tsx`: The interface of busy-folder detection and the pool of prepared worktrees: the "main folder is busy" notice in the start dialog with "Pracuj równolegle", the first-worktree questions (setup command, local files to copy, "Nie czekaj"), the project settings for them, and the "Usuń wolne worktree" button.
 - `ui.tsx`: Contains shared renderer controls such as modals, empty states, badges, and toggles.
 

@@ -2,7 +2,8 @@
  * The Worktrees view: every git worktree of every project in the app in one list, with its branch, last commit and
  * its age, the distance to its upstream and to the project's main branch, whether it is clean and merged, and the
  * pane of the app that works in its folder. It reads once on opening and again on Refresh or after an action, never
- * on a timer.
+ * on a timer. After the list it asks which pairs of trees will conflict when they are merged; each pair is named above
+ * the list with its files and a button to the session of either side (WorktreeConflicts.tsx), and marked on both rows.
  *
  * A row is a button that opens its details (Enter or Space, Escape closes and returns to the row); the arrow keys,
  * Home and End move between rows. The details hold the actions: show the tree in the Code view (a linked tree is
@@ -32,11 +33,13 @@ import {
   filterRows,
   removalBlockers,
   type WorktreeBoard,
+  type WorktreeConflicts,
   type WorktreeFilter,
   type WorktreeRow
 } from '@shared/worktree-board'
 import type { AgentId } from '@shared/types'
 import { AgentAvatar, Empty, Modal, Spinner } from '../components/ui'
+import { ConflictingTrees } from '../components/WorktreeConflicts'
 import { Segmented } from '@skribly/ui/navigation'
 import { api } from '../lib/api'
 import { ago, plural } from '../lib/format'
@@ -80,9 +83,14 @@ function Distance({ ahead, behind, to }: { ahead?: number; behind?: number; to: 
   )
 }
 
-function Facts({ row }: { row: WorktreeRow }) {
+function Facts({ row, against }: { row: WorktreeRow; against: string[] }) {
   return (
     <span className="row wrap" style={{ gap: 6 }}>
+      {against.length > 0 && (
+        <span className="badge danger">
+          <TriangleAlert /> <span>Konflikt z</span> <span data-no-i18n>{against.join(', ')}</span>
+        </span>
+      )}
       {row.main && <span className="badge accent">Główny folder</span>}
       {row.detached && <span className="badge warn">Odłączony HEAD</span>}
       {row.locked && (
@@ -246,19 +254,29 @@ export default function Worktrees() {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<string>()
   const [removing, setRemoving] = useState<WorktreeRow>()
+  const [conflicts, setConflicts] = useState<WorktreeConflicts>()
   const list = useRef<HTMLDivElement>(null)
+  const round = useRef(0)
 
-  const read = useCallback(
-    () =>
-      api
-        .worktreeBoard()
-        .then((b) => (setBoard(b), setError('')))
-        .catch((e: Error) => setError(e.message))
-        .finally(() => setBusy(false)),
-    []
-  )
+  const read = useCallback(() => {
+    const now = ++round.current
+    const compare = (b: WorktreeBoard) => {
+      setBoard(b)
+      setError('')
+      return api.worktreeConflicts().then(
+        (found) => now === round.current && setConflicts(found),
+        () => undefined
+      )
+    }
+    return api
+      .worktreeBoard()
+      .finally(() => setBusy(false))
+      .then(compare)
+      .catch((e: Error) => setError(e.message))
+  }, [])
   const load = () => {
     setBusy(true)
+    setConflicts(undefined)
     void read()
   }
   useEffect(() => {
@@ -281,6 +299,15 @@ export default function Worktrees() {
     for (const r of rows) out.set(r.projectName, [...(out.get(r.projectName) || []), r])
     return [...out.entries()]
   }, [rows])
+
+  const against = useMemo(() => {
+    const names = new Map(board?.rows.map((r) => [r.path, r.branch || r.head.slice(0, 12)]))
+    const out = new Map<string, string[]>()
+    for (const { paths } of conflicts?.pairs ?? [])
+      for (const [own, other] of [paths, paths.toReversed()])
+        out.set(own, [...(out.get(own) ?? []), names.get(other) ?? short(other)])
+    return out
+  }, [board, conflicts])
 
   const onRowKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
@@ -371,6 +398,7 @@ export default function Worktrees() {
               <TriangleAlert size={13} /> {e.projectName}: {e.message}
             </div>
           ))}
+          {board && conflicts && <ConflictingTrees rows={board.rows} found={conflicts} />}
           {!rows.length ? (
             <Empty icon={<Search />} title="Nic nie pasuje" text="Zmień filtr albo wyszukiwanie." />
           ) : (
@@ -405,7 +433,7 @@ export default function Worktrees() {
                                   {short(row.path)}
                                 </span>
                               </span>
-                              <Facts row={row} />
+                              <Facts row={row} against={against.get(row.path) ?? []} />
                               {row.commit && (
                                 <span className="meta ellipsis">
                                   {row.commit.subject} · {ago(new Date(row.commit.time).toISOString())}
