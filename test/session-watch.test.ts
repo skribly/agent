@@ -197,6 +197,17 @@ describe('a command that keeps failing', () => {
     expect(waits()).toBe(false)
   })
 
+  it('tells what it read in a short pause as soon as the turn goes on', async () => {
+    setStatus('a', 'working')
+    setStatus('a', 'idle')
+    await wrote('a', A, run('npm test') + run('npm test') + run('npm test'))
+    expect(emit).not.toHaveBeenCalled()
+    setStatus('a', 'working')
+    expect(emit).toHaveBeenCalledExactlyOnceWith('session:warnings', {
+      a: { retry: { command: 'npm test', times: 3 } }
+    })
+  })
+
   it('leaves the command alone for this turn once the person let it go on', async () => {
     setStatus('a', 'working')
     await wrote('a', A, run('npm test') + run('npm test') + run('npm test'))

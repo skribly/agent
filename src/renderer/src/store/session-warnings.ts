@@ -1,7 +1,7 @@
 /*
  * The warnings of the watch over sessions (src/main/services/session-watch.ts) in a window: the current list, how to
  * put one away and how to stop the agent it is about. The list comes as the session:warnings event and is asked for once
- * when the window opens. Stopping ends the turn the agent is in, the session stays open: Esc in a terminal, a cancelled
+ * when the window opens. Opening the other session also moves the keyboard to its message field. Stopping ends the turn the agent is in, the session stays open: Esc in a terminal, a cancelled
  * turn over ACP, the stop of a chat.
  */
 import { create } from 'zustand'
@@ -40,7 +40,10 @@ export const titleOfSession = (id: string): string | undefined =>
   useApp.getState().terminals.find((t) => t.id === id)?.title ??
   useChats.getState().chats.find((chat) => chat.id === id)?.title
 
-export const openSessionPane = (id: string): void => useApp.getState().set({ view: 'agents', focusTerminal: id })
+export function openSessionPane(id: string): void {
+  useApp.getState().set({ view: 'agents', focusTerminal: id })
+  setTimeout(() => document.querySelector<HTMLElement>(`[data-pane="${CSS.escape(id)}"] textarea`)?.focus(), 80)
+}
 
 export const putAway = (id: string, kind: WarningKind): Promise<unknown> =>
   attempt(() => api.sessionWarningDismiss(id, kind))

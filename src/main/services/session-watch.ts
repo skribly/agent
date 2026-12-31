@@ -72,6 +72,7 @@ function begin(id: string, cwd: string, pane: boolean): Watched {
   const had = sessions.get(id)
   if (had && had.cwd === cwd && (had.end === undefined || now - had.end < SAME_TURN_MS)) {
     had.end = undefined
+    publish()
     return had
   }
   clearTimeout(had?.timer)

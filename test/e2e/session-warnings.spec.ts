@@ -91,9 +91,10 @@ const shot = async (name: string): Promise<void> => {
 
 const pane = (id: string) => launched.page.locator(`[data-pane="${id}"]`)
 const sameFiles = (id: string) =>
-  pane(id).getByRole('region', { name: 'Another session is changing the same files right now' })
-const failing = (id: string) => pane(id).getByRole('region', { name: 'The agent keeps repeating a command that fails' })
+  pane(id).getByRole('group', { name: 'Another session is changing the same files right now' })
+const failing = (id: string) => pane(id).getByRole('group', { name: 'The agent keeps repeating a command that fails' })
 
+test.describe.configure({ mode: 'serial' })
 test.skip(process.platform === 'win32', 'the stand-in agent is a script with a first line for sh')
 
 test.beforeAll(async () => {
@@ -135,9 +136,9 @@ test('two sessions that change one file warn each other', async () => {
   const [first, second] = ids
   await type(first, 'edit src/shared.ts')
   await type(second, 'edit src/shared.ts')
-  const either = page.locator('.session-warning:visible')
-  await expect(either).toBeVisible({ timeout: 30_000 })
-  await expect(either).toContainText('src/shared.ts')
+  await expect(sameFiles(first)).toContainText('src/shared.ts', { timeout: 30_000 })
+  await expect(sameFiles(first)).toContainText('Also changed by: Second')
+  await expect(sameFiles(second)).toContainText('Also changed by: First')
   await expect(page.locator('.session-warning-mark')).toHaveCount(2)
 })
 
@@ -145,7 +146,7 @@ for (const theme of THEMES)
   test(`the warning passes axe (${theme})`, async () => {
     const { page } = launched
     await setTheme(page, theme)
-    await expect(page.locator('.session-warning:visible')).toBeVisible()
+    await expect(page.locator('.session-warning:visible')).toHaveCount(2)
     const result = await new AxeBuilder({ page })
       .setLegacyMode()
       .include('.session-warning')
@@ -158,10 +159,9 @@ for (const theme of THEMES)
 test('it leads to the other session by keyboard and is put away for both', async () => {
   const { page } = launched
   const [first, second] = ids
-  const [shown, other] = (await sameFiles(first).isVisible()) ? [first, second] : [second, first]
-  await sameFiles(shown).getByRole('button', { name: 'Show the other session' }).press('Enter')
-  await expect(sameFiles(other)).toBeVisible()
-  await sameFiles(other).getByRole('button', { name: 'Got it' }).press('Enter')
+  await sameFiles(first).getByRole('button', { name: 'Show the other session' }).press('Enter')
+  await expect(pane(second).locator('textarea').first()).toBeFocused()
+  await sameFiles(second).getByRole('button', { name: 'Got it' }).press('Enter')
   await expect(page.locator('.session-warning')).toHaveCount(0)
   await expect(page.locator('.session-warning-mark')).toHaveCount(0)
   await type(first, 'end')

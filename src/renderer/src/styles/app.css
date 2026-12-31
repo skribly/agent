@@ -4391,6 +4391,11 @@ html.sk-a11y-font body {
   border-top: 1px solid var(--border);
   background: color-mix(in srgb, var(--warn) 12%, var(--bg));
 }
+.session-warning {
+  min-width: 0;
+  margin: 0;
+  border-width: 1px 0 0;
+}
 .session-warning > svg {
   flex: none;
   color: var(--warn);

@@ -45,7 +45,7 @@ export function SessionWarningBar({ id }: { id: string }) {
   const { conflict, retry } = warning
   if (retry)
     return (
-      <section className="approval-bar session-warning" aria-label={SAME_COMMAND}>
+      <fieldset className="approval-bar session-warning" aria-label={SAME_COMMAND}>
         <TriangleAlert size={16} aria-hidden="true" />
         <div className="approval-text">
           <span className="approval-question">
@@ -63,11 +63,11 @@ export function SessionWarningBar({ id }: { id: string }) {
             Niech pracuje dalej
           </Button>
         </div>
-      </section>
+      </fieldset>
     )
   if (!conflict) return null
   return (
-    <section className="approval-bar session-warning" aria-label={SAME_FILES}>
+    <fieldset className="approval-bar session-warning" aria-label={SAME_FILES}>
       <TriangleAlert size={16} aria-hidden="true" />
       <div className="approval-text">
         <span className="approval-question">{SAME_FILES}</span>
@@ -90,7 +90,7 @@ export function SessionWarningBar({ id }: { id: string }) {
           Rozumiem
         </Button>
       </div>
-    </section>
+    </fieldset>
   )
 }
 
