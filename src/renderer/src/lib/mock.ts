@@ -1015,11 +1015,6 @@ const usedAt = new Map<string, number>()
 let archivedSims: ArchivedTerminal[] = []
 let sessionWindowIds: string[] = []
 
-function markUsed(id: string): void {
-  usedAt.set(id, Date.now())
-  emitLocal('session:activity', { id, at: Date.now() })
-}
-
 function setMark(id: string, mark: AttentionMark | undefined): void {
   if (mark) marks[id] = mark
   else delete marks[id]
@@ -1032,6 +1027,11 @@ function track(sim: Sim, status: TerminalStatus): void {
   const line = meaningLine(screenLines(sim.buffer).slice(-30), status === 'blocked' ? 'blocked' : undefined)
   const next = nextMark(prev, { status, exitCode: sim.info.exitCode, now: Date.now(), line })
   if (next !== prev) setMark(sim.info.id, next)
+}
+
+function markUsed(id: string): void {
+  usedAt.set(id, Date.now())
+  emitLocal('session:activity', { id, at: Date.now() })
 }
 
 function setStatus(sim: Sim, status: TerminalStatus): void {

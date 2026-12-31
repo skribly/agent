@@ -587,8 +587,8 @@ const handlers: Api = {
 
   chatSend: async (opts) => {
     if (!opts || typeof opts !== 'object') throw new Error('Brak rozmowy.')
-    sessionUsed(String(opts.chatId))
     void chatSend(opts)
+    sessionUsed(String(opts.chatId))
   },
   chatSecrets: async () => chatSecrets(),
   chatSecretSave: async (name, value) => chatSecretSave(name, value),
