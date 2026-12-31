@@ -48,8 +48,10 @@ import { InstallHost } from './components/Install'
 import { formatShortcut, inTextField } from './lib/shortcuts'
 import { Spinner } from './components/ui'
 import { DockerStatus } from './components/DockerStatus'
+import { HandoffQueueBar } from './components/HandoffQueueBar'
 import { HarnessStatusBar } from './components/HarnessStatusBar'
 import { createPreloadHarnessClient } from './lib/harness-preload-client'
+import { usePendingHandoffs } from './lib/use-pending-handoffs'
 import { api, isDemo, isMac, on, platform } from './lib/api'
 import { openDeepLink } from './lib/deep-link-open'
 import {
@@ -188,6 +190,7 @@ function StatusBar() {
   const { terminals, update, info, projectId } = useApp()
   const uiLanguage = useI18n((s) => s.lang)
   const [harnessClient] = useState(() => (isDemo ? null : createPreloadHarnessClient()))
+  const pendingHandoffs = usePendingHandoffs({ client: harnessClient })
   const themeMode = useThemeMode()
   const releaseUrl = update.releaseUrl
   const [loaded, setLoaded] = useState({ id: projectId, name: '' })
@@ -224,6 +227,7 @@ function StatusBar() {
         locale={uiLanguage === 'pl' ? 'pl' : 'en'}
         client={harnessClient}
       />
+      <HandoffQueueBar items={pendingHandoffs} locale={uiLanguage === 'pl' ? 'pl' : 'en'} />
       {info?.cdpEndpoint && (
         <span className="item" title="Agenci mogą sterować przeglądarką podglądu przez Chrome DevTools Protocol">
           <Cloud size={13} /> CDP {info.cdpEndpoint.replace('http://', '')}
