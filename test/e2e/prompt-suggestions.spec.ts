@@ -3,7 +3,8 @@
  * task whose worktree is the project folder, one skill installed for Claude Code from a seeded skills repository
  * without its CLI (so the installed folders are read), and a saved chat in the panel, so no agent needs to be
  * installed. The empty input offers to resume the task, a slash lists the skill with its description, the arrows
- * mark an option and Tab or Enter put it in the input, Escape closes the list, a prompt saved from the toolbar is
+ * mark an option and Tab or Enter put it in the input, a colon in the middle of a message lists the same skill and
+ * puts its text there, Escape closes the list, a prompt saved from the toolbar is
  * offered again while typing, the list stays inside a narrow window, axe finds nothing in the light and dark themes,
  * and the switch in Settings → Agents turns the suggestions off. Between the steps the input is emptied, left and
  * focused again; it is left with a blur, not a click on the panel head, since in a narrow window the panel sits under
@@ -116,6 +117,20 @@ test('a slash lists the project skill with its description and Tab takes it', as
   await page.keyboard.press('Tab')
   await expect(composer(page)).toHaveValue('/review ')
   await expect(composer(page)).toBeFocused()
+})
+
+test('a colon lists the project skill inside a message and Tab puts its text there', async () => {
+  const { page } = launched
+  await openDock(page)
+  await emptyAndFocus(page)
+  await page.keyboard.type('Before the commit :rev')
+  const option = suggestions(page).getByRole('option', { name: /:review/ })
+  await expect(option).toContainText('Review the diff')
+  await expect(option).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Tab')
+  await expect(composer(page)).toHaveValue(/^Before the commit\n\nReview\.\n?$/)
+  await expect(composer(page)).toBeFocused()
+  await expect(suggestions(page)).toBeHidden()
 })
 
 test('Escape closes the list until the text changes', async () => {
