@@ -257,6 +257,9 @@ export default function Work() {
       )}
 
       <div className="work-grid">
+        {data && !sessions.length && (compared || openSession) && (
+          <p className="work-list muted">Tego dnia nie ma pracy agentów</p>
+        )}
         {groups.length > 0 && (
           <div className="work-list">
             {marked.length === 1 && (
