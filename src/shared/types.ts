@@ -161,6 +161,7 @@ import type { PrMergeMethod, PrReviewKind, PrSavedView, PullRequestDetail, PullR
 import type { ReviewGuide } from './review-guide'
 import type { TourStop } from './review-tour'
 import type { ShortTextModel } from './short-text'
+import type { ChatExport } from './chat-export'
 import type { ChatStash } from './chat-stash'
 import type {
   ArchiveApply,
@@ -1378,6 +1379,7 @@ export interface Api {
   layoutSet(layout: unknown): Promise<void>
   chatsGet(): Promise<unknown[]>
   chatsSet(chats: unknown[]): Promise<void>
+  chatExport(chat: ChatExport): Promise<string | null>
   chatStashList(): Promise<ChatStash[]>
   chatStashSave(input: { text: string; files?: string[]; chatId?: string }): Promise<ChatStash>
   chatStashRemove(id: string): Promise<ChatStash[]>

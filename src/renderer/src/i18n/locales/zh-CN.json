@@ -4965,5 +4965,9 @@
   "uruchamia się": "正在启动",
   "nie ruszyła": "未能启动",
   "Sesja „{0}” działa.": "会话“{0}”正在运行。",
-  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "会话“{0}”未能启动。其消息保留在新会话窗口中。原因：{1}"
+  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "会话“{0}”未能启动。其消息保留在新会话窗口中。原因：{1}",
+  "Zapisz rozmowę jako Markdown": "将对话保存为 Markdown",
+  "Zapisano rozmowę jako Markdown.": "对话已保存为 Markdown。",
+  "W tej rozmowie nie ma jeszcze nic do zapisania.": "此对话中还没有可保存的内容。",
+  "Niepoprawne dane czatu.": "聊天数据无效。"
 }

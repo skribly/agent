@@ -4965,5 +4965,9 @@
   "uruchamia się": "starting",
   "nie ruszyła": "did not start",
   "Sesja „{0}” działa.": "Session “{0}” is running.",
-  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "Session “{0}” did not start. Its message waits in the New session window. Reason: {1}"
+  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "Session “{0}” did not start. Its message waits in the New session window. Reason: {1}",
+  "Zapisz rozmowę jako Markdown": "Save the conversation as Markdown",
+  "Zapisano rozmowę jako Markdown.": "The conversation was saved as Markdown.",
+  "W tej rozmowie nie ma jeszcze nic do zapisania.": "There is nothing to save in this conversation yet.",
+  "Niepoprawne dane czatu.": "Invalid chat data."
 }

@@ -4965,5 +4965,9 @@
   "uruchamia się": "démarrage en cours",
   "nie ruszyła": "n’a pas démarré",
   "Sesja „{0}” działa.": "La session « {0} » est en cours.",
-  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "La session « {0} » n’a pas démarré. Son message attend dans la fenêtre de nouvelle session. Raison : {1}"
+  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "La session « {0} » n’a pas démarré. Son message attend dans la fenêtre de nouvelle session. Raison : {1}",
+  "Zapisz rozmowę jako Markdown": "Enregistrer la conversation en Markdown",
+  "Zapisano rozmowę jako Markdown.": "La conversation a été enregistrée en Markdown.",
+  "W tej rozmowie nie ma jeszcze nic do zapisania.": "Il n’y a encore rien à enregistrer dans cette conversation.",
+  "Niepoprawne dane czatu.": "Données de discussion non valides."
 }

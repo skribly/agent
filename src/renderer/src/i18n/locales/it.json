@@ -4965,5 +4965,9 @@
   "uruchamia się": "in avvio",
   "nie ruszyła": "non avviata",
   "Sesja „{0}” działa.": "La sessione “{0}” è in esecuzione.",
-  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "La sessione “{0}” non è partita. Il suo messaggio è nella finestra della nuova sessione. Motivo: {1}"
+  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "La sessione “{0}” non è partita. Il suo messaggio è nella finestra della nuova sessione. Motivo: {1}",
+  "Zapisz rozmowę jako Markdown": "Salva la conversazione come Markdown",
+  "Zapisano rozmowę jako Markdown.": "La conversazione è stata salvata come Markdown.",
+  "W tej rozmowie nie ma jeszcze nic do zapisania.": "In questa conversazione non c’è ancora nulla da salvare.",
+  "Niepoprawne dane czatu.": "Dati della chat non validi."
 }

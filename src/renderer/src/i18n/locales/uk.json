@@ -4965,5 +4965,9 @@
   "uruchamia się": "запускається",
   "nie ruszyła": "не запустилася",
   "Sesja „{0}” działa.": "Сесія «{0}» працює.",
-  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "Сесія «{0}» не запустилася. Її повідомлення чекає у вікні нової сесії. Причина: {1}"
+  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "Сесія «{0}» не запустилася. Її повідомлення чекає у вікні нової сесії. Причина: {1}",
+  "Zapisz rozmowę jako Markdown": "Зберегти розмову як Markdown",
+  "Zapisano rozmowę jako Markdown.": "Розмову збережено як Markdown.",
+  "W tej rozmowie nie ma jeszcze nic do zapisania.": "У цій розмові ще немає чого зберігати.",
+  "Niepoprawne dane czatu.": "Неправильні дані чату."
 }

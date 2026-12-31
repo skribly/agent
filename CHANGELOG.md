@@ -35,6 +35,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Find on a page in the browser.** Ctrl/⌘+F in a tab of the built-in browser, or the search button in its toolbar, opens a find bar that counts and marks the matches on the page, frames included. Enter and Shift+Enter step through them, and a page that loads again is searched again.
 - **Pick an element on a page for the chat.** The pointer button in the toolbar of the built-in browser lets you click an element of the page or drag over a region, mark the picture, and put both into the composer: the address, the selector, the size, the text and the path of the picture. It works from the keyboard too, and nothing on the page is clicked. A key in the text of the page becomes a reference, as in a paste.
 - **Start a session in the background.** `Ctrl+Enter` (`⌘↵`) in **New session** starts the session and leaves the dialog open with the same settings, so the next message can be written while the first session starts. A session that did not start keeps its message.
+- **Save a conversation as Markdown.** A button in the header of a chat, and beside a chat read in the session archive, saves the conversation as a Markdown file in a place you choose. The file holds your messages and the answers; tool steps, shell commands and errors are left out, and API keys are masked.
 - **Send one message to several models.** **New session** can send the same message to several models, also of different agents. Each gets a session and a git worktree of its own.
 
 ### Changed

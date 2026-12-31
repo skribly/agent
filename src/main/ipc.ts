@@ -50,6 +50,7 @@ import { expandAttachments } from './services/attach-folder'
 import { attachmentPdf, attachmentPreview } from './services/attachment-preview'
 import { chatSend, chatSteer, chatSteerState, chatStop } from './services/chat'
 import { chatSecretRemove, chatSecrets, chatSecretSave } from './services/chat-secrets'
+import { exportChat } from './services/chat-export'
 import { chatStashList, chatStashRemove, chatStashSave } from './services/chat-stash'
 import { installHook, propose } from './services/commit'
 import { dashboard } from './services/dashboard'
@@ -546,6 +547,7 @@ const handlers: Api = {
     writeJson('layout', layout)
   },
   chatsGet: async () => readJson<unknown[]>('chats', []),
+  chatExport: async (chat) => exportChat(chat),
   chatStashList: async () => chatStashList(),
   chatStashSave: async (input) => chatStashSave(input),
   chatStashRemove: async (id) => chatStashRemove(id),

@@ -80,6 +80,7 @@ import { TerminalBar } from '../components/TerminalBar'
 import { useSessionDrop } from '../lib/session-drop'
 import { TerminalView } from '../components/TerminalView'
 import { PaneChanges } from '../components/PaneChanges'
+import { ChatExport } from '../components/ChatExport'
 import { ChatProjectMenu } from '../components/ChatProjectMenu'
 import { PaneFolderRepair } from '../components/FolderRepair'
 import { STATUS_LABEL, StateChip } from '../components/StateChip'
@@ -991,6 +992,7 @@ function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose:
         </span>
         <StateChip status={chat.busy ? 'working' : 'idle'} />
         <span className="grow" />
+        <ChatExport chat={chat} />
         <ChatProjectMenu chat={chat} />
         <IconButton label="Powiększ" size="sm" onPress={() => zoom(tab.id, chat.id)}>
           {tab.zoomed === chat.id ? <Minimize2 /> : <Maximize2 />}

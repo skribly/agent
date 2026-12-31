@@ -4965,5 +4965,9 @@
   "uruchamia się": "startet",
   "nie ruszyła": "nicht gestartet",
   "Sesja „{0}” działa.": "Sitzung „{0}“ läuft.",
-  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "Sitzung „{0}“ ist nicht gestartet. Ihre Nachricht wartet im Fenster für neue Sitzungen. Grund: {1}"
+  "Sesja „{0}” nie ruszyła. Jej wiadomość czeka w oknie Nowa sesja. Powód: {1}": "Sitzung „{0}“ ist nicht gestartet. Ihre Nachricht wartet im Fenster für neue Sitzungen. Grund: {1}",
+  "Zapisz rozmowę jako Markdown": "Unterhaltung als Markdown speichern",
+  "Zapisano rozmowę jako Markdown.": "Die Unterhaltung wurde als Markdown gespeichert.",
+  "W tej rozmowie nie ma jeszcze nic do zapisania.": "In dieser Unterhaltung gibt es noch nichts zu speichern.",
+  "Niepoprawne dane czatu.": "Ungültige Chatdaten."
 }
