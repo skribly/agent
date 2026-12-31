@@ -155,3 +155,20 @@ Ideas from the commits of Herdr (herdrdev/herdr, herdrdev/herdr-core and herdrde
 - [ ] **More than one prefix key.** To verify: whether we want to add. The prefix of the pane shortcuts (Ctrl+B today) can get a second key. Who: person.
 - [ ] **Move panes by dragging.** To verify: whether we want to add. A pane can be dragged by a grip to another place in the layout, with a preview of where it lands. Who: person.
 - [ ] **Resize panes from the keyboard.** To verify: whether we want to add. A shortcut changes the size of the focused pane; today splits are resized by dragging. Who: person.
+
+### Proposals of 31 December 2026
+
+- [ ] **A terminal knows its own conversation from the start.** The app guesses which conversation file belongs to a Claude Code terminal (the newest one in the folder), so two terminals in one folder can swap conversations and costs after a restart. Give the conversation its number at the start with `--session-id`; the guess stays only for a conversation begun later with `/clear` and for Codex. Who: agent.
+- [ ] **Warn that two worktrees will conflict before anybody merges them.** The Worktrees view does not compare branches with each other. While it is open, ask `git merge-tree --write-tree` (git 2.38 or newer, changes nothing on disk) and show the files of a pair that conflicts, with a way to both sessions. Who: agent.
+- [ ] **One button that stops every agent.** In the panel of today's work and in the command palette, with a question that lists the agents. It ends only the running turns; sessions stay open and files stay as they are. It uses `interruptPane` and `cancelAcpTurn`. Who: agent.
+- [ ] **Steps of a pipeline that run together do not write over each other.** Steps of one stage share the project folder. Connect them to the warning the chats have, warn while a pipeline is made with two writing steps in one stage, then offer a worktree for each. Who: agent.
+- [ ] **Text in a terminal does not touch the edge of its panel.** `.term-host` and `.diff-note-line-glyph` in `app.css` hold a padding the browser cannot read, so there is none. Repair it and check that the terminal still counts its columns and rows. Who: agent.
+- [ ] **A portable Windows build does not install a second copy.** The updater downloads and runs the normal installer on every Windows, also for the portable version that Scoop installs. When `PORTABLE_EXECUTABLE_FILE` is set, only say that a new version is out and show `scoop update skribly-agent` or the download. Who: agent.
+- [ ] **Help in the menu leads to help.skribly.pl.** No screen links the help centre. Add "Help" with the topic of the Agent. Who: agent.
+- [ ] **Screenshots in Polish too.** The Polish pages of docs.skribly.pl show English screens. Let the screenshot script write both languages, the Polish files with the ending `-pl`. Who: agent.
+
+### By hand, beside the proposals of 31 December 2026
+
+- [ ] **Try the conversation number with a real Claude Code.** Two terminals in one folder, a restart, and a conversation in which nothing was written yet. Who: person.
+- [ ] **Look at the terminal padding on macOS and Windows.** The width of the scrollbar differs there. Who: person.
+- [ ] **Say in the notes of 1.4.0 how a Scoop installation updates.** Version 1.3.0 from Scoop still installs a second copy when 1.4.0 comes out: ask those people to run `scoop update skribly-agent` or to switch automatic updates off first. Who: person.
