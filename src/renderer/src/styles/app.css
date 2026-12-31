@@ -3339,6 +3339,45 @@ html.sk-a11y-font body {
   max-height: 180px;
   resize: none;
 }
+.cost-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12px;
+}
+.cost-notice.warn {
+  border-color: color-mix(in srgb, var(--warn) 55%, var(--border));
+  background: color-mix(in srgb, var(--warn) 8%, var(--panel));
+}
+.cost-notice > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.cost-notice.warn > svg {
+  color: var(--warn);
+}
+.cost-notice-text {
+  flex: 1;
+  min-width: 0;
+}
+.cost-notice p,
+.cost-notice-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cost-notice-line {
+  font-size: 12px;
+}
+.cost-notice .cost-btn.cost-btn,
+.cost-notice-line .cost-btn.cost-btn {
+  min-height: 24px;
+  margin-block: -4px;
+}
 .folder-repair {
   display: flex;
   align-items: flex-start;

@@ -62,6 +62,7 @@ of premium requests times that price. Its tokens are still counted, never priced
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Show cost                                                       | One switch for the whole app; off hides cost everywhere (on by default).                                                                   |
 | Usage board, token chart, dashboard, session toolbar, tray menu | One switch per place.                                                                                                                      |
+| Warn about a large prompt                                       | From how many tokens the message field says what a prompt will use (20,000 by default). Empty turns it off.                                |
 | Currency                                                        | USD by default; EUR, PLN and other common codes, or any ISO 4217 code.                                                                     |
 | Rate typed by hand                                              | How much of your currency one USD costs. Used when the ECB rate is off or does not list the currency.                                      |
 | Daily ECB rate                                                  | Off by default. Downloads the free daily reference rates of the European Central Bank (no key), at most every 12 hours; the date is shown. |
@@ -87,6 +88,22 @@ USD per million tokens, as on the pricing pages.
 - **Session toolbar**: the cost of the current Claude Code session in a terminal, from its transcript (for a very long
   session only its end is read, marked "≥"); in chat, the cost Claude Code reports itself.
 - **Tray menu**: today's cost next to today's tokens.
+- **Before a large message**: see below.
+- **Pipelines**: what one run uses, before you start it ([Pipelines](pipelines.md#what-a-run-uses)).
+
+## Before a large message
+
+When the message with its attached files is over the limit of **Warn about a large prompt**, a line above the message
+field says about how many tokens it is, how many with the conversation so far, and the least it costs. It never blocks
+sending.
+
+- Text is counted as one token per four characters, and a picture as a fixed number of tokens. The number is rounded,
+  and it differs a little from the count of the model.
+- The cost is the price of reading the message once, with the conversation read from the cache. What the agent then
+  reads in the project and writes comes on top, so the line says "at least".
+- Folders, PDF files and archives are not counted; the line says how many there are.
+- When the whole does not fit in the context window the agent reported, the line turns into a warning.
+- The cost needs a model the app knows. Before the first answer of a chat with no model chosen there are only tokens.
 
 ## Subscription limits in the title bar
 

@@ -1,6 +1,7 @@
 /*
  * Settings → Koszt: every option of the cost estimate, each with a one-line explanation.
  *
+ * - Large prompt: from how many tokens the message field says what a prompt will use (CostNotice.tsx).
  * - Showing: one switch for cost everywhere, then one per place (usage board, chart, dashboard, session toolbar,
  *   tray menu).
  * - Currency: USD by default, a common code or any ISO 4217 code, with the rate the user types or the daily
@@ -495,6 +496,21 @@ export function CostSettings({ settings }: { settings: Settings }) {
             />
           </Option>
         ))}
+        <Option
+          title="Uprzedzaj o dużym prompcie"
+          text="Od ilu tokenów nad polem wiadomości widać, ile zużyje wysłanie promptu z załącznikami. Puste wyłącza."
+        >
+          <div className="row" style={{ gap: 6 }}>
+            <NumberInput
+              label="Duży prompt: od ilu tokenów"
+              value={cost.largePrompt}
+              step={1000}
+              onCommit={(v) => save({ largePrompt: Math.round(v ?? 0) })}
+              placeholder="wyłączone"
+            />
+            <span className="small muted">tokenów</span>
+          </div>
+        </Option>
       </div>
 
       <div className="card" style={{ padding: '4px 16px', marginBottom: 14 }}>

@@ -67,6 +67,19 @@ The run button is disabled when one of the pipeline's agents is missing; the "No
 to install or change in the step. The last 30 runs are in the **Recent runs** section (`runs.json` in the data
 directory).
 
+### What a run uses
+
+Under the goal, one line says about how many tokens one run of the pipeline uses and what that costs. The number is
+measured, not guessed:
+
+- The app keeps what every step used, as Claude Code and Codex report it at the end of the step. A finished run shows
+  its own sum above its steps.
+- The estimate is the average of the last five finished runs of each step. A step that has not run yet borrows the
+  average of alike steps in your other pipelines (the same agent, and the same permission to change files), and the
+  line says so.
+- A step of an agent that reports no usage is named as **not measured**. Before the first run there is no number.
+- Codex does not name its model, so its tokens have no price; the amount then has an asterisk.
+
 ## Custom pipeline
 
 **How to do it:**

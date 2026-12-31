@@ -5543,7 +5543,8 @@ const finishedRun = (
       status: 'done' as const,
       output: stepOutput(step, goal, project),
       startedAt,
-      finishedAt: new Date(t).toISOString()
+      finishedAt: new Date(t).toISOString(),
+      usage: stepUsageDemo(step)
     }
   })
   return {
@@ -5557,6 +5558,21 @@ const finishedRun = (
     steps,
     handoffFile: `${project.path}/.skribly/runs/${id}/handoff.md`
   }
+}
+
+function stepUsageDemo(step: PipelineStep): UsageRow[] | undefined {
+  if (step.agent !== 'claude' && step.agent !== 'codex') return undefined
+  const size = (step.allowEdits ? 3 : 1) + (step.role.length % 4) / 4
+  return [
+    {
+      agent: step.agent,
+      model: step.agent === 'claude' ? 'claude-opus-5' : '',
+      input: Math.round(2_400 * size),
+      output: Math.round(6_100 * size),
+      cacheWrite: step.agent === 'claude' ? Math.round(38_000 * size) : 0,
+      cacheRead: Math.round(410_000 * size)
+    }
+  ]
 }
 
 function initialRuns(): PipelineRun[] {
@@ -5609,6 +5625,7 @@ async function runStep(run: PipelineRun, step: PipelineStep, project: Project): 
   if (stoppedRuns.has(run.id)) return
   state.status = 'done'
   state.finishedAt = iso()
+  state.usage = stepUsageDemo(step)
   publishRun(run)
 }
 
@@ -7212,6 +7229,10 @@ export const mockApi: Api = {
   async attachmentPreview() {
     await tick()
     return { kind: 'missing' as const }
+  },
+  async attachmentTokens(paths) {
+    await tick()
+    return { tokens: paths.length * 12_000, uncounted: 0 }
   },
   async attachmentPdfOpen() {
     await tick()

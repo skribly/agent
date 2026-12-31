@@ -48,6 +48,7 @@ import nodePath from 'node:path'
 import { agentToolbox, terminalStats } from './services/agent-tools'
 import { expandAttachments } from './services/attach-folder'
 import { attachmentPdf, attachmentPreview } from './services/attachment-preview'
+import { attachmentTokens } from './services/attachment-tokens'
 import { chatSend, chatSteer, chatSteerState, chatStop } from './services/chat'
 import { chatSecretRemove, chatSecrets, chatSecretSave } from './services/chat-secrets'
 import { exportChat } from './services/chat-export'
@@ -640,6 +641,7 @@ const handlers: Api = {
   windowCaptureSave: async (id) => captureWindow(windowCaptureDeps(), id),
   imageDataUrl: async (file) => imageDataUrl(file),
   attachmentPreview: async (file) => attachmentPreview(file),
+  attachmentTokens: async (paths) => attachmentTokens(paths),
   attachmentPdfOpen: async (file) => {
     const problem = await shell.openPath(attachmentPdf(file))
     if (problem) throw new Error(problem)

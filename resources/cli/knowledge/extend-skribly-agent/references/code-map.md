@@ -47,6 +47,7 @@ One module per feature of the main process.
 - `approvals.ts`: The link between the places that answer an approval (the pane's buttons through IPC and the buttons of a system notification) and the sessions that own the screens.
 - `attach-folder.ts`: Turns a mixed list of files and folders into the files that can be attached to a message.
 - `attachment-preview.ts`: Reads one attached file for its preview in the window, read only.
+- `attachment-tokens.ts`: Counts roughly how many tokens the files attached to a message add when the agent reads them, for the estimate above the message field (src/shared/cost-estimate.ts).
 - `attention.ts`: Keeps the attention inbox of the main process: one small mark per agent session that needs the person.
 - `auto-compact.ts`: Compacts a large Claude Code session by itself when Settings → Agents → "Kompaktuj sam" (autoCompact) is on.
 - `chat-export.ts`: Saves one chat as a Markdown file in a place the person chooses in the system's save dialog.
@@ -304,7 +305,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
 - `compare-range.ts`: Computes comparison specs between any two chosen git commits or any two session turns, including changed-file classification and git range strings.
 - `concurrency-pools.ts`: Pure helpers for named concurrency pools: each pool caps how many pipeline steps or runs work at once and lets the rest wait in order.
-- `cost-estimate.ts`: Estimates token counts and USD cost before sending a large prompt or starting a multi-step pipeline, so users see an upfront warning when an action exceeds their configured threshold.
+- `cost-estimate.ts`: Says before the work starts how much a message or a pipeline will use.
 - `cost.ts`: The cost estimate of token use: pure functions shared by the main process (tray, budgets), the renderer (board, chart, dashboard, toolbar, Settings) and the tests.
 - `csv-table.ts`: Reads a CSV or TSV text into rows for the preview of an attached file.
 - `daily-summary.ts`: Aggregates a single day's agent work across finished, waiting, running, and failed sessions along with token and cost totals, and formats a bilingual Polish/English Markdown digest.
@@ -512,6 +513,7 @@ Shared React components.
 - `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
 - `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.
+- `CostNotice.tsx`: What a message or a pipeline will use, said before it starts.
 - `CostSettings.tsx`: Settings → Koszt: every option of the cost estimate, each with a one-line explanation.
 - `CursorPanel.tsx`: This component manages Cursor detection, project rules, and integration actions.
 - `DockerSettings.tsx`: This component renders Docker monitoring preferences and daemon connection settings.

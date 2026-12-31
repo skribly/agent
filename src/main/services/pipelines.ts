@@ -10,7 +10,8 @@
  * written, read and appended through contained.ts without following a symbolic link, so a link planted in `.skribly/runs`
  * of a cloned repository never sends the handoff outside the project or feeds an outside file to the next agent.
  *
- * A run is saved on every step change with the result of each finished step and a copy of its pipeline. A failed step
+ * A run is saved on every step change with the result of each finished step and a copy of its pipeline, and with the tokens
+ * each step used, which the estimate before the next run is made of (shared/cost-estimate.ts). A failed step
  * pauses the run, and a run that was still running when the app closed is paused on the next start
  * (recoverPipelineRuns). Resuming goes on from the first stage that was not handed off: done steps keep their result,
  * the others run again. A stage is appended to handoff.md only when all of its steps are done.
@@ -20,6 +21,7 @@ import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { parseSubject, parseTags, subjectLabel, type RunSubject } from '@shared/run-links'
 import type { Pipeline, PipelineRun } from '@shared/types'
+import { addRows } from '@shared/cost-estimate'
 import { formatAnswer, parseAnswer, parseQuestion, type WaitingPipelineQuestion } from '@shared/pipeline-questions'
 import os from 'node:os'
 import { normalizePipeline, pruneLayout, upsertPipeline } from '@shared/pipeline-layout'
@@ -385,6 +387,7 @@ function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }
                   if (event.t === 'text') state.output += event.text
                   if (event.t === 'tool') state.output += `\n▸ ${event.name}: ${event.detail}\n`
                   if (event.t === 'error') state.output += `\n⚠ ${event.message}\n`
+                  if (event.t === 'done' && event.usage) state.usage = addRows(state.usage ?? [], event.usage)
                   persist(run, false)
                 }
               })
