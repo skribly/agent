@@ -26,7 +26,7 @@ import {
   type WorkDetail,
   type WorkFacts,
   type WorkSpan
-} from '@shared/session-work'
+} from '@shared/agent-work'
 import { isHistoryAgent, isSessionId } from '@shared/history'
 import { consentState, usageRootsFor } from '@shared/history-consent'
 import type { AgentId, HistorySession, UsageRow } from '@shared/types'

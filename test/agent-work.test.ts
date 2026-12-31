@@ -1,5 +1,5 @@
 /*
- * Tests of what a session file says about the work of an agent (shared/session-work.ts): the messages, the changed
+ * Tests of what a session file says about the work of an agent (shared/agent-work.ts): the messages, the changed
  * files, the permissions and the working time from made-up lines in the shapes of Claude Code, Codex and Copilot CLI,
  * the commits of a folder from its reflog, one local day of a session, the joined changes of one file and the files of
  * two sessions side by side.
@@ -19,7 +19,7 @@ import {
   WorkReader,
   workState,
   type WorkEvent
-} from '@shared/session-work'
+} from '@shared/agent-work'
 import type { AgentId, HistorySession } from '@shared/types'
 
 const T0 = Date.parse('2026-12-01T10:00:00Z')

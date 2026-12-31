@@ -11,7 +11,7 @@ import {
   type WorkEvent,
   type WorkSession,
   type WorkState
-} from '@shared/session-work'
+} from '@shared/agent-work'
 import type { TerminalStatus, UsageRow } from '@shared/types'
 import { addUsage, localDay } from '@shared/usage'
 import { tr } from '../../i18n/current'

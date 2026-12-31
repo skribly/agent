@@ -5,7 +5,7 @@
  */
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { compareFiles, type WorkDetail, type WorkEvent, type WorkSession } from '@shared/session-work'
+import { compareFiles, type WorkDetail, type WorkEvent, type WorkSession } from '@shared/agent-work'
 import { count, dateTime, plural } from '../../lib/format'
 import { AgentAvatar, AGENT_NAMES, Markdown, Spinner } from '../ui'
 import { stateLabel, workTime, type LiveState } from './day'

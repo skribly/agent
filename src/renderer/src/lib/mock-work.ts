@@ -14,7 +14,7 @@ import {
   type WorkEvent,
   type WorkFacts,
   type WorkSpan
-} from '@shared/session-work'
+} from '@shared/agent-work'
 
 type WorkApi = Pick<Api, 'workDay' | 'workSession'>
 type Step = [minute: number, event: Record<string, unknown> & { kind: WorkEvent['kind'] }]

@@ -70,4 +70,4 @@ Two sessions that work in the same folder at the same time both show the commits
 - It needs the one-time consent per agent (Settings → Privacy and network), like the session history. Keys and tokens in
   texts are masked. Nothing is written to disk or sent anywhere.
 
-The rules are in `src/shared/session-work.ts`, the reader in `src/main/services/session-work.ts`.
+The rules are in `src/shared/agent-work.ts`, the reader in `src/main/services/agent-work.ts`.

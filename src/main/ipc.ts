@@ -66,7 +66,7 @@ import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } f
 import { getHistoryConsent } from './services/history-consent'
 import { codexRoots } from './services/usage'
 import { historyList, historyResume, historySearch, historyTranscript } from './services/session-history'
-import { workDay, workSession } from './services/session-work'
+import { workDay, workSession } from './services/agent-work'
 import { docsGenerate } from './services/docs'
 import * as files from './services/files'
 import * as git from './services/git'

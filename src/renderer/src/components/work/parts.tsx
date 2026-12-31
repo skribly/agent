@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 import { addCost, emptyCost } from '@shared/cost'
-import type { WorkDetail, WorkSession } from '@shared/session-work'
+import type { WorkDetail, WorkSession } from '@shared/agent-work'
 import type { UsageRow } from '@shared/types'
 import { sumKinds, USAGE_KINDS } from '@shared/usage'
 import { tr } from '../../i18n/current'

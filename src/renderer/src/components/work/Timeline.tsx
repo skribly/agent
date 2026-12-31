@@ -19,7 +19,7 @@ import {
   type LucideIcon
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { stackFiles, WORK_KINDS, type WorkEvent, type WorkKind, type WorkSession } from '@shared/session-work'
+import { stackFiles, WORK_KINDS, type WorkEvent, type WorkKind, type WorkSession } from '@shared/agent-work'
 import { localDay } from '@shared/usage'
 import { tr } from '../../i18n/current'
 import { api } from '../../lib/api'

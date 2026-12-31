@@ -42,6 +42,7 @@ One module per feature of the main process.
 - `agent-hooks.ts`: The IO of agent state from hooks (shared/agent-hooks.ts holds the events, the payload and the settings edit).
 - `agent-policy.ts`: Reads the managed policy files and answers with the effective caps for a project folder.
 - `agent-tools.ts`: Implements tools and command handling for running and tracking coding agent sessions.
+- `agent-work.ts`: Reads what the agents did for the Agent work view: every session of one local day, and one whole session.
 - `agents.ts`: Manages configured coding agents and their project-specific specifications.
 - `app-schedule.ts`: Schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request appears.
 - `approvals.ts`: The link between the places that answer an approval (the pane's buttons through IPC and the buttons of a system notification) and the sessions that own the screens.
@@ -152,7 +153,6 @@ One module per feature of the main process.
 - `session-mcp.ts`: Decides which agent sessions of the app get the Skribly MCP server (Settings → Experimental → sessionMcp) and prepares it: the two files the flags of src/shared/session-mcp.ts point at live in `session-mcp/` of the data folder and name the app's own `skribly` command by its full path, so a chat, a pipeline or a kept pane finds it without the PATH of a new pane.
 - `session-park.ts`: Keeps the pin, snooze, settled, group and order records of agent sessions in the main process.
 - `session-settle.ts`: Settles finished agent sessions by itself when Settings → Sessions & control asks for it: after a chosen number of days without activity (settleAfterDays) or once the pull request of the session's branch is merged (settleMerged).
-- `session-work.ts`: Reads what the agents did for the Agent work view: every session of one local day, and one whole session.
 - `settings.ts`: This service defines application defaults and reads and writes user settings.
 - `short-text.ts`: Calls the optional OpenAI-compatible endpoint for short text, set in Settings → Agenci, to give a chat a title.
 - `skill-findings.ts`: Reads the findings files the agent-skills skills leave in a project: every `.skribly/findings/<skill>.json` of the project folder, at most 20 files of at most 256 KB each, parsed and checked by `sanitizeFindings`.
@@ -266,6 +266,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `agent-hooks.ts`: The agent state hooks, shared by the main process and the renderer: which hook events Skribly adds for each agent, the pane state each event means, the payload the hook script sends to the local endpoint, and the edit of the `hooks` key of the agent's settings file.
 - `agent-policy.ts`: A managed policy that caps permission modes and a few other agent settings for every project on the machine or in a team.
 - `agent-todos.ts`: Reads the task list an agent keeps while it works (Claude Code's TodoWrite tool).
+- `agent-work.ts`: What an agent did in a session, worked out from the lines of its own session file: the pure rules behind the Agent work view (one day, one session on a timeline, two sessions side by side).
 - `app-schedule.ts`: Pure helpers for schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request appears.
 - `approval-attach.ts`: Builds the short message that follows an approval answer when the person attached files as evidence.
 - `approval.ts`: Reads an approval question off the screen of an agent session that waits for a decision: the question, the command or file it is about, the name of a subagent when the screen names one, and the choices (yes, yes and do not ask again, no) with the keys that answer each of them.
@@ -410,7 +411,6 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `session-search.ts`: Searches the message text by exact phrase, words and trigrams, across the messages of every stored agent session, returning ranked sessions with matched snippets.
 - `session-settle.ts`: Pure rules for settling a finished session automatically, shared by the main process, Settings and tests.
 - `session-stale-reminder.ts`: Identifies unfinished agent sessions that have been idle for several days without being snoozed or archived so the app can surface gentle reminders.
-- `session-work.ts`: What an agent did in a session, worked out from the lines of its own session file: the pure rules behind the Agent work view (one day, one session on a timeline, two sessions side by side).
 - `settings-experimental.ts`: The switches of Settings → Eksperymentalne: features that pass their tests but could not be tried against the real tool they depend on, so they stay hidden until the person turns them on.
 - `ship-flow.ts`: Plans the one-button finish of a session: commit what changed, push the branch and open a pull or merge request.
 - `short-text.ts`: An optional OpenAI-compatible endpoint for short text, such as a chat title, so a frontier agent is not spent on naming.

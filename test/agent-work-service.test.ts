@@ -1,5 +1,5 @@
 /*
- * Tests of the reader behind the Agent work view (services/session-work.ts) on a made-up home folder and a real git
+ * Tests of the reader behind the Agent work view (services/agent-work.ts) on a made-up home folder and a real git
  * repository: the sessions of one day with their files, commits and tokens, the work of a sub agent, a session of
  * another day, an agent without consent, an archived session, one whole session and wrong input.
  */
@@ -28,7 +28,7 @@ vi.mock('../src/main/services/history-consent', () => ({
   getHistoryConsent: () => world.consent
 }))
 
-import { commitsIn, workDay, workSession } from '../src/main/services/session-work'
+import { commitsIn, workDay, workSession } from '../src/main/services/agent-work'
 import { localDay } from '@shared/usage'
 
 const A = '11111111-1111-4111-8111-111111111111'

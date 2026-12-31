@@ -21,7 +21,7 @@ import {
   RefreshCw
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { dayRange, WORK_STATES, type WorkDay, type WorkSession, type WorkState } from '@shared/session-work'
+import { dayRange, WORK_STATES, type WorkDay, type WorkSession, type WorkState } from '@shared/agent-work'
 import { localDay } from '@shared/usage'
 import { AgentAvatar, AGENT_NAMES, Empty, Spinner } from '../components/ui'
 import { WorkCompare } from '../components/work/Compare'
@@ -53,8 +53,8 @@ const dayTitle = (day: string): string => {
 
 const GROUP_TITLE: Record<WorkState, string> = {
   waiting: 'Czeka na Ciebie',
-  running: 'Pracuje teraz',
-  failed: 'Zakończone błędem',
+  running: 'Trwa teraz',
+  failed: 'Skończone błędem',
   stopped: 'Przerwane w trakcie',
   finished: 'Zakończone'
 }
