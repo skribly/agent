@@ -10,7 +10,8 @@
  * the agent (or `shell`) of the session are the inputs of the decision. Notices closer than FOLD_MS to the first one are
  * folded; a newer notice of a session replaces the older one; the notification is due FOLD_MS after the oldest held
  * notice; notices that no longer wait are dropped before showing, and nothing is shown while the window is open.
- * A message from the tracker (status message) knows itself whether it still waits, and gives way to a held notice of its session.
+ * A message from the tracker (status message) and a command that keeps failing (status retry) know themselves whether they
+ * still wait, and give way to a held notice of their session.
  * Stored settings that are not well formed fall back to the quiet default.
  */
 
@@ -54,7 +55,7 @@ export function decideNotice(ctx: NoticeContext): NoticeVerdict {
 export interface Notice {
   id: string
   title: string
-  status: 'blocked' | 'done' | 'message'
+  status: 'blocked' | 'done' | 'message' | 'retry'
   waits?: () => boolean
 }
 
@@ -66,7 +67,8 @@ export interface FoldState {
 export type Folder = FoldState | undefined
 
 export function hold(state: Folder, notice: Notice, now: number): FoldState {
-  if (state && notice.status === 'message' && state.held.some((n) => n.id === notice.id)) return state
+  if (state && (notice.status === 'message' || notice.status === 'retry') && state.held.some((n) => n.id === notice.id))
+    return state
   const held = (state?.held ?? []).filter((n) => n.id !== notice.id)
   return { since: state?.since ?? now, held: [...held, notice] }
 }

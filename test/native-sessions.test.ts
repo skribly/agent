@@ -11,7 +11,8 @@ import {
   claudeProjectKey,
   findClaudeSession,
   findCodexSession,
-  parseCodexMeta
+  parseCodexMeta,
+  sessionFile
 } from '../src/main/services/native-sessions'
 
 let home: string
@@ -28,6 +29,13 @@ afterEach(() => {
 
 const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
+
+function write(...parts: string[]): string {
+  const file = path.join(home, ...parts)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, '{}\n')
+  return file
+}
 
 describe('Claude Code', () => {
   it('klucz katalogu jak w ~/.claude/projects', () => {
@@ -80,5 +88,23 @@ describe('Codex', () => {
     )
     expect(findCodexSession(repo, Date.now() - 5000, new Set())).toBe(B)
     expect(findCodexSession(repo, Date.now() - 5000, new Set([B]))).toBeUndefined()
+  })
+})
+
+describe('the file of a known session', () => {
+  it('is found by folder for Claude Code and by day for Codex, also from an older month', () => {
+    const claude = write('.claude', 'projects', claudeProjectKey('/repo/app'), `${A}.jsonl`)
+    write('.codex', 'sessions', '2026', '12', '30', `rollout-x-${A}.jsonl`)
+    const codex = write('.codex', 'sessions', '2026', '09', '02', `rollout-y-${B}.jsonl`)
+    expect(sessionFile('claude', '/repo/app', A)).toBe(claude)
+    expect(sessionFile('codex', '/repo/app', B)).toBe(codex)
+  })
+
+  it('is nothing for another folder, another agent, an unknown session or an id that is no id', () => {
+    write('.claude', 'projects', claudeProjectKey('/repo/app'), `${A}.jsonl`)
+    expect(sessionFile('claude', '/repo/other', A)).toBeUndefined()
+    expect(sessionFile('claude', '/repo/app', '../x')).toBeUndefined()
+    expect(sessionFile('codex', '/repo/app', A)).toBeUndefined()
+    expect(sessionFile('gemini', '/repo/app', A)).toBeUndefined()
   })
 })

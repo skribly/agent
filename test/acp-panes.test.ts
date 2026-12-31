@@ -2,15 +2,24 @@
  * Tests ACP session panes (W3-A-T15): the launch specs the registry loader builds for npx, uvx and binary entries, and
  * a pane started through the registry list against the fake ACP agent fixture, with its transcript, its states
  * (working, blocked on a permission request, done after the stopReason), the approval answered from the pane's
- * buttons with the same fingerprint check as PTY approvals, a stale answer refused, and the pane closed.
+ * buttons with the same fingerprint check as PTY approvals, a stale answer refused, a turn the person cancelled, and the
+ * pane closed.
  */
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseAcpRegistry } from '../src/main/services/acp/registry'
+import { workFeed } from '../src/main/services/work-feed'
 
 vi.mock('../src/main/bus', () => ({ emit: vi.fn<() => void>() }))
 
 const fixture = path.resolve(process.cwd(), 'test/fixtures/acp-agent.mjs')
+const FAKE = {
+  id: 'fake',
+  name: 'Fake',
+  version: '1.0.0',
+  description: '',
+  launch: { command: process.execPath, args: [fixture] }
+}
 
 describe('ACP registry launch specs', () => {
   it('builds npx, uvx and binary launches from validated tokens only', () => {
@@ -52,15 +61,7 @@ describe('ACP session panes', () => {
 
   it('starts a pane, maps updates and approvals, and ends the turn as done', async () => {
     const panes = await import('../src/main/services/acp/panes')
-    panes.setAcpRegistryForTests([
-      {
-        id: 'fake',
-        name: 'Fake',
-        version: '1.0.0',
-        description: '',
-        launch: { command: process.execPath, args: [fixture] }
-      }
-    ])
+    panes.setAcpRegistryForTests([FAKE])
     const info = await panes.startAcpPane({ agentId: 'fake', cwd: process.cwd() })
     expect(info.acp).toEqual({ agentId: 'fake', name: 'Fake' })
     expect(panes.listAcpPanes().map((p) => p.id)).toContain(info.id)
@@ -88,5 +89,31 @@ describe('ACP session panes', () => {
 
     panes.killAcpPane(info.id)
     expect(panes.isAcpPaneId(info.id)).toBe(false)
+  })
+
+  it('passes the updates on, and a turn the person cancels ends with the session still open', async () => {
+    const panes = await import('../src/main/services/acp/panes')
+    panes.setAcpRegistryForTests([FAKE])
+    const heard: unknown[] = []
+    const onAcp = (id: string, update: unknown): void => void heard.push([id, update])
+    workFeed.on('acp', onAcp)
+    const info = await panes.startAcpPane({ agentId: 'fake', cwd: process.cwd() })
+    const status = () => panes.listAcpPanes().find((p) => p.id === info.id)?.status
+    await vi.waitFor(() => expect(status() === 'idle').toBe(true))
+    expect(panes.cancelAcpTurn(info.id)).toBe(false)
+
+    await panes.acpPrompt(info.id, 'work-on')
+    await vi.waitFor(() => expect(heard).toHaveLength(2))
+    expect(heard[1]).toEqual([info.id, expect.objectContaining({ sessionUpdate: 'tool_call', kind: 'read' })])
+    workFeed.off('acp', onAcp)
+    expect(panes.cancelAcpTurn(info.id)).toBe(true)
+    await vi.waitFor(() => expect(status() === 'idle').toBe(true))
+
+    await panes.acpPrompt(info.id, 'ask-permission')
+    await vi.waitFor(() => expect(status() === 'blocked').toBe(true))
+    expect(panes.cancelAcpTurn(info.id)).toBe(true)
+    await vi.waitFor(() => expect(status() === 'idle').toBe(true))
+    expect(panes.listAcpPanes().find((p) => p.id === info.id)?.approval).toBeUndefined()
+    expect(panes.cancelAcpTurn('acp-gone')).toBe(false)
   })
 })

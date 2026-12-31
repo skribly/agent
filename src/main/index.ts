@@ -52,6 +52,7 @@ import { initUiLanguage, mt, onUiLanguageChange, uiLanguageChanged } from './ser
 import { initUpdater, updateCheck } from './services/updater'
 import { watchTray } from './services/tray-state'
 import { watchTurns } from './services/turn-snapshots'
+import { watchSessions } from './services/session-watch'
 import { watchAutoCompact } from './services/auto-compact'
 import { watchSessionSettle } from './services/session-settle'
 import { watchAgentClis } from './services/cli-auto-update'
@@ -306,6 +307,7 @@ function startApp(): void {
         onSettingsChange((s) => syncTray(s.tray))
         watchTray(refreshTray, true)
         watchTurns()
+        watchSessions()
         watchAutoCompact()
         watchSessionSettle()
         watchAgentClis()

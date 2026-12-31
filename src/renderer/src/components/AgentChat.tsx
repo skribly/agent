@@ -134,6 +134,7 @@ import { markdownTables, type MarkdownTable } from '@shared/markdown-table'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { ApprovalBar } from './ApprovalBar'
+import { SessionWarningBar } from './SessionWarnings'
 import { SentFiles } from './AttachmentPreview'
 import { AnswerText } from './Formula'
 import { ShipSession } from './ShipSession'
@@ -542,7 +543,12 @@ export function ChatApproval({ chat }: { chat: Chat }) {
       !t.hidden &&
       t.agentSession === chat.sessionId
   )
-  return pane ? <ApprovalBar t={pane} /> : null
+  return (
+    <>
+      <SessionWarningBar id={chat.id} />
+      {pane && <ApprovalBar t={pane} />}
+    </>
+  )
 }
 
 function ScratchAttach({ chat }: { chat: Chat }) {

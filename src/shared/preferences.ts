@@ -331,8 +331,8 @@ export function modelFor(
   return model && validModelName(model) ? model : undefined
 }
 
-export const notifiesOn = (status: 'blocked' | 'done' | 'message', events: NotifyEvents): boolean =>
-  events[status === 'message' ? 'blocked' : status]
+export const notifiesOn = (status: 'blocked' | 'done' | 'message' | 'retry', events: NotifyEvents): boolean =>
+  events[status === 'done' ? 'done' : 'blocked']
 
 const NUMBER_LOCALES: Record<Exclude<NumberStyle, 'auto'>, string> = {
   space: 'pl-PL',

@@ -16,7 +16,8 @@
  * input instead (stdinPromptArgs), so a multi-line prompt also works with a batch file that is not such a shim.
  * Quitting the app ends a run (children.ts), and such a run never settles: a half answer must not be saved as the result
  * of a pipeline step, so the run stays open on disk and the next start marks it as interrupted. When the folder of a run
- * is gone, the system blames the agent's program, so the error is replaced with one that names the folder.
+ * is gone, the system blames the agent's program, so the error is replaced with one that names the folder. A run with a
+ * watchId also tells the watch over sessions (work-feed.ts) when it starts and ends and hands it the lines of the stream.
  */
 import { spawn } from 'node:child_process'
 import type { PermissionMode } from '@shared/permission-mode'
@@ -32,6 +33,7 @@ import { agentPath, agentSpec } from './agents'
 import { listProjects } from './projects'
 import { sessionMcpFor } from './session-mcp'
 import { trackerEnv } from './trackers/env'
+import { workFeed } from './work-feed'
 import { isQuitting, startChild } from '../children'
 import { runsThroughCmd, windowsCommand } from '../env'
 import { stdinPromptArgs } from '@shared/win-cmd'
@@ -62,6 +64,7 @@ export interface HeadlessOptions {
   signal?: AbortSignal
   env?: Record<string, string>
   hide?: (text: string) => string
+  watchId?: string
 }
 
 export function withOptions(
@@ -281,6 +284,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       const lines = pending.split('\n')
       pending = lines.pop() || ''
       for (const line of lines) {
+        if (opts.watchId) workFeed.emit('line', opts.watchId, hide(line))
         const thread = /"thread_id"\s*:\s*"([^"]+)"/.exec(line)
         if (thread) sessionId = thread[1]
         handle(parseLine(line, hide))
@@ -295,7 +299,11 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     })
     child.once('spawn', () => {
       countRun(opts.agent, 1)
-      child.once('close', () => countRun(opts.agent, -1))
+      if (opts.watchId) workFeed.emit('start', opts.watchId, opts.cwd)
+      child.once('close', () => {
+        countRun(opts.agent, -1)
+        if (opts.watchId) workFeed.emit('end', opts.watchId)
+      })
     })
     child.on('close', (code) => {
       clearTimeout(timer)

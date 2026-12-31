@@ -4390,6 +4390,10 @@ html.sk-a11y-font body {
   border-top: 1px solid var(--border);
   background: color-mix(in srgb, var(--warn) 12%, var(--bg));
 }
+.session-warning > svg {
+  flex: none;
+  color: var(--warn);
+}
 .approval-text {
   display: flex;
   flex-direction: column;
@@ -4972,6 +4976,11 @@ html.sk-a11y-font body {
   display: inline-flex;
   flex: none;
   color: var(--muted);
+}
+.session-warning-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--warn);
 }
 .session-label-filter {
   display: flex;

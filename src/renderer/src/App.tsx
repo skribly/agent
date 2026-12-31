@@ -44,6 +44,7 @@ import { Tour } from './components/Tour'
 import { HelpMenu, ThemeToggle, THEME_MODES, useThemeMode } from './components/TitleActions'
 import { TitleLimits } from './components/PlanLimits'
 import { HandOverNotice } from './components/HandOverNotice'
+import { SessionWarningHost } from './components/SessionWarnings'
 import { InstallHost } from './components/Install'
 import { formatShortcut, inTextField } from './lib/shortcuts'
 import { Spinner } from './components/ui'
@@ -603,6 +604,7 @@ export function App() {
       <Toasts />
       <InstallHost />
       <HandOverNotice />
+      <SessionWarningHost />
       <LanguageBanner />
       <AttentionAnnouncer />
       <SessionParkAlarms />
