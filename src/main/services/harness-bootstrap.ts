@@ -1,0 +1,86 @@
+/*
+ * Composes ObservableHarnessRuntime, deduplicated Skribly Tracker sync,
+ * daily digest generation, and renderer status-bar view models into a single
+ * main-process harness controller with unified disposal.
+ */
+
+import { buildHarnessStatusView, type HarnessStatusViewModel } from '../../shared/harness-status-view'
+import { buildHarnessDailyDigest, type HarnessDigestReport } from './harness-digest'
+import { createObservableHarnessRuntime, type ObservableHarnessRuntime } from './harness-events'
+import type { HarnessRuntimeOptions, HarnessSnapshot } from './harness-runtime'
+import { attachHarnessTrackerSync, type TrackerSyncPort } from './harness-tracker-sync'
+
+export interface HarnessBootstrapOptions {
+  runtime?: HarnessRuntimeOptions
+  tracker?: TrackerSyncPort
+  locale?: 'pl' | 'en'
+  onStatusChange?: (view: HarnessStatusViewModel) => void
+}
+
+export interface HarnessBootstrap {
+  runtime: ObservableHarnessRuntime
+  getStatusView(locale?: 'pl' | 'en'): HarnessStatusViewModel
+  getDailyDigest(date: string, locale?: 'pl' | 'en'): HarnessDigestReport
+  dispose(): void
+}
+
+function statusFromSnapshot(
+  snapshot: HarnessSnapshot,
+  dailyBudgetUsd: number | undefined,
+  locale: 'pl' | 'en'
+): HarnessStatusViewModel {
+  let runningCount = 0
+  let waitingCount = 0
+
+  for (const session of snapshot.sessions) {
+    if (session.status === 'running') runningCount += 1
+    else if (session.status === 'waiting') waitingCount += 1
+  }
+
+  return buildHarnessStatusView(
+    {
+      runningCount,
+      waitingCount,
+      conflictCount: snapshot.conflicts.length,
+      totalCostUsd: snapshot.totalCostUsd,
+      dailyBudgetUsd
+    },
+    locale
+  )
+}
+
+export function createHarnessBootstrap(options?: HarnessBootstrapOptions): HarnessBootstrap {
+  const defaultLocale = options?.locale ?? 'en'
+  const dailyBudgetUsd = options?.runtime?.dailyBudgetUsd
+  const runtime = createObservableHarnessRuntime(options?.runtime)
+  const unsubscribers: Array<() => void> = []
+
+  if (options?.tracker) {
+    unsubscribers.push(attachHarnessTrackerSync(runtime, options.tracker))
+  }
+
+  if (options?.onStatusChange) {
+    const notify = options.onStatusChange
+    unsubscribers.push(
+      runtime.subscribe((event) => {
+        if (event.type !== 'snapshot') return
+        notify(statusFromSnapshot(event.snapshot, dailyBudgetUsd, defaultLocale))
+      })
+    )
+  }
+
+  return {
+    runtime,
+    getStatusView(locale = defaultLocale) {
+      return statusFromSnapshot(runtime.getSnapshot(), dailyBudgetUsd, locale)
+    },
+    getDailyDigest(date, locale = defaultLocale) {
+      return buildHarnessDailyDigest(runtime.getSnapshot(), { date, locale })
+    },
+    dispose() {
+      for (const unsubscribe of unsubscribers.splice(0)) {
+        unsubscribe()
+      }
+    }
+  }
+}
