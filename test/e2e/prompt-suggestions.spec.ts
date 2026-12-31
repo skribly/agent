@@ -128,7 +128,7 @@ test('a colon lists the project skill inside a message and Tab puts its text the
   await expect(option).toContainText('Review the diff')
   await expect(option).toHaveAttribute('aria-selected', 'true')
   await page.keyboard.press('Tab')
-  await expect(composer(page)).toHaveValue(/^Before the commit\n\nReview\.\n?$/)
+  await expect(composer(page)).toHaveValue('Before the commit Review.')
   await expect(composer(page)).toBeFocused()
   await expect(suggestions(page)).toBeHidden()
 })
