@@ -84,17 +84,7 @@ One module per feature of the main process.
 - `git.ts`: Provides Git repository inspection and command helpers for project services.
 - `github.ts`: Integrates projects with the GitHub CLI and pull request and issue workflows, including a snapshot for watching a PR.
 - `gitlab.ts`: Integrates projects with the GitLab CLI (glab) for merge requests.
-- `harness-bootstrap.ts`: Composes ObservableHarnessRuntime, deduplicated Skribly Tracker sync, daily digest generation, and renderer status-bar view models into a single main-process harness controller with unified disposal.
-- `harness-budget-guard.ts`: Evaluates multi-agent harness USD spend against a configured daily budget with configurable warning and hard-block thresholds before starting new sessions.
-- `harness-digest.ts`: Formats a bilingual (PL/EN) daily digest from a live HarnessSnapshot, summarizing finished, running, waiting, and failed sessions, total tokens, USD spend, active file conflicts, and linked Tracker issues.
-- `harness-electron-ipc.ts`: Adapts Electron's ipcMain and BrowserWindow collection to HarnessIpcAdapter so registerHarnessIpc can bind real main-process channels and broadcast live status updates safely across all non-destroyed windows.
-- `harness-events.ts`: Wraps HarnessRuntime with typed push-event subscriptions for the renderer and Skribly Tracker sync: emits snapshot updates, parallel file-conflict alerts, and shell retry-loop warnings while isolating listener errors.
-- `harness-handoff-queue.ts`: Provides an idempotent, deterministic multi-agent handoff queue for the Skribly Agent main process: supports enqueueing structured handoffs, claiming by target agent (or any worker), completing with summaries, and listing pending work in FIFO order.
-- `harness-ipc.ts`: Registers typed Electron IPC handlers and live status broadcasts for a HarnessBootstrap controller, exposing status views, daily digests, and raw snapshots while guaranteeing clean handler removal on dispose.
-- `harness-lifecycle.ts`: Binds startHarnessMain to Electron's application `before-quit` lifecycle event with idempotent disposal protection so IPC handlers and runtime subscriptions are always cleaned up exactly once on exit.
-- `harness-main.ts`: Single-call main-process entry point composing createHarnessBootstrap, createElectronHarnessIpcAdapter, and registerHarnessIpc with unified cleanup on application shutdown.
-- `harness-runtime.ts`: Coordinates live multi-agent sessions in the main process: tracks active sessions per folder, detects parallel file edit conflicts, catches failing shell retry loops, enforces concurrency and USD budget guards, and emits snapshots for the renderer and Skribly Tracker.
-- `harness-tracker-sync.ts`: Subscribes to ObservableHarnessRuntime and synchronises issue-linked agent sessions to Skribly Tracker via a deduplicated client port, skipping sessions without an issueKey and suppressing duplicate unchanged payloads.
+- `harness.ts`: What the agents did today, for the status bar: the service behind harnessState and the harness:changed event.
 - `headless.ts`: Runs coding agents in headless child processes and streams their chat output.
 - `herdr.ts`: Herdr panel service: reads the Herdr terminal workspace manager through its command line as JSON.
 - `history-consent.ts`: Stores and asks the per-agent consent that gates reads of an agent's history files.
@@ -319,10 +309,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `file-preview.ts`: Which files of the Code view open as a preview instead of as text: images (PNG, JPEG, GIF, WebP, BMP, SVG, ICO and AVIF) and PDF files.
 - `front-matter.ts`: Reads the front matter of a Markdown file (a block of `key: value` lines between two `---` lines at the top) the way skills, rules and prompts are written by hand and by other tools: with a byte order mark, with Windows or old Mac line endings, with spaces after a fence, with quoted values and with folded (`>`) or literal (`|`) blocks.
 - `github-issues.ts`: Pure helpers for GitHub issues returned by the GitHub CLI: a list or a single issue with comments, used by the issues panel in the code view.
-- `harness-hub-pulse.ts`: Builds a zero-PII Skribly Hub Today pulse card from Skribly Agent's HarnessStatusInput (running/waiting sessions, active file conflicts, and daily USD budget utilization) without leaking prompts, code, or paths.
-- `harness-ipc.ts`: Defines typed IPC channel names and request/payload contracts shared between the Electron main-process HarnessBootstrap controller and the renderer UI.
-- `harness-preflight.ts`: Runs a unified pre-flight harness check before starting an agent session or multi-agent batch: verifies folder presence, concurrency limits, budget cap, and shared-folder write overlap with active sessions.
-- `harness-status-view.ts`: Converts live multi-agent harness snapshots into compact status-bar view models for the renderer (active/waiting counts, conflict banner, budget pill) in Polish or English.
+- `harness.ts`: The day of the agents on this computer, counted per calendar day: the pure rules behind the status bar.
 - `hash.ts`: A short hash of a piece of text, to tell two versions of it apart: the diff of a file in the review page and the approval question that is on a pane's screen.
 - `history-consent.ts`: Per-agent consent before the app reads an agent's history files, shared by the main process, the renderer and the tests.
 - `history-import.ts`: Opens a past agent session from the session history as an in-app chat instead of a terminal pane.
@@ -524,11 +511,7 @@ Shared React components.
 - `GitGraph.tsx`: This component lays out Git commits into lanes and renders their history graph.
 - `GuestShare.tsx`: Sharing one chat thread with a guest on the local network, from the chat composer toolbar.
 - `HandOverNotice.tsx`: The dialog of store/hand-over.ts: a text on its way to an agent holds a key.
-- `HandoffQueueBar.tsx`: Renders a compact multi-agent handoff queue strip in the Electron renderer, displaying pending handoffs, target agents, and linked Tracker issue keys in an accessible output region.
-- `HarnessBudgetBanner.tsx`: Renders a compact warning or hard-block budget banner in the Electron renderer whenever useHarnessBudgetGuard reports `warning` or `blocked`, staying completely hidden when spend is within daily limits.
-- `HarnessDigestCard.tsx`: Renders a collapsible daily multi-agent harness report card in the Electron renderer backed by useHarnessDailyDigest (with optional initialReport), displaying session totals, USD spend, linked Tracker issues, and Markdown.
-- `HarnessHealthPill.tsx`: Renders a compact harness readiness status pill (`Gotowy` / `Uwaga` / `Zablokowany`) from `useHarnessHealth`, exposing `data-can-start` so the renderer shell shows whether new agent sessions can start safely.
-- `HarnessStatusBar.tsx`: Renders a compact multi-agent harness status bar pill strip in the Electron renderer, surfacing live IPC-backed or local fallback running/waiting sessions, active file conflicts, and daily USD budget utilization.
+- `HarnessStatusBar.tsx`: The work of the agents in the status bar: how many work and wait now, what today costs, and a panel with the day.
 - `HerdrPanel.tsx`: Tab of the Agents view that lists the workspaces and agents of Herdr with their states.
 - `HistoryMessages.tsx`: The search in the message text of the session history window (SessionHistory.tsx).
 - `HtmlPreview.tsx`: A sandboxed preview of HTML an agent wrote in a chat answer.
@@ -656,7 +639,6 @@ Renderer helpers, the IPC proxy and the demo API.
 - `first-agent.ts`: Decides which agents the First steps card offers to install or to sign in to.
 - `fit.ts`: Keeps the app's own floating boxes inside the window: the overlays that do not come from the kit (whose React Aria popovers flip and shift on their own), such as the label menu opened at the pointer, the session peek beside the sidebar and the menus that open above a composer.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
-- `harness-preload-client.ts`: Adapts the Electron preload `window.skribly` bridge into a typed HarnessRendererClient for useHarnessStatus, returning null safely outside Electron (SSR, browser preview, or demo mode).
 - `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
 - `mark-seen.ts`: Marks a finished or unseen session as looked at while its pane is on screen and the window has the focus, unless the person marked it as unseen and has not opened it anew (unread.ts).
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions and LaTeX formulas (math.ts).
@@ -698,11 +680,6 @@ Renderer helpers, the IPC proxy and the demo API.
 - `theme.ts`: Applies theme variables and converts theme token colors for terminal and Monaco editors.
 - `unread.ts`: Marking a seen agent session as unseen again.
 - `update-text.ts`: The one-line description of each update state, shared by the Updates and the About and authors sections of Settings so both say the same thing.
-- `use-harness-budget-guard.ts`: Queries HARNESS_IPC_CHANNELS.checkBudget from the renderer and refreshes the budget guard decision whenever live harness status updates arrive, returning null safely outside Electron or before hydration.
-- `use-harness-daily-digest.ts`: Loads the localized daily multi-agent harness digest over IPC via HARNESS_IPC_CHANNELS.getDigest and refreshes it on live status updates, returning null safely when no IPC client is present.
-- `use-harness-health.ts`: Queries HARNESS_IPC_CHANNELS.getHealth from the renderer and refreshes the combined harness readiness summary (`healthy`, `degraded`, `blocked`) on live `statusChanged` broadcasts, returning null safely outside Electron.
-- `use-harness-status.ts`: Bridges live Electron main-process HarnessStatusViewModel IPC updates into renderer components with automatic fallback to local terminal counts when IPC is unavailable or still hydrating.
-- `use-pending-handoffs.ts`: Subscribes a renderer component to pending multi-agent handoffs via HarnessRendererClient, hydrating from HARNESS_IPC_CHANNELS.listPendingHandoffs and refreshing whenever live harness status changes arrive.
 - `visible-panes.ts`: Tells which agent panes are on the screen of the app right now.
 - `visible-poll.ts`: Repeats a read while the page is visible and never while it is hidden: the app's budget is no polling while the window or the view is hidden.
 

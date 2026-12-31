@@ -4019,7 +4019,7 @@
   "Bez zgody nie czytam plików:": "Без згоди не читаю файли:",
   "Bez zgody": "Без згоди",
   "Nie czytam plików historii tego agenta, bo nie wyraziłeś zgody. Możesz ją dać w Ustawieniach, w dziale Prywatność i sieć.": "Не читаю файли історії цього агента, бо ви не надали згоду. Її можна дати в Параметрах, у розділі Приватність і мережа.",
-  "Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji i gdy wznawiasz sesję.": "Лише після одноразової згоди для агента (Параметри → Приватність і мережа): коли ви відкриваєте графік токенів, таблицю використання або історію сеансів і коли відновлюєте сеанс.",
+  "Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji, gdy wznawiasz sesję, a także po turze agenta, żeby dolny pasek i zasobnik pokazały zużycie z dzisiaj.": "Лише після одноразової згоди для агента (Параметри → Приватність і мережа): коли ви відкриваєте графік токенів, таблицю використання або історію сеансів, коли відновлюєте сеанс, а також після ходу агента, щоб рядок стану й область сповіщень показали використання за сьогодні.",
   "Bez zgody nie czytam plików": "Без згоди не читаю файли",
   "Nadzorowany": "Під наглядом",
   "Akceptuj edycje": "Приймати редагування",

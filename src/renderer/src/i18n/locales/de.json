@@ -4019,7 +4019,7 @@
   "Bez zgody nie czytam plików:": "Ohne Einwilligung lese ich keine Dateien von:",
   "Bez zgody": "Keine Einwilligung",
   "Nie czytam plików historii tego agenta, bo nie wyraziłeś zgody. Możesz ją dać w Ustawieniach, w dziale Prywatność i sieć.": "Ich lese die Historien-Dateien dieses Agenten nicht, weil du keine Einwilligung gegeben hast. Du kannst sie unter Einstellungen, Datenschutz und Netzwerk, erteilen.",
-  "Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji i gdy wznawiasz sesję.": "Erst nach einmaliger Einwilligung für den Agenten (Einstellungen → Datenschutz und Netzwerk): wenn du das Token-Diagramm, die Nutzungstabelle oder die Sitzungshistorie öffnest und wenn du eine Sitzung fortsetzt.",
+  "Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji, gdy wznawiasz sesję, a także po turze agenta, żeby dolny pasek i zasobnik pokazały zużycie z dzisiaj.": "Erst nach einmaliger Einwilligung für den Agenten (Einstellungen → Datenschutz und Netzwerk): wenn du das Token-Diagramm, die Nutzungstabelle oder die Sitzungshistorie öffnest, wenn du eine Sitzung fortsetzt und auch nach einem Durchgang des Agenten, damit Statusleiste und Infobereich die heutige Nutzung zeigen.",
   "Bez zgody nie czytam plików": "Ohne Einwilligung lese ich keine Dateien von",
   "Nadzorowany": "Überwacht",
   "Akceptuj edycje": "Änderungen akzeptieren",

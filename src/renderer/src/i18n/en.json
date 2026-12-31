@@ -4019,7 +4019,7 @@
   "Bez zgody nie czytam plików:": "Without consent I do not read files of:",
   "Bez zgody": "No consent",
   "Nie czytam plików historii tego agenta, bo nie wyraziłeś zgody. Możesz ją dać w Ustawieniach, w dziale Prywatność i sieć.": "I am not reading this agent's history files, because you have not given consent. You can grant it in Settings, under Privacy and network.",
-  "Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji i gdy wznawiasz sesję.": "Only after one-time consent for the agent (Settings → Privacy and network): when you open the token chart, the usage board or the session history and when you resume a session.",
+  "Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji, gdy wznawiasz sesję, a także po turze agenta, żeby dolny pasek i zasobnik pokazały zużycie z dzisiaj.": "Only after one-time consent for the agent (Settings → Privacy and network): when you open the token chart, the usage board or the session history, when you resume a session, and also after an agent's turn, so that the status bar and the tray show today's use.",
   "Bez zgody nie czytam plików": "Without consent I do not read files of",
   "Nadzorowany": "Supervised",
   "Akceptuj edycje": "Accept edits",
