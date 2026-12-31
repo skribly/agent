@@ -36,6 +36,7 @@ import { AttentionAnnouncer } from './components/AttentionInbox'
 import { SessionParkAlarms } from './components/SessionParkAlarms'
 import { LabelManager } from './components/Labels'
 import { CloneRepo } from './components/CloneRepo'
+import { StopAgents } from './components/StopAgents'
 import { Logo } from './components/Logo'
 import { Palette } from './components/Palette'
 import { Toasts } from './components/Toasts'
@@ -309,7 +310,7 @@ const toggleDock = () => {
 
 export function App() {
   const state = useApp()
-  const { view, settings, set, dockOpen, cloneOpen, labelsOpen, viewBack, viewForward, goViewBack, goViewForward } =
+  const { view, settings, set, dockOpen, cloneOpen, stopAgentsOpen, labelsOpen, viewBack, viewForward, goViewBack, goViewForward } =
     state
   const [drag, setDrag] = useState<{ base: number; width: number }>()
   const savedDock = settings?.panels.dockWidth ?? dockWidth()
@@ -594,6 +595,7 @@ export function App() {
         </div>
       </AppLayout>
       {cloneOpen && <CloneRepo onClose={() => set({ cloneOpen: false })} />}
+      {stopAgentsOpen && <StopAgents />}
       {labelsOpen && <LabelManager onClose={() => set({ labelsOpen: false })} />}
       {state.paletteOpen && <Palette />}
       <Tour />

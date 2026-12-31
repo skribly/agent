@@ -14,12 +14,14 @@
  * turn. The state goes out as session:warnings only when it changed; a failing command in a pane nobody looks at also
  * raises a quiet notification. Two terminals of one agent in one folder can be told apart only by their screens, so there
  * a failing command is reported only for the terminal that shows it: the offer to stop must not name the wrong agent.
- * The watch never stops an agent by itself: interruptPane runs when the person asks.
+ * The watch never stops an agent by itself: interruptPane runs when the person asks. It presses the key the agent stops
+ * on, Esc for most and Ctrl+C for some, and once more when the screen asks for it ("esc again to interrupt").
  */
 import { BrowserWindow } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { AgentId, TerminalInfo } from '@shared/types'
+import { isAgentPane } from '@shared/harness'
 import type { HistoryAgent } from '@shared/history-consent'
 import { sharedFiles, type SharedFiles } from '@shared/parallel-conflicts'
 import { retryLoop, sameCommand, type WorkStep } from '@shared/retry-loop'
@@ -27,6 +29,7 @@ import type { SessionWarning, SessionWarnings, WarningKind } from '@shared/sessi
 import { workOfAcp, workOfLine, type WorkEvent } from '@shared/session-work'
 import { emit } from '../bus'
 import { cancelAcpTurn, isAcpPaneId, listAcpPanes } from './acp/panes'
+import { agentSpec } from './agents'
 import { getHistoryConsent } from './history-consent'
 import { sessionFile } from './native-sessions'
 import { noticeSession } from './notices'
@@ -43,6 +46,9 @@ const MAX_CALLS = 200
 const MAX_FILES = 2000
 const SCREEN_LINES = 200
 const ESC = '\x1b'
+const LAST_LINES = 12
+const AGAIN_MS = 300
+const ASKS_AGAIN = /\bagain to (?:interrupt|cancel|stop)\b/i
 
 interface Watched {
   cwd: string
@@ -292,8 +298,12 @@ export function forgetSession(id: string): void {
 export function interruptPane(id: string): boolean {
   if (isAcpPaneId(id)) return cancelAcpTurn(id)
   const info = getTerminal(id)
-  if (!info?.agent || (info.status !== 'working' && info.status !== 'blocked')) return false
-  writeTerminal(id, ESC)
+  if (!info || !isAgentPane(info) || (info.status !== 'working' && info.status !== 'blocked')) return false
+  const key = (info.agent && agentSpec(info.agent).stopKey) ?? ESC
+  writeTerminal(id, key)
+  setTimeout(() => {
+    if (getTerminal(id) && ASKS_AGAIN.test(readTerminal(id, LAST_LINES))) writeTerminal(id, key)
+  }, AGAIN_MS).unref()
   return true
 }
 

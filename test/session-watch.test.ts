@@ -93,7 +93,7 @@ const setStatus = (id: string, status: TerminalStatus): void => {
 
 const settle = async (ms = 4100): Promise<void> => {
   vi.advanceTimersByTime(ms)
-  await new Promise((resolve) => realTimeout(resolve, 40))
+  await new Promise((resolve) => realTimeout(resolve, 120))
 }
 
 const wrote = async (id: string, session: string, text: string): Promise<void> => {
@@ -295,14 +295,33 @@ describe('chats and ACP panes', () => {
 })
 
 describe('stopping an agent', () => {
-  it('sends Esc only to an agent that works or asks, and cancels a turn over ACP', () => {
+  it('sends Esc only to an agent that works or asks, and cancels a turn over ACP', async () => {
     expect(interruptPane('a')).toBe(false)
     expect(interruptPane('gone')).toBe(false)
     expect(writeTerminal).not.toHaveBeenCalled()
     setStatus('a', 'working')
     expect(interruptPane('a')).toBe(true)
+    await vi.advanceTimersByTimeAsync(500)
     expect(writeTerminal).toHaveBeenCalledExactlyOnceWith('a', '\u001b')
     expect(interruptPane('acp-1')).toBe(true)
     expect(cancelAcpTurn).toHaveBeenCalledWith('acp-1')
+  })
+
+  it('presses the key of the agent, and again when its screen asks for that', async () => {
+    fake.panes = [
+      pane('goose', B, { kind: 'goose', agent: 'goose', status: 'working' }),
+      pane('opencode', B, { kind: 'opencode', agent: 'opencode', status: 'working' }),
+      pane('own', B, { kind: 'custom:mine', agent: undefined, status: 'working' }),
+      pane('shell', B, { kind: 'shell', agent: undefined, status: 'working' })
+    ]
+    readTerminal.mockImplementation((id: string) => (id === 'opencode' ? '■■■⬝ esc again to interrupt' : 'Working'))
+    expect(['goose', 'opencode', 'own', 'shell'].map(interruptPane)).toEqual([true, true, true, false])
+    await vi.advanceTimersByTimeAsync(500)
+    expect(writeTerminal.mock.calls).toEqual([
+      ['goose', '\u0003'],
+      ['opencode', '\u001b'],
+      ['own', '\u001b'],
+      ['opencode', '\u001b']
+    ])
   })
 })

@@ -106,8 +106,12 @@ describe('ACP session panes', () => {
     await vi.waitFor(() => expect(heard).toHaveLength(2))
     expect(heard[1]).toEqual([info.id, expect.objectContaining({ sessionUpdate: 'tool_call', kind: 'read' })])
     workFeed.off('acp', onAcp)
+    await panes.acpPrompt(info.id, 'and then this')
     expect(panes.cancelAcpTurn(info.id)).toBe(true)
     await vi.waitFor(() => expect(status() === 'idle').toBe(true))
+    const said = panes.acpTranscript(info.id).lines
+    expect(said.filter((l) => l.kind === 'user').map((l) => l.text)).toEqual(['work-on'])
+    expect(said).toContainEqual(expect.objectContaining({ kind: 'note', text: 'Nie wysłano: and then this' }))
 
     await panes.acpPrompt(info.id, 'ask-permission')
     await vi.waitFor(() => expect(status() === 'blocked').toBe(true))

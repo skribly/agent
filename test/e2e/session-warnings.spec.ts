@@ -3,7 +3,8 @@
  * draws the working screen and writes its own session file, so no model is called and nothing of the person is read.
  * Two sessions that change one file warn each other with a way to the other one, pass axe in every theme and are put
  * away together. A command that keeps failing shows a message while the session is not on the screen, and Stop the
- * agent sends Esc to that agent only and leaves its session open.
+ * agent sends Esc to that agent only and leaves its session open. Stop every agent asks first with a list of those
+ * that work, passes axe in every theme, ends their turns and leaves the sessions open.
  * The app gets a shell without the person's profile, where a real claude may come first in the PATH.
  * The stand-in takes what is typed: "edit <file>" and "fail <command>" start a turn that lasts until "end" or Esc.
  * SKRIBLY_E2E_SHOTS=<folder> saves screenshots there. Run: npm run build, then npm run test:e2e -- session-warnings
@@ -190,4 +191,51 @@ test('a failing command is told away from the session, and only that agent is st
   await expect(failing(first)).toHaveCount(0)
   expect(await status(second)).toBe('working')
   expect((await sessions()).map((s) => s.id).toSorted()).toEqual([...ids].toSorted())
+})
+
+const question = () => launched.page.getByRole('dialog', { name: 'Stop every agent?' })
+const askToStopAll = async (): Promise<void> => {
+  const { page } = launched
+  await page.locator('.statusbar .work-day-button').click()
+  await page
+    .getByRole('dialog', { name: "Agents' work today" })
+    .getByRole('button', { name: 'Stop every agent' })
+    .click()
+  await expect(question().getByRole('listitem')).toHaveCount(2)
+}
+
+for (const theme of THEMES)
+  test(`the question before every agent is stopped passes axe (${theme})`, async () => {
+    const { page } = launched
+    const [first, second] = ids
+    if ((await status(first)) !== 'working') await type(first, 'edit src/one.ts')
+    await expect
+      .poll(() => Promise.all([status(first), status(second)]), { timeout: 30_000 })
+      .toEqual(['working', 'working'])
+    await setTheme(page, theme)
+    await askToStopAll()
+    await expect(question().getByRole('listitem')).toContainText(['First', 'Second'])
+    const result = await new AxeBuilder({ page }).setLegacyMode().include('[role="dialog"]').analyze()
+    expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
+    await shot(`stop-every-agent-${theme}`)
+    await page.keyboard.press('Escape')
+    await expect(question()).toHaveCount(0)
+    expect(await status(first)).toBe('working')
+  })
+
+test('every agent is stopped after one question and the sessions stay', async () => {
+  test.setTimeout(60_000)
+  const { page } = launched
+  await askToStopAll()
+  await question().getByRole('button', { name: 'Stop all' }).press('Enter')
+  await expect
+    .poll(async () => (await sessions()).filter((s) => s.status === 'working').length, { timeout: 30_000 })
+    .toBe(0)
+  expect((await sessions()).map((s) => s.id).toSorted()).toEqual([...ids].toSorted())
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.locator('.palette input').fill('Stop every agent')
+  await page.keyboard.press('Enter')
+  const nothing = page.getByRole('dialog', { name: 'No agent is working now' })
+  await nothing.getByRole('button', { name: 'Close' }).last().click()
+  await expect(nothing).toHaveCount(0)
 })

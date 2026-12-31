@@ -9,8 +9,9 @@
  * day, or for models without a price, the panel says so in words instead of showing a zero. The daily budget is the one
  * from Settings → Cost; near it and over it the bar says so with a sign and a text, not with colour alone. A pipeline
  * step that waits for an answer is a handoff that stands still, so it counts as waiting and the panel leads to it.
+ * While an agent works the panel offers to stop them all; the question before that is StopAgents.tsx.
  */
-import { ChevronUp, CircleDot, TriangleAlert, Workflow } from 'lucide-react'
+import { ChevronUp, CircleDot, CircleStop, TriangleAlert, Workflow } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toCurrency } from '@shared/cost'
 import { dayBudget, isAgentPane, type DayBudget, type HarnessState } from '@shared/harness'
@@ -114,7 +115,7 @@ function DayUse({ state, tools, budget }: { state: HarnessState; tools: CostTool
 export function HarnessStatusBar() {
   const state = useHarnessState()
   const tools = useCost('status')
-  const { terminals, attention, setView } = useApp()
+  const { terminals, attention, set, setView } = useApp()
   const panes = terminals.filter((t) => isAgentPane(t) && t.status === 'working').length
   const working = panes + (state?.chats ?? 0) + (state?.runs ?? 0)
   const questions = state?.questions ?? []
@@ -152,6 +153,19 @@ export function HarnessStatusBar() {
             <Fact name="Skończone tury" value={state?.today.turns ?? 0} />
             <Fact name="Zakończone błędem" value={state?.today.failed ?? 0} />
           </dl>
+          {panes + (state?.chats ?? 0) > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="work-day-stop"
+              onPress={() => {
+                close()
+                set({ stopAgentsOpen: true })
+              }}
+            >
+              <CircleStop size={13} aria-hidden="true" /> Zatrzymaj wszystkich agentów
+            </Button>
+          )}
           {questions.length > 0 && (
             <div className="work-day-part">
               <h3>Potoki czekają na Twoją odpowiedź</h3>
