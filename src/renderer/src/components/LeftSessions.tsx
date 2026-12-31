@@ -2,7 +2,8 @@
  * The reminder about agent sessions that were left without a snooze: a part of the attention inbox and one message.
  *
  * useLeftSessions gives the sessions of the Agents view in which nothing happened for the number of days chosen in
- * Settings (src/shared/session-left.ts). LeftSessions lists them in the inbox: a press on a row opens the session,
+ * Settings (src/shared/session-left.ts), and LeftCount shows their number on the Inbox button in a component of its
+ * own, so the whole view is not drawn again. LeftSessions lists them in the inbox: a press on a row opens the session,
  * which counts as coming back to it, and beside it stand the two other ways out, a snooze and the mark of a settled
  * session, both with the usual Undo. LeftSessionsAlarm reads the times of the last activity when the app starts, when
  * the window is shown again, for a new session and every ten minutes while the window is visible, and says once about a
@@ -68,10 +69,21 @@ export function useLeftSessions(): LeftSession[] {
   const activity = useApp((s) => s.activity)
   const attention = useApp((s) => s.attention)
   const chats = useChats((s) => s.chats)
-  const now = useNow()
+  const now = useNow(CHECK_MS)
   return useMemo(
     () => leftOf({ terminals, chats, attention, parks, activity, days }, now),
     [now, days, terminals, parks, activity, attention, chats]
+  )
+}
+
+export function LeftCount() {
+  const { length } = useLeftSessions()
+  if (!length) return null
+  return (
+    <span className="badge">
+      <span className="sr-only">Zostawione sesje: </span>
+      {length}
+    </span>
   )
 }
 

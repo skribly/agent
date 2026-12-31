@@ -75,7 +75,7 @@ import { ApprovalBar } from '../components/ApprovalBar'
 import { PaneMessages } from '../components/PaneMessages'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
-import { useLeftSessions } from '../components/LeftSessions'
+import { LeftCount } from '../components/LeftSessions'
 import { ArchiveButton, SessionArchive } from '../components/SessionArchive'
 import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
@@ -1103,7 +1103,6 @@ export default function Agents() {
   const [overview, setOverview] = useState(false)
   const [herdr, setHerdr] = useState(false)
   const inboxButton = useRef<HTMLButtonElement>(null)
-  const left = useLeftSessions()
   const backToInbox = useRef(false)
   useEffect(() => {
     if (inboxOpen || !backToInbox.current) return
@@ -1740,16 +1739,7 @@ export default function Agents() {
                 data-tour="inbox"
               >
                 <Inbox /> <span className="bar-label">Skrzynka</span>
-                {attentionCount > 0 ? (
-                  <span className="badge warn">{attentionCount}</span>
-                ) : (
-                  left.length > 0 && (
-                    <span className="badge">
-                      <span className="sr-only">Zostawione sesje: </span>
-                      {left.length}
-                    </span>
-                  )
-                )}
+                {attentionCount > 0 ? <span className="badge warn">{attentionCount}</span> : <LeftCount />}
               </ToggleButton>
             </Tooltip>
             <Tooltip content={`Historia sesji agentów i wznowienie (${PREFIX} h)`}>
