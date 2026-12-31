@@ -50,6 +50,33 @@ describe('registerHarnessIpc', () => {
     const snapshot = (await handlers.get(HARNESS_IPC_CHANNELS.getSnapshot)?.(undefined)) as { sessions: unknown[] }
     expect(snapshot.sessions).toHaveLength(1)
 
+    const queued = (await handlers.get(HARNESS_IPC_CHANNELS.enqueueHandoff)?.({
+      handoffId: 'ho-ipc-1',
+      fromSessionId: 'sess-ipc-1',
+      targetAgent: 'codex',
+      summary: 'Verify build'
+    })) as { handoffId: string }
+    expect(queued.handoffId).toBe('ho-ipc-1')
+
+    const pending = (await handlers.get(HARNESS_IPC_CHANNELS.listPendingHandoffs)?.({
+      targetAgent: 'codex'
+    })) as Array<{
+      handoffId: string
+    }>
+    expect(pending).toHaveLength(1)
+
+    const claimed = (await handlers.get(HARNESS_IPC_CHANNELS.claimHandoff)?.({
+      targetAgent: 'codex',
+      claimingSessionId: 'sess-ipc-2'
+    })) as { status: string }
+    expect(claimed.status).toBe('claimed')
+
+    const completed = (await handlers.get(HARNESS_IPC_CHANNELS.completeHandoff)?.({
+      handoffId: 'ho-ipc-1',
+      completionNote: 'Build green'
+    })) as { status: string }
+    expect(completed.status).toBe('completed')
+
     disposeIpc()
     expect(handlers.size).toBe(0)
 

@@ -4,9 +4,17 @@
  * snapshots while guaranteeing clean handler removal on dispose.
  */
 
-import { HARNESS_IPC_CHANNELS, type HarnessDigestRequest, type HarnessStatusRequest } from '../../shared/harness-ipc'
+import {
+  HARNESS_IPC_CHANNELS,
+  type HarnessClaimHandoffRequest,
+  type HarnessCompleteHandoffRequest,
+  type HarnessDigestRequest,
+  type HarnessListHandoffsRequest,
+  type HarnessStatusRequest
+} from '../../shared/harness-ipc'
 import type { HarnessStatusViewModel } from '../../shared/harness-status-view'
 import type { HarnessBootstrap } from './harness-bootstrap'
+import type { EnqueueHandoffInput, HandoffQueueItem } from './harness-handoff-queue'
 
 export interface HarnessIpcAdapter {
   handle<TReq, TRes>(channel: string, handler: (request: TReq) => TRes | Promise<TRes>): () => void
@@ -37,6 +45,31 @@ export function registerHarnessIpc(
   cleanups.push(
     ipc.handle<void, ReturnType<HarnessBootstrap['runtime']['getSnapshot']>>(HARNESS_IPC_CHANNELS.getSnapshot, () =>
       bootstrap.runtime.getSnapshot()
+    )
+  )
+
+  cleanups.push(
+    ipc.handle<EnqueueHandoffInput, HandoffQueueItem>(HARNESS_IPC_CHANNELS.enqueueHandoff, (req) =>
+      bootstrap.handoffs.enqueue(req)
+    )
+  )
+
+  cleanups.push(
+    ipc.handle<HarnessClaimHandoffRequest, HandoffQueueItem | null>(HARNESS_IPC_CHANNELS.claimHandoff, (req) =>
+      bootstrap.handoffs.claim(req.targetAgent, req.claimingSessionId)
+    )
+  )
+
+  cleanups.push(
+    ipc.handle<HarnessCompleteHandoffRequest, HandoffQueueItem | null>(HARNESS_IPC_CHANNELS.completeHandoff, (req) =>
+      bootstrap.handoffs.complete(req.handoffId, req.completionNote)
+    )
+  )
+
+  cleanups.push(
+    ipc.handle<HarnessListHandoffsRequest | undefined, HandoffQueueItem[]>(
+      HARNESS_IPC_CHANNELS.listPendingHandoffs,
+      (req) => bootstrap.handoffs.listPending(req?.targetAgent)
     )
   )
 

@@ -7,6 +7,7 @@
 import { buildHarnessStatusView, type HarnessStatusViewModel } from '../../shared/harness-status-view'
 import { buildHarnessDailyDigest, type HarnessDigestReport } from './harness-digest'
 import { createObservableHarnessRuntime, type ObservableHarnessRuntime } from './harness-events'
+import { createHarnessHandoffQueue, type HarnessHandoffQueue } from './harness-handoff-queue'
 import type { HarnessRuntimeOptions, HarnessSnapshot } from './harness-runtime'
 import { attachHarnessTrackerSync, type TrackerSyncPort } from './harness-tracker-sync'
 
@@ -19,6 +20,7 @@ export interface HarnessBootstrapOptions {
 
 export interface HarnessBootstrap {
   runtime: ObservableHarnessRuntime
+  handoffs: HarnessHandoffQueue
   getStatusView(locale?: 'pl' | 'en'): HarnessStatusViewModel
   getDailyDigest(date: string, locale?: 'pl' | 'en'): HarnessDigestReport
   dispose(): void
@@ -53,6 +55,7 @@ export function createHarnessBootstrap(options?: HarnessBootstrapOptions): Harne
   const defaultLocale = options?.locale ?? 'en'
   const dailyBudgetUsd = options?.runtime?.dailyBudgetUsd
   const runtime = createObservableHarnessRuntime(options?.runtime)
+  const handoffs = createHarnessHandoffQueue()
   const unsubscribers: Array<() => void> = []
 
   if (options?.tracker) {
@@ -71,6 +74,7 @@ export function createHarnessBootstrap(options?: HarnessBootstrapOptions): Harne
 
   return {
     runtime,
+    handoffs,
     getStatusView(locale = defaultLocale) {
       return statusFromSnapshot(runtime.getSnapshot(), dailyBudgetUsd, locale)
     },
