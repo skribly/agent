@@ -16,6 +16,7 @@ import { attempt, useApp } from '../store/app'
 import { openSession, removeArchived, useArchive } from '../store/archive'
 import { useChats, type Chat } from '../store/chats'
 import { ChatThread } from './AgentChat'
+import { ChatBookmarks } from './ChatBookmarks'
 import { ChatExport } from './ChatExport'
 import { Confirm } from './code/Confirm'
 import { AgentAvatar, Empty, RefInput } from './ui'
@@ -55,6 +56,7 @@ function Reader({ chat, onBack, onRestore }: { chat: Chat; onBack: () => void; o
         <span className="muted small inbox-hint">
           Ta rozmowa jest w archiwum i nie przyjmuje wiadomości. Przywróć ją, żeby pisać dalej.
         </span>
+        <ChatBookmarks chat={chat} />
         <ChatExport chat={chat} />
         <Button size="sm" onPress={onRestore}>
           <ArchiveRestore /> Przywróć

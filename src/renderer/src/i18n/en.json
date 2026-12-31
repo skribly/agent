@@ -4969,5 +4969,7 @@
   "Zapisz rozmowę jako Markdown": "Save the conversation as Markdown",
   "Zapisano rozmowę jako Markdown.": "The conversation was saved as Markdown.",
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "There is nothing to save in this conversation yet.",
-  "Niepoprawne dane czatu.": "Invalid chat data."
+  "Niepoprawne dane czatu.": "Invalid chat data.",
+  "Zakładka": "Bookmark",
+  "Zakładki w rozmowie": "Bookmarks in the conversation"
 }

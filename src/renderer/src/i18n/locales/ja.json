@@ -4969,5 +4969,7 @@
   "Zapisz rozmowę jako Markdown": "会話を Markdown で保存",
   "Zapisano rozmowę jako Markdown.": "会話を Markdown で保存しました。",
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "この会話にはまだ保存する内容がありません。",
-  "Niepoprawne dane czatu.": "チャットのデータが正しくありません。"
+  "Niepoprawne dane czatu.": "チャットのデータが正しくありません。",
+  "Zakładka": "ブックマーク",
+  "Zakładki w rozmowie": "会話のブックマーク"
 }

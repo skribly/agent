@@ -4969,5 +4969,7 @@
   "Zapisz rozmowę jako Markdown": "Enregistrer la conversation en Markdown",
   "Zapisano rozmowę jako Markdown.": "La conversation a été enregistrée en Markdown.",
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "Il n’y a encore rien à enregistrer dans cette conversation.",
-  "Niepoprawne dane czatu.": "Données de discussion non valides."
+  "Niepoprawne dane czatu.": "Données de discussion non valides.",
+  "Zakładka": "Signet",
+  "Zakładki w rozmowie": "Signets de la conversation"
 }

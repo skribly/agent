@@ -22,6 +22,7 @@ import { archiveSession } from '../store/archive'
 import { regenerateTitle, useChats, type Chat } from '../store/chats'
 import { ChatApproval, ChatComposer, ChatThread } from './AgentChat'
 import { Popover } from './AgentToolbar'
+import { ChatBookmarks } from './ChatBookmarks'
 import { ChatExport } from './ChatExport'
 import { ChatProjectMenu } from './ChatProjectMenu'
 import { InstallButton } from './Install'
@@ -260,6 +261,7 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
       <div className="dock-head">
         {chat ? <AgentMenu agent={chat.agent} onPick={changeAgent} disabled={chat.busy} /> : <strong>Agent</strong>}
         <span className="grow" />
+        {chat && <ChatBookmarks chat={chat} />}
         {chat && <ChatExport chat={chat} />}
         {chat && <ChatProjectMenu chat={chat} />}
         <HistoryMenu chats={mine} current={chat?.id} onPick={setSelected} />

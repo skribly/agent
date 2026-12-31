@@ -4969,5 +4969,7 @@
   "Zapisz rozmowę jako Markdown": "Uložit konverzaci jako Markdown",
   "Zapisano rozmowę jako Markdown.": "Konverzace byla uložena jako Markdown.",
   "W tej rozmowie nie ma jeszcze nic do zapisania.": "V této konverzaci zatím není co uložit.",
-  "Niepoprawne dane czatu.": "Neplatná data chatu."
+  "Niepoprawne dane czatu.": "Neplatná data chatu.",
+  "Zakładka": "Záložka",
+  "Zakładki w rozmowie": "Záložky v konverzaci"
 }

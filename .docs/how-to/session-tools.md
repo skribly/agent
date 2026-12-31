@@ -40,6 +40,15 @@ history and the remote view, and it takes no messages until you restore it.
 - Deleting a terminal session from the archive removes only the entry, so the session shows in the
   [session history](session-history.md) again. Deleting a chat removes its messages for good.
 
+## Bookmark an answer
+
+In a long chat, press **Bookmark** under an answer of the agent to find it again; press it once more to take the mark
+back. While a chat has bookmarks, its header shows a button with their number. It lists the marked answers by their first
+line, and picking one moves the conversation there. A chat read in the archive has the list too.
+
+Bookmarks are saved with the chat in `chats.json` and are not sent to the agent. A bookmark goes away with its message: when
+you rewind to an earlier message, or when the message is no longer among the last 200 that are kept after a restart.
+
 ## Save a conversation as Markdown
 
 Press **Save the conversation as Markdown** in the header of a chat, or beside a chat you read in the archive, and choose
