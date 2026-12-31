@@ -49,6 +49,7 @@ import { formatShortcut, inTextField } from './lib/shortcuts'
 import { Spinner } from './components/ui'
 import { DockerStatus } from './components/DockerStatus'
 import { HandoffQueueBar } from './components/HandoffQueueBar'
+import { HarnessBudgetBanner } from './components/HarnessBudgetBanner'
 import { HarnessDigestCard } from './components/HarnessDigestCard'
 import { HarnessStatusBar } from './components/HarnessStatusBar'
 import { createPreloadHarnessClient } from './lib/harness-preload-client'
@@ -229,6 +230,7 @@ function StatusBar() {
         locale={uiLanguage === 'pl' ? 'pl' : 'en'}
         client={harnessClient}
       />
+      <HarnessBudgetBanner locale={uiLanguage === 'pl' ? 'pl' : 'en'} client={harnessClient} />
       <HandoffQueueBar items={pendingHandoffs} locale={uiLanguage === 'pl' ? 'pl' : 'en'} />
       <HarnessDigestCard date={digestDate} locale={uiLanguage === 'pl' ? 'pl' : 'en'} client={harnessClient} />
       {info?.cdpEndpoint && (
