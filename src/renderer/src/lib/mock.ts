@@ -1021,17 +1021,17 @@ function setMark(id: string, mark: AttentionMark | undefined): void {
   emitLocal('attention:update', snapshotOf(marks))
 }
 
+function markUsed(id: string): void {
+  usedAt.set(id, Date.now())
+  emitLocal('session:activity', { id, at: Date.now() })
+}
+
 function track(sim: Sim, status: TerminalStatus): void {
   if (sim.info.kind === 'shell') return
   const prev = marks[sim.info.id]
   const line = meaningLine(screenLines(sim.buffer).slice(-30), status === 'blocked' ? 'blocked' : undefined)
   const next = nextMark(prev, { status, exitCode: sim.info.exitCode, now: Date.now(), line })
   if (next !== prev) setMark(sim.info.id, next)
-}
-
-function markUsed(id: string): void {
-  usedAt.set(id, Date.now())
-  emitLocal('session:activity', { id, at: Date.now() })
 }
 
 function setStatus(sim: Sim, status: TerminalStatus): void {
