@@ -84,6 +84,17 @@ One module per feature of the main process.
 - `git.ts`: Provides Git repository inspection and command helpers for project services.
 - `github.ts`: Integrates projects with the GitHub CLI and pull request and issue workflows, including a snapshot for watching a PR.
 - `gitlab.ts`: Integrates projects with the GitLab CLI (glab) for merge requests.
+- `harness-bootstrap.ts`: Composes ObservableHarnessRuntime, deduplicated Skribly Tracker sync, daily digest generation, and renderer status-bar view models into a single main-process harness controller with unified disposal.
+- `harness-budget-guard.ts`: Evaluates multi-agent harness USD spend against a configured daily budget with configurable warning and hard-block thresholds before starting new sessions.
+- `harness-digest.ts`: Formats a bilingual (PL/EN) daily digest from a live HarnessSnapshot, summarizing finished, running, waiting, and failed sessions, total tokens, USD spend, active file conflicts, and linked Tracker issues.
+- `harness-electron-ipc.ts`: Adapts Electron's ipcMain and BrowserWindow collection to HarnessIpcAdapter so registerHarnessIpc can bind real main-process channels and broadcast live status updates safely across all non-destroyed windows.
+- `harness-events.ts`: Wraps HarnessRuntime with typed push-event subscriptions for the renderer and Skribly Tracker sync: emits snapshot updates, parallel file-conflict alerts, and shell retry-loop warnings while isolating listener errors.
+- `harness-handoff-queue.ts`: Provides an idempotent, deterministic multi-agent handoff queue for the Skribly Agent main process: supports enqueueing structured handoffs, claiming by target agent (or any worker), completing with summaries, and listing pending work in FIFO order.
+- `harness-ipc.ts`: Registers typed Electron IPC handlers and live status broadcasts for a HarnessBootstrap controller, exposing status views, daily digests, and raw snapshots while guaranteeing clean handler removal on dispose.
+- `harness-lifecycle.ts`: Binds startHarnessMain to Electron's application `before-quit` lifecycle event with idempotent disposal protection so IPC handlers and runtime subscriptions are always cleaned up exactly once on exit.
+- `harness-main.ts`: Single-call main-process entry point composing createHarnessBootstrap, createElectronHarnessIpcAdapter, and registerHarnessIpc with unified cleanup on application shutdown.
+- `harness-runtime.ts`: Coordinates live multi-agent sessions in the main process: tracks active sessions per folder, detects parallel file edit conflicts, catches failing shell retry loops, enforces concurrency and USD budget guards, and emits snapshots for the renderer and Skribly Tracker.
+- `harness-tracker-sync.ts`: Subscribes to ObservableHarnessRuntime and synchronises issue-linked agent sessions to Skribly Tracker via a deduplicated client port, skipping sessions without an issueKey and suppressing duplicate unchanged payloads.
 - `headless.ts`: Runs coding agents in headless child processes and streams their chat output.
 - `herdr.ts`: Herdr panel service: reads the Herdr terminal workspace manager through its command line as JSON.
 - `history-consent.ts`: Stores and asks the per-agent consent that gates reads of an agent's history files.
@@ -250,6 +261,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `additions.ts`: Shared model of the Extensions tab ("Rozszerzenia"): the kinds of additions a developer can bring to an agent or to a technology, their scopes, the checks every addition passes before it is stored, and the one-file bundle used by export and import.
 - `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): the shapes and pure rules shared by the main process, the view and the demo.
 - `agent-guard.ts`: The agent guard: which dangerous commands always ask, which groups of commands an agent may run without asking, and the rule entries these become for each agent (Claude Code, Codex, OpenCode).
+- `agent-handoff.ts`: Builds structured multi-agent handoff packets and completion reports so a coordinator can delegate bounded file scopes, done criteria, and budgets to worker agents without losing context.
 - `agent-hooks.ts`: The agent state hooks, shared by the main process and the renderer: which hook events Skribly adds for each agent, the pane state each event means, the payload the hook script sends to the local endpoint, and the edit of the `hooks` key of the agent's settings file.
 - `agent-policy.ts`: A managed policy that caps permission modes and a few other agent settings for every project on the machine or in a team.
 - `agent-todos.ts`: Reads the task list an agent keeps while it works (Claude Code's TodoWrite tool).
@@ -290,9 +302,12 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `command-shape.ts`: The shape of a command and of an agent's question: the only form in which they leave the computer in the work record.
 - `commit-files.ts`: The files one commit changed, for the git history: the shape the interface shows and the parser of `git diff-tree --name-status -z`, where a rename or a copy carries two paths.
 - `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
+- `compare-range.ts`: Computes comparison specs between any two chosen git commits or any two session turns, including changed-file classification and git range strings.
 - `concurrency-pools.ts`: Pure helpers for named concurrency pools: each pool caps how many pipeline steps or runs work at once and lets the rest wait in order.
+- `cost-estimate.ts`: Estimates token counts and USD cost before sending a large prompt or starting a multi-step pipeline, so users see an upfront warning when an action exceeds their configured threshold.
 - `cost.ts`: The cost estimate of token use: pure functions shared by the main process (tray, budgets), the renderer (board, chart, dashboard, toolbar, Settings) and the tests.
 - `csv-table.ts`: Reads a CSV or TSV text into rows for the preview of an attached file.
+- `daily-summary.ts`: Aggregates a single day's agent work across finished, waiting, running, and failed sessions along with token and cost totals, and formats a bilingual Polish/English Markdown digest.
 - `deep-link.ts`: The "Open in Skribly Agent" link: `skribly://open?tracker=<host>&issue=<KEY>` (with optional `&session=<id>`), plus the legacy `skribly://task/<KEY>` and `skryba://` forms.
 - `diff-notes.ts`: Notes on a diff: the type of one note, the checks that keep a stored note sane, the order the notes are read in and the single message that carries them to an agent.
 - `docker.ts`: This module parses Docker command output and classifies container activity and alerts.
@@ -304,6 +319,10 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `file-preview.ts`: Which files of the Code view open as a preview instead of as text: images (PNG, JPEG, GIF, WebP, BMP, SVG, ICO and AVIF) and PDF files.
 - `front-matter.ts`: Reads the front matter of a Markdown file (a block of `key: value` lines between two `---` lines at the top) the way skills, rules and prompts are written by hand and by other tools: with a byte order mark, with Windows or old Mac line endings, with spaces after a fence, with quoted values and with folded (`>`) or literal (`|`) blocks.
 - `github-issues.ts`: Pure helpers for GitHub issues returned by the GitHub CLI: a list or a single issue with comments, used by the issues panel in the code view.
+- `harness-hub-pulse.ts`: Builds a zero-PII Skribly Hub Today pulse card from Skribly Agent's HarnessStatusInput (running/waiting sessions, active file conflicts, and daily USD budget utilization) without leaking prompts, code, or paths.
+- `harness-ipc.ts`: Defines typed IPC channel names and request/payload contracts shared between the Electron main-process HarnessBootstrap controller and the renderer UI.
+- `harness-preflight.ts`: Runs a unified pre-flight harness check before starting an agent session or multi-agent batch: verifies folder presence, concurrency limits, budget cap, and shared-folder write overlap with active sessions.
+- `harness-status-view.ts`: Converts live multi-agent harness snapshots into compact status-bar view models for the renderer (active/waiting counts, conflict banner, budget pill) in Polish or English.
 - `hash.ts`: A short hash of a piece of text, to tell two versions of it apart: the diff of a file in the review page and the approval question that is on a pane's screen.
 - `history-consent.ts`: Per-agent consent before the app reads an agent's history files, shared by the main process, the renderer and the tests.
 - `history-import.ts`: Opens a past agent session from the session history as an in-app chat instead of a terminal pane.
@@ -335,9 +354,11 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `palette-session.ts`: Pure helper that finds the session the command palette acts on: the focused pane of the active tab of the Agents view, when that pane is a terminal or a chat that still exists.
 - `pane-changes.ts`: The change preview beside a pane: the files its working folder changed, with added and removed lines.
 - `pane-message.ts`: A message a person wrote to a running agent session on the issue page of Skribly Tracker, as a pane shows it: who wrote it, when, the text, and whether the agent already got it.
+- `parallel-conflicts.ts`: Detects overlapping file modifications across parallel agent sessions sharing the same folder or git worktree so users are warned before edits collide.
 - `path-pattern.ts`: Path patterns of a project, as the Plan and Documents views use them: `TODO.md`, `.docs/plan/**\/*.md`.
 - `pem-text.ts`: Finds private keys in PEM in a piece of text, as character ranges.
 - `permission-mode.ts`: The four permission modes of a session: supervised (the person is asked), accept edits, auto with the agent's own review, and full access.
+- `pipeline-dag.ts`: Plans and validates multi-agent pipeline execution DAGs, grouping independent steps into parallel waves, detecting cycles or missing dependencies, and enforcing per-wave concurrency caps.
 - `pipeline-layout.ts`: Pure layout logic for the pipeline canvas ("Potoki"), shared by the main process and the renderer.
 - `pipeline-questions.ts`: Pure helpers for a pipeline step that asks a person a question: described choices, an optional required reason and links, a recorded answer, and a withdrawn question that no longer matters.
 - `plan-limits.ts`: Subscription limits of Claude Code and Codex for the title bar: the shapes, the parsers of what each agent records, and the small rules the renderer and the main process share.
@@ -372,6 +393,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `recent-work.ts`: The pure rules of the "Recent work" card: which agent sessions belong to which task, which day counts as the last working day, and whether to offer the last session or a fresh one from the state file.
 - `remote-view.ts`: The pages of the remote view: a phone or a browser on the same local network opens a link with a secret token and follows the chat threads and terminal panes of this computer, and sends a message to a chat thread with a plain form while control from the phone is on.
 - `resources.ts`: The model of the Resources view and the parsers of the operating systems' own tools, shared by the main process, the demo and the tests.
+- `retry-loop.ts`: Detects repeated failing shell commands inside an agent session so the harness can offer to stop a retry loop before burning context and quota.
 - `review-guide.ts`: The review guide shown on a pull request: the first of a short list of Markdown files in the project, or a default checklist when none of those files is present.
 - `review-tour.ts`: Builds the prompt for an agent-written review tour of a pull request and reads the tour back.
 - `review.ts`: The review page of the code view, without the screen: the shape of one changed file with its hunks, the parser that turns the text of `git diff` into those hunks, the fingerprint of a file's diff, the reviewed marks that go with it and the order the "next unreviewed file" key walks in.
@@ -380,16 +402,21 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `scratch-chat.ts`: Scratch chats: a thread that is not tied to a project, run in an empty folder under the app data folder, that can be attached to a project later.
 - `secret-text.ts`: Finds API keys and tokens in a text by the shape their services give them, and masks a value for display.
 - `session-archive.ts`: Pure rules for archived sessions and for taking back a session action, shared by the main process, the renderer and tests.
+- `session-compare.ts`: Compares two agent sessions or model runs side by side, reporting file overlap, unique edits, token and cost deltas, duration differences, and Markdown tables.
 - `session-folder.ts`: Pure rules for the working folder of a session: moving a chat to another folder or project, and repairing a session whose folder is gone.
 - `session-handoff.ts`: Builds the prompt that hands a chat from one agent to another without starting a new thread.
 - `session-mcp.ts`: One MCP entry for every agent session the app starts (behind the experimental switch `experimental.sessionMcp`): how the Skribly MCP server (`skribly mcp`) is handed to one session, without writing any of the agent's own configuration files.
 - `session-order.ts`: Pure rules for the order of agent sessions that a person sets by hand in the sidebar of the Agents view.
 - `session-park.ts`: Pure rules for pinning and snoozing agent sessions, shared by the main process, the renderer and tests.
+- `session-search.ts`: Searches the message text by exact phrase, words and trigrams, across the messages of every stored agent session, returning ranked sessions with matched snippets.
 - `session-settle.ts`: Pure rules for settling a finished session automatically, shared by the main process, Settings and tests.
+- `session-stale-reminder.ts`: Identifies unfinished agent sessions that have been idle for several days without being snoozed or archived so the app can surface gentle reminders.
+- `session-timeline.ts`: Builds a unified chronological timeline for an agent session from prompts, file changes, approvals, and git commits so users can trace what happened when.
 - `settings-experimental.ts`: The switches of Settings → Eksperymentalne: features that pass their tests but could not be tried against the real tool they depend on, so they stay hidden until the person turns them on.
 - `ship-flow.ts`: Plans the one-button finish of a session: commit what changed, push the branch and open a pull or merge request.
 - `short-text.ts`: An optional OpenAI-compatible endpoint for short text, such as a chat title, so a frontier agent is not spent on naming.
 - `side-chat.ts`: A side chat on a session: a short parallel chat for a question that should not mix into the main history.
+- `skill-colon-expand.ts`: Detects colon skill triggers (`:skill-name`) at the composer cursor, filters matching local skills, and expands the chosen skill body into the prompt.
 - `skill-findings.ts`: The findings file of an agent-skills skill run, read as data: `.skribly/findings/<skill>.json`, version 1, the shape of agent-skills `schema/findings.schema.json` (written by the review and security-audit skills).
 - `skill-offer.ts`: Which skills to offer to an agent session: the skills that are on for its project (enabled by hand or fitting the stack and installed, as the agent-skills CLI reports them) but not yet in the place where this agent reads skills.
 - `slash-edges.ts`: Tracker accounts and sessions remove outer slashes from addresses and scopes by reading from both ends.
@@ -408,6 +435,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `ticket-diff.ts`: Pure comparison of a tracker ticket with what was seen before, shared by the main process, the renderer and the tests.
 - `ticket-slim.ts`: Slims the text of a tracker ticket before it is saved for an agent: quoted e-mail history, signatures and quotes that repeat what the ticket already says are cut, and a marker such as "[… cut: quoted history]" stays where text was cut, so a reader sees that something was removed.
 - `token-ranges.ts`: Finds web tokens (JWT) and a name with a password in an address, as character ranges, reading each sign of the text a fixed number of times.
+- `tracker-sync-bridge.ts`: Bridges Skribly Agent sessions with Skribly Tracker tabs (Agents, Approvals, Inbox, Work Graph) via structured sync payloads and approval escalations.
 - `transfer.ts`: Types and pure helpers of "Import and export" in Settings.
 - `types.ts`: The contract between the main process and the interface.
 - `ui-language.ts`: Display language choice shared by the main process and the renderer.
@@ -415,6 +443,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `usage-limit.ts`: Reads from the bottom of an agent's screen that it stopped on a usage limit, and when the limit resets.
 - `usage.ts`: Pure helpers for the token chart, shared by the main process (which cuts local days) and the renderer (which turns a usage report into chart series).
 - `vcs.ts`: Git accounts (GitHub, GitLab, Bitbucket, Gitea or Forgejo, Azure DevOps) and activity in repositories.
+- `verification-gate.ts`: Evaluates verification gate checks (typecheck, lint, tests, headers) run at the end of an agent task and decides whether the task can finish or must retry.
 - `view-history.ts`: Back and forward between the views of the main window.
 - `visual-diff.ts`: The comparison behind the visual regression check (local task "Visual regression after a deploy"): two screenshots as raw bitmaps of four bytes per pixel (the order of the colour channels does not matter as long as both use the same, as Electron's `toBitmap` does), compared pixel by pixel on the colour channels with a tolerance per channel, so antialiasing and compression noise do not count.
 - `visual-pages.ts`: The key pages and widths of a project's visual regression check, as kept in the project settings (ProjectConfig.visualPages and visualWidths).
@@ -422,6 +451,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `win-cmd.ts`: Runs a Windows batch file (`.cmd` or `.bat`, such as the npm shims of `claude`, `codex` or `code`) without handing the arguments to cmd.exe as they are.
 - `work-record.ts`: The work record an agent session sends to Skribly Tracker (core ADR 0072): pure functions, tested without the app.
 - `worktree-board.ts`: The model of the Worktrees view, shared by the main process, the interface and the demo: one row per git worktree of every project in the app, the rules that decide whether a row may be removed, the filters of the view and the parser of `git status --porcelain=v2 --branch -z` that gives the state of one tree in a single call.
+- `worktree-cleanup.ts`: Plans safe cleanup of agent git worktrees, identifying merged or idle worktrees eligible for removal while protecting dirty or active sessions.
 - `worktree-pool.ts`: The pure rules of busy-folder detection and the pool of prepared worktrees.
 - `wsl.ts`: Windows Subsystem for Linux: running a pane's shell and agent inside a WSL distribution instead of in Windows.
 
@@ -494,6 +524,11 @@ Shared React components.
 - `GitGraph.tsx`: This component lays out Git commits into lanes and renders their history graph.
 - `GuestShare.tsx`: Sharing one chat thread with a guest on the local network, from the chat composer toolbar.
 - `HandOverNotice.tsx`: The dialog of store/hand-over.ts: a text on its way to an agent holds a key.
+- `HandoffQueueBar.tsx`: Renders a compact multi-agent handoff queue strip in the Electron renderer, displaying pending handoffs, target agents, and linked Tracker issue keys in an accessible output region.
+- `HarnessBudgetBanner.tsx`: Renders a compact warning or hard-block budget banner in the Electron renderer whenever useHarnessBudgetGuard reports `warning` or `blocked`, staying completely hidden when spend is within daily limits.
+- `HarnessDigestCard.tsx`: Renders a collapsible daily multi-agent harness report card in the Electron renderer backed by useHarnessDailyDigest (with optional initialReport), displaying session totals, USD spend, linked Tracker issues, and Markdown.
+- `HarnessHealthPill.tsx`: Renders a compact harness readiness status pill (`Gotowy` / `Uwaga` / `Zablokowany`) from `useHarnessHealth`, exposing `data-can-start` so the renderer shell shows whether new agent sessions can start safely.
+- `HarnessStatusBar.tsx`: Renders a compact multi-agent harness status bar pill strip in the Electron renderer, surfacing live IPC-backed or local fallback running/waiting sessions, active file conflicts, and daily USD budget utilization.
 - `HerdrPanel.tsx`: Tab of the Agents view that lists the workspaces and agents of Herdr with their states.
 - `HistoryMessages.tsx`: The search in the message text of the session history window (SessionHistory.tsx).
 - `HtmlPreview.tsx`: A sandboxed preview of HTML an agent wrote in a chat answer.
@@ -621,6 +656,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `first-agent.ts`: Decides which agents the First steps card offers to install or to sign in to.
 - `fit.ts`: Keeps the app's own floating boxes inside the window: the overlays that do not come from the kit (whose React Aria popovers flip and shift on their own), such as the label menu opened at the pointer, the session peek beside the sidebar and the menus that open above a composer.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
+- `harness-preload-client.ts`: Adapts the Electron preload `window.skribly` bridge into a typed HarnessRendererClient for useHarnessStatus, returning null safely outside Electron (SSR, browser preview, or demo mode).
 - `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
 - `mark-seen.ts`: Marks a finished or unseen session as looked at while its pane is on screen and the window has the focus, unless the person marked it as unseen and has not opened it anew (unread.ts).
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions and LaTeX formulas (math.ts).
@@ -662,6 +698,11 @@ Renderer helpers, the IPC proxy and the demo API.
 - `theme.ts`: Applies theme variables and converts theme token colors for terminal and Monaco editors.
 - `unread.ts`: Marking a seen agent session as unseen again.
 - `update-text.ts`: The one-line description of each update state, shared by the Updates and the About and authors sections of Settings so both say the same thing.
+- `use-harness-budget-guard.ts`: Queries HARNESS_IPC_CHANNELS.checkBudget from the renderer and refreshes the budget guard decision whenever live harness status updates arrive, returning null safely outside Electron or before hydration.
+- `use-harness-daily-digest.ts`: Loads the localized daily multi-agent harness digest over IPC via HARNESS_IPC_CHANNELS.getDigest and refreshes it on live status updates, returning null safely when no IPC client is present.
+- `use-harness-health.ts`: Queries HARNESS_IPC_CHANNELS.getHealth from the renderer and refreshes the combined harness readiness summary (`healthy`, `degraded`, `blocked`) on live `statusChanged` broadcasts, returning null safely outside Electron.
+- `use-harness-status.ts`: Bridges live Electron main-process HarnessStatusViewModel IPC updates into renderer components with automatic fallback to local terminal counts when IPC is unavailable or still hydrating.
+- `use-pending-handoffs.ts`: Subscribes a renderer component to pending multi-agent handoffs via HarnessRendererClient, hydrating from HARNESS_IPC_CHANNELS.listPendingHandoffs and refreshing whenever live harness status changes arrive.
 - `visible-panes.ts`: Tells which agent panes are on the screen of the app right now.
 - `visible-poll.ts`: Repeats a read while the page is visible and never while it is hidden: the app's budget is no polling while the window or the view is hidden.
 

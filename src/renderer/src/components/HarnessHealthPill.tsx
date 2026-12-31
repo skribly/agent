@@ -1,6 +1,6 @@
 /*
- * Renders a compact harness readiness status pill (`Gotowy` / `Uwaga` / `Zablokowany`
- * or `Ready` / `Degraded` / `Blocked`) from `useHarnessHealth`, exposing `data-can-start`
+ * Renders a compact harness readiness status pill (`Gotowy` / `Uwaga` / `Zablokowany`)
+ * from `useHarnessHealth`, exposing `data-can-start`
  * so the renderer shell shows whether new agent sessions can start safely.
  */
 
@@ -8,12 +8,10 @@ import { useHarnessHealth, type RendererHarnessHealth } from '../lib/use-harness
 import type { HarnessRendererClient } from '../lib/use-harness-status'
 
 export function HarnessHealthPill({
-  locale = 'en',
   client = null,
   estimatedNextCostUsd = 0,
   initialHealth = null
 }: {
-  locale?: 'pl' | 'en'
   client?: HarnessRendererClient | null
   estimatedNextCostUsd?: number
   initialHealth?: RendererHarnessHealth | null
@@ -22,19 +20,7 @@ export function HarnessHealthPill({
   const health = live ?? initialHealth
   if (!health) return null
 
-  const isPl = locale === 'pl'
-  const label =
-    health.status === 'blocked'
-      ? isPl
-        ? 'Zablokowany'
-        : 'Blocked'
-      : health.status === 'degraded'
-        ? isPl
-          ? 'Uwaga'
-          : 'Degraded'
-        : isPl
-          ? 'Gotowy'
-          : 'Ready'
+  const label = health.status === 'blocked' ? 'Zablokowany' : health.status === 'degraded' ? 'Uwaga' : 'Gotowy'
 
   return (
     <output

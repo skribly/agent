@@ -18,10 +18,12 @@ export interface RendererBudgetDecision {
   reason: string
 }
 
-export function useHarnessBudgetGuard(options: {
+export interface HarnessBudgetGuardOptions {
   estimatedNextCostUsd?: number
   client?: HarnessRendererClient | null
-}): RendererBudgetDecision | null {
+}
+
+export function useHarnessBudgetGuard(options: HarnessBudgetGuardOptions): RendererBudgetDecision | null {
   const [decision, setDecision] = useState<RendererBudgetDecision | null>(null)
 
   useEffect(() => {

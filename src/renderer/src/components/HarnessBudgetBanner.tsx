@@ -8,12 +8,10 @@ import { useHarnessBudgetGuard, type RendererBudgetDecision } from '../lib/use-h
 import type { HarnessRendererClient } from '../lib/use-harness-status'
 
 export function HarnessBudgetBanner({
-  locale = 'en',
   client = null,
   estimatedNextCostUsd = 0,
   initialDecision = null
 }: {
-  locale?: 'pl' | 'en'
   client?: HarnessRendererClient | null
   estimatedNextCostUsd?: number
   initialDecision?: RendererBudgetDecision | null
@@ -22,15 +20,10 @@ export function HarnessBudgetBanner({
   const decision = live ?? initialDecision
   if (!decision || decision.level === 'ok') return null
 
-  const isPl = locale === 'pl'
   const label =
     decision.level === 'blocked'
-      ? isPl
-        ? `Budżet dzienny zablokowany (${decision.utilizationPct}%)`
-        : `Daily budget blocked (${decision.utilizationPct}%)`
-      : isPl
-        ? `Ostrzeżenie budżetu (${decision.utilizationPct}%)`
-        : `Budget warning (${decision.utilizationPct}%)`
+      ? `Budżet dzienny zablokowany (${decision.utilizationPct}%)`
+      : `Ostrzeżenie budżetu (${decision.utilizationPct}%)`
 
   return (
     <output

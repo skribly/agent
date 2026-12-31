@@ -4974,5 +4974,15 @@
   "Zakładki w rozmowie": "Signets de la conversation",
   "Notatka sesji": "Note sur la session",
   "Usuń notatkę": "Supprimer la note",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Pourquoi quelque chose a été fait, ce que la session attend…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Pourquoi quelque chose a été fait, ce que la session attend…",
+  "Kolejka przekazań ({0})": "File des transferts ({0})",
+  "Dowolny": "N’importe lequel",
+  "Budżet dzienny zablokowany ({0}%)": "Budget quotidien bloqué ({0} %)",
+  "Ostrzeżenie budżetu ({0}%)": "Alerte de budget ({0} %)",
+  "Raport dzienny agentów ({0})": "Rapport quotidien des agents ({0})",
+  "Ukończone: {0}": "Terminées : {0}",
+  "Zadania w Trackerze: {0}": "Tâches dans Tracker : {0}",
+  "Zablokowany": "Bloqué",
+  "Gotowy": "Prêt",
+  "Stan sesji agentów": "État des sessions d’agents"
 }

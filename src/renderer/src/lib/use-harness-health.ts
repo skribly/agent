@@ -19,10 +19,12 @@ export interface RendererHarnessHealth {
   budget: RendererBudgetDecision
 }
 
-export function useHarnessHealth(options: {
+export interface HarnessHealthOptions {
   estimatedNextCostUsd?: number
   client?: HarnessRendererClient | null
-}): RendererHarnessHealth | null {
+}
+
+export function useHarnessHealth(options: HarnessHealthOptions): RendererHarnessHealth | null {
   const [health, setHealth] = useState<RendererHarnessHealth | null>(null)
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 /*
- * Tests HarnessHealthPill rendering localized PL/EN readiness badges and
+ * Tests HarnessHealthPill rendering readiness badges and
  * data-can-start attributes for healthy, degraded, blocked, and null states.
  */
 
@@ -20,11 +20,10 @@ const baseBudget = {
 
 describe('HarnessHealthPill', () => {
   it('returns empty markup when health is null and renders localized status pills otherwise', () => {
-    expect(renderToStaticMarkup(createElement(HarnessHealthPill, { locale: 'pl' }))).toBe('')
+    expect(renderToStaticMarkup(createElement(HarnessHealthPill, {}))).toBe('')
 
     const healthyHtml = renderToStaticMarkup(
       createElement(HarnessHealthPill, {
-        locale: 'pl',
         initialHealth: {
           status: 'healthy',
           canStartSession: true,
@@ -42,7 +41,6 @@ describe('HarnessHealthPill', () => {
 
     const degradedHtml = renderToStaticMarkup(
       createElement(HarnessHealthPill, {
-        locale: 'en',
         initialHealth: {
           status: 'degraded',
           canStartSession: true,
@@ -55,11 +53,10 @@ describe('HarnessHealthPill', () => {
       })
     )
     expect(degradedHtml).toContain('data-health-status="degraded"')
-    expect(degradedHtml).toContain('Degraded')
+    expect(degradedHtml).toContain('Uwaga')
 
     const blockedHtml = renderToStaticMarkup(
       createElement(HarnessHealthPill, {
-        locale: 'pl',
         initialHealth: {
           status: 'blocked',
           canStartSession: false,

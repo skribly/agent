@@ -4974,5 +4974,15 @@
   "Zakładki w rozmowie": "Bookmarks in the conversation",
   "Notatka sesji": "Note on the session",
   "Usuń notatkę": "Delete the note",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Why something was done, what the session waits for…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Why something was done, what the session waits for…",
+  "Kolejka przekazań ({0})": "Handoff queue ({0})",
+  "Dowolny": "Any",
+  "Budżet dzienny zablokowany ({0}%)": "Daily budget blocked ({0}%)",
+  "Ostrzeżenie budżetu ({0}%)": "Budget warning ({0}%)",
+  "Raport dzienny agentów ({0})": "Daily agent digest ({0})",
+  "Ukończone: {0}": "Finished: {0}",
+  "Zadania w Trackerze: {0}": "Tracker issues: {0}",
+  "Zablokowany": "Blocked",
+  "Gotowy": "Ready",
+  "Stan sesji agentów": "State of agent sessions"
 }

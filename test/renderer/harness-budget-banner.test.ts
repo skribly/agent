@@ -1,6 +1,6 @@
 /*
  * Tests HarnessBudgetBanner hiding on ok/null decisions and rendering warning
- * and blocked banners in PL/EN when thresholds are exceeded.
+ * and blocked banners when thresholds are exceeded.
  */
 
 import { createElement } from 'react'
@@ -13,7 +13,6 @@ describe('HarnessBudgetBanner', () => {
     expect(
       renderToStaticMarkup(
         createElement(HarnessBudgetBanner, {
-          locale: 'pl',
           initialDecision: {
             allowed: true,
             level: 'ok',
@@ -29,7 +28,6 @@ describe('HarnessBudgetBanner', () => {
 
     const blockedHtml = renderToStaticMarkup(
       createElement(HarnessBudgetBanner, {
-        locale: 'pl',
         initialDecision: {
           allowed: false,
           level: 'blocked',

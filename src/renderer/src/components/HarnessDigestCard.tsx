@@ -22,26 +22,17 @@ export function HarnessDigestCard({
   const report = live ?? initialReport
   if (!report) return null
 
-  const isPl = locale === 'pl'
-  const heading = isPl ? `Raport dzienny agentów (${report.date})` : `Daily agent digest (${report.date})`
+  const heading = `Raport dzienny agentów (${report.date})`
 
   return (
     <details className="harness-digest-card" data-conflicts={report.conflictCount}>
       <summary>
         <strong>{heading}</strong>
-        <span>
-          {' '}
-          · {isPl ? `Ukończone: ${report.finished}` : `Finished: ${report.finished}`} · $
-          {report.totalCostUsd.toFixed(2)}
-        </span>
+        <span>{` · Ukończone: ${report.finished}`}</span>
+        <span>{` · $${report.totalCostUsd.toFixed(2)}`}</span>
       </summary>
       <div className="harness-digest-body">
-        {report.linkedIssues.length > 0 ? (
-          <p>
-            {isPl ? 'Zadania Trackera: ' : 'Linked Tracker issues: '}
-            {report.linkedIssues.join(', ')}
-          </p>
-        ) : null}
+        {report.linkedIssues.length > 0 ? <p>{`Zadania w Trackerze: ${report.linkedIssues.join(', ')}`}</p> : null}
         <pre>{report.markdown}</pre>
       </div>
     </details>

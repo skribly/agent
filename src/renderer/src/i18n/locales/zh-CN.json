@@ -4974,5 +4974,15 @@
   "Zakładki w rozmowie": "对话中的书签",
   "Notatka sesji": "会话备注",
   "Usuń notatkę": "删除备注",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "为什么这样做、会话在等什么…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "为什么这样做、会话在等什么…",
+  "Kolejka przekazań ({0})": "交接队列 ({0})",
+  "Dowolny": "任意",
+  "Budżet dzienny zablokowany ({0}%)": "每日预算已阻止 ({0}%)",
+  "Ostrzeżenie budżetu ({0}%)": "预算警告 ({0}%)",
+  "Raport dzienny agentów ({0})": "代理每日报告 ({0})",
+  "Ukończone: {0}": "已完成：{0}",
+  "Zadania w Trackerze: {0}": "Tracker 中的任务：{0}",
+  "Zablokowany": "已阻止",
+  "Gotowy": "就绪",
+  "Stan sesji agentów": "代理会话状态"
 }

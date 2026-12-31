@@ -21,11 +21,13 @@ export interface HarnessDigestSummary {
   markdown: string
 }
 
-export function useHarnessDailyDigest(options: {
+export interface HarnessDailyDigestOptions {
   date: string
   locale?: 'pl' | 'en'
   client?: HarnessRendererClient | null
-}): HarnessDigestSummary | null {
+}
+
+export function useHarnessDailyDigest(options: HarnessDailyDigestOptions): HarnessDigestSummary | null {
   const locale = options.locale ?? 'en'
   const [digest, setDigest] = useState<HarnessDigestSummary | null>(null)
 

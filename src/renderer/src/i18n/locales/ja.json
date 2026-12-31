@@ -4974,5 +4974,15 @@
   "Zakładki w rozmowie": "会話のブックマーク",
   "Notatka sesji": "セッションのメモ",
   "Usuń notatkę": "メモを削除",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "何かをした理由、セッションが待っているもの…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "何かをした理由、セッションが待っているもの…",
+  "Kolejka przekazań ({0})": "引き継ぎキュー ({0})",
+  "Dowolny": "任意",
+  "Budżet dzienny zablokowany ({0}%)": "1日の予算によりブロック中 ({0}%)",
+  "Ostrzeżenie budżetu ({0}%)": "予算の警告 ({0}%)",
+  "Raport dzienny agentów ({0})": "エージェントの日次レポート ({0})",
+  "Ukończone: {0}": "完了: {0}",
+  "Zadania w Trackerze: {0}": "Trackerのタスク: {0}",
+  "Zablokowany": "ブロック中",
+  "Gotowy": "準備完了",
+  "Stan sesji agentów": "エージェントセッションの状態"
 }

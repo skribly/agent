@@ -24,11 +24,7 @@ export function HarnessStatusBar({
 }) {
   const view = useHarnessStatus({ fallback: status, locale, client })
   return (
-    <output
-      aria-label={locale === 'pl' ? 'Stan harnessa agentów' : 'Agent harness status'}
-      data-tone={view.tone}
-      className="harness-status-bar"
-    >
+    <output aria-label="Stan sesji agentów" data-tone={view.tone} className="harness-status-bar">
       {view.pills.map((pill) => (
         <span key={pill.id} data-pill={pill.id} className={TONE_CLASS[pill.tone]}>
           {pill.label}
