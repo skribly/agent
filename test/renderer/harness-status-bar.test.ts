@@ -3,6 +3,7 @@
  * localized pills, conflict danger tone escalation, and budget percentages.
  */
 
+import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { HarnessStatusBar } from '../../src/renderer/src/components/HarnessStatusBar'
@@ -10,7 +11,7 @@ import { HarnessStatusBar } from '../../src/renderer/src/components/HarnessStatu
 describe('HarnessStatusBar', () => {
   it('renders localized status pills and escalates container tone on conflicts', () => {
     const html = renderToStaticMarkup(
-      HarnessStatusBar({
+      createElement(HarnessStatusBar, {
         status: {
           runningCount: 3,
           waitingCount: 1,
