@@ -11,7 +11,7 @@ import { expect, test, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { goTo, launchApp, type Launched } from './helpers'
+import { goTo, launchApp, openSessionMenu, type Launched } from './helpers'
 
 const TITLES = ['Alpha', 'Beta', 'Gamma', 'Delta']
 const PARKS = 'session-park.json'
@@ -47,11 +47,6 @@ const expectOrder = async (page: Page, ...titles: string[]): Promise<void> => {
   await expect(rows(page).locator('.ellipsis')).toHaveText(titles)
 }
 
-async function openMenu(page: Page, title: string): Promise<void> {
-  await row(page, title).hover()
-  await row(page, title).getByRole('button', { name: 'Order and group of the session' }).click()
-}
-
 test.beforeAll(async () => {
   project = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'skribly-order-'))
   launched = await launchApp(seed)
@@ -73,7 +68,7 @@ test('a session is dragged to a new place', async () => {
 
 test('Alt and the arrows move a session, and the focus stays on its button', async () => {
   const { page } = launched
-  const button = row(page, 'Gamma').getByRole('button', { name: 'Order and group of the session' })
+  const button = row(page, 'Gamma').getByRole('button', { name: /^Session actions/ })
   await button.focus()
   await page.keyboard.press('Alt+ArrowUp')
   await expectOrder(page, 'Delta', 'Alpha', 'Gamma', 'Beta')
@@ -91,7 +86,7 @@ test('Alt and the arrows move a session, and the focus stays on its button', asy
 
 test('the menu moves a session, and a pinned one stays first', async () => {
   const { page } = launched
-  await openMenu(page, 'Delta')
+  await openSessionMenu(page, 'Delta')
   await expect(page.getByRole('button', { name: /^Move up/ })).toBeDisabled()
   const results = await new AxeBuilder({ page })
     .include('.ws-side')
@@ -103,8 +98,8 @@ test('the menu moves a session, and a pinned one stays first', async () => {
   await page.getByRole('button', { name: /^Move down/ }).click()
   await expectOrder(page, 'Gamma', 'Delta', 'Alpha', 'Beta')
 
-  await row(page, 'Beta').hover()
-  await row(page, 'Beta').getByRole('button', { name: 'Pin the session' }).click()
+  await openSessionMenu(page, 'Beta')
+  await page.getByRole('button', { name: 'Pin the session' }).click()
   await expectOrder(page, 'Beta', 'Gamma', 'Delta', 'Alpha')
   await row(page, 'Alpha').dragTo(row(page, 'Beta'), { targetPosition: { x: 20, y: 2 } })
   await expectOrder(page, 'Beta', 'Alpha', 'Gamma', 'Delta')
@@ -124,10 +119,10 @@ test('the order is there after a restart and can be forgotten', async () => {
   const { page } = launched
   await goTo(page, 'agents')
   await expectOrder(page, 'Beta', 'Alpha', 'Gamma', 'Delta')
-  await openMenu(page, 'Alpha')
+  await openSessionMenu(page, 'Alpha')
   await page.getByRole('button', { name: 'Restore the default order' }).click()
   await expectOrder(page, 'Beta', 'Alpha', 'Gamma', 'Delta')
-  await row(page, 'Beta').hover()
-  await row(page, 'Beta').getByRole('button', { name: 'Unpin the session' }).click()
+  await openSessionMenu(page, 'Beta')
+  await page.getByRole('button', { name: 'Unpin the session' }).click()
   await expectOrder(page, 'Alpha', 'Beta', 'Gamma', 'Delta')
 })

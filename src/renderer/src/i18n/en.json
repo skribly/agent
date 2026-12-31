@@ -3783,7 +3783,7 @@
   "Oznacz sesję jako nieobejrzaną": "Mark the session as unseen",
   "Oznacz sesję jako obejrzaną": "Mark the session as seen",
   "oznacz sesję jako nieobejrzaną albo obejrzaną": "mark the session as unseen or seen",
-  "Kolejność i grupa sesji": "Order and group of the session",
+  "Grupa sesji": "Group of the session",
   "Przenieś wyżej": "Move up",
   "Przenieś niżej": "Move down",
   "Przywróć domyślną kolejność": "Restore the default order",
@@ -4974,5 +4974,7 @@
   "Zakładki w rozmowie": "Bookmarks in the conversation",
   "Notatka sesji": "Note on the session",
   "Usuń notatkę": "Delete the note",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Why something was done, what the session waits for…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Why something was done, what the session waits for…",
+  "Działania sesji": "Session actions",
+  "Przypięta": "Pinned"
 }

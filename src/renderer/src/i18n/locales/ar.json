@@ -3783,7 +3783,7 @@
   "Oznacz sesję jako nieobejrzaną": "تمييز الجلسة كغير مُشاهَدة",
   "Oznacz sesję jako obejrzaną": "تمييز الجلسة كمُشاهَدة",
   "oznacz sesję jako nieobejrzaną albo obejrzaną": "تمييز الجلسة كغير مُشاهَدة أو مُشاهَدة",
-  "Kolejność i grupa sesji": "ترتيب الجلسة ومجموعتها",
+  "Grupa sesji": "مجموعة الجلسة",
   "Przenieś wyżej": "نقل لأعلى",
   "Przenieś niżej": "نقل لأسفل",
   "Przywróć domyślną kolejność": "استعادة الترتيب الافتراضي",
@@ -4974,5 +4974,7 @@
   "Zakładki w rozmowie": "الإشارات المرجعية في المحادثة",
   "Notatka sesji": "ملاحظة على الجلسة",
   "Usuń notatkę": "حذف الملاحظة",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "لماذا جرى شيء ما، وما الذي تنتظره الجلسة…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "لماذا جرى شيء ما، وما الذي تنتظره الجلسة…",
+  "Działania sesji": "إجراءات الجلسة",
+  "Przypięta": "مثبّتة"
 }

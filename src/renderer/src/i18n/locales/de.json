@@ -3783,7 +3783,7 @@
   "Oznacz sesję jako nieobejrzaną": "Sitzung als ungesehen markieren",
   "Oznacz sesję jako obejrzaną": "Sitzung als gesehen markieren",
   "oznacz sesję jako nieobejrzaną albo obejrzaną": "Sitzung als ungesehen oder gesehen markieren",
-  "Kolejność i grupa sesji": "Reihenfolge und Gruppe der Sitzung",
+  "Grupa sesji": "Gruppe der Sitzung",
   "Przenieś wyżej": "Nach oben verschieben",
   "Przenieś niżej": "Nach unten verschieben",
   "Przywróć domyślną kolejność": "Standardreihenfolge wiederherstellen",
@@ -4974,5 +4974,7 @@
   "Zakładki w rozmowie": "Lesezeichen in der Unterhaltung",
   "Notatka sesji": "Notiz zur Sitzung",
   "Usuń notatkę": "Notiz löschen",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Warum etwas gemacht wurde, worauf die Sitzung wartet…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Warum etwas gemacht wurde, worauf die Sitzung wartet…",
+  "Działania sesji": "Aktionen der Sitzung",
+  "Przypięta": "Angeheftet"
 }

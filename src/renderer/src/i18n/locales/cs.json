@@ -3783,7 +3783,7 @@
   "Oznacz sesję jako nieobejrzaną": "Označit relaci jako nezobrazenou",
   "Oznacz sesję jako obejrzaną": "Označit relaci jako zobrazenou",
   "oznacz sesję jako nieobejrzaną albo obejrzaną": "označit relaci jako nezobrazenou nebo zobrazenou",
-  "Kolejność i grupa sesji": "Pořadí a skupina relace",
+  "Grupa sesji": "Skupina relace",
   "Przenieś wyżej": "Přesunout výš",
   "Przenieś niżej": "Přesunout níž",
   "Przywróć domyślną kolejność": "Obnovit výchozí pořadí",
@@ -4974,5 +4974,7 @@
   "Zakładki w rozmowie": "Záložky v konverzaci",
   "Notatka sesji": "Poznámka k relaci",
   "Usuń notatkę": "Smazat poznámku",
-  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Proč se něco udělalo, na co relace čeká…"
+  "Dlaczego coś zostało zrobione, na co sesja czeka…": "Proč se něco udělalo, na co relace čeká…",
+  "Działania sesji": "Akce relace",
+  "Przypięta": "Připnuto"
 }

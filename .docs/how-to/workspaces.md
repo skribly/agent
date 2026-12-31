@@ -265,15 +265,16 @@ below the unseen ones, marked "seen, still waiting". The seen state is kept per 
 same state detection as the pane headers and updates from its events; it does not poll. Sessions in Herdr are not in it:
 their states are read only while the Herdr panel is open.
 
-To come back to a session later, mark it as unseen again: **Mark the session as unseen** in the clock menu
-beside the session, or `Ctrl+B u` for the active pane. It returns to the inbox and to the counts with its earlier line, or with the
+To come back to a session later, mark it as unseen again: **Mark the session as unseen** in **Session actions** on
+the row of the session, in the clock menu of its card in the overview, or `Ctrl+B u` for the active pane. It returns to the inbox and to the counts with its earlier line, or with the
 last line on its screen when it had none, and it raises no notification. A pane on screen stays unseen until you leave it
 and open it again, or click in it. The same item and keys mark it as seen. A session whose agent is working has nothing
 to come back to, so it cannot be marked, and the mark clears when the agent works again.
 
 #### Pin, snooze and settle
 
-The buttons beside a session in the Agents view and its overview offer three ways to park it:
+**Session actions** on the row of a session in the Agents view, and the buttons of its card in the overview, offer three
+ways to park it:
 
 - **Pin** keeps the session at the top of its list.
 - **Odłóż sesję** (snooze: for an hour, until tomorrow morning or for good) hides it from the inbox and from "waiting for you" until

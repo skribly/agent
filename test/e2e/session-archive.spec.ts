@@ -1,6 +1,6 @@
 /*
  * End-to-end check of the session archive and of Undo in the built app, on a seeded project with one saved chat in the
- * agent panel and one in the panes, so no agent needs to be installed. The chat archived from its clock menu leaves the
+ * agent panel and one in the panes, so no agent needs to be installed. The chat archived from the menu on its row leaves the
  * sidebar and is read in the archive without a message field; Escape goes back, Restore brings it back with its pin.
  * The chat archived from the panel leaves the panel's list and Undo brings it back. Unpinning and settling offer Undo
  * too. An archived chat is still archived after a restart of the interface. An archived terminal session of a custom
@@ -14,7 +14,7 @@ import { expect, test, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { goTo, launchApp, QUIET_SETTINGS, setTheme, settle, THEMES, type Launched } from './helpers'
+import { goTo, launchApp, openSessionMenu, QUIET_SETTINGS, setTheme, settle, THEMES, type Launched } from './helpers'
 
 let launched: Launched
 let project = ''
@@ -77,6 +77,7 @@ const seed = (dir: string): void => {
 const showToasts = (page: Page) => page.addStyleTag({ content: '.toasts.toasts { display: flex !important; }' })
 const undo = (page: Page, text: string) => page.getByRole('alertdialog').filter({ hasText: text }).first()
 const row = (page: Page, title: string) => page.locator('.ag-row').filter({ hasText: title })
+const pinned = (page: Page, title: string) => row(page, title).getByText('Pinned', { exact: true })
 const archive = (page: Page) => page.getByRole('region', { name: 'Session archive' })
 
 test.beforeAll(async () => {
@@ -93,10 +94,9 @@ test('a chat moves to the archive from the sidebar, can be read there and comes 
   const { page } = launched
   await goTo(page, 'agents')
   const session = row(page, 'Release notes')
-  await expect(session.getByRole('button', { name: 'Unpin the session' })).toBeAttached()
+  await expect(pinned(page, 'Release notes')).toBeAttached()
 
-  await session.hover()
-  await session.getByRole('button', { name: 'Snooze the session' }).click()
+  await openSessionMenu(page, 'Release notes')
   await page.getByRole('button', { name: 'Move to the archive' }).click()
   await expect(session).toHaveCount(0)
 
@@ -124,14 +124,12 @@ test('a chat moves to the archive from the sidebar, can be read there and comes 
 
   await item.getByRole('button', { name: 'Restore: Release notes' }).click()
   await expect(archive(page)).toHaveCount(0)
-  await expect(row(page, 'Release notes').getByRole('button', { name: 'Unpin the session' })).toBeAttached()
+  await expect(pinned(page, 'Release notes')).toBeAttached()
   await expect(page.getByText('The notes are ready.')).toBeVisible()
 })
 
 const archiveNotes = async (page: Page) => {
-  const session = row(page, 'Release notes')
-  await session.hover()
-  await session.getByRole('button', { name: 'Snooze the session' }).click()
+  await openSessionMenu(page, 'Release notes')
   await page.getByRole('button', { name: 'Move to the archive' }).click()
   await page.getByRole('button', { name: /^Session archive/ }).click()
 }
@@ -160,26 +158,31 @@ test('unpinning, settling and snoozing a session can be undone for a few seconds
   await showToasts(page)
   await archive(page).getByRole('button', { name: 'Restore: Release notes' }).click()
   const session = row(page, 'Release notes')
-  const pinned = session.getByRole('button', { name: 'Unpin the session' })
+  const pin = pinned(page, 'Release notes')
+  const item = (name: string) => page.locator('.tb-popover').getByRole('button', { name })
+  const choose = async (name: string) => {
+    await openSessionMenu(page, 'Release notes')
+    await item(name).click()
+  }
+  await expect(pin).toBeAttached()
 
-  await session.hover()
-  await pinned.click()
-  await expect(session.getByRole('button', { name: 'Pin the session' })).toBeAttached()
+  await choose('Unpin the session')
+  await expect(pin).toHaveCount(0)
   await undo(page, 'Session unpinned: Release notes.').getByRole('button', { name: 'Undo' }).click()
-  await expect(pinned).toBeAttached()
+  await expect(pin).toBeAttached()
 
-  await session.hover()
-  await session.getByRole('button', { name: 'Mark the session as settled' }).click()
+  await choose('Mark the session as settled')
+  await expect(session.getByText('Settled', { exact: true })).toBeVisible()
   await undo(page, 'Session marked as settled: Release notes.').getByRole('button', { name: 'Undo' }).click()
-  await expect(session.getByRole('button', { name: 'Mark the session as settled' })).toBeAttached()
-  await expect(pinned).toBeAttached()
+  await expect(session.getByText('Settled', { exact: true })).toHaveCount(0)
+  await expect(pin).toBeAttached()
 
-  await session.hover()
-  await session.getByRole('button', { name: 'Snooze the session' }).click()
-  await page.getByRole('button', { name: 'For good' }).click()
+  await choose('Snooze the session')
+  await item('For good').click()
+  await expect(session.getByText('Snoozed', { exact: true })).toBeVisible()
   await undo(page, 'Session snoozed: Release notes.').getByRole('button', { name: 'Undo' }).click()
-  await expect(session.locator('.badge').filter({ hasText: /snoozed/i })).toHaveCount(0)
-  await expect(pinned).toBeAttached()
+  await expect(session.getByText('Snoozed', { exact: true })).toHaveCount(0)
+  await expect(pin).toBeAttached()
 })
 
 test('a chat archived from the panel leaves its list, comes back with Undo and stays archived after a reload', async () => {
@@ -222,7 +225,7 @@ test('an archived terminal session starts again with the resume command of its a
   await page.getByRole('button', { name: /^Session archive/ }).click()
   await archive(page).getByRole('button', { name: 'Restore: Import run' }).click()
   await expect(archive(page)).toHaveCount(0)
-  await expect(row(page, 'Import run').getByRole('button', { name: 'Unpin the session' })).toBeAttached()
+  await expect(pinned(page, 'Import run')).toBeAttached()
   const text = () =>
     page.evaluate(() =>
       (window as unknown as { skribly: { invoke: (m: string, id: string) => Promise<string> } }).skribly.invoke(
@@ -232,8 +235,7 @@ test('an archived terminal session starts again with the resume command of its a
     )
   await expect.poll(text).toContain('resumed session-42')
 
-  await row(page, 'Import run').hover()
-  await row(page, 'Import run').getByRole('button', { name: 'Snooze the session' }).click()
+  await openSessionMenu(page, 'Import run')
   page.once('dialog', (dialog) => void dialog.accept())
   await page.getByRole('button', { name: 'Move to the archive' }).click()
   await expect(row(page, 'Import run')).toHaveCount(0)

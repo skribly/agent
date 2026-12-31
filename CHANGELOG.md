@@ -4,6 +4,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.4.0]
+
 ### Added
 
 - **Archive a session.** A finished chat or agent session can be moved to an archive. It leaves the sidebar, the agent panel, the session history and the `@` list, and takes no messages until it is restored. **Session archive** in the sidebar of the Agents view and in the command palette lists archived sessions with a search; a chat can be read there, and **Restore** brings a session back with its pin, group and label.
@@ -15,7 +17,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Preview images and open PDF files.** An image (PNG, JPEG, GIF, WebP, BMP, SVG, ICO or AVIF) opened from the file tree is shown in the Code view instead of the note that the file is too large or binary, and follows the file when it changes. An SVG opens as its source with a switch to the preview, where it is shown as an image, so a script in it does not run. For a PDF the view has **Open the PDF**, which opens it in the system's PDF reader. Images over 25 MB are not previewed.
 - **Preview attachments.** A file chip in the message field or under a sent message opens a preview: an image, highlighted code or JSON, rendered Markdown, a CSV or TSV table, a sound to play or the list of files in a ZIP archive. A PDF opens in the system's PDF reader from there. A sent message now shows its files as chips; messages sent before this version keep the plain names.
 - **Save a file from the app.** The context menu of a file in the file tree has **Save as…**, which copies the file, including a binary file, to a folder you choose.
-- **Labels on sessions.** A session in the Agents view can get one short label from the tag button on its row. The label shows on the row, and the list of sessions can be filtered by it.
+- **Labels on sessions.** A session in the Agents view can get one short label from the menu on its row. The label shows on the row, and the list of sessions can be filtered by it.
 - **Reply to one earlier answer.** **Reply** on an agent answer puts a **Replying to** bar above the composer that names the answer, and the next message sent in that chat carries the answer as a quote, so in a long chat it is clear which answer a message is about. The bar can be cancelled.
 - **Edit a queued message.** The pencil on a message that waits in a chat's queue opens it in the composer with its attachments. Sending puts it back in its place in the queue, and a draft that was in the composer comes back; **Cancel the edit** returns the message unchanged. While it is being edited it is not sent, also when the answer ends.
 - **Reference another project from the composer.** **Another project…** in the attach menu of the chat composer lists the other projects. The chosen project folder is attached to the draft as a folder, so the agent can read it; for Claude Code the folder is added to the folders the agent may use, so it can read there and, when the chat may edit files, also edit.
@@ -37,11 +39,12 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Start a session in the background.** `Ctrl+Enter` (`⌘↵`) in **New session** starts the session and leaves the dialog open with the same settings, so the next message can be written while the first session starts. A session that did not start keeps its message.
 - **Save a conversation as Markdown.** A button in the header of a chat, and beside a chat read in the session archive, saves the conversation as a Markdown file in a place you choose. The file holds your messages and the answers; tool steps, shell commands and errors are left out, and API keys are masked.
 - **Bookmarks on answers.** **Bookmark** under an answer of the agent marks it, and the bookmark button in the header of the chat lists the marked answers and moves the conversation to the one you pick. Bookmarks are saved with the chat.
-- **A note on a session.** The tag button on the row of a session in the Agents view also takes a short note, for example why something was done or what the session waits for. The row shows a sign with the note, the session archive shows the note and finds a session by it, and API keys in it are masked.
+- **A note on a session.** The menu on the row of a session in the Agents view also takes a short note, for example why something was done or what the session waits for. The row shows a sign with the note, the session archive shows the note and finds a session by it, and API keys in it are masked.
 - **Send one message to several models.** **New session** can send the same message to several models, also of different agents. Each gets a session and a git worktree of its own.
 
 ### Changed
 
+- **One menu on the row of a session.** In the sidebar of the Agents view the buttons that appeared on hover covered the title of the session. The row now has one button, **Session actions**, that takes the place of the state's name, and the title stays readable. Its menu pins, settles, moves, labels, groups, snoozes and archives the session. A pinned session shows a pin sign on its row.
 - **The Skribly MCP server in every session.** `experimental.sessionMcp` (Settings → Experimental, off at first) now also covers Qwen Code, Amp, OpenCode, Goose and every ACP agent, besides Claude Code, Codex and GitHub Copilot CLI. An agent that already has its own entry for the Skribly server keeps it.
 
 ### Fixed
@@ -114,6 +117,9 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Reopening a closed commit diff.** Ctrl/⌘+Shift+T in the Code view brings a closed commit diff back as the diff of that commit and file. It opened the review of changes instead.
 - **Command palette in other languages.** The palette is searched by the text it shows, so in the English interface **Hide private data while the screen is shared** is found by its English words. Before, only the Polish source text was searched.
 - **Select text in the agent panel.** The text of a chat in the agent panel can be selected with the mouse and copied, as in the Agents view.
+- **Third-party notices.** `THIRD_PARTY_NOTICES.md`, which comes with the app, also prints the notices that a bundled package carries for the code of others. Before, only the licence of the package itself was printed.
+- **Links in the knowledge pack.** A link between two pages of the documentation that the app gives to an agent building an extension leads to the copy inside the pack. It led to a path that does not exist there.
+- The unit test of the commit message refinement no longer starts an agent installed on the computer.
 
 ## [1.3.0] - 2026-12-27
 
