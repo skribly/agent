@@ -1,64 +1,48 @@
 /*
- * Detects repeated failing shell commands inside an agent session so the harness can offer to stop
- * a retry loop before burning context and quota. Pure function shared between main and renderer.
+ * Tells when an agent keeps running a command that keeps failing, so the app can offer to stop it before it burns the
+ * context and the limits. A pure function over the steps of one turn.
+ *
+ * Failing, changing a file and trying again is how an agent repairs something, so a change of a file between two tries
+ * starts a new row. It is a loop when the same command failed IN_ROW times with nothing changed between, or IN_ALL
+ * times in spite of the changes. A pass of the command ends its row, and so does an agent that went on to other
+ * commands: the failed command must be among the last RECENT ones.
  */
+export type WorkStep = { t: 'edit' } | { t: 'run'; command: string; failed: boolean }
 
-export interface CommandRunRecord {
+export interface RetryLoop {
   command: string
-  exitCode: number
-  at: string
+  times: number
 }
 
-export type RetryLoopStatus =
-  | { triggered: false }
-  | {
-      triggered: true
-      normalisedCommand: string
-      failureCount: number
-      lastExitCode: number
-      lastAt: string
-    }
+export const IN_ROW = 3
+export const IN_ALL = 6
+export const RECENT = 3
 
-export function normaliseShellCommand(command: string): string {
-  return command
-    .replaceAll(/\s+/gu, ' ')
-    .replaceAll(/--port=\d+/gu, '--port=<n>')
+export const sameCommand = (command: string): string =>
+  command
+    .replaceAll(/\s+/g, ' ')
+    .replaceAll(/--port[= ]\d+/g, '--port')
     .trim()
-}
 
-export function detectRetryLoop(
-  runs: readonly CommandRunRecord[],
-  options: { threshold?: number; windowSize?: number } = {}
-): RetryLoopStatus {
-  const threshold = options.threshold ?? 3
-  const windowSize = options.windowSize ?? 6
-  const recent = runs.slice(-windowSize)
-  const counts = new Map<string, { count: number; lastExitCode: number; lastAt: string }>()
-
-  for (const run of recent) {
-    const norm = normaliseShellCommand(run.command)
-    if (norm.length === 0) continue
-    if (run.exitCode === 0) {
-      counts.delete(norm)
+export function retryLoop(steps: readonly WorkStep[]): RetryLoop | undefined {
+  const failures = new Map<string, { row: number; all: number; command: string }>()
+  for (const step of steps) {
+    if (step.t === 'edit') {
+      for (const had of failures.values()) had.row = 0
       continue
     }
-    const prev = counts.get(norm)
-    const next = {
-      count: (prev?.count ?? 0) + 1,
-      lastExitCode: run.exitCode,
-      lastAt: run.at
+    const key = sameCommand(step.command)
+    if (!step.failed) {
+      failures.delete(key)
+      continue
     }
-    counts.set(norm, next)
-    if (next.count >= threshold) {
-      return {
-        triggered: true,
-        normalisedCommand: norm,
-        failureCount: next.count,
-        lastExitCode: next.lastExitCode,
-        lastAt: next.lastAt
-      }
-    }
+    const had = failures.get(key) ?? { row: 0, all: 0, command: step.command }
+    failures.set(key, { row: had.row + 1, all: had.all + 1, command: step.command })
   }
-
-  return { triggered: false }
+  const recent = steps.flatMap((step) => (step.t === 'run' ? [sameCommand(step.command)] : [])).slice(-RECENT)
+  for (const key of recent.toReversed()) {
+    const had = failures.get(key)
+    if (had && (had.row >= IN_ROW || had.all >= IN_ALL)) return { command: had.command.trim(), times: had.all }
+  }
+  return undefined
 }

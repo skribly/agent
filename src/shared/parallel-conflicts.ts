@@ -1,61 +1,40 @@
 /*
- * Detects overlapping file modifications across parallel agent sessions sharing the same folder or
- * git worktree so users are warned before edits collide. Pure function shared between main and renderer.
+ * Finds the files that two sessions change at the same time, so the person hears about it before the changes collide.
+ * A pure function over the last turn of every session.
+ *
+ * Only turns that overlap in time count: an agent that starts after the other one finished reads what the other left,
+ * and that is no conflict. Paths are absolute, so sessions in separate worktrees never share a file. A session that
+ * shares nothing is left out of the answer.
  */
-
-export interface ActiveSessionFiles {
-  sessionId: string
-  title: string
-  agent: string
-  rootPath: string
-  modifiedFiles: readonly string[]
+export interface SessionTurn {
+  id: string
+  start: number
+  end?: number
+  files: Iterable<string>
 }
 
-export interface ParallelFileConflict {
-  rootPath: string
-  filePath: string
-  sessions: Array<{
-    sessionId: string
-    title: string
-    agent: string
-  }>
+export interface SharedFiles {
+  files: string[]
+  sessions: string[]
 }
 
-function normalisePath(raw: string): string {
-  return raw.replaceAll('\\', '/').replace(/\/+$/u, '').trim()
-}
+const overlap = (a: SessionTurn, b: SessionTurn): boolean =>
+  a.start < (b.end ?? Infinity) && b.start < (a.end ?? Infinity)
 
-export function detectParallelFileConflicts(sessions: readonly ActiveSessionFiles[]): ParallelFileConflict[] {
-  const byRootAndFile = new Map<string, ParallelFileConflict>()
-
-  for (const session of sessions) {
-    const rootPath = normalisePath(session.rootPath)
-    if (rootPath.length === 0) continue
-    const seenInSession = new Set<string>()
-    for (const rawFile of session.modifiedFiles) {
-      const filePath = normalisePath(rawFile)
-      if (filePath.length === 0 || seenInSession.has(filePath)) continue
-      seenInSession.add(filePath)
-      const key = `${rootPath}\0${filePath}`
-      let entry = byRootAndFile.get(key)
-      if (entry === undefined) {
-        entry = { rootPath, filePath, sessions: [] }
-        byRootAndFile.set(key, entry)
-      }
-      entry.sessions.push({
-        sessionId: session.sessionId,
-        title: session.title,
-        agent: session.agent
+export function sharedFiles(turns: readonly SessionTurn[]): Map<string, SharedFiles> {
+  const byFile = new Map<string, SessionTurn[]>()
+  for (const turn of turns)
+    for (const file of new Set(turn.files)) byFile.set(file, [...(byFile.get(file) ?? []), turn])
+  const found = new Map<string, SharedFiles>()
+  for (const [file, all] of [...byFile].toSorted(([a], [b]) => a.localeCompare(b)))
+    for (const turn of all) {
+      const others = all.filter((other) => other.id !== turn.id && overlap(turn, other)).map((other) => other.id)
+      if (!others.length) continue
+      const had = found.get(turn.id) ?? { files: [], sessions: [] }
+      found.set(turn.id, {
+        files: [...had.files, file],
+        sessions: [...new Set([...had.sessions, ...others])].toSorted((a, b) => a.localeCompare(b))
       })
     }
-  }
-
-  const conflicts: ParallelFileConflict[] = []
-  for (const entry of byRootAndFile.values()) {
-    if (entry.sessions.length >= 2) {
-      conflicts.push(entry)
-    }
-  }
-
-  return conflicts.toSorted((a, b) => a.rootPath.localeCompare(b.rootPath) || a.filePath.localeCompare(b.filePath))
+  return found
 }
