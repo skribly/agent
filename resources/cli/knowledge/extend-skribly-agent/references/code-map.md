@@ -564,6 +564,7 @@ Shared React components.
 - `StageModelSettings.tsx`: Settings → Agents, "Models by task size": for each installed agent that can take a model, a model and effort for small, medium and large tasks, one model for every stage, or no suggestion.
 - `StartQueue.tsx`: The start queue strip: shows the jobs waiting or starting in the background queue (batch estimates, resumed work), with the number of concurrent starts allowed, and clears the finished ones.
 - `StateChip.tsx`: The state of an agent session as a coloured dot with its name, and the names of all states.
+- `StopAgents.tsx`: The question before every agent is stopped at once, opened from the panel of today's work in the status bar and from the command palette.
 - `TaskDrafts.tsx`: The drafts of a task: the estimate, the comment, the merge request text and the end-to-end test report that the stage buttons write into the task folder.
 - `TaskFiles.tsx`: The attachments list in the task details: files fetched from the tracker into the task folder and files the person added with "Dodaj plik".
 - `TaskLifecycle.tsx`: Archive, restore, reset and purge buttons of a task that has a folder in the project.
@@ -689,6 +690,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `update-text.ts`: The one-line description of each update state, shared by the Updates and the About and authors sections of Settings so both say the same thing.
 - `visible-panes.ts`: Tells which agent panes are on the screen of the app right now.
 - `visible-poll.ts`: Repeats a read while the page is visible and never while it is hidden: the app's budget is no polling while the window or the view is hidden.
+- `working-agents.ts`: Which agents are in a turn right now, for the question that stops them all: the panes that work, in a terminal or over ACP, and the chats with a running answer.
 
 ## `resources/cli/`
 
