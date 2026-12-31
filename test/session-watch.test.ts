@@ -8,6 +8,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as SessionTail from '../src/main/services/session-tail'
 import type { TerminalInfo, TerminalStatus } from '../src/shared/types'
 
 const fake = vi.hoisted(() => ({
@@ -21,6 +22,7 @@ const noticeSession = vi.hoisted(() => vi.fn<(notice: { id: string; waits: () =>
 const writeTerminal = vi.hoisted(() => vi.fn<(id: string, data: string) => void>())
 const readTerminal = vi.hoisted(() => vi.fn<(id: string) => string>(() => ''))
 const cancelAcpTurn = vi.hoisted(() => vi.fn<(id: string) => boolean>(() => true))
+const reads = vi.hoisted(() => new Set<Promise<unknown>>())
 const terminalEvents = new EventEmitter()
 
 vi.mock('electron', () => ({
@@ -28,6 +30,15 @@ vi.mock('electron', () => ({
 }))
 vi.mock('../src/main/bus', () => ({ emit }))
 vi.mock('../src/main/services/notices', () => ({ noticeSession }))
+vi.mock('../src/main/services/session-tail', async (original) => {
+  const real = await original<typeof SessionTail>()
+  const readTail: typeof real.readTail = (...input) => {
+    const read = real.readTail(...input).finally(() => reads.delete(read))
+    reads.add(read)
+    return read
+  }
+  return { ...real, readTail }
+})
 vi.mock('../src/main/services/history-consent', () => ({ getHistoryConsent: () => fake.consent }))
 vi.mock('../src/main/services/acp/panes', () => ({
   listAcpPanes: () => fake.acp,
@@ -47,7 +58,6 @@ const { dismissWarning, forgetSession, interruptPane, sessionWarnings, watchSess
 const { workFeed } = await import('../src/main/services/work-feed')
 const { claudeProjectKey } = await import('../src/main/services/native-sessions')
 
-const realTimeout = setTimeout
 const A = '00000000-0000-4000-8000-00000000000a'
 const B = '00000000-0000-4000-8000-00000000000b'
 let home = ''
@@ -91,9 +101,16 @@ const setStatus = (id: string, status: TerminalStatus): void => {
   terminalEvents.emit('status', { ...info })
 }
 
+const readsDone = async (): Promise<void> => {
+  await new Promise((resolve) => setImmediate(resolve))
+  if (reads.size === 0) return
+  await Promise.allSettled(reads)
+  await readsDone()
+}
+
 const settle = async (ms = 4100): Promise<void> => {
   vi.advanceTimersByTime(ms)
-  await new Promise((resolve) => realTimeout(resolve, 120))
+  await readsDone()
 }
 
 const wrote = async (id: string, session: string, text: string): Promise<void> => {
