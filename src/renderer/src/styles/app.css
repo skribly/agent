@@ -2114,6 +2114,7 @@ kbd {
 }
 .split-node.row {
   flex-direction: row;
+  align-items: stretch;
 }
 .split-node.col {
   flex-direction: column;
@@ -4393,6 +4394,10 @@ html.sk-a11y-font body {
 .session-warning > svg {
   flex: none;
   color: var(--warn);
+}
+.session-warning .approval-actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
 }
 .approval-text {
   display: flex;

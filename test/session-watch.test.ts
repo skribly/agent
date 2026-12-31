@@ -19,6 +19,7 @@ const fake = vi.hoisted(() => ({
 const emit = vi.hoisted(() => vi.fn<(name: string, payload: unknown) => void>())
 const noticeSession = vi.hoisted(() => vi.fn<(notice: { id: string; waits: () => boolean }) => void>())
 const writeTerminal = vi.hoisted(() => vi.fn<(id: string, data: string) => void>())
+const readTerminal = vi.hoisted(() => vi.fn<(id: string) => string>(() => ''))
 const cancelAcpTurn = vi.hoisted(() => vi.fn<(id: string) => boolean>(() => true))
 const terminalEvents = new EventEmitter()
 
@@ -36,6 +37,7 @@ vi.mock('../src/main/services/acp/panes', () => ({
 vi.mock('../src/main/services/pty', () => ({
   terminalEvents,
   writeTerminal,
+  readTerminal,
   listTerminals: () => fake.panes,
   getTerminal: (id: string) => (fake.panes as TerminalInfo[]).find((pane) => pane.id === id)
 }))
@@ -110,6 +112,7 @@ beforeEach(() => {
   vi.stubEnv('CLAUDE_CONFIG_DIR', home)
   Object.assign(fake, { panes: [pane('a', A), pane('b', B)], acp: [], consent: { claude: true }, shown: true })
   for (const mock of [emit, noticeSession, writeTerminal, cancelAcpTurn]) mock.mockClear()
+  readTerminal.mockReset().mockReturnValue('')
   stop = watchSessions()
 })
 afterEach(() => {
@@ -176,6 +179,8 @@ describe('two sessions on the same files', () => {
 })
 
 describe('a command that keeps failing', () => {
+  beforeEach(() => void fake.panes.pop())
+
   it('offers to stop, tells it once, and is over when the turn ends', async () => {
     setStatus('a', 'working')
     await wrote('a', A, run('npm test') + run('npm test'))
@@ -203,7 +208,21 @@ describe('a command that keeps failing', () => {
   })
 })
 
+describe('two terminals of one agent in one folder', () => {
+  it('report a failing command only where the screen shows it, however it is wrapped', async () => {
+    const command = 'npm test -- test/session-watch.test.ts'
+    setStatus('a', 'working')
+    setStatus('b', 'working')
+    await wrote('a', A, run(command) + run(command) + run(command))
+    expect(sessionWarnings()).toEqual({})
+    readTerminal.mockImplementation((id) => (id === 'a' ? '● Bash(npm test -- test/ses\n │ sion-watch.test.ts)' : ''))
+    expect(sessionWarnings()).toEqual({ a: { retry: { command, times: 3 } } })
+  })
+})
+
 describe('what is read', () => {
+  beforeEach(() => void fake.panes.pop())
+
   it('nothing without the consent, on another machine, for a shell or a hidden pane', async () => {
     fake.consent = { claude: false }
     setStatus('a', 'working')

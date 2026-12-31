@@ -12,7 +12,9 @@
  * is shown, and once more when the turn stops. Work that goes on within SAME_TURN_MS of its end is the same turn, because
  * a screen can look idle for a moment. A warning the person put away stays away for that file or command until the next
  * turn. The state goes out as session:warnings only when it changed; a failing command in a session nobody looks at also
- * raises a quiet notification. The watch never stops an agent by itself: interruptPane runs when the person asks.
+ * raises a quiet notification. Two terminals of one agent in one folder can be told apart only by their screens, so there
+ * a failing command is reported only for the terminal that shows it: the offer to stop must not name the wrong agent.
+ * The watch never stops an agent by itself: interruptPane runs when the person asks.
  */
 import { BrowserWindow } from 'electron'
 import fs from 'node:fs'
@@ -28,7 +30,7 @@ import { cancelAcpTurn, isAcpPaneId, listAcpPanes } from './acp/panes'
 import { getHistoryConsent } from './history-consent'
 import { sessionFile } from './native-sessions'
 import { noticeSession } from './notices'
-import { getTerminal, listTerminals, terminalEvents, writeTerminal } from './pty'
+import { getTerminal, listTerminals, readTerminal, terminalEvents, writeTerminal } from './pty'
 import { readTail, type SessionTail } from './session-tail'
 import { workFeed } from './work-feed'
 
@@ -39,6 +41,7 @@ const KEEP_MS = 12 * 3_600_000
 const MAX_STEPS = 80
 const MAX_CALLS = 200
 const MAX_FILES = 2000
+const SCREEN_LINES = 200
 const ESC = '\x1b'
 
 interface Watched {
@@ -139,6 +142,16 @@ const conflicts = (): Map<string, SharedFiles> =>
     }))
   )
 
+const squeezed = (text: string): string => text.replaceAll(/[\s│]+/g, '')
+
+function onItsScreen(id: string, command: string): boolean {
+  const info = getTerminal(id)
+  const twin = (other: TerminalInfo): boolean =>
+    other.id !== id && !other.hidden && other.agent === info?.agent && other.cwd === info?.cwd
+  if (!info || !listTerminals().some(twin)) return true
+  return squeezed(readTerminal(id, SCREEN_LINES)).includes(squeezed(command.split('\n')[0]).slice(0, 24))
+}
+
 export function sessionWarnings(): SessionWarnings {
   const out: SessionWarnings = {}
   const add = (id: string, part: SessionWarning): void => void (out[id] = { ...out[id], ...part })
@@ -148,7 +161,7 @@ export function sessionWarnings(): SessionWarnings {
   }
   for (const [id, turn] of sessions) {
     const retry = turn.end === undefined ? retryLoop(turn.steps) : undefined
-    if (retry && !turn.muted.has(sameCommand(retry.command))) add(id, { retry })
+    if (retry && !turn.muted.has(sameCommand(retry.command)) && onItsScreen(id, retry.command)) add(id, { retry })
   }
   return out
 }

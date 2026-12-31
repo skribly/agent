@@ -3,11 +3,11 @@
  * running a command that keeps failing.
  *
  * SessionWarningBar sits above the message field of a pane, a chat and a session window. It names the files and the other
- * session with a way to open it, or the command with an offer to stop the agent; each part can be put away for this
- * turn. Nothing is stopped without a click. SessionWarningMark is the sign on the row of the session. SessionWarningHost
- * is mounted once in a window and keeps the list. A new warning is read to screen readers, or shown as a message with a
- * link when none of the sessions it is about is on the screen. The window of one session hears only about that session
- * and has no way to the other one.
+ * session with a way to open it, or the command with an offer to stop the agent, which goes first when there are both.
+ * Each can be put away for this turn, and nothing is stopped without a click. SessionWarningMark is the sign on the row
+ * of the session. SessionWarningHost is mounted once in a window and keeps the list. A new warning is read to screen
+ * readers, or shown as a message with a link when none of the sessions it is about is on the screen. The window of one
+ * session hears only about that session and has no way to the other one.
  */
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -42,56 +42,54 @@ export function SessionWarningBar({ id, jump = true }: { id: string; jump?: bool
     const title = titleOfSession(other)
     return title ? [{ id: other, title }] : []
   })
+  if (retry)
+    return (
+      <section className="approval-bar session-warning" aria-label={SAME_COMMAND}>
+        <TriangleAlert size={16} aria-hidden="true" />
+        <div className="approval-text">
+          <span className="approval-question">
+            {SAME_COMMAND} <span className="muted">({retry.times}×)</span>
+          </span>
+          <code className="approval-command ellipsis" title={retry.command} data-no-i18n>
+            {retry.command.split('\n')[0].slice(0, 160)}
+          </code>
+        </div>
+        <div className="row approval-actions">
+          <Button size="sm" onPress={() => stopAgent(id)}>
+            Zatrzymaj agenta
+          </Button>
+          <Button size="sm" variant="outline" onPress={() => void putAway(id, 'retry')}>
+            Niech pracuje dalej
+          </Button>
+        </div>
+      </section>
+    )
+  if (!conflict) return null
   return (
-    <>
-      {retry && (
-        <section className="approval-bar session-warning" aria-label={SAME_COMMAND}>
-          <TriangleAlert size={16} aria-hidden="true" />
-          <div className="approval-text">
-            <span className="approval-question">
-              {SAME_COMMAND} <span className="muted">({retry.times}×)</span>
-            </span>
-            <code className="approval-command ellipsis" title={retry.command} data-no-i18n>
-              {retry.command.split('\n')[0].slice(0, 160)}
-            </code>
-          </div>
-          <div className="row approval-actions">
-            <Button size="sm" onPress={() => stopAgent(id)}>
-              Zatrzymaj agenta
-            </Button>
-            <Button size="sm" variant="outline" onPress={() => void putAway(id, 'retry')}>
-              Niech pracuje dalej
-            </Button>
-          </div>
-        </section>
-      )}
-      {conflict && (
-        <section className="approval-bar session-warning" aria-label={SAME_FILES}>
-          <TriangleAlert size={16} aria-hidden="true" />
-          <div className="approval-text">
-            <span className="approval-question">{SAME_FILES}</span>
-            <code className="approval-command ellipsis" title={conflict.files.join('\n')} data-no-i18n>
-              {shortList(conflict.files)}
-            </code>
-            {others.length > 0 && (
-              <span className="small ellipsis">
-                <span>Zmienia je też:</span> <span data-no-i18n>{others.map((other) => other.title).join(', ')}</span>
-              </span>
-            )}
-          </div>
-          <div className="row approval-actions">
-            {jump && others.length > 0 && (
-              <Button size="sm" onPress={() => openSessionPane(others[0].id)}>
-                Pokaż drugą sesję
-              </Button>
-            )}
-            <Button size="sm" variant="outline" onPress={() => void putAway(id, 'conflict')}>
-              Rozumiem
-            </Button>
-          </div>
-        </section>
-      )}
-    </>
+    <section className="approval-bar session-warning" aria-label={SAME_FILES}>
+      <TriangleAlert size={16} aria-hidden="true" />
+      <div className="approval-text">
+        <span className="approval-question">{SAME_FILES}</span>
+        <code className="approval-command ellipsis" title={conflict.files.join('\n')} data-no-i18n>
+          {shortList(conflict.files)}
+        </code>
+        {others.length > 0 && (
+          <span className="small ellipsis">
+            <span>Zmienia je też:</span> <span data-no-i18n>{others.map((other) => other.title).join(', ')}</span>
+          </span>
+        )}
+      </div>
+      <div className="row approval-actions">
+        {jump && others.length > 0 && (
+          <Button size="sm" onPress={() => openSessionPane(others[0].id)}>
+            Pokaż drugą sesję
+          </Button>
+        )}
+        <Button size="sm" variant="outline" onPress={() => void putAway(id, 'conflict')}>
+          Rozumiem
+        </Button>
+      </div>
+    </section>
   )
 }
 
