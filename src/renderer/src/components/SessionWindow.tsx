@@ -148,7 +148,7 @@ export function SessionWindow({ id }: { id: string }) {
               {changes && <PaneChanges t={t} visible onOpen={setFile} />}
             </div>
             <PaneMessages t={t} />
-            <SessionWarningBar id={t.id} jump={false} />
+            <SessionWarningBar id={t.id} />
             <ApprovalBar t={t} />
             {t.acp && <AcpComposer t={t} />}
             {t.agent && t.status !== 'exited' && <TerminalBar t={t} />}

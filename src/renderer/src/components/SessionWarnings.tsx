@@ -7,7 +7,7 @@
  * Each can be put away for this turn, and nothing is stopped without a click. SessionWarningMark is the sign on the row
  * of the session. SessionWarningHost is mounted once in a window and keeps the list. A new warning is read to screen
  * readers, or shown as a message with a link when none of the sessions it is about is on the screen. The window of one
- * session hears only about that session and has no way to the other one.
+ * session hears only about that session; it has no layout, so it offers no way to the other one.
  */
 import { TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -33,15 +33,16 @@ const FILES_SHOWN = 3
 const shortList = (files: string[]): string =>
   files.slice(0, FILES_SHOWN).join(', ') + (files.length > FILES_SHOWN ? ` (+${files.length - FILES_SHOWN})` : '')
 
-export function SessionWarningBar({ id, jump = true }: { id: string; jump?: boolean }) {
+export function SessionWarningBar({ id }: { id: string }) {
   const warning = useSessionWarnings((s) => s.warnings[id])
   useApp((s) => s.terminals)
-  if (!warning) return null
-  const { conflict, retry } = warning
-  const others = (conflict?.sessions ?? []).flatMap((other) => {
+  const others = (warning?.conflict?.sessions ?? []).flatMap((other) => {
     const title = titleOfSession(other)
     return title ? [{ id: other, title }] : []
   })
+  const placed = useLayout((s) => others.find((other) => s.locate(other.id))?.id)
+  if (!warning) return null
+  const { conflict, retry } = warning
   if (retry)
     return (
       <section className="approval-bar session-warning" aria-label={SAME_COMMAND}>
@@ -80,8 +81,8 @@ export function SessionWarningBar({ id, jump = true }: { id: string; jump?: bool
         )}
       </div>
       <div className="row approval-actions">
-        {jump && others.length > 0 && (
-          <Button size="sm" onPress={() => openSessionPane(others[0].id)}>
+        {placed && (
+          <Button size="sm" onPress={() => openSessionPane(placed)}>
             Pokaż drugą sesję
           </Button>
         )}
