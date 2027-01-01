@@ -59,7 +59,7 @@ test.afterAll(async () => {
   fs.rmSync(project, { recursive: true, force: true })
 })
 
-const composer = (page: Page) => page.locator('.dock .composer-box > textarea')
+const composer = (page: Page) => page.locator('.dock .composer-field > textarea')
 const queued = (page: Page) => page.locator('.dock .bubble.queued')
 const chips = (page: Page) => page.locator('.dock .file-chips .badge')
 const bar = (page: Page) => page.locator('.dock').getByText('You are editing a queued message.')

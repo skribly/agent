@@ -3503,11 +3503,35 @@ html.sk-a11y-font body {
   outline: 2px dashed var(--accent);
   outline-offset: -4px;
 }
-.composer-box textarea {
+.composer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--sk-border-strong);
+  border-radius: 12px;
+  background: var(--input);
+}
+.composer-field:focus-within {
+  border-color: var(--accent);
+}
+.composer-field textarea.sk-textarea {
   field-sizing: content;
-  min-height: 60px;
+  min-height: 48px;
   max-height: 180px;
+  padding: 6px 8px;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  outline: none;
   resize: none;
+}
+.toolbar-row.composer-goal {
+  gap: 8px;
+}
+.composer-goal input {
+  flex: 1 1 140px;
+  height: 30px;
 }
 .cost-notice-idle {
   display: contents;
@@ -3712,12 +3736,13 @@ html.sk-a11y-font body {
 }
 .composer-send-row {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 6px;
   min-width: 0;
 }
 .composer-session {
   flex: 1;
+  flex-wrap: nowrap;
 }
 @container (max-width: 460px) {
   .composer-session .tb-label {

@@ -56,10 +56,10 @@ work. The list fits a narrow window; long descriptions wrap there.
 
 ## Saved prompts
 
-- **Save this prompt** (the bookmark with a plus in the toolbar under the field) saves what is in the field. Give it a
+- **Save this prompt** (in the **More** menu under the field) saves what is in the field. Give it a
   name, or leave the name empty and the first line is used. **Only in project** keeps it to the open project;
   otherwise it is offered in every project.
-- **Saved prompts** (the bookmark in the same toolbar, or Settings → Agents → **Saved prompts**) lists them: insert
+- **Saved prompts** (in the same menu, or Settings → Agents → **Saved prompts**) lists them: insert
   one, edit its name, text and scope, or delete it. Deleting asks once more in place.
 - The library is part of the app's settings (`prompts.library` in `settings.json`), so it travels with the settings
   in an [export](import-export.md). It holds at most 300 prompts.
@@ -71,8 +71,8 @@ list of the agent's commands as before. The saved prompts stay and can still be 
 
 ## Suggest the next message, on request
 
-After an agent answers in a chat, the lightbulb in the composer toolbar (**Podpowiedz następną wiadomość**) sends the
+After an agent answers in a chat, **Suggest the next message** in the composer's **More** menu sends the
 last six user and agent turns, each cut to 1500 characters, and the session goal when there is one, to a one-shot run
 of the same agent (or your default agent with a headless mode) without permission to edit. Its one-line answer shows
 above the empty composer as **Propozycja** with **Wstaw**, which puts it in the field, and a button to dismiss it.
-Nothing is sent by itself, and nothing runs until you press the lightbulb. Tool output is not part of the request.
+Nothing is sent by itself, and nothing runs until you choose it. Tool output is not part of the request.

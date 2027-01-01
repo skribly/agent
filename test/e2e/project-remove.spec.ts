@@ -3,7 +3,8 @@
  * project menu in the title bar, the dashboard and the Agents sidebar. Each press asks first; cancelling keeps the
  * project. Removing the current project switches to another one, its chats move under Other directories, and the
  * folders with their files stay on the disk. Choosing a project in the sidebar or in the project menu opens its
- * workspace, and a session is deleted from its row, also after a question. axe finds nothing in the question.
+ * workspace, and a session is deleted from its row, also after a question. A directory that belongs to no project leaves
+ * the list with its sessions after a question, and a double click on a tab names it. axe finds nothing in the question.
  * Run: npm run build, then npm run test:e2e -- project-remove
  */
 
@@ -129,4 +130,27 @@ test('the dashboard and the Agents sidebar remove a project, and every folder st
   await expect(picker(page).getByRole('button')).toHaveText('site')
   expect(saved()).toEqual(['site'])
   for (const name of NAMES) expect(fs.readFileSync(path.join(root, name, 'keep.txt'), 'utf8')).toBe(name)
+})
+
+test('a tab is named in a dialog, and another directory leaves the list', async () => {
+  const { page } = launched
+  const other = page.locator('.ws-group').filter({ hasText: 'Other directories' })
+  await other.locator('.ws-row').filter({ hasText: '/tools' }).click()
+  await page.locator('.agents-tabs .tab').first().dblclick()
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Name' }).fill('Left over')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.agents-tabs')).toContainText('Left over')
+
+  const press = async () => {
+    await other.locator('.ws-row').filter({ hasText: '/tools' }).hover()
+    await other.getByRole('button', { name: /^Remove directory from the list: .*tools$/ }).click()
+  }
+  await press()
+  await answer(page, 'Cancel')
+  await expect(other).toContainText('Kept chat')
+  await press()
+  await answer(page, 'Remove from list')
+  await expect(other).toHaveCount(0)
+  expect(fs.readFileSync(path.join(root, 'tools', 'keep.txt'), 'utf8')).toBe('tools')
 })

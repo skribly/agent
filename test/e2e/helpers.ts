@@ -179,6 +179,17 @@ export async function setTheme(page: Page, value: Theme): Promise<void> {
   await settle(page, 300)
 }
 
+export async function composerMenu(page: Page, place = '.dock'): Promise<Locator> {
+  await page.locator(place).locator('.composer-field').getByRole('button', { name: 'More', exact: true }).click()
+  const menu = page.getByRole('menu')
+  await menu.waitFor({ state: 'visible' })
+  return menu
+}
+
+export async function composerAction(page: Page, name: string, place = '.dock'): Promise<void> {
+  await (await composerMenu(page, place)).getByRole('menuitem', { name, exact: true }).click()
+}
+
 const live = async (target: Locator): Promise<boolean> =>
   (await target.count()) > 0 && !(await target.first().evaluate((el) => Boolean(el.closest('[inert]'))))
 

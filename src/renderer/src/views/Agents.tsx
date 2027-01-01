@@ -79,6 +79,7 @@ import { AttentionInbox } from '../components/AttentionInbox'
 import { LeftCount } from '../components/LeftSessions'
 import { RemoveProjectButton } from '../components/RemoveProject'
 import { Confirm } from '../components/Confirm'
+import { RenameTab } from '../components/RenameTab'
 import { ArchiveButton, SessionArchive } from '../components/SessionArchive'
 import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
@@ -1200,6 +1201,8 @@ export default function Agents() {
     return termById.get(id)?.status || (chat ? (chat.busy ? 'working' : 'idle') : undefined)
   }
 
+  const [forgetting, setForgetting] = useState<{ key: string; count: number }>()
+  const [renaming, setRenaming] = useState<{ id: string; title: string }>()
   const [deleting, setDeleting] = useState<{ id: string; label: string; chat: boolean }>()
   const closePane = (id: string, confirmed = false) =>
     attempt(async () => {
@@ -1217,6 +1220,20 @@ export default function Agents() {
       layout.remove(id)
       await refreshTerminals()
     })
+  const forgetDirectory = (key: string) =>
+    attempt(async () => {
+      const gone = layout.tabs.filter((t) => t.workspace === key)
+      await Promise.all(
+        gone
+          .flatMap((t) => leaves(t.root))
+          .map(async (p) => {
+            if (termById.get(p.id)) await api.termKill(p.id).catch(() => undefined)
+            if (chatById.get(p.id)) closeChat(p.id)
+          })
+      )
+      for (const t of gone) layout.closeTab(t.id)
+      await refreshTerminals()
+    }, 'Usunięto katalog z listy.')
   const closeTab = (t: TabLayout) =>
     attempt(async () => {
       const panes = leaves(t.root)
@@ -1550,6 +1567,21 @@ export default function Agents() {
           <span className="grow ellipsis">{label}</span>
           {state && <span className={`status-dot ${state}`} title={STATUS_LABEL[state]} />}
           {items.length > 0 && <span className="tiny muted">{items.length}</span>}
+          {!project && (
+            <IconButton
+              label={tr(`Usuń katalog z listy: ${key.split('/').slice(-2).join('/')}`)}
+              size="sm"
+              onPress={() => {
+                const count = layout.tabs
+                  .filter((t) => t.workspace === key)
+                  .reduce((sum, t) => sum + leaves(t.root).length, 0)
+                if (count) setForgetting({ key, count })
+                else void forgetDirectory(key)
+              }}
+            >
+              <Trash2 />
+            </IconButton>
+          )}
           {wt && project && (
             <IconButton
               label="Usuń worktree (gałąź zostaje)"
@@ -1700,10 +1732,7 @@ export default function Agents() {
                     className={`tab ${t.id === tab?.id ? 'active' : ''}`}
                     role="presentation"
                     onClick={() => openTab(t)}
-                    onDoubleClick={() => {
-                      const v = window.prompt('Nazwa karty', t.title)
-                      if (v?.trim()) layout.renameTab(t.id, v.trim())
-                    }}
+                    onDoubleClick={() => setRenaming({ id: t.id, title: t.title })}
                   >
                     {state && <span className={`status-dot ${state}`} />}
                     <span className="tiny muted">{i + 1}</span> {t.title}
@@ -1869,6 +1898,24 @@ export default function Agents() {
           project={newWt}
           onClose={() => setNewWt(null)}
           onDone={(wt) => (void loadWorktrees(), openWs(norm(wt.path)))}
+        />
+      )}
+      {renaming && (
+        <RenameTab
+          title={renaming.title}
+          onClose={() => setRenaming(undefined)}
+          onSave={(title) => layout.renameTab(renaming.id, title)}
+        />
+      )}
+      {forgetting && (
+        <Confirm
+          title={tr(`Usunąć katalog „${forgetting.key.split('/').slice(-2).join('/')}” z listy?`)}
+          text={tr(
+            `Zamkną się jego karty i sesje (${forgetting.count}), a rozmowy znikną ze Skribly na stałe. Pliki w katalogu zostają.`
+          )}
+          action="Usuń z listy"
+          onClose={() => setForgetting(undefined)}
+          onConfirm={() => forgetDirectory(forgetting.key)}
         />
       )}
       {deleting && (

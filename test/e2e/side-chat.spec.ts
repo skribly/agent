@@ -1,7 +1,7 @@
 /*
  * End-to-end check of the side chat in the agent panel of the built app, on a seeded project with a saved chat that
- * has a few turns, so no agent needs to be installed. The side chat button opens a second chat in the panel that
- * starts with only its note, in the interface language (the main turns stay out of it), has no side chat button of its own, is listed in the
+ * has a few turns, so no agent needs to be installed. The Side chat item of the composer's More menu opens a second chat in the panel that
+ * starts with only its note, in the interface language (the main turns stay out of it), has no such item of its own, is listed in the
  * panel's conversation menu next to the main chat, and the main chat is unchanged when picked again. axe finds
  * nothing in the panel. The text of an answer in the panel can be selected with the mouse.
  * Run: npm run build, then npm run test:e2e -- side-chat
@@ -12,7 +12,7 @@ import { expect, test } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { launchApp, type Launched } from './helpers'
+import { composerAction, composerMenu, launchApp, type Launched } from './helpers'
 
 let launched: Launched
 let project = ''
@@ -61,11 +61,13 @@ test('the side chat opens beside the main chat and keeps the main thread out of 
   const dock = page.locator('.dock')
   await expect(dock.getByText('The rounding happens twice in the list.')).toBeVisible()
 
-  await dock.getByRole('button', { name: 'Side chat' }).click()
+  await composerAction(page, 'Side chat')
   await expect(dock.locator('.tool-line')).toHaveCount(1)
   await expect(dock.locator('.tool-line')).toContainText('Side chat on “Stop times”')
   await expect(dock.getByText('The rounding happens twice in the list.')).toBeHidden()
-  await expect(dock.getByRole('button', { name: 'Side chat' })).toHaveCount(0)
+  await expect((await composerMenu(page)).getByRole('menuitem', { name: 'Side chat' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
 
   const results = await new AxeBuilder({ page })
     .include('.dock')
@@ -82,7 +84,8 @@ test('the side chat opens beside the main chat and keeps the main thread out of 
     .locator('.tb-row')
     .click()
   await expect(dock.getByText('The rounding happens twice in the list.')).toBeVisible()
-  await expect(dock.getByRole('button', { name: 'Side chat' })).toBeVisible()
+  await expect((await composerMenu(page)).getByRole('menuitem', { name: 'Side chat' })).toBeEnabled()
+  await page.keyboard.press('Escape')
 })
 
 test('the text of a chat in the agent panel can be selected with the mouse', async () => {
