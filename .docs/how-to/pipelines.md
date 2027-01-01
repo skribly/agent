@@ -98,6 +98,20 @@ measured, not guessed:
 
 4. **Save**. On the graph, every step of stage N connects to every step of stage N+1.
 
+### Steps that change files at the same time
+
+The steps of one stage work in the same project folder. When two or more of them may change files, one can overwrite the
+work of the other, so the view names them above the graph and the editor above the list of steps. **Put them one after
+another** leaves the first one where it is, with the steps that only read, gives each next one a stage of its own and
+moves the later stages. You can also leave them together, for example when they work on different files.
+
+While a pipeline runs, its steps are watched like your sessions: when a step changes a file that another step, chat or
+terminal session changed at the same time, both get a warning sign, the details of the step name the file and the other
+agent, and **Got it** puts it away. A step that keeps repeating a command that fails says so too, with **Stop the
+pipeline**. The app reads this from the JSON stream of the agent, so it sees steps of Claude Code and Codex, and not a
+file changed by a command. The rules are the
+ones of [shared files and a failing command](session-tools.md#hear-about-shared-files-and-a-failing-command).
+
 ## Schedules
 
 **Schedule** in the Pipelines view starts a pipeline, an agent or a stage of a task once, every day at an hour, or when a
@@ -134,7 +148,7 @@ computed place, so new steps appear where they always did.
 
 Tips:
 
-- Steps that change files in the same stage can interfere with each other, because they work in the same directory. Put
-  them in separate stages or use [worktrees via the CLI](../reference/cli-and-mcp.md#parallel-worktrees).
+- To let two agents change files at the same time without meeting, start them outside a pipeline in
+  [worktrees of their own](../reference/cli-and-mcp.md#parallel-worktrees).
 - A final "reviewer" or "coordinator" step gathers the results into a single list for decision.
 - Agents without a JSON mode (Gemini, OpenCode, Copilot, Aider) return plain text; that's enough for the handoff.

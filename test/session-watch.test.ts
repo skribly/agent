@@ -298,6 +298,22 @@ describe('chats and ACP panes', () => {
     expect(sessionWarnings()).toEqual({})
   })
 
+  it('gives the title of a step of a pipeline, which the interface has no session for', () => {
+    const at = (id: string, text: string): void => {
+      for (const one of text.trim().split('\n')) workFeed.emit('line', id, one)
+    }
+    workFeed.emit('start', 'chat', repo)
+    workFeed.emit('start', 'pipeline:r:build', repo, 'Build (Release)')
+    at('pipeline:r:build', edit('src/x.ts'))
+    expect(sessionWarnings()).toEqual({})
+    at('chat', edit('src/x.ts'))
+    const files = [path.join('src', 'x.ts')]
+    expect(sessionWarnings()).toEqual({
+      chat: { conflict: { files, sessions: ['pipeline:r:build'] } },
+      'pipeline:r:build': { title: 'Build (Release)', conflict: { files, sessions: ['chat'] } }
+    })
+  })
+
   it('finds a chat and an ACP pane on one file', () => {
     fake.acp = [pane('acp-1', '', { kind: 'shell', agent: undefined, acp: { agentId: 'g', name: 'G' } })]
     setStatus('acp-1', 'working')

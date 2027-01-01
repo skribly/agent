@@ -6,6 +6,7 @@
  * interruptAgent says whether there was a turn to end; the question about every agent (StopAgents.tsx) uses it too.
  */
 import { create } from 'zustand'
+import { pipelineWorkOf } from '@shared/pipeline-writers'
 import type { SessionWarnings, WarningKind } from '@shared/session-warnings'
 import { api, on } from '../lib/api'
 import { attempt, useApp } from './app'
@@ -39,11 +40,22 @@ export function followSessionWarnings(changed: (now: SessionWarnings, before: Se
 
 export const titleOfSession = (id: string): string | undefined =>
   useApp.getState().terminals.find((t) => t.id === id)?.title ??
-  useChats.getState().chats.find((chat) => chat.id === id)?.title
+  useChats.getState().chats.find((chat) => chat.id === id)?.title ??
+  useSessionWarnings.getState().warnings[id]?.title
 
 export function openSessionPane(id: string): void {
+  const step = pipelineWorkOf(id)
+  if (step) {
+    useApp.getState().set({ view: 'pipelines', focusPipelineWork: step })
+    return
+  }
   useApp.getState().set({ view: 'agents', focusTerminal: id })
   setTimeout(() => document.querySelector<HTMLElement>(`[data-pane="${CSS.escape(id)}"] textarea`)?.focus(), 80)
+}
+
+export function stopPipelineOf(id: string): void {
+  const step = pipelineWorkOf(id)
+  if (step) void attempt(() => api.pipelineStop(step.runId))
 }
 
 export const putAway = (id: string, kind: WarningKind): Promise<unknown> =>

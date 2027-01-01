@@ -2,7 +2,7 @@
  * Watches what the agents do in their sessions and warns the person about two things while there is still time: two
  * sessions that change the same files at once, and an agent that keeps running a command that keeps failing.
  *
- * Where it looks: a chat hands over the JSON stream of its own run and an ACP pane its session/update messages
+ * Where it looks: a chat and a step of a pipeline hand over the JSON stream of their own run and an ACP pane its session/update messages
  * (work-feed.ts); for Claude Code and Codex in a terminal the session file of the agent is read, only when the person
  * allowed reading the history of that agent, never on another machine. Another agent in a terminal leaves nothing to
  * read and is not watched. Only names of files and commands are kept, in memory, for the last turn of each session; the
@@ -52,6 +52,7 @@ const ASKS_AGAIN = /\bagain to (?:interrupt|cancel|stop)\b/i
 
 interface Watched {
   cwd: string
+  title?: string
   pane: boolean
   start: number
   end?: number
@@ -169,6 +170,7 @@ export function sessionWarnings(): SessionWarnings {
   for (const [id, turn] of sessions) {
     const retry = turn.end === undefined ? retryLoop(turn.steps) : undefined
     if (retry && !turn.muted.has(sameCommand(retry.command)) && onItsScreen(id, retry.command)) add(id, { retry })
+    if (out[id] && turn.title) add(id, { title: turn.title })
   }
   return out
 }
@@ -254,8 +256,10 @@ export function onPaneData(id: string): void {
   if (turn && turn.end === undefined && !turn.timer) readLater(id, turn, READ_MS)
 }
 
-const onStart = (id: string, cwd: string): void => {
-  begin(id, cwd, false).runs += 1
+const onStart = (id: string, cwd: string, title?: string): void => {
+  const turn = begin(id, cwd, false)
+  turn.runs += 1
+  turn.title = title
 }
 
 const onEnd = (id: string): void => {
