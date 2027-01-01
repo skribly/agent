@@ -8,7 +8,7 @@
  */
 
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -24,6 +24,8 @@ const dialog = (page: Page) => page.getByRole('dialog', { name: 'New session' })
 const card = (page: Page, name: string) => dialog(page).getByRole('button', { name })
 const mode = (page: Page, name: string) => dialog(page).getByRole('radio', { name })
 const hint = (page: Page) => page.locator('.cut-hint')
+
+const topOf = async (found: Locator) => Math.round((await found.first().boundingBox())?.y ?? -1)
 
 test.beforeAll(async () => {
   temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-new-session-')))
@@ -89,18 +91,13 @@ test('the labels and the controls of a row stand on one line', async () => {
   const { page } = launched
   await card(page, 'Claude Code').click()
   await mode(page, 'Chat').click()
-  const tops = await dialog(page).evaluate((el) => {
-    const row = el.querySelectorAll('.start-fields')[1]
-    const top = (found: Element | null | undefined) => Math.round(found?.getBoundingClientRect().top ?? -1)
-    return {
-      labels: [...row.querySelectorAll('.field > span')].map(top),
-      controls: [
-        top(row.querySelector('input')),
-        top(row.querySelector('.start-mode > div')),
-        top(row.querySelector('.choice button'))
-      ]
-    }
-  })
+  const row = dialog(page).locator('.start-fields').nth(1)
+  const tops = {
+    labels: await Promise.all((await row.locator('.field > span').all()).map(topOf)),
+    controls: await Promise.all(
+      [row.locator('input'), row.locator('.start-mode > div'), row.locator('.choice button')].map(topOf)
+    )
+  }
   expect(new Set(tops.labels).size).toBe(1)
   expect(tops.labels).toHaveLength(3)
   expect(new Set(tops.controls).size).toBe(1)
