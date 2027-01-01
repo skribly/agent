@@ -5174,6 +5174,8 @@
   "Usunąć sesję „{0}”?": "هل تريد حذف الجلسة «{0}»؟",
   "Usuń sesję: {0}": "حذف الجلسة: {0}",
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "يتم تثبيت {0} أولاً، ثم يبدأ {1} تلقائيًا.",
+  "Nie sprawdzono aktualizacji": "لم يتم التحقق من التحديثات",
+  "Nowa wersja nie pobrała się sama ({0}). Pobierz ją z GitHuba i zainstaluj.": "تعذّر تنزيل الإصدار الجديد تلقائيًا ({0}). نزّله من GitHub وثبّته.",
   "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "يسأل أداة CLI الخاصة بالوكيل عمّا إذا كنت مسجّل الدخول: claude auth status أو codex login status أو cursor-agent status. لا يرى التطبيق الرمز ولا يتصل بالشبكة بنفسه.",
   "Raz, po instalacji agenta z aplikacji.": "مرة واحدة، بعد تثبيت وكيل من التطبيق.",
   "serwer producenta agenta, jeśli jego CLI go pyta": "خادم الشركة المنتجة للوكيل، إذا سألته أداة CLI الخاصة به",

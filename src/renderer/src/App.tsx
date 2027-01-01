@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
+  CircleAlert,
   Cloud,
   Contrast,
   Download,
@@ -256,6 +257,16 @@ function StatusBar() {
           <Download size={13} /> Nowa wersja do pobrania
         </button>
       )}
+      {update.status === 'error' && (
+        <button
+          type="button"
+          className="item clickable"
+          title={update.message}
+          onClick={() => openSettingsSection('updates', useApp.getState().setView)}
+        >
+          <CircleAlert size={13} /> Nie sprawdzono aktualizacji
+        </button>
+      )}
       <button
         className="status-pill"
         onClick={themeMode.cycle}
@@ -351,11 +362,12 @@ export function App() {
   useEffect(() => {
     const before = useApp.getState().view
     void (async () => {
-      const [info, loaded] = await Promise.all([api.appInfo(), api.settingsGet()])
+      const [info, loaded, update] = await Promise.all([api.appInfo(), api.settingsGet(), api.updateState()])
       const moved = useApp.getState().view !== before
       const first = startView(loaded.startupView, lastView(), (id) => id in VIEWS) as ViewId
       const opened = moved ? useApp.getState().view : first
       set({ info, settings: loaded, view: opened })
+      if (useApp.getState().update.status === 'idle') set({ update })
       const legacyWidth = legacyDockWidth(localStorage.getItem(LEGACY_DOCK_WIDTH_KEY), loaded.panels.dockWidth)
       localStorage.removeItem(LEGACY_DOCK_WIDTH_KEY)
       if (legacyWidth !== undefined)
