@@ -60,6 +60,7 @@ import { costSummary, refreshEcbRates } from './services/cost'
 import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
 import { commitDiff, commitFiles } from './services/commit-diff'
+import { browserDevTools, browserDevToolsClose } from './services/browser-devtools'
 import { browserPick } from './services/page-pick'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
 import { HOOK_AGENTS } from '@shared/agent-hooks'
@@ -98,6 +99,7 @@ import {
 import { addProject, detectConfig, getProject, listProjects, removeProject, updateProject } from './services/projects'
 import { attentionSnapshot } from './services/attention'
 import { limitResume } from './services/limit-resume'
+import { isSettled } from '@shared/session-park'
 import { listParks, orderSessions, setPark } from './services/session-park'
 import { archiveAdd, archiveList, archiveRemove, archiveRestore, withoutArchived } from './services/session-archive'
 import { sessionActivity, sessionUsed } from './services/session-settle'
@@ -235,7 +237,7 @@ import {
   tasksMine,
   trackerProjects
 } from './services/trackers'
-import { isPortable, updateCheck, updateInstall } from './services/updater'
+import { isPortable, updateCheck, updateInstall, updateState } from './services/updater'
 import { i18nCache, i18nClear, i18nOnline, i18nTranslate } from './services/i18n'
 import { deleteUserLanguage, exportLanguageFile, saveUserLanguage, userLanguages } from './services/user-languages'
 import { cleanSuggestion, collectCommitContext, commitPrompt } from './services/commit-context'
@@ -604,7 +606,9 @@ const handlers: Api = {
     if (!opts || typeof opts !== 'object') throw new Error('Brak rozmowy.')
     void startTurn(opts.cwd, new Date(), { agent: opts.agent })
     void chatSend(opts)
-    sessionUsed(String(opts.chatId))
+    const id = String(opts.chatId)
+    if (isSettled(listParks()[id])) setPark(id, { settledAt: null })
+    sessionUsed(id)
   },
   chatSecrets: async () => chatSecrets(),
   chatSecretSave: async (name, value) => chatSecretSave(name, value),
@@ -1020,6 +1024,8 @@ const handlers: Api = {
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
   workDay: async (day) => workDay(day),
   workSession: async (agent, id) => workSession(agent, id),
+  browserDevTools: async (pageId, place) => browserDevTools(pageId, place),
+  browserDevToolsClose: async (pageId) => browserDevToolsClose(pageId),
   browserPick,
   shotSave: async (projectId, dataUrl) => {
     if (typeof dataUrl !== 'string') throw new Error('Niepoprawne dane obrazu.')
@@ -1032,6 +1038,7 @@ const handlers: Api = {
   },
 
   updateCheck: async () => updateCheck(),
+  updateState: async () => updateState(),
   updateInstall: async () => updateInstall(),
   i18nTranslate: async (lang, texts) => i18nTranslate(lang, texts),
   i18nCache: async (lang) => i18nCache(lang),

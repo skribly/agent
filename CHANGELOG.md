@@ -4,6 +4,33 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Fixed
+
+- **A chat with Antigravity remembers the conversation.** Each message went to Antigravity as a new conversation, so it forgot the earlier ones, and the chat did not show the tools it used. Now a message continues the same conversation, also after a restart, and the chat shows each tool and the answer as it is written. Antigravity cannot ask for a consent in a chat; when it skips a step for that reason the chat says so, and the new **Auto** permission mode lets it run the commands that it finds safe. Its models are in the model list, attached files are open to it, and a session in a terminal shows when Antigravity waits for a decision.
+
+## [1.4.1] - 2027-01-01
+
+### Fixed
+
+- **Cursor answers in a chat on Windows.** A message with more than one line failed there with an error, because it went through a Windows batch file; the app now starts Cursor's own program directly. The first message in a new folder could wait for ever for Cursor's question about trusting the folder; the chat now answers it for the folder you chose. When an agent writes nothing for a minute, the chat says so and what to check.
+- **Rewind and fork are in a menu with plain names.** Both were large buttons under every message and easy to press by mistake, which opened a second chat with the same text. They are now under **…** as **Rewind to this message** and **Open a copy of this chat**, with a line on what each does ([Session tools](.docs/how-to/session-tools.md#rewind-to-a-message)).
+- **Suggestions no longer cover the newest message.** The list of starters above an empty message field shows only in a chat without messages.
+- **A long path no longer makes a chat scroll sideways.** The line of a tool with a long path now breaks inside the pane.
+- **A settled chat that works again loses its mark.** A message to a chat marked **Settled** opens it again, so it no longer stands as settled while the agent works.
+- **Names and icons in the Agents sidebar stay reachable.** The preview of a session opens beside the sidebar, only after the pointer rests on a name, and never while it is on an icon; its text breaks inside it. The icons of a row no longer move when the pointer comes, and the buttons of a narrow pane go to a second line instead of out of the window. A tooltip no longer covers the button above it.
+- **Copy and paste in a terminal.** On Windows and Linux **Ctrl+C** copies selected text and stops the program when nothing is selected; **Ctrl+Shift+C** and **Ctrl+Insert** copy, **Ctrl+Shift+V**, **Shift+Insert** and, on Windows, **Ctrl+V** paste. A right click on a terminal, a text field or selected text offers copy and paste on every system. Text can be selected with **Shift** (**Option** on macOS) while an agent uses the mouse, and what an agent copies itself reaches the clipboard ([Workspaces](.docs/how-to/workspaces.md#copy-and-paste-in-a-terminal)).
+- **Permission modes do what they say.** The menu lists only the modes an agent has. Cursor, Antigravity and Claude Code have **Auto**, where the agent checks each step itself, and Cursor and Antigravity have **Full access**. Until now **Supervised** let Cursor and Antigravity change files, and **Accept edits** let Cursor run every command; now the first changes nothing and the second edits files only. New chats and pipeline steps with these two start in **Auto**; an open chat keeps its mode, so switch a Cursor chat to **Auto** if it should run commands.
+- **Selected text and hovered rows are easy to see.** The selection has the accent colour everywhere, also in a terminal, and the active tab of the Agents, Browser and Code views has a tinted background.
+- **A given consent offers only to withdraw it.** Settings → Privacy and network showed **Allow** next to a consent that was given.
+- **One tooltip on the token chart.** The browser's own tooltip no longer lies over the numbers, and the chart says which agents it counts.
+
+### Changed
+
+- **Developer tools stand beside the page.** The tools of the Browser view opened in a window of their own, which covered a full-screen app on macOS. They now open beside or below the page, with a divider to drag; the side and the size are kept ([Browser](.docs/how-to/browser.md#developer-tools)).
+- **A new session starts as a chat.** **New session** opens with **Chat** chosen and remembers the mode you pick after that. An agent on an SSH machine still runs in a terminal.
+
+## [1.4.0] - 2027-01-01
+
 ### Added
 
 - **Install and sign in with one click.** Clicking an agent that is missing installs it, installs Node.js or Python first when the installer needs it, and then opens the sign-in of the agent, unless you are signed in already. Nothing has to be typed in a terminal. Claude Code no longer needs Node.js: without npm it is installed with its own installer ([Getting started](.docs/how-to/getting-started.md)).
@@ -63,7 +90,6 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
-- **A chat with Antigravity remembers the conversation.** Each message went to Antigravity as a new conversation, so it forgot the earlier ones, and the chat did not show the tools it used. Now a message continues the same conversation, also after a restart, and the chat shows each tool and the answer as it is written. Antigravity cannot ask for a consent in a chat; when it skips a step for that reason the chat says so, and the new **Auto** permission mode lets it run the commands that it finds safe. Its models are in the model list, attached files are open to it, and a session in a terminal shows when Antigravity waits for a decision.
 - **Stop an install.** **Stop and close** in the install dialog now ends the installer; before, it kept running unseen.
 - **Choosing a project opens it.** A click on a project's name in the Agents sidebar, or a choice in the project menu of the title bar, makes the project current and opens its workspace. Before, the name only folded the list and the menu left the old workspace on the screen; the arrow folds the list now.
 - **Train for the project** in the Skills view no longer leaves a terminal called `agent-skills init` among the sessions, which also came back after each restart.
@@ -82,12 +108,14 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - `check-build.mjs` finds inline script and style blocks in an HTML file in one pass; 16,000 unclosed openers took about 0.7 s.
 - **Requirements.** The getting started guide says the app runs on macOS 13 or later. It said macOS 12; Electron 44 and later need macOS 13.
 - **Issues in the code view.** In Polish and other languages with longer words the button **Open** covered the end of the word "Issues". The three buttons go to a line of their own when they do not fit.
-- **Sessions that share a folder.** Two terminals of Claude Code or Codex started together in one folder swapped their sessions, and a terminal could take the session of a chat or a pipeline step that ran there. After a restart they resumed the other conversation instead of their own.
 - **Sessions that share a folder.** Two terminals of Claude Code or Codex started together in one folder swapped their sessions, and a terminal could take the session of a chat or a pipeline step that ran there. After a restart they resumed the other conversation instead of their own. A new Claude Code session now gets the number of its conversation at the start (`--session-id`), so the app no longer has to guess it; it looks for a new one only after `/clear`, in the terminal where it was typed, also in a session that is hours old. Codex has no such option, so there the app still looks at the files.
 - **Panes side by side.** A pane in a row of panes takes the height of the row again. One with more to show than its neighbours grew past the window and covered the tabs above it.
 - **Session history.** `.docs/how-to/session-history.md` says that text in double quotes in the search is an exact phrase, whose words have to appear together and in order, with any run of spaces between them.
 - **How-to guides: shortcuts and labels.** `.docs/how-to/claude-integration.md` and `.docs/how-to/workspaces.md` no longer give the Plugins & MCP view the shortcut `⌘9`: `⌘9` opens Docker, and Plugins & MCP has no number shortcut. The guides also name buttons and settings as the English interface does: **Save and test**, **Fetch the repository**, **Status**, **Agents can see it**, **Fix with an agent**, **To the running**, **Commit template**, **Ask the agent…**, **Add a note**, **Add a note to the selection**, **All + commit**, **Write this entry** and **Delete**.
 - **Import and export how-to: OpenCode commands.** `.docs/how-to/import-export.md` lists both folders the import reads OpenCode commands from, `~/.config/opencode/command/*.md` and `~/.config/opencode/commands/*.md`. It listed only `command`.
+- **No word about a new version.** The status bar says when a check for updates failed, and when only the download failed it leads to the page of the new version; before, both were said only in the settings. A window opened again from the tray shows the version that waits, and the app checks again when you come back to it after half an hour. This is how Windows could stay silent while a new version was out.
+- **A finished build shown as not built.** In **Deeper changes** a build that had just ended could stay **Not built** until the next action, when git answered late.
+- **Conflicts between worktrees on Windows.** The Worktrees view could not remove its temporary folder on Windows, lost the result and said that git could not compare the trees.
 - **Updates of the portable Windows build.** The portable build, also the one installed with Scoop, downloaded the normal installer when a new version came out and ran it when the app closed, so a second copy of the app appeared beside the old one. It now downloads and installs nothing: the status bar says that a new version is out, and **Settings → Updates** shows `scoop update skribly-agent` for a copy kept by Scoop and the page of the release for any other.
 - The file search query is read in one pass: 100 KB of blanks inside it took about 9 s.
 - **Text at the edge of a terminal.** The text of a terminal keeps a distance from the edges of its panel. The app had such a distance written down in a way the browser cannot read, so the letters touched the frame. The dot beside a line with a note in a diff sits in the middle of its column for the same reason.

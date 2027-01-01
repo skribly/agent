@@ -111,7 +111,8 @@ test('the sessions of an archived project stay in the sidebar and a new session 
     .click()
   await expect(page.getByRole('option')).toHaveText(['site'])
   await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
+  await expect(page.getByRole('option')).toHaveCount(0)
+  await dialog.press('Escape')
   await expect(dialog).toHaveCount(0)
 
   await group.locator('.ag-row').click({ position: { x: 30, y: 10 } })

@@ -54,7 +54,7 @@ test('a chat with Antigravity shows its work and remembers the conversation', as
     }
   )
   const dock = page.locator('.dock')
-  const composer = dock.locator('.composer-box > textarea')
+  const composer = dock.locator('.composer-box textarea')
   const send = async (text: string) => {
     await composer.fill(text)
     await composer.press('Enter')

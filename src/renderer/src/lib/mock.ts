@@ -9272,6 +9272,8 @@ export const mockApi: Api = {
       recent: recent.toSorted((a, b) => b.date.localeCompare(a.date)).slice(0, 10)
     }
   },
+  async browserDevTools() {},
+  async browserDevToolsClose() {},
   async browserPick() {
     return undefined
   },
@@ -9284,6 +9286,9 @@ export const mockApi: Api = {
   async updateCheck() {
     await tick(400, 800)
     return { status: 'none', version: APP_VERSION, message: 'Masz najnowszą wersję.' }
+  },
+  async updateState() {
+    return { status: 'idle' }
   },
   async updateInstall() {},
 

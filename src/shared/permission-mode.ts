@@ -1,25 +1,32 @@
 /*
- * The four permission modes of a session: supervised (the person is asked), accept edits, auto with the
- * agent's own review, and full access. Auto is only offered when the agent actually has that mode, which of
- * the bundled agents only Antigravity does; for the others the control stays visible but unavailable. Claude Code maps the other
- * three onto --permission-mode (default, acceptEdits, bypassPermissions). Agents that only have a boolean
- * edit switch treat supervised as read-only and accept-edits or full as edits. Nothing here talks to a
- * process or the DOM.
+ * The four permission modes of a session: supervised (nothing is changed), accept edits, auto with the agent's own
+ * review, and full access. MODES says which of them an agent really has, and only those are offered: a chat runs the
+ * agent without a window to ask in, so a mode is a set of flags (src/main/services/agents.ts) and nothing else. An agent
+ * without an entry has the two modes of its edit switch; an agent in OWN_RULES has no flag at all and follows its own
+ * settings. fitPermissionMode lowers a mode that the agent does not have, for a chat that changed its agent.
+ * startingMode is the mode of a new session: auto for the agents whose accept-edits refuses every command.
  */
 export const PERMISSION_MODES = ['supervised', 'accept-edits', 'auto', 'full'] as const
 export type PermissionMode = (typeof PERMISSION_MODES)[number]
 
 export const DEFAULT_PERMISSION_MODE: PermissionMode = 'accept-edits'
 
-const CLAUDE_FLAG: Record<PermissionMode, string | undefined> = {
+const CLAUDE_FLAG: Record<PermissionMode, string> = {
   supervised: 'default',
   'accept-edits': 'acceptEdits',
-  auto: undefined,
+  auto: 'auto',
   full: 'bypassPermissions'
 }
 
-const WITH_AUTO = new Set(['antigravity'])
-const WITH_FULL = new Set(['claude'])
+const MODES: Record<string, readonly PermissionMode[]> = {
+  claude: PERMISSION_MODES,
+  cursor: PERMISSION_MODES,
+  antigravity: PERMISSION_MODES,
+  codex: ['supervised', 'accept-edits', 'full']
+}
+
+const OWN_RULES = new Set(['opencode', 'amp', 'goose', 'crush', 'kimi'])
+const STARTS_IN_AUTO = new Set(['cursor', 'antigravity'])
 
 export const isPermissionMode = (value: unknown): value is PermissionMode =>
   PERMISSION_MODES.includes(value as PermissionMode)
@@ -36,16 +43,21 @@ export const fromAllowEdits = (allow: boolean): PermissionMode => (allow ? 'acce
 export const allowsEdits = (mode: PermissionMode): boolean => mode !== 'supervised'
 
 export function availableModes(agent?: string): PermissionMode[] {
-  const list: PermissionMode[] = ['supervised', 'accept-edits']
-  if (agent && WITH_AUTO.has(agent)) list.push('auto')
-  if (agent && WITH_FULL.has(agent)) list.push('full')
-  return list
+  return [...((agent && MODES[agent]) || ['supervised', 'accept-edits'])]
 }
 
-export const modeAvailable = (mode: PermissionMode, agent?: string): boolean => availableModes(agent).includes(mode)
+export const followsOwnRules = (agent?: string): boolean => Boolean(agent && OWN_RULES.has(agent))
+
+export const startingMode = (agent?: string): PermissionMode =>
+  agent && STARTS_IN_AUTO.has(agent) ? 'auto' : DEFAULT_PERMISSION_MODE
+
+export function fitPermissionMode(mode: PermissionMode, agent?: string): PermissionMode {
+  const rank = PERMISSION_MODES.indexOf(mode)
+  return availableModes(agent).findLast((m) => PERMISSION_MODES.indexOf(m) <= rank) ?? 'supervised'
+}
 
 export function claudePermissionFlag(mode: PermissionMode): string {
-  return CLAUDE_FLAG[mode] ?? 'acceptEdits'
+  return CLAUDE_FLAG[mode]
 }
 
 export function nextPermissionMode(current: PermissionMode, agent?: string): PermissionMode {

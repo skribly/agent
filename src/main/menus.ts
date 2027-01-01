@@ -1,11 +1,12 @@
 /*
- * Template of the application menu (the tray menu is in tray-menu.ts).
+ * Templates of the application menu and of the right-click menu of text (the tray menu is in tray-menu.ts).
  *
- * It is a plain function of a translate function, so it can be rebuilt when the display language changes
+ * The application menu is a plain function of a translate function, so it can be rebuilt when the display language changes
  * and tested without Electron. The standard submenus keep their Electron roles; only their titles are translated,
  * the items inside them are named by the operating system. The language submenu lists the installed languages by
  * their native names, then "Follow the system"; a language chosen elsewhere (machine translated, or a user language)
- * is added under them so the menu still marks the current choice.
+ * is added under them so the menu still marks the current choice. The text menu is for a field and for selected text,
+ * where the page has no menu of its own; a terminal is a field too, because xterm puts its selection into one.
  */
 import type { MenuItemConstructorOptions } from 'electron'
 import { nativeName } from '@shared/languages'
@@ -27,6 +28,28 @@ export function languageSubmenu(
     checked: chosen === code,
     click: () => choose(code)
   }))
+}
+
+export function textMenuTemplate(
+  mt: Translate,
+  text: {
+    isEditable: boolean
+    selectionText: string
+    editFlags: { canCut: boolean; canCopy: boolean; canPaste: boolean }
+  }
+): MenuItemConstructorOptions[] {
+  if (!text.isEditable && !text.selectionText.trim()) return []
+  return [
+    ...(text.isEditable ? [{ role: 'cut' as const, label: mt('Wytnij'), enabled: text.editFlags.canCut }] : []),
+    { role: 'copy', label: mt('Kopiuj'), enabled: text.editFlags.canCopy },
+    ...(text.isEditable
+      ? [
+          { role: 'paste' as const, label: mt('Wklej'), enabled: text.editFlags.canPaste },
+          { type: 'separator' as const },
+          { role: 'selectAll' as const, label: mt('Zaznacz wszystko') }
+        ]
+      : [])
+  ]
 }
 
 export function appMenuTemplate(
