@@ -5180,5 +5180,7 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "仅检查 Grok Build 或 Gemini CLI 的登录文件是否存在，不会打开或读取其内容。",
   "Sprawdzenie logowania agenta": "检查代理登录状态",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "在下面的终端中登录（通常会打开浏览器），然后点击“完成”。",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "以便安装后立即打开登录，但仅在需要时。"
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "以便安装后立即打开登录，但仅在需要时。",
+  "Agent sam ocenia polecenia: bezpieczne wykonuje, a ryzykowne pomija.": "代理会自行判断命令：执行安全的命令，跳过有风险的命令。",
+  "Antigravity pominął krok, który wymaga zgody, bo w czacie nie może o nią zapytać. Wybierz tryb uprawnień „Auto” albo uruchom sesję w trybie Terminal.": "Antigravity 跳过了一个需要您同意的步骤，因为它无法在聊天中询问。请选择“自动”权限模式，或以终端模式启动会话。"
 }

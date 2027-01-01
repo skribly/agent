@@ -478,7 +478,7 @@ you read until you come back to the end or send a message.
 | Copilot CLI     | `copilot -p …`                                      | `--allow-all-tools`             | (no flag)                |
 | Aider           | `aider --message … --yes-always`                    | (no flag)                       | `--dry-run`              |
 | Grok Build      | `grok -p …`                                         | `--permission-mode acceptEdits` | (no flag)                |
-| Antigravity CLI | `agy -p …`                                          | `--mode accept-edits`           | (no flag)                |
+| Antigravity CLI | `agy -p … --output-format stream-json`              | `--mode accept-edits`           | (no flag)                |
 | OpenCode        | `opencode run …`                                    | (no toggle)                     | (no toggle)              |
 
 Amp, Droid, Qwen Code, Goose and Crush also have a headless mode (the flags are in `src/main/services/agents.ts`).
@@ -492,7 +492,13 @@ The search covers the open chat only; the [session history](session-history.md) 
 The thread follows a running answer while you are at its end. Once you scroll up or step to an earlier match, it stays
 there until you come back to the end or send a message.
 
-Claude, Codex and Cursor report a session ID, so subsequent messages continue it (`--resume`, `exec resume`).
+Claude, Codex, Cursor and Antigravity report a session ID, so subsequent messages continue it (`--resume`,
+`exec resume`, `--conversation`).
+
+Antigravity cannot ask for a consent in a chat, so it skips a step that needs one, and the chat says so. The **Auto**
+permission mode (`--mode auto`) lets it run commands that it finds safe; for the rest use the Terminal mode or its own
+rules in `~/.gemini/antigravity-cli/settings.json`.
+
 The same headless mode powers [pipelines](pipelines.md) and the **Agent** button for commits.
 
 ### Open a chat at your last message

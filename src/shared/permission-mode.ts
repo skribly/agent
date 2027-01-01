@@ -1,7 +1,7 @@
 /*
  * The four permission modes of a session: supervised (the person is asked), accept edits, auto with the
- * agent's own review, and full access. Auto is only offered when the agent actually has that mode; today
- * none of the bundled agents do, so the control stays visible but unavailable. Claude Code maps the other
+ * agent's own review, and full access. Auto is only offered when the agent actually has that mode, which of
+ * the bundled agents only Antigravity does; for the others the control stays visible but unavailable. Claude Code maps the other
  * three onto --permission-mode (default, acceptEdits, bypassPermissions). Agents that only have a boolean
  * edit switch treat supervised as read-only and accept-edits or full as edits. Nothing here talks to a
  * process or the DOM.
@@ -18,6 +18,7 @@ const CLAUDE_FLAG: Record<PermissionMode, string | undefined> = {
   full: 'bypassPermissions'
 }
 
+const WITH_AUTO = new Set(['antigravity'])
 const WITH_FULL = new Set(['claude'])
 
 export const isPermissionMode = (value: unknown): value is PermissionMode =>
@@ -36,6 +37,7 @@ export const allowsEdits = (mode: PermissionMode): boolean => mode !== 'supervis
 
 export function availableModes(agent?: string): PermissionMode[] {
   const list: PermissionMode[] = ['supervised', 'accept-edits']
+  if (agent && WITH_AUTO.has(agent)) list.push('auto')
   if (agent && WITH_FULL.has(agent)) list.push('full')
   return list
 }

@@ -45,6 +45,7 @@ One module per feature of the main process.
 - `agent-tools.ts`: Implements tools and command handling for running and tracking coding agent sessions.
 - `agent-work.ts`: Reads what the agents did for the Agent work view: every session of one local day, and one whole session.
 - `agents.ts`: Manages configured coding agents and their project-specific specifications.
+- `antigravity-stream.ts`: Reads one line of `agy -p … --output-format stream-json` as chat events.
 - `app-schedule.ts`: Schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request appears.
 - `approvals.ts`: The link between the places that answer an approval (the pane's buttons through IPC and the buttons of a system notification) and the sessions that own the screens.
 - `attach-folder.ts`: Turns a mixed list of files and folders into the files that can be attached to a message.

@@ -63,6 +63,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **A chat with Antigravity remembers the conversation.** Each message went to Antigravity as a new conversation, so it forgot the earlier ones, and the chat did not show the tools it used. Now a message continues the same conversation, also after a restart, and the chat shows each tool and the answer as it is written. Antigravity cannot ask for a consent in a chat; when it skips a step for that reason the chat says so, and the new **Auto** permission mode lets it run the commands that it finds safe. Its models are in the model list, attached files are open to it, and a session in a terminal shows when Antigravity waits for a decision.
 - **Stop an install.** **Stop and close** in the install dialog now ends the installer; before, it kept running unseen.
 - **Choosing a project opens it.** A click on a project's name in the Agents sidebar, or a choice in the project menu of the title bar, makes the project current and opens its workspace. Before, the name only folded the list and the menu left the old workspace on the screen; the arrow folds the list now.
 - **Train for the project** in the Skills view no longer leaves a terminal called `agent-skills init` among the sessions, which also came back after each restart.

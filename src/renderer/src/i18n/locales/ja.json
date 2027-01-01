@@ -5180,5 +5180,7 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Grok Build または Gemini CLI のサインインファイルが存在するかだけを確認します。開いたり内容を読んだりしません。",
   "Sprawdzenie logowania agenta": "エージェントのサインイン確認",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "下のターミナルでサインインし（通常はブラウザーが開きます）、「完了」をクリックしてください。",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "インストール直後に、必要な場合だけサインインを開くため。"
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "インストール直後に、必要な場合だけサインインを開くため。",
+  "Agent sam ocenia polecenia: bezpieczne wykonuje, a ryzykowne pomija.": "エージェントがコマンドを自分で判断し、安全なものは実行し、危険なものは飛ばします。",
+  "Antigravity pominął krok, który wymaga zgody, bo w czacie nie może o nią zapytać. Wybierz tryb uprawnień „Auto” albo uruchom sesję w trybie Terminal.": "Antigravity は同意が必要な手順を飛ばしました。チャットでは同意を求められないためです。権限モード「自動」を選ぶか、ターミナルモードでセッションを開始してください。"
 }

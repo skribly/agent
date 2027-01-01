@@ -282,14 +282,21 @@ export const AGENTS: AgentSpec[] = [
     command: 'agy',
     color: '#34A853',
     headless: true,
-    json: false,
+    json: true,
     install: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
     installWindows: 'irm https://antigravity.google/cli/install.ps1 | iex',
     docs: 'https://antigravity.google/docs/cli/overview',
     interactive: (p) => (p ? ['-i', p] : []),
     resumeArgs: (id) => ['--conversation', id],
     modelArgs: (m) => ['--model', m],
-    headlessArgs: (p, edits) => ['-p', p, ...(edits ? ['--mode', 'accept-edits'] : [])]
+    headlessArgs: (p, edits, session, mode) => [
+      '-p',
+      p,
+      '--output-format',
+      'stream-json',
+      ...(edits ? ['--mode', mode === 'auto' ? 'auto' : 'accept-edits'] : []),
+      ...(session ? ['--conversation', session] : [])
+    ]
   }
 ]
 

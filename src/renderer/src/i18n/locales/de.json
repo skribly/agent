@@ -5180,5 +5180,7 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Prüft nur, ob die Anmeldedatei von Grok Build oder Gemini CLI existiert. Sie wird weder geöffnet noch gelesen.",
   "Sprawdzenie logowania agenta": "Prüfung der Agenten-Anmeldung",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Melde dich unten im Terminal an (meist öffnet sich ein Browser) und klicke dann auf „Fertig“.",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Damit sich nach der Installation gleich die Anmeldung öffnet, aber nur, wenn sie nötig ist."
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Damit sich nach der Installation gleich die Anmeldung öffnet, aber nur, wenn sie nötig ist.",
+  "Agent sam ocenia polecenia: bezpieczne wykonuje, a ryzykowne pomija.": "Der Agent beurteilt Befehle selbst: Sichere führt er aus, riskante überspringt er.",
+  "Antigravity pominął krok, który wymaga zgody, bo w czacie nie może o nią zapytać. Wybierz tryb uprawnień „Auto” albo uruchom sesję w trybie Terminal.": "Antigravity hat einen Schritt übersprungen, der deine Zustimmung braucht, weil es im Chat nicht danach fragen kann. Wähle den Berechtigungsmodus „Auto“ oder starte die Sitzung im Terminalmodus."
 }

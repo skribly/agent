@@ -95,6 +95,7 @@ import { ChatFolderRepair } from './FolderRepair'
 import { GuestProposals, GuestShareButton } from './GuestShare'
 import { api, on } from '../lib/api'
 import { tr } from '../i18n'
+import { entry as translated } from '../i18n/current'
 import { useFollowEnd } from '../lib/chat-scroll'
 import { fitAbove } from '../lib/fit'
 import { formatShortcut } from '../lib/shortcuts'
@@ -249,7 +250,7 @@ const MessageRow = memo(function MessageRow({
     <div className={`tool-line${m.shell ? ' chat-shell' : ''}`}>▸ {note ? <span>{m.text}</span> : m.text}</div>
   ) : m.role === 'error' ? (
     <div className="tool-line" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
-      {m.text}
+      {translated(m.text) ?? m.text}
     </div>
   ) : (
     <div className={`bubble ${m.role}${m.bookmark ? ' marked' : ''}`} data-message={i}>
