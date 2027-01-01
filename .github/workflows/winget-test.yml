@@ -1,0 +1,76 @@
+name: winget test
+
+on:
+  pull_request:
+    paths:
+      - scripts/winget.mjs
+      - .github/workflows/winget-test.yml
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released version without the v (empty for the latest full release)
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: winget-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: Validate, install, uninstall
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Write the manifests of the release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          $version = $env:VERSION
+          if (-not $version) { $version = (gh api repos/skribly/agent/releases/latest --jq .tag_name).TrimStart('v') }
+          $dir = node scripts/winget.mjs $version winget
+          if ($LASTEXITCODE -ne 0) { throw 'no manifests' }
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "MANIFEST=$dir" >> $env:GITHUB_ENV
+      - name: winget validate
+        run: |
+          winget --version
+          winget validate --manifest $env:MANIFEST --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget validate: $LASTEXITCODE" }
+      - name: Install for the user
+        run: |
+          winget settings --enable LocalManifestFiles
+          winget install --manifest $env:MANIFEST --scope user --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget install: $LASTEXITCODE" }
+          $entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty | Where-Object { $_.DisplayName -like 'Skribly*' }
+          if (-not $entry) { throw 'no uninstall entry in HKCU' }
+          if ($entry.DisplayVersion -ne $env:VERSION) { throw "installed $($entry.DisplayVersion), not $env:VERSION" }
+          $entry | Select-Object DisplayName, DisplayVersion, Publisher | Format-List
+      - name: Uninstall
+        run: |
+          winget uninstall --manifest $env:MANIFEST --scope user --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget uninstall: $LASTEXITCODE" }
+          $left = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty | Where-Object { $_.DisplayName -like 'Skribly*' }
+          if ($left) { throw 'the uninstall entry is still there' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: winget-manifests
+          if-no-files-found: error
+          retention-days: 14
+          path: winget
