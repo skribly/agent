@@ -2761,6 +2761,7 @@
   "Git scalił je na próbę, razem ze zmianami bez commita, i niczego nie zmienił w Twoich folderach.": "دمجها git على سبيل التجربة مع التغييرات التي لم تُثبَّت بعد، ولم يغيّر شيئًا في مجلداتك.",
   "Żeby sprawdzić, które drzewa wejdą w konflikt, potrzebny jest git 2.38 albo nowszy.": "يتطلب التحقق من الـ worktrees المتعارضة git 2.38 أو أحدث.",
   "Drzew jest dużo, więc sprawdzono tylko część par.": "عدد الـ worktrees كبير، لذلك جرى التحقق من بعض الأزواج فقط.",
+  "Części drzew git nie zdołał porównać, więc o nich nic tu nie ma.": "تعذّر على git مقارنة بعض الـ worktrees، لذلك لا تظهر هنا.",
   "Żadne dwa drzewa nie wejdą ze sobą w konflikt.": "لن يتعارض أي اثنين من الـ worktrees.",
   "Pokaż sesję": "عرض الجلسة",
   "Nie udało się odczytać drzew": "تعذّرت قراءة worktrees",

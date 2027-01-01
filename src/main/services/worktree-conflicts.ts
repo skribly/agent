@@ -8,8 +8,9 @@
  * from a copy of the index. The copy keeps the time of the index, by which git notices a file saved in the same second.
  * New objects go to a temporary folder that is removed at the end, so nothing is left in the repository.
  *
- * A pair that git cannot compare is left out. Each project gets at most MAX_PAIRS trials; the number of pairs over that
- * is reported. It runs when the view asks, never on a timer.
+ * A pair that git cannot compare is left out, and so is a tree or a project it cannot read: `failed` says that there was
+ * one, so nobody is told that nothing will conflict. Each project gets at most MAX_PAIRS trials; the number of pairs over
+ * that is reported. It runs when the view asks, never on a timer.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -41,7 +42,6 @@ type Pair = readonly [Changed, Changed, string[]]
 const list = (text: string): string[] => text.split('\0').filter(Boolean)
 
 async function changesOf(tree: Worktree, base: string): Promise<Changed | undefined> {
-  if (!fs.existsSync(tree.path)) return undefined
   try {
     const from = (await git(tree.path, ['merge-base', base, 'HEAD'])).trim()
     const [own, open, fresh] = await Promise.all([
@@ -105,13 +105,15 @@ async function commitForTrial(
 }
 
 async function conflictsOf(project: Project, trees: Worktree[]): Promise<WorktreeConflicts> {
-  const none = { pairs: [], skipped: 0, oldGit: false }
+  const none = { pairs: [], skipped: 0, oldGit: false, failed: false }
   if (trees.length < 2) return none
   const base = (await mainRef(project))?.ref ?? trees[0].head
-  const changed = (await pool(trees, (tree) => changesOf(tree, base))).filter((one) => one !== undefined)
+  const present = trees.filter((tree) => fs.existsSync(tree.path))
+  const changed = (await pool(present, (tree) => changesOf(tree, base))).filter((one) => one !== undefined)
+  const unread = changed.length < present.length
   const all = pairsOf(changed)
   const pairs = all.slice(0, MAX_PAIRS)
-  if (!pairs.length) return none
+  if (!pairs.length) return { ...none, failed: unread }
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-trial-'))
   try {
     const objects = path.resolve(project.path, (await git(project.path, ['rev-parse', '--git-path', 'objects'])).trim())
@@ -142,7 +144,8 @@ async function conflictsOf(project: Project, trees: Worktree[]): Promise<Worktre
     return {
       pairs: results.flatMap((one) => (one?.code === 1 && one.conflict.files.length ? [one.conflict] : [])),
       skipped: all.length - pairs.length,
-      oldGit: results.some((one) => one?.code === USAGE_ERROR)
+      oldGit: results.some((one) => one?.code === USAGE_ERROR),
+      failed: unread || results.some((one) => !one || ![0, 1, USAGE_ERROR].includes(one.code))
     }
   } finally {
     fs.rmSync(temp, { recursive: true, force: true, maxRetries: 3 })
@@ -161,13 +164,14 @@ export async function worktreeConflicts(projects: readonly Project[]): Promise<W
       return conflictsOf(
         project,
         trees.map((one) => one.tree)
-      ).catch(() => ({ pairs: [], skipped: 0, oldGit: false }))
+      ).catch(() => ({ pairs: [], skipped: 0, oldGit: false, failed: true }))
     },
     1
   )
   return {
     pairs: found.flatMap((one) => one.pairs),
     skipped: found.reduce((sum, one) => sum + one.skipped, 0),
-    oldGit: found.some((one) => one.oldGit)
+    oldGit: found.some((one) => one.oldGit),
+    failed: found.some((one) => one.failed)
   }
 }

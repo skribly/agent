@@ -2761,6 +2761,7 @@
   "Git scalił je na próbę, razem ze zmianami bez commita, i niczego nie zmienił w Twoich folderach.": "Git 试着合并了它们，包括尚未提交的更改，没有改动你文件夹中的任何内容。",
   "Żeby sprawdzić, które drzewa wejdą w konflikt, potrzebny jest git 2.38 albo nowszy.": "检查哪些 worktree 会冲突需要 git 2.38 或更高版本。",
   "Drzew jest dużo, więc sprawdzono tylko część par.": "worktree 很多，因此只检查了部分组合。",
+  "Części drzew git nie zdołał porównać, więc o nich nic tu nie ma.": "git 无法比较部分 worktree，因此此处未列出。",
   "Żadne dwa drzewa nie wejdą ze sobą w konflikt.": "没有任何两个 worktree 会互相冲突。",
   "Pokaż sesję": "显示会话：",
   "Nie udało się odczytać drzew": "无法读取 worktree",

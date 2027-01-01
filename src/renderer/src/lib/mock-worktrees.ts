@@ -166,7 +166,7 @@ export function createWorktreesMockApi(ctx: Context): WorktreesApi {
       const [a, b] = ctx.has('worktrees-empty') ? [] : paths
       const files = ['src/components/SettingsForm.tsx', 'src/styles/forms.css']
       const pairs = a && b ? [{ projectId: a.projectId, paths: [a.path, b.path] as [string, string], files }] : []
-      return { pairs, skipped: 0, oldGit: false }
+      return { pairs, skipped: 0, oldGit: false, failed: false }
     },
     async worktreeRemoveChecked({ projectId, path }) {
       await wait(400)

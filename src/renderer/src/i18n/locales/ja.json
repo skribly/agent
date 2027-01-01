@@ -2761,6 +2761,7 @@
   "Git scalił je na próbę, razem ze zmianami bez commita, i niczego nie zmienił w Twoich folderach.": "Git がコミット前の変更も含めて試しにマージしました。フォルダーの内容は何も変わっていません。",
   "Żeby sprawdzić, które drzewa wejdą w konflikt, potrzebny jest git 2.38 albo nowszy.": "どの worktree が競合するかを確認するには git 2.38 以降が必要です。",
   "Drzew jest dużo, więc sprawdzono tylko część par.": "worktree が多いため、一部の組み合わせだけを確認しました。",
+  "Części drzew git nie zdołał porównać, więc o nich nic tu nie ma.": "git が比較できなかった worktree があり、ここには表示されません。",
   "Żadne dwa drzewa nie wejdą ze sobą w konflikt.": "互いに競合する worktree はありません。",
   "Pokaż sesję": "セッションを表示:",
   "Nie udało się odczytać drzew": "worktree を読み取れませんでした",

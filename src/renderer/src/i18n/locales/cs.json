@@ -2761,6 +2761,7 @@
   "Git scalił je na próbę, razem ze zmianami bez commita, i niczego nie zmienił w Twoich folderach.": "Git je sloučil na zkoušku, i se změnami bez commitu, a ve vašich složkách nic nezměnil.",
   "Żeby sprawdzić, które drzewa wejdą w konflikt, potrzebny jest git 2.38 albo nowszy.": "Ke kontrole, které worktrees se dostanou do konfliktu, je potřeba git 2.38 nebo novější.",
   "Drzew jest dużo, więc sprawdzono tylko część par.": "Worktrees je mnoho, proto byla zkontrolována jen část dvojic.",
+  "Części drzew git nie zdołał porównać, więc o nich nic tu nie ma.": "Některé worktrees git nedokázal porovnat, proto tu nejsou.",
   "Żadne dwa drzewa nie wejdą ze sobą w konflikt.": "Žádné dva worktrees se spolu nedostanou do konfliktu.",
   "Pokaż sesję": "Zobrazit relaci",
   "Nie udało się odczytać drzew": "Worktrees se nepodařilo přečíst",

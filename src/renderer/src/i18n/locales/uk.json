@@ -2761,6 +2761,7 @@
   "Git scalił je na próbę, razem ze zmianami bez commita, i niczego nie zmienił w Twoich folderach.": "Git злив їх на пробу, разом зі змінами без коміту, і нічого не змінив у ваших папках.",
   "Żeby sprawdzić, które drzewa wejdą w konflikt, potrzebny jest git 2.38 albo nowszy.": "Щоб перевірити, які worktrees конфліктуватимуть, потрібен git 2.38 або новіший.",
   "Drzew jest dużo, więc sprawdzono tylko część par.": "Worktrees багато, тому перевірено лише частину пар.",
+  "Części drzew git nie zdołał porównać, więc o nich nic tu nie ma.": "Деякі worktrees git не зміг порівняти, тому їх тут немає.",
   "Żadne dwa drzewa nie wejdą ze sobą w konflikt.": "Жодні два worktrees не конфліктуватимуть між собою.",
   "Pokaż sesję": "Показати сесію",
   "Nie udało się odczytać drzew": "Не вдалося прочитати worktrees",

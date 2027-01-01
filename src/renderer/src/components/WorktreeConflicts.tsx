@@ -1,7 +1,8 @@
 /*
  * The pairs of worktrees that will conflict when they are merged, above the list of the Worktrees view: the two
  * branches, the files both changed in the same place, and a button to the session of either tree, so the agents can be
- * told before anybody merges. It also says when git is too old for the comparison or when some pairs were left out.
+ * told before anybody merges. It also says when git is too old for the comparison, when some pairs were left out and when
+ * git could not compare some trees.
  * Without a conflict it says so in one line, and only when there were at least two trees to compare.
  */
 import { GitCompareArrows, TriangleAlert } from 'lucide-react'
@@ -60,13 +61,16 @@ export function ConflictingTrees({ rows, found }: { rows: WorktreeRow[]; found: 
     <>
       {found.oldGit && <p>Żeby sprawdzić, które drzewa wejdą w konflikt, potrzebny jest git 2.38 albo nowszy.</p>}
       {found.skipped > 0 && <p>Drzew jest dużo, więc sprawdzono tylko część par.</p>}
+      {found.failed && <p>Części drzew git nie zdołał porównać, więc o nich nic tu nie ma.</p>}
     </>
   )
   if (!pairs.length)
     return (
       <div className="worktree-conflicts-none small muted">
         {limits}
-        {!found.oldGit && !found.skipped && rows.length > 1 && <p>Żadne dwa drzewa nie wejdą ze sobą w konflikt.</p>}
+        {!found.oldGit && !found.skipped && !found.failed && rows.length > 1 && (
+          <p>Żadne dwa drzewa nie wejdą ze sobą w konflikt.</p>
+        )}
       </div>
     )
   return (

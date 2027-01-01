@@ -1,8 +1,9 @@
 /*
  * Tests which worktrees are reported as conflicting, on real repositories in a temporary folder: two branches that
- * changed the same line, a tree with changes that are not committed yet, a new file that both sides made, and none
- * for changes in other places or for merged work. The trial leaves the repository as it was: the same objects, refs,
- * index and files. Folder and branch names with spaces and shell characters stay names.
+ * changed the same line, a tree with changes that are not committed yet, a new file that both sides made, and none for
+ * changes in other places or for merged work. A tree that git cannot compare is told about. The trial leaves the
+ * repository as it was: the same objects, refs, index and files. Folder and branch names with spaces and shell
+ * characters stay names.
  */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -36,7 +37,7 @@ const tree = (branch: string): string => {
 }
 const found = async () => {
   const { pairs, ...rest } = await worktreeConflicts([project])
-  expect(rest).toEqual({ skipped: 0, oldGit: false })
+  expect(rest).toEqual({ skipped: 0, oldGit: false, failed: false })
   return pairs.map((pair) => ({ trees: pair.paths.map((one) => path.basename(one)).toSorted(), files: pair.files }))
 }
 
@@ -87,6 +88,14 @@ describe('worktrees that will conflict', () => {
     git(repo, 'merge', '-q', '--ff-only', 'feat/first')
     git(second, 'merge', '-q', '-X', 'ours', 'main')
     expect(await found()).toEqual([])
+  })
+
+  it('are not ruled out when git could not compare one of the trees', async () => {
+    const stranger = tree('feat/no-common-past')
+    git(stranger, 'checkout', '-q', '--orphan', 'alone')
+    git(stranger, 'commit', '-q', '-m', 'a history of its own')
+    commit(tree('feat/first'), 'a.txt', LINES.replace('one', 'ONE'))
+    expect(await worktreeConflicts([project])).toEqual({ pairs: [], skipped: 0, oldGit: false, failed: true })
   })
 
   it('leave the repository exactly as it was', async () => {

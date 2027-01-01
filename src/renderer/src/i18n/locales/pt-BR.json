@@ -2761,6 +2761,7 @@
   "Git scalił je na próbę, razem ze zmianami bez commita, i niczego nie zmienił w Twoich folderach.": "O Git fez um merge de teste, com as mudanças sem commit, e não alterou nada nas suas pastas.",
   "Żeby sprawdzić, które drzewa wejdą w konflikt, potrzebny jest git 2.38 albo nowszy.": "Para verificar quais worktrees vão entrar em conflito é preciso git 2.38 ou mais recente.",
   "Drzew jest dużo, więc sprawdzono tylko część par.": "Há muitos worktrees, então só parte dos pares foi verificada.",
+  "Części drzew git nie zdołał porównać, więc o nich nic tu nie ma.": "O git não conseguiu comparar alguns worktrees, então eles não aparecem aqui.",
   "Żadne dwa drzewa nie wejdą ze sobą w konflikt.": "Nenhum worktree vai entrar em conflito com outro.",
   "Pokaż sesję": "Mostrar a sessão",
   "Nie udało się odczytać drzew": "Não foi possível ler os worktrees",

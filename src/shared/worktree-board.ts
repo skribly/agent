@@ -62,6 +62,7 @@ export interface WorktreeConflicts {
   pairs: WorktreeConflict[]
   skipped: number
   oldGit: boolean
+  failed: boolean
 }
 
 export type WorktreeFilter = 'all' | 'dirty' | 'merged' | 'idle'
