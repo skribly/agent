@@ -4,6 +4,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.4.0] - 2027-01-01
+
 ### Added
 
 - **Install and sign in with one click.** Clicking an agent that is missing installs it, installs Node.js or Python first when the installer needs it, and then opens the sign-in of the agent, unless you are signed in already. Nothing has to be typed in a terminal. Claude Code no longer needs Node.js: without npm it is installed with its own installer ([Getting started](.docs/how-to/getting-started.md)).
@@ -81,7 +83,6 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - `check-build.mjs` finds inline script and style blocks in an HTML file in one pass; 16,000 unclosed openers took about 0.7 s.
 - **Requirements.** The getting started guide says the app runs on macOS 13 or later. It said macOS 12; Electron 44 and later need macOS 13.
 - **Issues in the code view.** In Polish and other languages with longer words the button **Open** covered the end of the word "Issues". The three buttons go to a line of their own when they do not fit.
-- **Sessions that share a folder.** Two terminals of Claude Code or Codex started together in one folder swapped their sessions, and a terminal could take the session of a chat or a pipeline step that ran there. After a restart they resumed the other conversation instead of their own.
 - **Sessions that share a folder.** Two terminals of Claude Code or Codex started together in one folder swapped their sessions, and a terminal could take the session of a chat or a pipeline step that ran there. After a restart they resumed the other conversation instead of their own. A new Claude Code session now gets the number of its conversation at the start (`--session-id`), so the app no longer has to guess it; it looks for a new one only after `/clear`, in the terminal where it was typed, also in a session that is hours old. Codex has no such option, so there the app still looks at the files.
 - **Panes side by side.** A pane in a row of panes takes the height of the row again. One with more to show than its neighbours grew past the window and covered the tabs above it.
 - **Session history.** `.docs/how-to/session-history.md` says that text in double quotes in the search is an exact phrase, whose words have to appear together and in order, with any run of spaces between them.
