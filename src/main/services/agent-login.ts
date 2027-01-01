@@ -1,9 +1,9 @@
 /*
  * The sign-in of the agents: the command that opens it and a check whether the person is signed in already, so an
- * install can go straight on to the sign-in and skip it when it is not needed. Claude Code, Codex and Cursor are asked
- * with their own status command. Grok Build and Gemini CLI are only checked for the file their sign-in leaves; the file
- * is never read. When it is not known, the answer is false and the sign-in opens. Gemini CLI and Antigravity CLI have no
- * sign-in command: they ask in their own screen, which stays open until the person is done (stays).
+ * install can go straight on to the sign-in and skip it when it is not needed. Claude Code, Codex, Cursor and
+ * Antigravity CLI are asked with their own status command. Grok Build and Gemini CLI are only checked for the file their
+ * sign-in leaves; the file is never read. When it is not known, the answer is false and the sign-in opens. Gemini CLI has
+ * no sign-in command: it asks in its own screen, which stays open until the person is done (stays).
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -36,7 +36,7 @@ export const AGENT_LOGIN: Partial<Record<AgentId, AgentLogin>> = {
     command: 'grok login',
     file: () => path.join(process.env.GROK_HOME || inHome('.grok'), 'auth.json')
   },
-  antigravity: { command: 'agy', stays: true }
+  antigravity: { command: 'agy login', status: ['login', '--status'] }
 }
 
 export async function signedIn(id: AgentId): Promise<boolean> {

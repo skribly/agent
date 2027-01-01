@@ -28,12 +28,14 @@ const answer = (code: number, stdout = '') => {
 describe('signedIn', () => {
   afterEach(() => vi.unstubAllEnvs())
 
-  it('asks Claude Code and Codex by the exit code', async () => {
+  it('asks Claude Code, Codex and Antigravity by the exit code', async () => {
     answer(0)
     expect(await signedIn('claude')).toBe(true)
     expect(await signedIn('codex')).toBe(true)
+    expect(await signedIn('antigravity')).toBe(true)
     answer(1)
     expect(await signedIn('claude')).toBe(false)
+    expect(await signedIn('antigravity')).toBe(false)
   })
 
   it('reads the answer of Cursor, which ends with 0 either way', async () => {
@@ -53,7 +55,7 @@ describe('signedIn', () => {
   })
 
   it('opens the sign-in when it cannot be known', async () => {
-    expect(await signedIn('antigravity')).toBe(false)
+    expect(await signedIn('opencode')).toBe(false)
   })
 })
 

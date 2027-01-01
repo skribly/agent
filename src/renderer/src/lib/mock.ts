@@ -10191,7 +10191,7 @@ function mockInstallPlan(id: string): InstallPlan {
     'login:cursor': 'cursor-agent login',
     'login:gemini': 'gemini',
     'login:grok': 'grok login',
-    'login:antigravity': 'agy',
+    'login:antigravity': 'agy login',
     'login:gh': 'gh auth login --web',
     'login:glab': 'glab auth login'
   }
@@ -10201,7 +10201,7 @@ function mockInstallPlan(id: string): InstallPlan {
       name: `Logowanie: ${AGENTS.find((a) => a.id === id.slice(6))?.name ?? id.slice(6)}`,
       command: login[id],
       interactive: true,
-      ...(id === 'login:gemini' || id === 'login:antigravity' ? { stays: true } : {})
+      ...(id === 'login:gemini' ? { stays: true } : {})
     }
   const agent = AGENTS.find((a) => a.id === id)
   if (agent)
