@@ -4,6 +4,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.4.0] - 2027-01-01
+
 ### Added
 
 - **Install and sign in with one click.** Clicking an agent that is missing installs it, installs Node.js or Python first when the installer needs it, and then opens the sign-in of the agent, unless you are signed in already. Nothing has to be typed in a terminal. Claude Code no longer needs Node.js: without npm it is installed with its own installer ([Getting started](.docs/how-to/getting-started.md)).
@@ -81,12 +83,14 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - `check-build.mjs` finds inline script and style blocks in an HTML file in one pass; 16,000 unclosed openers took about 0.7 s.
 - **Requirements.** The getting started guide says the app runs on macOS 13 or later. It said macOS 12; Electron 44 and later need macOS 13.
 - **Issues in the code view.** In Polish and other languages with longer words the button **Open** covered the end of the word "Issues". The three buttons go to a line of their own when they do not fit.
-- **Sessions that share a folder.** Two terminals of Claude Code or Codex started together in one folder swapped their sessions, and a terminal could take the session of a chat or a pipeline step that ran there. After a restart they resumed the other conversation instead of their own.
 - **Sessions that share a folder.** Two terminals of Claude Code or Codex started together in one folder swapped their sessions, and a terminal could take the session of a chat or a pipeline step that ran there. After a restart they resumed the other conversation instead of their own. A new Claude Code session now gets the number of its conversation at the start (`--session-id`), so the app no longer has to guess it; it looks for a new one only after `/clear`, in the terminal where it was typed, also in a session that is hours old. Codex has no such option, so there the app still looks at the files.
 - **Panes side by side.** A pane in a row of panes takes the height of the row again. One with more to show than its neighbours grew past the window and covered the tabs above it.
 - **Session history.** `.docs/how-to/session-history.md` says that text in double quotes in the search is an exact phrase, whose words have to appear together and in order, with any run of spaces between them.
 - **How-to guides: shortcuts and labels.** `.docs/how-to/claude-integration.md` and `.docs/how-to/workspaces.md` no longer give the Plugins & MCP view the shortcut `⌘9`: `⌘9` opens Docker, and Plugins & MCP has no number shortcut. The guides also name buttons and settings as the English interface does: **Save and test**, **Fetch the repository**, **Status**, **Agents can see it**, **Fix with an agent**, **To the running**, **Commit template**, **Ask the agent…**, **Add a note**, **Add a note to the selection**, **All + commit**, **Write this entry** and **Delete**.
 - **Import and export how-to: OpenCode commands.** `.docs/how-to/import-export.md` lists both folders the import reads OpenCode commands from, `~/.config/opencode/command/*.md` and `~/.config/opencode/commands/*.md`. It listed only `command`.
+- **No word about a new version.** The status bar says when a check for updates failed, and when only the download failed it leads to the page of the new version; before, both were said only in the settings. A window opened again from the tray shows the version that waits, and the app checks again when you come back to it after half an hour. This is how Windows could stay silent while a new version was out.
+- **A finished build shown as not built.** In **Deeper changes** a build that had just ended could stay **Not built** until the next action, when git answered late.
+- **Conflicts between worktrees on Windows.** The Worktrees view could not remove its temporary folder on Windows, lost the result and said that git could not compare the trees.
 - **Updates of the portable Windows build.** The portable build, also the one installed with Scoop, downloaded the normal installer when a new version came out and ran it when the app closed, so a second copy of the app appeared beside the old one. It now downloads and installs nothing: the status bar says that a new version is out, and **Settings → Updates** shows `scoop update skribly-agent` for a copy kept by Scoop and the page of the release for any other.
 - The file search query is read in one pass: 100 KB of blanks inside it took about 9 s.
 - **Text at the edge of a terminal.** The text of a terminal keeps a distance from the edges of its panel. The app had such a distance written down in a way the browser cannot read, so the letters touched the frame. The dot beside a line with a note in a diff sits in the middle of its column for the same reason.

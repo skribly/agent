@@ -5174,6 +5174,8 @@
   "Usunąć sesję „{0}”?": "Delete the session “{0}”?",
   "Usuń sesję: {0}": "Delete session: {0}",
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "Installing {0} first, then {1} starts by itself.",
+  "Nie sprawdzono aktualizacji": "Updates not checked",
+  "Nowa wersja nie pobrała się sama ({0}). Pobierz ją z GitHuba i zainstaluj.": "The new version could not be downloaded automatically ({0}). Download it from GitHub and install it.",
   "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Asks the agent's CLI whether you are signed in: claude auth status, codex login status or cursor-agent status. The app does not see the token and makes no network call itself.",
   "Raz, po instalacji agenta z aplikacji.": "Once, after an agent is installed from the app.",
   "serwer producenta agenta, jeśli jego CLI go pyta": "the server of the agent's maker, if its CLI asks it",

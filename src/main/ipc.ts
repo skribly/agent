@@ -235,7 +235,7 @@ import {
   tasksMine,
   trackerProjects
 } from './services/trackers'
-import { isPortable, updateCheck, updateInstall } from './services/updater'
+import { isPortable, updateCheck, updateInstall, updateState } from './services/updater'
 import { i18nCache, i18nClear, i18nOnline, i18nTranslate } from './services/i18n'
 import { deleteUserLanguage, exportLanguageFile, saveUserLanguage, userLanguages } from './services/user-languages'
 import { cleanSuggestion, collectCommitContext, commitPrompt } from './services/commit-context'
@@ -1032,6 +1032,7 @@ const handlers: Api = {
   },
 
   updateCheck: async () => updateCheck(),
+  updateState: async () => updateState(),
   updateInstall: async () => updateInstall(),
   i18nTranslate: async (lang, texts) => i18nTranslate(lang, texts),
   i18nCache: async (lang) => i18nCache(lang),

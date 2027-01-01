@@ -26,7 +26,7 @@ const git = (cwd: string, ...args: string[]): string =>
   })
 
 const seed = (data: string): void => {
-  temp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'skribly-conflicts-'))
+  temp = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'skribly-conflicts-'))
   const repo = path.join(temp, 'shop')
   const first = path.join(temp, 'first')
   second = path.join(temp, 'second')
