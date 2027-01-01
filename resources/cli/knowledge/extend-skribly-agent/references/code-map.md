@@ -343,6 +343,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `merge-request.ts`: The address of the "new merge request" page of a forge, for GitHub and GitLab alike.
 - `missing-folder.ts`: Decides whether a pane starts without its working folder: a local folder that was given but no longer exists, so the pane falls back to the home folder.
 - `model-change.ts`: The small row in the chat where the model or the reasoning effort was switched: it names what changed, from which value to which.
+- `model-name.ts`: The readable name of a model id that an agent reports: claude-opus-5-6 is Opus 5.6, gpt-5.1-codex is GPT-5.1 Codex.
 - `next-prompt.ts`: Suggests the next message of a chat session, on request: the last turns go to a one-shot, read-only agent that answers with a single message the person might send next.
 - `next-waiting.ts`: Picks the next session that waits for the person, for "send and go to the next session that waits".
 - `opencode-provider.ts`: An OpenAI-compatible provider for OpenCode: the checks of what the person types and the provider entry that goes into OpenCode's own configuration.
@@ -509,9 +510,10 @@ Shared React components.
 - `ChatExport.tsx`: The button that saves a chat as a Markdown file, in the header of a chat and beside a chat read in the archive.
 - `ChatFind.tsx`: The find bar of an open chat.
 - `ChatProjectMenu.tsx`: The menu in the header of a chat that moves it to another project of the app.
-- `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
+- `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the composer's menu adds a secret by hand or attaches a stored one.
 - `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
+- `ComposerMenu.tsx`: The one menu of the chat composer for everything that is not needed for every message: each action has its name, the groups say what it works on, and a switch decides if a message steers a running turn.
 - `Confirm.tsx`: A question before something is removed: a title, one sentence and a button that stays busy until the action ends.
 - `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.
 - `CostNotice.tsx`: What a message or a pipeline will use, said before it starts.
@@ -526,6 +528,7 @@ Shared React components.
 - `FolderRepair.tsx`: The offer shown on a session whose working folder is gone: choose another folder, continue without the project, or check again once the folder is back.
 - `Formula.tsx`: One LaTeX formula, drawn by KaTeX (lib/math.ts), and the text of an agent's answer with its formulas drawn.
 - `GitGraph.tsx`: This component lays out Git commits into lanes and renders their history graph.
+- `GoalBar.tsx`: The goal of a chat above the message field: its text on one line and a menu to pause, resume, finish, change or clear it.
 - `GuestShare.tsx`: Sharing one chat thread with a guest on the local network, from the chat composer toolbar.
 - `HandOverNotice.tsx`: The dialog of store/hand-over.ts: a text on its way to an agent holds a key.
 - `HarnessStatusBar.tsx`: The work of the agents in the status bar: how many work and wait now, what today costs, and a panel with the day.

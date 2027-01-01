@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { launchApp, type Launched } from './helpers'
+import { composerMenu, launchApp, type Launched } from './helpers'
 
 let launched: Launched
 let project = ''
@@ -75,7 +75,7 @@ test.afterAll(async () => {
 
 async function openShip(page: Page) {
   if (!(await page.locator('.dock').isVisible())) await page.getByRole('button', { name: 'Agent panel' }).click()
-  await page.locator('.dock').getByRole('button', { name: 'Send for review' }).click()
+  await (await composerMenu(page)).getByRole('menuitem', { name: 'Send for review' }).click()
   const dialog = page.getByRole('dialog', { name: 'Send for review' })
   await expect(dialog).toBeVisible()
   return dialog

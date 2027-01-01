@@ -545,7 +545,7 @@ and a formula cannot hold a link, an image or a style of its own. Your own messa
 
 ### Side chat
 
-**Czat poboczny** in the composer toolbar opens a short chat in the agent panel next to the session, for a question
+**Czat poboczny** in **…** under the message field opens a short chat in the agent panel next to the session, for a question
 that should not mix into the main history. It starts in the supervised permission mode, keeps the last six user and
 agent turns of the main thread (each cut to 1200 characters) as read-only context, and sends that context with its
 first message (with every message for an agent that cannot resume a session). Nothing from the side chat goes into the

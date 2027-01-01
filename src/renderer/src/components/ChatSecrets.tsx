@@ -1,6 +1,6 @@
 /*
- * Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the key
- * button adds a secret by hand or attaches a stored one. A chip opens a dialog where the person checks the masked value,
+ * Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the
+ * composer's menu adds a secret by hand or attaches a stored one. A chip opens a dialog where the person checks the masked value,
  * changes the name, stores it or puts it back into the text. A new value stays in the memory of this window until it is
  * stored; sending or stashing the draft stores it first. A stored value never comes back from the main process, so a
  * stored secret can only be attached, taken off the chat or deleted.
@@ -12,7 +12,6 @@ import { freeName, secretName, swapReference, type DraftSecret } from '@shared/c
 import { maskKey } from '@shared/secret-text'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { TextField } from '@skribly/ui/forms'
-import { Tooltip } from '@skribly/ui/overlays'
 import { api } from '../lib/api'
 import { attempt } from '../store/app'
 import { useChats, type Chat } from '../store/chats'
@@ -21,7 +20,8 @@ import { Modal } from './ui'
 
 export interface ChatSecretsTools {
   chips: React.JSX.Element | null
-  button: React.JSX.Element
+  add: () => void
+  dialog: React.JSX.Element | null
   take: ComposerDoor['take']
   deliver: ComposerDoor['deliver']
   keep: () => Promise<void>
@@ -102,45 +102,36 @@ export function useChatSecrets(chat: Chat, setText: Dispatch<SetStateAction<stri
       </ul>
     ) : null
 
-  const button = (
-    <>
-      <Tooltip content="Dodaj sekret: agent dostanie go jako zmienną środowiskową, nie w treści wiadomości">
-        <IconButton label="Dodaj sekret" tooltip={false} size="sm" onPress={() => setDialog({})}>
-          <KeyRound size={13} />
-        </IconButton>
-      </Tooltip>
-      {dialog && (
-        <SecretDialog
-          draft={dialog.draft}
-          stored={stored}
-          attached={attached}
-          onClose={() => setDialog(undefined)}
-          onStore={async (secret) => {
-            await store(secret)
-            const { draft } = dialog
-            if (draft) {
-              release(draft)
-              setText((text) => swapReference(text, draft.name, `$${secret.name}`))
-            } else setText((text) => `${text}${text && !/\s$/.test(text) ? ' ' : ''}$${secret.name} `)
-          }}
-          onText={(draft) => {
-            release(draft)
-            setText((text) => swapReference(text, draft.name, draft.value))
-          }}
-          onAttach={(name) => {
-            attach([name])
-            setText((text) => `${text}${text && !/\s$/.test(text) ? ' ' : ''}$${name} `)
-          }}
-          onDelete={async (name) => {
-            setStored(await api.chatSecretRemove(name))
-            detach(name)
-          }}
-        />
-      )}
-    </>
-  )
+  const open = dialog ? (
+    <SecretDialog
+      draft={dialog.draft}
+      stored={stored}
+      attached={attached}
+      onClose={() => setDialog(undefined)}
+      onStore={async (secret) => {
+        await store(secret)
+        const { draft } = dialog
+        if (draft) {
+          release(draft)
+          setText((text) => swapReference(text, draft.name, `$${secret.name}`))
+        } else setText((text) => `${text}${text && !/\s$/.test(text) ? ' ' : ''}$${secret.name} `)
+      }}
+      onText={(draft) => {
+        release(draft)
+        setText((text) => swapReference(text, draft.name, draft.value))
+      }}
+      onAttach={(name) => {
+        attach([name])
+        setText((text) => `${text}${text && !/\s$/.test(text) ? ' ' : ''}$${name} `)
+      }}
+      onDelete={async (name) => {
+        setStored(await api.chatSecretRemove(name))
+        detach(name)
+      }}
+    />
+  ) : null
 
-  return { chips, button, take, deliver, keep }
+  return { chips, add: () => setDialog({}), dialog: open, take, deliver, keep }
 }
 
 interface SecretDialogProps {

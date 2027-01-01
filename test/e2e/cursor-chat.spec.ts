@@ -93,7 +93,7 @@ test('a message with several lines reaches Cursor and makes no second chat', asy
     }
   )
   const dock = page.locator('.dock')
-  const composer = dock.locator('.composer-box > textarea')
+  const composer = dock.locator('.composer-box textarea')
   const user = dock.locator('.bubble.user')
   try {
     if (!(await dock.isVisible())) await page.getByRole('button', { name: 'Agent panel' }).click()

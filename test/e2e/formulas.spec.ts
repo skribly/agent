@@ -146,7 +146,7 @@ test('a selected answer gives the source of its formulas', async () => {
 
 test('the find bar counts the text of the answer and not its drawings', async () => {
   const { page } = launched
-  await page.locator('.dock .composer-box > textarea').click()
+  await page.locator('.dock .composer-box textarea').click()
   await page.keyboard.press('ControlOrMeta+f')
   const field = page.locator('.dock').getByRole('textbox', { name: 'Find in this conversation' })
   await field.fill('frac')

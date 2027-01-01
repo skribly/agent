@@ -12,7 +12,7 @@ import { expect, test } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { launchApp, type Launched } from './helpers'
+import { composerMenu, launchApp, type Launched } from './helpers'
 
 let launched: Launched
 let project = ''
@@ -61,11 +61,13 @@ test('the side chat opens beside the main chat and keeps the main thread out of 
   const dock = page.locator('.dock')
   await expect(dock.getByText('The rounding happens twice in the list.')).toBeVisible()
 
-  await dock.getByRole('button', { name: 'Side chat' }).click()
+  const side = async () => (await composerMenu(page)).getByRole('menuitem', { name: 'Side chat' })
+  await (await side()).click()
   await expect(dock.locator('.tool-line')).toHaveCount(1)
   await expect(dock.locator('.tool-line')).toContainText('Side chat on “Stop times”')
   await expect(dock.getByText('The rounding happens twice in the list.')).toBeHidden()
-  await expect(dock.getByRole('button', { name: 'Side chat' })).toHaveCount(0)
+  await expect(await side()).toHaveCount(0)
+  await page.keyboard.press('Escape')
 
   const results = await new AxeBuilder({ page })
     .include('.dock')
@@ -82,7 +84,8 @@ test('the side chat opens beside the main chat and keeps the main thread out of 
     .locator('.tb-row')
     .click()
   await expect(dock.getByText('The rounding happens twice in the list.')).toBeVisible()
-  await expect(dock.getByRole('button', { name: 'Side chat' })).toBeVisible()
+  await expect(await side()).toBeVisible()
+  await page.keyboard.press('Escape')
 })
 
 test('the text of a chat in the agent panel can be selected with the mouse', async () => {

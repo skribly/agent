@@ -152,7 +152,7 @@ they do not open again after a restart. Chats of the agent panel cannot be opene
 
 ## Stash a draft
 
-1. With text or attachments in the chat composer, press **Stash draft** in the composer toolbar or `⌘S` (`Ctrl+S`).
+1. With text or attachments in the chat composer, choose **Stash draft** in **…** (**More actions**) under the message field or press `⌘S` (`Ctrl+S`).
 2. To bring a draft back, press `⌘S` with the composer empty (the newest draft returns), or open the list of stashed
    drafts and pick one.
 
@@ -168,7 +168,7 @@ An API key in a message ends up in the agent's history and in the saved chat. Th
    and a prompt put back by a rewind. A key you type yourself stays as typed.
 2. Press the chip to check the masked value and change the name, then **Store and attach**. **Leave it in the text**
    puts the key back when it was not a secret. Sending or stashing the draft stores new chips by itself.
-3. The key button in the composer toolbar adds a secret by hand, attaches one stored earlier, or deletes it.
+3. **Add a secret** in **…** (**More actions**) under the message field adds a secret by hand, attaches one stored earlier, or deletes it.
 
 The value goes to the password store of the system and stays out of the window after that. Every message of the chat
 starts the agent with its attached secrets as environment variables, so it can run
@@ -209,9 +209,16 @@ then are lost, so commit or stash anything you want to keep first.
 **Open a copy of this chat** in the same menu opens a second chat with a copy of the conversation up to that message. The first
 chat stays as it is, and closing the copy does not change it.
 
+## The bar under the message field
+
+One row holds what every message needs: attach, the model, the permission mode and send. Everything else is in **…**
+(**More actions**), sorted by what it works on: the message, the conversation, the project. **Steer mid-turn** is there
+too. The model menu shows the version the agent reports, sets the effort on a scale of five bars, and **Another model…**
+opens a field for a full model name.
+
 ## Keep a goal on a session
 
-**Set a goal** above the composer and write the target once. An active goal is sent with every turn until you mark it
+Choose **Set a goal** in **…** (**More actions**) under the message field and write the target once. The goal stands above the field, with a menu of its own. An active goal is sent with every turn until you mark it
 **Goal met**, pause it (**Goal paused**) or clear it.
 
 ## Compact a large context
@@ -258,7 +265,7 @@ that shows it on its screen.
 
 ## Watch a pull request
 
-1. In a chat with a project, press **Watch PR** in the composer toolbar.
+1. In a chat with a project, choose **Watch PR** in **…** (**More actions**) under the message field.
 2. Enter the pull request number or its link.
 
 The chat gets a line each time the pull request changes. The app asks `gh` every 30 seconds, only while one of its
@@ -318,10 +325,10 @@ start of the app and stops when the app quits. It uses no Skribly cloud relay. T
 
 ## Share a thread with a guest, locally
 
-The share button in the chat composer toolbar (**Udostępnij gościowi**) starts a guest link for that one chat thread.
+**Udostępnij gościowi** in **…** (**More actions**) under the message field starts a guest link for that one chat thread.
 If the remote view is off, the share runs the same local-network server on its own (the same private addresses, peer
 check and limits), but it does not turn the remote view on: the remote-view links do not exist until you turn the view
-on in Settings, so that server answers only the guest links. The button shows the links (one per address of the local
+on in Settings, so that server answers only the guest links. The chat shows the links (one per address of the local
 network), a copy button and **Zakończ udostępnianie**. A guest link is `http://<lan-ip>:<port>/guest/<64-hex token>` and
 has its own token, different from the remote-view links: it shows only that thread, never the list of chats and panes,
 and it cannot send to the agent or answer an approval. The guest sees the whole thread, tool output included, so share
