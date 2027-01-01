@@ -761,6 +761,7 @@
   "Tej sesji już nie ma": "This session is gone",
   "Tego pliku nie ma już wśród zmian.": "This file is no longer among the changes.",
   "Nowa sesja: {0}": "New session: {0}",
+  "Tę kopię aktualizuje Microsoft Store.": "Microsoft Store updates this copy.",
   "Tę kopię aktualizuje Scoop. Zamknij aplikację i wpisz w PowerShellu to polecenie:": "Scoop updates this copy. Close the app and type this command in PowerShell:",
   "Wersja przenośna nie podmienia się sama. Pobierz nowy plik Skribly-Portable i zastąp nim obecny.": "The portable version does not replace itself. Download the new Skribly-Portable file and put it in place of the current one.",
   "Wersja przenośna nie podmienia się sama. Aplikacja mówi, gdy na GitHub Releases jest nowa.": "The portable version does not replace itself. The app tells you when GitHub Releases has a new one.",

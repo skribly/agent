@@ -761,6 +761,7 @@
   "Tej sesji już nie ma": "该会话已不存在",
   "Tego pliku nie ma już wśród zmian.": "该文件已不在更改之中。",
   "Nowa sesja: {0}": "新会话：{0}",
+  "Tę kopię aktualizuje Microsoft Store.": "此副本由 Microsoft Store 更新。",
   "Tę kopię aktualizuje Scoop. Zamknij aplikację i wpisz w PowerShellu to polecenie:": "此副本由 Scoop 更新。请关闭应用，然后在 PowerShell 中输入以下命令：",
   "Wersja przenośna nie podmienia się sama. Pobierz nowy plik Skribly-Portable i zastąp nim obecny.": "便携版不会自行替换。请下载新的 Skribly-Portable 文件，并用它替换当前文件。",
   "Wersja przenośna nie podmienia się sama. Aplikacja mówi, gdy na GitHub Releases jest nowa.": "便携版不会自行替换。GitHub Releases 有新版本时，应用会告诉你。",

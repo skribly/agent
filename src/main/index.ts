@@ -251,7 +251,7 @@ function startApp(): void {
 
   app.on('session-created', (created) => secureSession(created, appUrl))
 
-  if (!isForkBuild()) {
+  if (!isForkBuild() && !process.windowsStore) {
     app.setAsDefaultProtocolClient('skribly')
     app.setAsDefaultProtocolClient(LEGACY_PROTOCOL)
   }

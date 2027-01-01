@@ -761,6 +761,7 @@
   "Tej sesji już nie ma": "Esta sesión ya no existe",
   "Tego pliku nie ma już wśród zmian.": "Este archivo ya no está entre los cambios.",
   "Nowa sesja: {0}": "Nueva sesión: {0}",
+  "Tę kopię aktualizuje Microsoft Store.": "Microsoft Store actualiza esta copia.",
   "Tę kopię aktualizuje Scoop. Zamknij aplikację i wpisz w PowerShellu to polecenie:": "Scoop actualiza esta copia. Cierra la aplicación y escribe este comando en PowerShell:",
   "Wersja przenośna nie podmienia się sama. Pobierz nowy plik Skribly-Portable i zastąp nim obecny.": "La versión portátil no se reemplaza sola. Descarga el nuevo archivo Skribly-Portable y ponlo en lugar del actual.",
   "Wersja przenośna nie podmienia się sama. Aplikacja mówi, gdy na GitHub Releases jest nowa.": "La versión portátil no se reemplaza sola. La aplicación avisa cuando hay una nueva en GitHub Releases.",
