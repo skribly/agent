@@ -3,7 +3,8 @@
  * writes down its arguments and answers as JSON, so no account is needed. On Windows it is laid out as the Cursor CLI: a
  * cursor-agent.cmd that would go through PowerShell, beside a `versions` folder with a node.exe and an index.js. A prompt
  * with several lines and with characters that cmd.exe reads as commands arrives whole, one message makes one chat, and a
- * second chat comes only from the menu of a message. A message also opens a settled chat again.
+ * second chat comes only from the menu of a message. A message also opens a settled chat again, and the long path of a tool
+ * does not make the chat scroll sideways.
  * Run: npm run build, then npm run test:e2e -- cursor-chat
  */
 
@@ -18,6 +19,8 @@ const fs = require('node:fs')
 const args = process.argv.slice(2)
 if (args[0] === '-p') {
   fs.appendFileSync(${JSON.stringify(calls)}, JSON.stringify(args) + '\\n')
+  const readToolCall = { args: { path: 'C:/work/' + 'folder/'.repeat(40) } }
+  console.log(JSON.stringify({ type: 'tool_call', subtype: 'started', tool_call: { readToolCall } }))
   console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'It works.' }] } }))
   console.log(JSON.stringify({ type: 'result', session_id: 'talk-1' }))
 } else console.log('2026.11.30')
