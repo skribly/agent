@@ -101,16 +101,17 @@ export async function saveAccount(input: TrackerAccountInput): Promise<TrackerAc
   const all = readJson<TrackerAccount[]>('trackers', [])
   const id = input.id || randomUUID()
   const defaults: Record<string, string> = {
-    skribly: 'http://localhost:8100',
+    skribly: 'https://tracker.skribly.pl',
     github: 'https://api.github.com',
     linear: 'https://api.linear.app',
     gitlab: 'https://gitlab.com'
   }
+  const kind = currentKind(input.kind)
   const account: TrackerAccount = {
     id,
-    kind: currentKind(input.kind),
+    kind,
     name: input.name || input.kind,
-    url: withoutFinalSlashes(input.url || (Object.hasOwn(defaults, input.kind) ? defaults[input.kind] : '')),
+    url: withoutFinalSlashes(input.url || (Object.hasOwn(defaults, kind) ? defaults[kind] : '')),
     user: input.user,
     hasSecret: false,
     ...(input.scope?.length ? { scope: input.scope.map((x) => withoutOuterSlashes(x.trim())).filter(Boolean) } : {})

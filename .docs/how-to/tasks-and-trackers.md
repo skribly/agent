@@ -1,6 +1,6 @@
 # Tasks and trackers
 
-The **Tasks** view collects tasks assigned to you from Jira, Redmine, GitHub, GitLab and Linear. "Start with an agent"
+The **Tasks** view collects tasks assigned to you from Skribly Tracker, Jira, Redmine, GitHub, GitLab and Linear. "Start with an agent"
 saves the task content to a file, creates a branch and starts an agent with a ready prompt, so the agent doesn't
 spend tokens fetching the ticket.
 
@@ -22,6 +22,7 @@ old one. Deleting an account also deletes its encrypted key. Task files in proje
 
 | Tracker                       | Address                                                                           | Token                                                          | Permissions                                                                       | Task key            |
 | ----------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------- |
+| **Skribly Tracker**           | empty = `https://tracker.skribly.pl`, or the address of your own instance         | Skribly Tracker → Profile → API tokens → Create token          | read and write                                                                    | `SKR-12`            |
 | **Jira Cloud**                | `https://company.atlassian.net` + **account e-mail**                              | id.atlassian.com → Security → API tokens → Create API token    | read issues in the projects you can see                                           | `PROJ-123`          |
 | **Jira Server / Data Center** | server address, **e-mail empty**                                                  | Profile → Personal Access Tokens                               | as above                                                                          | `PROJ-123`          |
 | **Redmine**                   | home page address (without `/issues`)                                             | My account → API access key → Show                             | the REST API must be enabled by an administrator: Administration → Settings → API | `2047` (or `#2047`) |

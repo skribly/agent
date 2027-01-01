@@ -57,6 +57,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Skribly Tracker can be connected.** The window of a new tracker said that Skribly Tracker was still on its way and pointed at an address on your own computer. An empty address now means tracker.skribly.pl, and **Open tokens page** opens the tokens of your profile there. An account saved earlier keeps its address.
 - **A spinner that can be seen in a button.** While skills were being installed or downloaded, the spinner had the colour of the button it stood on. In every button it now has the colour of the button's text.
 - **Cost on the dashboard without consent.** The cost of today and of this month, and the notices of the budgets, read the session files of an agent before you allowed reading its history. They now read only the agents you allowed, and they are worked out again after midnight. Without any consent the card on Home shows a dash instead of $0.00.
 - `check-standard.mjs` reads a centred logo block at the start of the README in one pass; a block of 160 KB that never closes took about 4 s.

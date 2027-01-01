@@ -1911,7 +1911,7 @@
   "Instaluję…": "Installing…",
   "Przeczytaj załączone pliki.": "Read the attached files.",
   "Skribly Tracker": "Skribly Tracker",
-  "Skribly Tracker jest w drodze, a wersja hostowana będzie pod adresem tracker.skribly.pl. Do tego czasu połącz Jira, GitHub, GitLab, Linear albo Redmine.": "Skribly Tracker is coming soon, and the hosted version will be at tracker.skribly.pl. Until then, connect Jira, GitHub, GitLab, Linear or Redmine.",
+  "Zostaw puste, aby połączyć tracker.skribly.pl. Własną instalację Skribly Tracker wpisz pełnym adresem.": "Leave it empty to connect tracker.skribly.pl. For your own Skribly Tracker, enter its full address.",
   "Skribly Tracker → Profil → Tokeny API → Utwórz token (odczyt i zapis). Token pokazuje się raz.": "Skribly Tracker → Profile → API tokens → Create token (read and write). The token is shown once.",
   "Podaj tytuł zadania.": "Enter a task title.",
   "Wybierz projekt, repozytorium albo zespół.": "Choose a project, a repository or a team.",
