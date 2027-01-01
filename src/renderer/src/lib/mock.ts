@@ -9290,6 +9290,9 @@ export const mockApi: Api = {
     await tick(400, 800)
     return { status: 'none', version: APP_VERSION, message: 'Masz najnowszą wersję.' }
   },
+  async updateState() {
+    return { status: 'idle' }
+  },
   async updateInstall() {},
 
   async i18nTranslate(lang, texts) {

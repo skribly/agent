@@ -1722,6 +1722,7 @@ export interface Api {
   browserPick(contentsId: number, request: PickRequest): Promise<PageMark | undefined>
 
   updateCheck(): Promise<UpdateState>
+  updateState(): Promise<UpdateState>
   updateInstall(): Promise<void>
 
   i18nTranslate(lang: string, texts: string[]): Promise<Record<string, string>>

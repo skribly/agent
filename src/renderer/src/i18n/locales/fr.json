@@ -5178,6 +5178,8 @@
   "Usunąć sesję „{0}”?": "Supprimer la session « {0} » ?",
   "Usuń sesję: {0}": "Supprimer la session : {0}",
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "J’installe d’abord {0}, puis {1} démarre tout seul.",
+  "Nie sprawdzono aktualizacji": "Mises à jour non vérifiées",
+  "Nowa wersja nie pobrała się sama ({0}). Pobierz ją z GitHuba i zainstaluj.": "La nouvelle version n’a pas pu être téléchargée automatiquement ({0}). Téléchargez-la depuis GitHub et installez-la.",
   "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Demande au CLI de l’agent si tu es connecté : claude auth status, codex login status ou cursor-agent status. L’application ne voit pas le jeton et ne se connecte pas elle-même au réseau.",
   "Raz, po instalacji agenta z aplikacji.": "Une fois, après l’installation d’un agent depuis l’application.",
   "serwer producenta agenta, jeśli jego CLI go pyta": "le serveur de l’éditeur de l’agent, si son CLI l’interroge",

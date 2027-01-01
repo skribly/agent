@@ -5178,6 +5178,8 @@
   "Usunąć sesję „{0}”?": "Smazat relaci „{0}“?",
   "Usuń sesję: {0}": "Smazat relaci: {0}",
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "Nejdřív instaluji {0}, potom se samo spustí: {1}.",
+  "Nie sprawdzono aktualizacji": "Aktualizace nezkontrolovány",
+  "Nowa wersja nie pobrała się sama ({0}). Pobierz ją z GitHuba i zainstaluj.": "Novou verzi se nepodařilo stáhnout automaticky ({0}). Stáhněte ji z GitHubu a nainstalujte.",
   "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Ptá se CLI agenta, jestli jsi přihlášen: claude auth status, codex login status nebo cursor-agent status. Aplikace token nevidí a sama se k síti nepřipojuje.",
   "Raz, po instalacji agenta z aplikacji.": "Jednou, po instalaci agenta z aplikace.",
   "serwer producenta agenta, jeśli jego CLI go pyta": "server výrobce agenta, pokud se ho jeho CLI ptá",

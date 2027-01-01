@@ -178,7 +178,7 @@ test('the chat goes on in a chosen folder and then without a project', async () 
   await offer(page, 'chat-pane').getByRole('button', { name: 'Choose another folder…' }).click()
   await expect(offer(page, 'chat-pane')).toHaveCount(0)
   await expect(pane(page, 'chat-pane').getByText('Release notes is ready.')).toBeVisible()
-  await expect(page.locator('.ws-row.active')).toHaveAttribute('title', at('site'))
+  await expect(page.locator('.ws-row.active')).toHaveAttribute('title', at('site').replaceAll('\\', '/'))
 
   fs.renameSync(at('site'), at('site-away'))
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))

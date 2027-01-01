@@ -6,7 +6,8 @@
  * of the same name are merged on trial with `git merge-tree --write-tree` (git 2.38 or newer), which touches no
  * branch, no index and no working folder. Changes without a commit take part through a commit made only for the trial
  * from a copy of the index. The copy keeps the time of the index, by which git notices a file saved in the same second.
- * New objects go to a temporary folder that is removed at the end, so nothing is left in the repository.
+ * New objects go to a temporary folder that is removed at the end, so nothing is left in the repository. Git makes its
+ * objects read-only, and fs.rmSync of Electron refuses to remove such a file on Windows, so removeTree does it.
  *
  * A pair that git cannot compare is left out, and so is a tree or a project it cannot read: `failed` says that there was
  * one, so nobody is told that nothing will conflict. Each project gets at most MAX_PAIRS trials; the number of pairs over
@@ -18,6 +19,7 @@ import path from 'node:path'
 import type { Project, Worktree } from '@shared/types'
 import type { WorktreeConflict, WorktreeConflicts } from '@shared/worktree-board'
 import { run, type RunResult } from '../env'
+import { removeTree } from './agent-fork'
 import { git } from './git'
 import { listTrees, mainRef, pool, uniqueTrees } from './worktree-board'
 
@@ -148,7 +150,7 @@ async function conflictsOf(project: Project, trees: Worktree[]): Promise<Worktre
       failed: unread || results.some((one) => !one || ![0, 1, USAGE_ERROR].includes(one.code))
     }
   } finally {
-    fs.rmSync(temp, { recursive: true, force: true, maxRetries: 3 })
+    removeTree(temp)
   }
 }
 

@@ -5178,6 +5178,8 @@
   "Usunąć sesję „{0}”?": "Видалити сесію «{0}»?",
   "Usuń sesję: {0}": "Видалити сесію: {0}",
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "Спочатку встановлюю {0}, потім саме почнеться: {1}.",
+  "Nie sprawdzono aktualizacji": "Оновлення не перевірено",
+  "Nowa wersja nie pobrała się sama ({0}). Pobierz ją z GitHuba i zainstaluj.": "Не вдалося завантажити нову версію автоматично ({0}). Завантажте її з GitHub і встановіть.",
   "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Питає CLI агента, чи ти увійшов: claude auth status, codex login status або cursor-agent status. Застосунок не бачить токена і сам не звертається до мережі.",
   "Raz, po instalacji agenta z aplikacji.": "Один раз, після встановлення агента із застосунку.",
   "serwer producenta agenta, jeśli jego CLI go pyta": "сервер виробника агента, якщо його CLI до нього звертається",

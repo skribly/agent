@@ -3,6 +3,7 @@
  * agent would (the file of --mcp-config, or OPENCODE_CONFIG_CONTENT), starts it by its command and, as Codex does,
  * without the display of the desktop, asks it for its tools and adds one line with its own name, the folder, the names
  * of the tools and what the server said on stderr to FAKE_AGENT_LOG. No server, or one that ends: no tools.
+ * An empty line, which Electron prints first on Windows, is passed over, as the agents do.
  */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -36,6 +37,7 @@ server.on('close', () => done([]))
 server.stdin.on('error', () => undefined)
 const send = (message) => server.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`)
 readline.createInterface({ input: server.stdout }).on('line', (line) => {
+  if (!line.trim()) return
   const { id, result } = JSON.parse(line)
   if (id === 1) send({ id: 2, method: 'tools/list' })
   if (id === 2) done(result.tools.map((tool) => tool.name))

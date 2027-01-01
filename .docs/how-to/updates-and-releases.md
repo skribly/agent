@@ -30,15 +30,19 @@ a newer full release comes out; `1.1.0-beta.2` is older than `1.1.0`.
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 8 s after startup     | first check (only in a built app and with **Update automatically** enabled)                                                                      |
 | every 4 hours         | another check                                                                                                                                    |
+| back in the app       | another check when the last one is older than half an hour                                                                                       |
 | new version available | background download; status bar: "Downloading <version> N%"                                                                                      |
 | downloaded            | status bar: "Version <version> ready — restart"; clicking it installs and restarts. Without a click, the update is installed when the app quits. |
-| a signature error     | on Windows or Linux an update refused for its signature turns into a **Download** link to the latest release                                     |
-| error                 | message in **Settings → Updates**                                                                                                                |
+| the download fails    | status bar: **New version available**, which opens the page of the release; **Settings → Updates** gives the reason                              |
+| the check fails       | status bar: **Updates not checked**, which opens **Settings → Updates** with the reason                                                          |
 
 **Settings → Updates** shows the version, OS and architecture, a **Check for updates** button, download progress, the
 **Update automatically** toggle (check at startup and every 4 hours), the **Test releases (beta)** toggle and the data
 directory. **Settings → About and authors** names the channel. In a development build
 (`npm run dev`) the check returns "Development version — updates work in the built app".
+
+A window that opens later, for example from the tray, shows the same state. Versions up to 1.3.1 forgot it with the
+window and said nothing in the status bar when a check failed.
 
 The **portable build of Windows** (`Skribly-Portable-<version>-x64.exe`, also what Scoop installs) never downloads or
 runs an installer, because the feed holds only the NSIS one and that would put a second copy on the computer. It checks

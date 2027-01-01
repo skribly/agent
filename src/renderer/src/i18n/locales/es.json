@@ -5178,6 +5178,8 @@
   "Usunąć sesję „{0}”?": "¿Eliminar la sesión «{0}»?",
   "Usuń sesję: {0}": "Eliminar sesión: {0}",
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "Primero instalo {0}; después {1} empieza solo.",
+  "Nie sprawdzono aktualizacji": "Actualizaciones sin comprobar",
+  "Nowa wersja nie pobrała się sama ({0}). Pobierz ją z GitHuba i zainstaluj.": "No se pudo descargar la nueva versión automáticamente ({0}). Descárgala de GitHub e instálala.",
   "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Pregunta a la CLI del agente si has iniciado sesión: claude auth status, codex login status o cursor-agent status. La aplicación no ve el token ni se conecta por sí misma a la red.",
   "Raz, po instalacji agenta z aplikacji.": "Una vez, después de instalar un agente desde la aplicación.",
   "serwer producenta agenta, jeśli jego CLI go pyta": "el servidor del fabricante del agente, si su CLI lo consulta",
