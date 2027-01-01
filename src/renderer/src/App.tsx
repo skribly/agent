@@ -45,6 +45,7 @@ import { HelpMenu, ThemeToggle, THEME_MODES, useThemeMode } from './components/T
 import { TitleLimits } from './components/PlanLimits'
 import { HandOverNotice } from './components/HandOverNotice'
 import { InstallHost } from './components/Install'
+import { openSettingsSection } from './lib/settings-section'
 import { formatShortcut, inTextField } from './lib/shortcuts'
 import { Spinner } from './components/ui'
 import { DockerStatus } from './components/DockerStatus'
@@ -233,13 +234,18 @@ function StatusBar() {
         </span>
       )}
       {update.status === 'manual' && releaseUrl && (
-        <span
+        <button
+          type="button"
           className="item clickable"
           style={{ color: 'var(--accent)' }}
-          onClick={() => void api.openExternal(releaseUrl)}
+          onClick={() =>
+            update.command
+              ? openSettingsSection('updates', useApp.getState().setView)
+              : void api.openExternal(releaseUrl)
+          }
         >
           <Download size={13} /> Nowa wersja do pobrania
-        </span>
+        </button>
       )}
       <button
         className="status-pill"
