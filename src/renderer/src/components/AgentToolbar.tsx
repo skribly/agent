@@ -3,7 +3,8 @@
  * It provides command, model, plugin, remote control, and session status controls.
  *
  * One toolbox per agent and folder; refresh asks the agent again, for example after installing a plugin or
- * adding a command file. Popups are anchored to their button and close on Escape or a click outside. Files
+ * adding a command file. Popups are anchored to their button and close on Escape or a click outside;
+ * the button's hint stays away until the pointer or the focus comes back. Files
  * dropped from the system give local paths, or an empty list in the browser demo. A popup button that shows a value
  * (the agent, the model) is named by its purpose and that value, so its visible text is part of its accessible name.
  * ContextStat warns when the session is at or above the compact threshold, or 80% of a known context window.
@@ -107,14 +108,23 @@ export function Popover({
   active?: boolean
 }) {
   const name = shown ? `${tr(label)}: ${shown}` : label
+  const [hint, setHint] = useState(true)
   return (
     <KitPopover
       label={label}
+      onOpenChange={() => setHint(false)}
       placement="top start"
       className="tb-popover"
       trigger={
-        <Tooltip content={label}>
-          <Button variant="ghost" size="sm" className={active ? 'tb-active' : undefined} aria-label={name}>
+        <Tooltip content={label} isDisabled={!hint}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={active ? 'tb-active' : undefined}
+            aria-label={name}
+            onHoverStart={() => setHint(true)}
+            onBlur={() => setHint(true)}
+          >
             {button}
           </Button>
         </Tooltip>

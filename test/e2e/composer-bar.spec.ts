@@ -122,3 +122,22 @@ test('the effort is a scale, and axe finds nothing in the open menu', async () =
   expect(results.violations.map((v) => v.id)).toEqual([])
   await page.keyboard.press('Escape')
 })
+
+test('the hint of a button does not stay after its popover is closed with Escape', async () => {
+  const { page } = launched
+  const button = page.locator('.dock').getByRole('button', { name: 'Conversations in this project' })
+  await page.mouse.move(5, 300)
+  await button.hover()
+  await expect(page.getByRole('tooltip')).toBeVisible()
+  await button.click()
+  await expect(page.locator('.tb-popover')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.tb-popover')).toHaveCount(0)
+  await page.waitForTimeout(900)
+  await expect(page.getByRole('tooltip')).toHaveCount(0)
+  await page.mouse.move(5, 300)
+  await page.mouse.move(8, 300)
+  await button.hover()
+  await expect(page.getByRole('tooltip')).toBeVisible()
+  await page.mouse.move(5, 300)
+})
