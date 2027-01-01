@@ -3326,6 +3326,10 @@ button .spinner {
   width: 14px;
   height: 14px;
 }
+button .spinner {
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+}
 
 [data-theme='contrast'] ::placeholder {
   color: var(--muted);
