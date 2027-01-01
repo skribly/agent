@@ -7,6 +7,7 @@
 import {
   Archive,
   Bot,
+  CircleStop,
   FolderOpen,
   Inbox,
   Languages,
@@ -190,6 +191,13 @@ export function Palette() {
         label: 'Nowy terminal',
         icon: Bot,
         run: () => state.set({ view: 'agents', pendingAgent: 'shell' })
+      },
+      {
+        id: 'act:stop-agents',
+        group: 'Akcje',
+        label: 'Zatrzymaj wszystkich agentów',
+        icon: CircleStop,
+        run: () => state.set({ stopAgentsOpen: true })
       },
       {
         id: 'act:audit',

@@ -364,6 +364,49 @@ body {
   flex-direction: column;
   gap: 8px;
 }
+.work-day-stop {
+  align-self: flex-start;
+}
+.stop-agents {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.stop-agents p,
+.stop-agents ul {
+  margin: 0;
+  padding: 0;
+}
+.stop-agents ul {
+  display: flex;
+  flex-direction: column;
+  max-height: 40vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  list-style: none;
+}
+.stop-agents li {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 16px;
+}
+.stop-agents li + li {
+  border-top: 1px solid var(--border);
+}
+.stop-agents li > .muted {
+  flex: none;
+  max-width: 40%;
+}
+.stop-agents-runs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
 .work-day-question.work-day-question {
   max-width: 100%;
   height: auto;

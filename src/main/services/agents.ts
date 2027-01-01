@@ -32,7 +32,10 @@ interface AgentSpec {
   modelCommand?: 'argument' | 'picker'
   effortArgs?: (level: string) => string[]
   remoteArgs?: string[]
+  stopKey?: string
 }
+
+const CTRL_C = '\u0003'
 
 export const AGENTS: AgentSpec[] = [
   {
@@ -88,6 +91,7 @@ export const AGENTS: AgentSpec[] = [
     vendor: 'Anysphere',
     command: 'cursor-agent',
     color: '#7C8CF8',
+    stopKey: CTRL_C,
     headless: true,
     json: true,
     install: 'curl https://cursor.com/install -fsS | bash',
@@ -156,6 +160,7 @@ export const AGENTS: AgentSpec[] = [
     vendor: 'Aider',
     command: 'aider',
     color: '#14B8A6',
+    stopKey: CTRL_C,
     headless: true,
     json: false,
     install: 'python -m pip install aider-install && aider-install',
@@ -213,6 +218,7 @@ export const AGENTS: AgentSpec[] = [
     vendor: 'Block',
     command: 'goose',
     color: '#A3A3A3',
+    stopKey: CTRL_C,
     headless: true,
     json: false,
     install: 'curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh | bash',

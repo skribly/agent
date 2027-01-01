@@ -11,13 +11,15 @@
  * (finished), or as idle when the person cancelled it; a process that ends makes the pane exited. A message sent
  * while the agent works waits in a queue and goes out when the turn ends. acpPrompt returns once the prompt is sent
  * or queued, because a turn can wait for the person's permission and must not hold the caller. Every session/update also
- * goes to the watch over sessions (work-feed.ts), and cancelAcpTurn ends the turn the agent is in.
+ * goes to the watch over sessions (work-feed.ts), and cancelAcpTurn ends the turn the agent is in; messages still in
+ * the queue are not sent then, the transcript keeps their text.
  */
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { emit } from '../../bus'
 import { terminalEvents } from '../pty'
+import { mt } from '../ui-language'
 import { workFeed } from '../work-feed'
 import { which, windowsCommand } from '../../env'
 import { fingerprint } from '@shared/hash'
@@ -335,6 +337,7 @@ export function markAcpSeen(id: string): void {
 export function cancelAcpTurn(id: string): boolean {
   const pane = panes.get(id)
   if (!pane?.busy || !pane.client) return false
+  for (const text of pane.queue.splice(0)) addLine(pane, { kind: 'note', text: `${mt('Nie wysłano')}: ${text}` })
   pane.client.cancel()
   pane.pending?.resolve({ outcome: { outcome: 'cancelled' } })
   pane.pending = undefined

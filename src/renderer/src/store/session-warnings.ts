@@ -1,8 +1,9 @@
 /*
  * The warnings of the watch over sessions (src/main/services/session-watch.ts) in a window: the current list, how to
  * put one away and how to stop the agent it is about. The list comes as the session:warnings event and is asked for once
- * when the window opens. Opening the other session also moves the keyboard to its message field. Stopping ends the turn the agent is in, the session stays open: Esc in a terminal, a cancelled
- * turn over ACP, the stop of a chat.
+ * when the window opens. Opening the other session also moves the keyboard to its message field. Stopping ends the turn
+ * the agent is in, the session stays open: the stop key in a terminal, a cancelled turn over ACP, the stop of a chat.
+ * interruptAgent says whether there was a turn to end; the question about every agent (StopAgents.tsx) uses it too.
  */
 import { create } from 'zustand'
 import type { SessionWarnings, WarningKind } from '@shared/session-warnings'
@@ -48,12 +49,16 @@ export function openSessionPane(id: string): void {
 export const putAway = (id: string, kind: WarningKind): Promise<unknown> =>
   attempt(() => api.sessionWarningDismiss(id, kind))
 
+export async function interruptAgent(id: string): Promise<boolean> {
+  const { chats, stop } = useChats.getState()
+  const chat = chats.find((one) => one.id === id)
+  if (!chat) return api.termInterrupt(id)
+  if (chat.busy) stop(id)
+  return chat.busy
+}
+
 export function stopAgent(id: string): void {
-  if (useChats.getState().chats.some((chat) => chat.id === id)) {
-    useChats.getState().stop(id)
-    return
-  }
   void attempt(async () => {
-    if (!(await api.termInterrupt(id))) useApp.getState().toast('info', 'Agent już nie pracuje. Nic nie wysłano.')
+    if (!(await interruptAgent(id))) useApp.getState().toast('info', 'Agent już nie pracuje. Nic nie wysłano.')
   })
 }

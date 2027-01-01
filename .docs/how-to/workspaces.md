@@ -226,6 +226,13 @@ question (press one to open Pipelines), the tokens and the [estimated cost](usag
 budget. It counts panes, chats and pipelines; a plain shell is left out. A turn shorter than six seconds is
 counted only when the agent itself says it is done, because a redrawn screen looks the same.
 
+While an agent works, the panel has **Stop every agent**; the command palette has it too. The app first asks and lists
+the agents that work now, panes and chats together. Each one then gets the key its program stops on (Esc or Ctrl+C), a
+session over ACP gets a cancelled turn, and a chat the same as its Stop button. The sessions stay open and the files stay
+as they are at that moment. Messages that waited in the queue of a chat or of an ACP session are not sent. An agent that
+waits for your decision is left alone, because it does nothing until you answer, and so are pipelines: the question says
+when one still runs and leads to it.
+
 The counts survive a restart (`harness-day.json` in the app's data folder keeps session ids and numbers, no text) and
 start again at midnight. Tokens and cost need the consent to read the session files (Settings → Privacy and network);
 until then the panel says so and shows no amount. Nothing is read while the window is hidden.
