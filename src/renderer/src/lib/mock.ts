@@ -9165,6 +9165,23 @@ export const mockApi: Api = {
     return historyMessagesDemo(session)
   },
 
+  async claudeLive() {
+    await tick(60, 140)
+    const open = historyDemo().sessions.find((s) => s.agent === 'claude')
+    return open ? { [open.id]: 'idle' as const } : {}
+  },
+
+  async cloudSend() {
+    await tick(200, 400)
+    return { ok: true }
+  },
+
+  async chatPicker(agent, projectId) {
+    const project = projects.find((p) => p.id === projectId)
+    if (!project) throw new Error('Wybierz najpierw projekt.')
+    return mockApi.termCreate({ kind: agent, cwd: project.path, projectId })
+  },
+
   async usageBoardExport(csv) {
     await tick(40, 80)
     return csv ? `${HOME}/skribly-usage.csv` : null
