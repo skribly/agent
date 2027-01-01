@@ -155,11 +155,13 @@ async function loadPty() {
 
 const isWin = process.platform === 'win32'
 
-function shell(): { file: string; args: string[] } {
-  if (isWin) {
-    const pwsh = which('pwsh')
-    return { file: pwsh || 'powershell.exe', args: ['-NoLogo'] }
-  }
+export function windowsShell(pwsh: string | undefined, runsTool: boolean): { file: string; args: string[] } {
+  if (pwsh) return { file: pwsh, args: ['-NoLogo'] }
+  return { file: 'powershell.exe', args: ['-NoLogo', ...(runsTool ? ['-ExecutionPolicy', 'RemoteSigned'] : [])] }
+}
+
+function shell(runsTool = false): { file: string; args: string[] } {
+  if (isWin) return windowsShell(which('pwsh'), runsTool)
   return { file: process.env.SHELL || (process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash'), args: ['-l'] }
 }
 
@@ -485,7 +487,8 @@ function launchLine(
       resumeId && custom.resumeArgs?.length ? custom.resumeArgs.map((a) => a.split('{id}').join(resumeId)) : undefined
     const args = resume || [...(custom.args || []), ...(opts.prompt ? [opts.prompt] : [])]
     const q = remote ? posixQuote : quote
-    const line = (isWin && /[\s']/.test(custom.command) ? '& ' : '') + [custom.command, ...args].map(q).join(' ')
+    const line =
+      (isWin && quote(custom.command) !== custom.command ? '& ' : '') + [custom.command, ...args].map(q).join(' ')
     return { line, typePrompt: Boolean(opts.prompt && resume) }
   }
   return { typePrompt: false }
@@ -622,8 +625,9 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   } as Record<string, string>
   const cols = paneSize(opts.cols, 120)
   const rows = paneSize(opts.rows, 32)
-  let file = shell().file
-  let args = extra.script ? [...shell().args, '-i', '-c', extra.script] : shell().args
+  const own = shell(Boolean(builtin || opts.hidden))
+  let file = own.file
+  let args = extra.script ? [...own.args, '-i', '-c', extra.script] : own.args
   let cwd = opts.cwd || os.homedir()
   if (machine) {
     file = which('ssh') || 'ssh'
