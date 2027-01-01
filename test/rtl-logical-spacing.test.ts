@@ -2,7 +2,8 @@
  * In the Arabic interface the page direction is rtl, but a few rules in src/renderer/src/styles/app.css use physical
  * left and right spacing and borders for content, so indents, gaps and divider lines stay on the left-to-right side.
  * Content rules use logical properties instead. The title bar keeps physical padding, because the window controls of
- * macOS, Windows and Linux stay on their own side of the window whatever the language.
+ * macOS, Windows and Linux stay on their own side of the window whatever the language. A spacing written under a name
+ * the browser does not know ("-block: padding 4px") is dropped without a word, so no rule of the app may hold one.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -38,6 +39,12 @@ describe('right-to-left layout of content', () => {
       if (rule.includes(old) || !rule.includes(logical)) physical.push(`${selector}: ${old}`)
     }
     expect(physical).toEqual([])
+  })
+
+  it('names every spacing in a way the browser reads', () => {
+    expect(css.match(/^\s*-(?:block|inline):.*$/gm) ?? []).toEqual([])
+    expect(ruleOf('.term-host .xterm')).toContain('padding: 12px 4px 12px 16px')
+    expect(ruleOf('.term-host')).not.toContain('padding')
   })
 
   it('keeps the title bar padding physical for the window controls', () => {

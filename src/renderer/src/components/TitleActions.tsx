@@ -2,13 +2,14 @@
  * Provides title bar actions for theme selection and help.
  * It is used by the main renderer layout to expose navigation and documentation links.
  * The theme switch offers the four sk-theme values of @skribly/ui (day, night, high contrast, system) and cycles
- * through them in that order; the help menu starts the guide, scrolls to the shortcuts in the Help view, opens the
- * documentation and the Help view, and opens the About and authors section of Settings. Both are the kit's
- * DropdownMenu (React Aria: arrow keys move, Enter or Space picks, typing jumps to an item, Escape closes and focus
+ * through them in that order; the help menu starts the guide, scrolls to the shortcuts in the Help view, opens the help
+ * centre in the language of the interface, the documentation and the Help view, and opens the About and authors section
+ * of Settings. Both are the kit's DropdownMenu (React Aria: arrow keys move, Enter or Space picks, typing jumps to an item, Escape closes and focus
  * goes back to the button).
  */
 
 import {
+  AppWindow,
   BookOpen,
   CircleHelp,
   Contrast,
@@ -27,8 +28,10 @@ import { resolveTheme } from '@shared/themes'
 import type { ThemeChoice } from '@shared/types'
 import { scrollMotion } from '../lib/accessibility'
 import { api } from '../lib/api'
+import { helpCentreUrl } from '../lib/help-centre'
 import { openSettingsSection } from '../lib/settings-section'
 import { attempt, useApp } from '../store/app'
+import { useI18n } from '../i18n'
 import { IconButton } from '@skribly/ui/actions'
 import { DropdownMenu, MenuCheckItem, MenuItem, MenuLabel } from '@skribly/ui/overlays'
 
@@ -120,10 +123,17 @@ export function HelpMenu() {
       <MenuItem id="shortcuts" icon={<Keyboard size={15} />} onAction={showShortcuts}>
         Skróty klawiszowe
       </MenuItem>
+      <MenuItem
+        id="answers"
+        icon={<LifeBuoy size={15} />}
+        onAction={() => void api.openExternal(helpCentreUrl(useI18n.getState().lang))}
+      >
+        Centrum pomocy
+      </MenuItem>
       <MenuItem id="docs" icon={<BookOpen size={15} />} onAction={() => void api.openExternal(DOCS_URL)}>
         Dokumentacja
       </MenuItem>
-      <MenuItem id="help" icon={<LifeBuoy size={15} />} onAction={() => setView('help')}>
+      <MenuItem id="help" icon={<AppWindow size={15} />} onAction={() => setView('help')}>
         Pomoc i opis widoków
       </MenuItem>
       <MenuItem id="about" icon={<Info size={15} />} onAction={() => openSettingsSection('about', setView)}>
