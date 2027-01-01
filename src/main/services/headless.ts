@@ -19,7 +19,8 @@
  * know the flag is started again without it. An agent with JSON output that writes nothing for a minute gets a notice in
  * the chat (SILENT_HINT), since it may wait for a sign-in that only a terminal shows.
  * Antigravity has no mode that answers a short text without leave to edit files, so a run that may not edit and asks for
- * no mode (a commit message, a tour of a pull request) starts in an empty folder, which is removed afterwards.
+ * no mode (a commit message, a tour of a pull request) starts in an empty folder, which is removed afterwards,
+ * unless the caller says that the agent has to read the project (readsFolder).
  * Quitting the app ends a run (children.ts), and such a run never settles: a half answer must not be saved as the result
  * of a pipeline step, so the run stays open on disk and the next start marks it as interrupted. When the folder of a run
  * is gone, the system blames the agent's program, so the error is replaced with one that names the folder. A run with a
@@ -76,6 +77,7 @@ export interface HeadlessOptions {
   watchId?: string
   watchTitle?: string
   withoutTrust?: boolean
+  readsFolder?: boolean
 }
 
 export function withOptions(
@@ -309,7 +311,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
   ]
   const trackerVars = await agentTrackerEnv(opts.cwd)
   const away =
-    opts.agent === 'antigravity' && !asked && !allowsEdits(mode) && fs.existsSync(opts.cwd)
+    opts.agent === 'antigravity' && !opts.readsFolder && !asked && !allowsEdits(mode) && fs.existsSync(opts.cwd)
       ? fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-text-'))
       : undefined
   const leave = () => away && fs.rmSync(away, { recursive: true, force: true, maxRetries: 3 })
