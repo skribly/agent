@@ -77,6 +77,7 @@ import { PaneMessages } from '../components/PaneMessages'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
 import { LeftCount } from '../components/LeftSessions'
+import { RemoveProjectButton } from '../components/RemoveProject'
 import { ArchiveButton, SessionArchive } from '../components/SessionArchive'
 import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
@@ -1624,6 +1625,7 @@ export default function Agents() {
                       >
                         <Plus />
                       </IconButton>
+                      <RemoveProjectButton project={project} className="hover-only" />
                     </div>
                     {open && items.map((i) => wsRow(i.key, i.label, i.wt, project))}
                   </div>

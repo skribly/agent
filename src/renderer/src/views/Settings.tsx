@@ -11,6 +11,8 @@
 import { ProjectAutomationSettings, ProjectWorktreeSettings, ProjectWslSettings } from '../components/WorktreePool'
 import { activeProjects } from '@shared/project-archive'
 import { ArchivedProjects, ArchiveProjectButton } from '../components/ProjectArchive'
+import { Confirm } from '../components/Confirm'
+import { askRemoveProject } from '../components/RemoveProject'
 import {
   BookMarked,
   Accessibility,
@@ -324,40 +326,6 @@ const Snippet = ({ label, text }: { label?: ReactNode; text: string }) => (
     <div className="output-box">{text}</div>
   </div>
 )
-
-function Confirm({
-  title,
-  text,
-  action,
-  onConfirm,
-  onClose
-}: {
-  title: string
-  text: ReactNode
-  action: string
-  onConfirm: () => Promise<unknown>
-  onClose: () => void
-}) {
-  const [busy, setBusy] = useState(false)
-  return (
-    <Modal
-      title={title}
-      onClose={onClose}
-      footer={
-        <>
-          <Button variant="outline" onPress={onClose}>
-            Anuluj
-          </Button>
-          <Button isDisabled={busy} onPress={() => (setBusy(true), void onConfirm().finally(onClose))}>
-            {busy ? <Spinner /> : <Trash2 />} {action}
-          </Button>
-        </>
-      }
-    >
-      <p className="muted">{text}</p>
-    </Modal>
-  )
-}
 
 const TrackerBadge = ({ kind, size = 30 }: { kind: TrackerKind; size?: number }) => (
   <span
@@ -1355,7 +1323,6 @@ function Projects() {
   const { projects: all, projectId, refreshProjects, setProject } = useApp()
   const projects = activeProjects(all)
   const [open, setOpen] = useState<string | undefined>(projectId)
-  const [removing, setRemoving] = useState<Project>()
 
   const add = () =>
     attempt(async () => {
@@ -1405,7 +1372,7 @@ function Projects() {
                 </Button>
               </div>
               {open === p.id && (
-                <ProjectEditor key={p.id + JSON.stringify(p.config)} project={p} onRemove={() => setRemoving(p)} />
+                <ProjectEditor key={p.id + JSON.stringify(p.config)} project={p} onRemove={() => askRemoveProject(p)} />
               )}
             </div>
           ))}
@@ -1423,21 +1390,7 @@ function Projects() {
           </Empty>
         </div>
       )}
-      <ArchivedProjects onRemove={setRemoving} />
-      {removing && (
-        <Confirm
-          title={`Usunąć „${removing.name}” z listy?`}
-          text="Projekt zniknie ze Skribly, ale pliki na dysku i repozytorium zostają nietknięte. Możesz go dodać ponownie w każdej chwili."
-          action="Usuń z listy"
-          onClose={() => setRemoving(undefined)}
-          onConfirm={() =>
-            attempt(
-              async () => (await api.projectRemove(removing.id), await refreshProjects()),
-              'Usunięto projekt z listy.'
-            )
-          }
-        />
-      )}
+      <ArchivedProjects onRemove={askRemoveProject} />
     </>
   )
 }

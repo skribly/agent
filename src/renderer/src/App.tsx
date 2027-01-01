@@ -47,6 +47,7 @@ import { TitleLimits } from './components/PlanLimits'
 import { HandOverNotice } from './components/HandOverNotice'
 import { SessionWarningHost } from './components/SessionWarnings'
 import { InstallHost } from './components/Install'
+import { RemoveProjectButton, RemoveProjectHost } from './components/RemoveProject'
 import { openSettingsSection } from './lib/settings-section'
 import { formatShortcut, inTextField } from './lib/shortcuts'
 import { Spinner } from './components/ui'
@@ -160,6 +161,7 @@ function ProjectPicker() {
                   <div className="ellipsis">{p.name}</div>
                   <div className="meta ellipsis">{p.path}</div>
                 </div>
+                <RemoveProjectButton project={p} onAsk={() => setOpen(false)} />
               </div>
             ))}
             <div className="sep" style={{ margin: '6px 0' }} />
@@ -621,6 +623,7 @@ export function App() {
       <Tour />
       <Toasts />
       <InstallHost />
+      <RemoveProjectHost />
       <HandOverNotice />
       <SessionWarningHost />
       <LanguageBanner />
