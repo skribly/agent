@@ -5554,7 +5554,8 @@ const finishedRun = (
       status: 'done' as const,
       output: stepOutput(step, goal, project),
       startedAt,
-      finishedAt: new Date(t).toISOString()
+      finishedAt: new Date(t).toISOString(),
+      usage: stepUsageDemo(step)
     }
   })
   return {
@@ -5568,6 +5569,21 @@ const finishedRun = (
     steps,
     handoffFile: `${project.path}/.skribly/runs/${id}/handoff.md`
   }
+}
+
+function stepUsageDemo(step: PipelineStep): UsageRow[] | undefined {
+  if (step.agent !== 'claude' && step.agent !== 'codex') return undefined
+  const size = (step.allowEdits ? 3 : 1) + (step.role.length % 4) / 4
+  return [
+    {
+      agent: step.agent,
+      model: step.agent === 'claude' ? 'claude-opus-5' : '',
+      input: Math.round(2_400 * size),
+      output: Math.round(6_100 * size),
+      cacheWrite: step.agent === 'claude' ? Math.round(38_000 * size) : 0,
+      cacheRead: Math.round(410_000 * size)
+    }
+  ]
 }
 
 function initialRuns(): PipelineRun[] {
@@ -5620,6 +5636,7 @@ async function runStep(run: PipelineRun, step: PipelineStep, project: Project): 
   if (stoppedRuns.has(run.id)) return
   state.status = 'done'
   state.finishedAt = iso()
+  state.usage = stepUsageDemo(step)
   publishRun(run)
 }
 
@@ -7224,6 +7241,10 @@ export const mockApi: Api = {
     await tick()
     return { kind: 'missing' as const }
   },
+  async attachmentTokens(paths) {
+    await tick()
+    return { tokens: paths.length * 12_000, uncounted: 0 }
+  },
   async attachmentPdfOpen() {
     await tick()
   },
@@ -7483,6 +7504,7 @@ export const mockApi: Api = {
     const emit = (event: ChatEvent) => alive() && emitLocal('chat:event', { chatId: opts.chatId, event })
     const reply = chatReply(opts.text, opts.agent, opts.cwd)
     await delay(600)
+    if (opts.agent === 'claude') emit({ t: 'init', model: opts.model || 'claude-opus-5' })
     const stream = async (parts: string[], base: number, spread: number): Promise<boolean> => {
       if (!parts.length) return true
       if (!alive()) return false
@@ -7498,7 +7520,8 @@ export const mockApi: Api = {
     emit({
       t: 'done',
       sessionId: opts.sessionId || sessionId(),
-      cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined
+      cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined,
+      ...(opts.agent === 'claude' ? { tokens: 38_400, contextWindow: 200_000 } : {})
     })
   },
   async chatSecrets() {

@@ -93,6 +93,50 @@ describe('parseLine — Claude Code (stream-json)', () => {
     ).toEqual([{ t: 'done', sessionId: 'abc-123', cost: 0.0123 }])
   })
 
+  it('reads from the last line of Claude Code what every model used', () => {
+    const [event] = parseLine(
+      line({
+        type: 'result',
+        session_id: 's',
+        usage: { input_tokens: 5, cache_read_input_tokens: 90 },
+        modelUsage: {
+          'claude-opus-5': {
+            inputTokens: 5,
+            outputTokens: 40,
+            cacheReadInputTokens: 90,
+            cacheCreationInputTokens: 30,
+            contextWindow: 200_000
+          },
+          'claude-haiku-5-5': { inputTokens: 0, outputTokens: 0 }
+        }
+      })
+    )
+    expect(event).toEqual({
+      t: 'done',
+      sessionId: 's',
+      tokens: 95,
+      contextWindow: 200_000,
+      usage: [{ agent: 'claude', model: 'claude-opus-5', input: 5, output: 40, cacheWrite: 30, cacheRead: 90 }]
+    })
+  })
+
+  it('reads the end of a Codex turn, whose input counts the cached part too and names no model', () => {
+    expect(
+      parseLine(
+        line({
+          type: 'turn.completed',
+          usage: { input_tokens: 24_763, cached_input_tokens: 24_448, output_tokens: 122 }
+        })
+      )
+    ).toEqual([
+      {
+        t: 'done',
+        usage: [{ agent: 'codex', model: '', input: 315, output: 122, cacheWrite: 0, cacheRead: 24_448 }]
+      }
+    ])
+    expect(parseLine(line({ type: 'turn.completed' }))).toEqual([])
+  })
+
   it('inne zdarzenia systemowe i wyniki narzędzi są pomijane', () => {
     expect(parseLine(line({ type: 'system', subtype: 'status' }))).toEqual([])
     expect(
@@ -135,7 +179,6 @@ describe('parseLine — Codex (exec --json)', () => {
   it('start wątku i tury bez zdarzeń', () => {
     expect(parseLine(line({ type: 'thread.started', thread_id: '0199-abc' }))).toEqual([])
     expect(parseLine(line({ type: 'turn.started' }))).toEqual([])
-    expect(parseLine(line({ type: 'turn.completed', usage: { input_tokens: 10 } }))).toEqual([])
   })
 
   it('wiadomość agenta', () => {

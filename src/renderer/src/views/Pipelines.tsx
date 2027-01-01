@@ -82,6 +82,7 @@ import {
   setStepRect,
   type Rect
 } from '@shared/pipeline-layout'
+import { PipelineCostNotice, RunUsage } from '../components/CostNotice'
 import { AgentAvatar, AGENT_NAMES, Choice, Empty, Markdown, Modal, Spinner } from '../components/ui'
 import { api, on } from '../lib/api'
 import { ago } from '../lib/format'
@@ -1037,7 +1038,6 @@ export default function Pipelines() {
               >
                 <div className="col grow" style={{ gap: 6 }}>
                   <Input
-                    className="grow"
                     placeholder="Cel, np. „Dodaj eksport raportu do CSV z filtrami jak w widoku tabeli”"
                     value={goal}
                     onChange={(e) => setGoal(e.target.value)}
@@ -1077,6 +1077,7 @@ export default function Pipelines() {
                       aria-label="Tagi uruchomienia"
                     />
                   </div>
+                  <PipelineCostNotice pipeline={pipeline} pipelines={list} runs={runs} />
                 </div>
                 {run?.status === 'paused' && run.pipelineId === pipeline.id && (
                   <Tooltip content="Kroki zakończone zostają, przerwane i nieudane uruchomią się od nowa.">
@@ -1231,6 +1232,7 @@ export default function Pipelines() {
                 {run.subject ? ` · ${subjectLabel(run.subject)}` : ''}
                 {run.tags?.length ? ` · ${run.tags.join(', ')}` : ''}
               </div>
+              <RunUsage run={run} />
               {run.steps.map((s) => {
                 const def = pipeline?.steps.find((x) => x.id === s.stepId)
                 return (

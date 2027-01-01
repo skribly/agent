@@ -128,6 +128,7 @@ import { PromptLibrary, usePromptSuggest } from './PromptSuggest'
 import { HtmlMessagePreview } from './HtmlPreview'
 import { PermissionModePicker } from './PermissionModePicker'
 import { useCost } from '../lib/cost'
+import { PromptCostNotice } from './CostNotice'
 import { pastedFiles } from '../lib/pasted-files'
 import { copyTable, type TableFormat } from '../lib/table-copy'
 import { markdownTables, type MarkdownTable } from '@shared/markdown-table'
@@ -1124,6 +1125,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </span>
         )}
       </div>
+      <PromptCostNotice chat={chat} text={shellCommand(text) ? '' : text} files={files} />
       {shownIdea && (
         <div className="toolbar-row chat-idea" style={{ padding: '0 2px' }}>
           <span className="small muted">Propozycja:</span>

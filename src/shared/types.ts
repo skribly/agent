@@ -874,6 +874,7 @@ export interface PipelineRun {
     finishedAt?: string
     withdrawn?: boolean
     answer?: PipelineAnswer
+    usage?: UsageRow[]
   }>
   handoffFile: string
   pipeline?: Pipeline
@@ -900,6 +901,11 @@ export interface UsageExtra {
 export interface UsageRow extends UsageCounts, UsageExtra {
   agent: UsageAgent
   model: string
+}
+
+export interface AttachmentTokens {
+  tokens: number
+  uncounted: number
 }
 
 export interface UsageCost {
@@ -1284,7 +1290,14 @@ export type ChatEvent =
   | { t: 'text'; text: string }
   | { t: 'tool'; name: string; detail: string; id?: string; subagent?: SubagentCall }
   | { t: 'tool-end'; id: string; failed: boolean }
-  | { t: 'done'; sessionId?: string; cost?: number; tokens?: number; contextWindow?: number }
+  | {
+      t: 'done'
+      sessionId?: string
+      cost?: number
+      tokens?: number
+      contextWindow?: number
+      usage?: UsageRow[]
+    }
   | { t: 'init'; model?: string; sessionId?: string; commands?: string[]; plugins?: number }
   | { t: 'error'; message: string }
 
@@ -1431,6 +1444,7 @@ export interface Api {
   windowCaptureSave(id: string): Promise<WindowCaptureSaved>
   imageDataUrl(path: string): Promise<string>
   attachmentPreview(path: string): Promise<AttachmentPreview>
+  attachmentTokens(paths: string[]): Promise<AttachmentTokens>
   attachmentPdfOpen(path: string): Promise<void>
   vcsCloneUrl(opts: { url: string; parentDir: string; branch?: string }): Promise<Project>
   vcsCloneCancel(): Promise<void>
