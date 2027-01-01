@@ -3120,7 +3120,7 @@
   "jest kopia tekstowa": "テキストのコピーあり",
   "obraz, agent czyta go tylko w razie potrzeby": "画像。エージェントは必要なときだけ読みます",
   "wykryto": "検出",
-  "Skribly Tracker jest w drodze, a wersja hostowana będzie pod adresem tracker.skribly.pl. Do tego czasu połącz Jira, GitHub, GitLab, Linear albo Redmine.": "Skribly Tracker は近日公開予定で、ホスト版は tracker.skribly.pl で提供されます。それまでは Jira、GitHub、GitLab、Linear、Redmine を接続してください。",
+  "Zostaw puste, aby połączyć tracker.skribly.pl. Własną instalację Skribly Tracker wpisz pełnym adresem.": "空欄のままにすると tracker.skribly.pl に接続します。自分でホストしている Skribly Tracker は完全なアドレスを入力してください。",
   "Koszt": "コスト",
   "Bardzo małe kwoty jako „< 0,01”": "ごく小さい金額を「< 0.01」と表示",
   "{0}: płacę abonament": "{0}: サブスクリプションを支払っている",

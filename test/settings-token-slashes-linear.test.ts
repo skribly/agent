@@ -22,7 +22,7 @@ const readers = source
   })
 
 const earlier: ((url: string) => string | undefined)[] = [
-  (url) => `${(url || 'http://localhost:8100').replace(/\/+$/, '')}/profile#tokens`,
+  (url) => `${(url || 'https://tracker.skribly.pl').replace(/\/+$/, '')}/profile#tokens`,
   (url) => (/^https?:\/\/./.test(url) ? `${url.replace(/\/+$/, '')}/my/account` : undefined),
   (url) => `${(url || 'https://gitlab.com').replace(/\/+$/, '')}/-/user_settings/personal_access_tokens`
 ]
