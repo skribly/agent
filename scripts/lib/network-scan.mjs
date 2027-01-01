@@ -32,7 +32,11 @@ export const NETWORK_PATTERNS = [
     ids: ['git-clone', 'git-sync', 'skills-sync', 'docker-pull', 'agent-fork']
   },
   { name: 'gh pull request', re: /['"]pr['"]\s*,\s*['"](?:view|create)['"]/, ids: ['pull-requests', 'agent-fork'] },
-  { name: 'gh or glab login check', re: /['"]auth['"]\s*,\s*['"]status['"]/, ids: ['pull-requests', 'cli-login'] },
+  {
+    name: 'gh, glab or agent login check',
+    re: /['"]auth['"]\s*,\s*['"]status['"]/,
+    ids: ['pull-requests', 'cli-login', 'agent-login']
+  },
   { name: 'claude plugin', re: /['"]plugin['"]\s*,\s*['"](?:install|list)['"]/, ids: ['claude-plugins'] },
   { name: 'editor extension install', re: /--install-extension/, ids: ['editor-extension'] },
   { name: 'hidden install terminal', re: /createTerminal\([\s\S]{0,200}?hidden:\s*true/, ids: ['tool-install'] }

@@ -183,7 +183,7 @@ What triggers a state change (`src/main/services/detect.ts`):
   ("manifests") for the _waiting for a decision_ and _working_ states, e.g. for Claude Code the "Do you want to…?"
   question with a "1. Yes" list, the "Enter to confirm · Esc to cancel" menu, an MCP server's input request; for
   Codex the approval dialog and the directory trust question; and similarly for Cursor, Gemini, Qwen, OpenCode,
-  Copilot, Aider, Amp, Droid, Goose, Crush and Kimi. Generic rules catch `(y/n)`, "Press Enter to continue" and a
+  Copilot, Aider, Amp, Droid, Goose, Crush and Kimi. Grok Build and Antigravity CLI have no rules of their own yet. Generic rules catch `(y/n)`, "Press Enter to continue" and a
   password prompt at the cursor. The rules are conservative: a false _waiting for a decision_ is worse than a late one.
 - **Output activity.** When no pattern matches, output within the last 1.5 s means _working_ (minor screen refreshes
   are ignored). After 2.5 s of silence the session ends its turn: _done_ if there was real work and the result hasn't
@@ -347,14 +347,15 @@ the window but may not move to that item.
   `sessions.json`), with the same IDs, names, worktrees and tasks.
 - Agents for which Skribly found a native session ID resume the conversation and get a **resumed** badge:
 
-  | Agent                                       | Resume                                        |
-  | ------------------------------------------- | --------------------------------------------- |
-  | Claude Code, Cursor Agent, Droid, Qwen Code | `--resume <id>`                               |
-  | Codex                                       | `codex resume <id>`                           |
-  | Copilot CLI                                 | `--resume=<id>`                               |
-  | OpenCode, Crush, Kimi CLI                   | `--session <id>`                              |
-  | Goose                                       | `goose session --resume --session-id <id>`    |
-  | custom agent                                | resume arguments from its definition (`{id}`) |
+  | Agent                                                   | Resume                                        |
+  | ------------------------------------------------------- | --------------------------------------------- |
+  | Claude Code, Cursor Agent, Droid, Qwen Code, Grok Build | `--resume <id>`                               |
+  | Codex                                                   | `codex resume <id>`                           |
+  | Copilot CLI                                             | `--resume=<id>`                               |
+  | OpenCode, Crush, Kimi CLI                               | `--session <id>`                              |
+  | Antigravity CLI                                         | `--conversation <id>`                         |
+  | Goose                                                   | `goose session --resume --session-id <id>`    |
+  | custom agent                                            | resume arguments from its definition (`{id}`) |
 
   A new Claude Code session is started with the ID of its conversation (`--session-id`), so two sessions in one folder
   never resume each other's. The ID counts once something was said: an empty conversation cannot be resumed, and its pane
@@ -468,15 +469,17 @@ errors.
 The thread follows a running answer while you are at its end. Scroll up, or jump to an earlier message, and it stays where
 you read until you come back to the end or send a message.
 
-| Agent        | Invocation                                          | "can modify files"              | read-only                |
-| ------------ | --------------------------------------------------- | ------------------------------- | ------------------------ |
-| Claude Code  | `claude -p … --output-format stream-json --verbose` | `--permission-mode acceptEdits` | `--permission-mode plan` |
-| Codex        | `codex exec --json …`                               | `--full-auto`                   | `--sandbox read-only`    |
-| Cursor Agent | `cursor-agent -p … --output-format stream-json`     | `--force`                       | (no flag)                |
-| Gemini CLI   | `gemini -p …`                                       | `--approval-mode auto_edit`     | (no flag)                |
-| Copilot CLI  | `copilot -p …`                                      | `--allow-all-tools`             | (no flag)                |
-| Aider        | `aider --message … --yes-always`                    | (no flag)                       | `--dry-run`              |
-| OpenCode     | `opencode run …`                                    | (no toggle)                     | (no toggle)              |
+| Agent           | Invocation                                          | "can modify files"              | read-only                |
+| --------------- | --------------------------------------------------- | ------------------------------- | ------------------------ |
+| Claude Code     | `claude -p … --output-format stream-json --verbose` | `--permission-mode acceptEdits` | `--permission-mode plan` |
+| Codex           | `codex exec --json …`                               | `--full-auto`                   | `--sandbox read-only`    |
+| Cursor Agent    | `cursor-agent -p … --output-format stream-json`     | `--force`                       | (no flag)                |
+| Gemini CLI      | `gemini -p …`                                       | `--approval-mode auto_edit`     | (no flag)                |
+| Copilot CLI     | `copilot -p …`                                      | `--allow-all-tools`             | (no flag)                |
+| Aider           | `aider --message … --yes-always`                    | (no flag)                       | `--dry-run`              |
+| Grok Build      | `grok -p …`                                         | `--permission-mode acceptEdits` | (no flag)                |
+| Antigravity CLI | `agy -p …`                                          | `--mode accept-edits`           | (no flag)                |
+| OpenCode        | `opencode run …`                                    | (no toggle)                     | (no toggle)              |
 
 Amp, Droid, Qwen Code, Goose and Crush also have a headless mode (the flags are in `src/main/services/agents.ts`).
 Kimi CLI works in the terminal only.

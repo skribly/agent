@@ -672,6 +672,28 @@ const AGENTS: AgentInfo[] = [
     docs: 'https://aider.chat/docs/',
     color: '#14B8A6',
     headless: true
+  },
+  {
+    id: 'grok',
+    name: 'Grok Build',
+    vendor: 'xAI',
+    command: 'grok',
+    installed: false,
+    install: 'curl -fsSL https://x.ai/cli/unified/install.sh | bash',
+    docs: 'https://docs.grok.com/build/overview',
+    color: '#94A3B8',
+    headless: true
+  },
+  {
+    id: 'antigravity',
+    name: 'Antigravity CLI',
+    vendor: 'Google',
+    command: 'agy',
+    installed: false,
+    install: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+    docs: 'https://antigravity.google/docs/cli/overview',
+    color: '#34A853',
+    headless: true
   }
 ]
 
@@ -6401,7 +6423,9 @@ function usageBoardDemo(requested: number): UsageBoard {
         'qwen',
         'goose',
         'crush',
-        'kimi'
+        'kimi',
+        'grok',
+        'antigravity'
       ],
       { records, sources }
     )
@@ -9452,7 +9476,9 @@ export const mockApi: Api = {
           'qwen',
           'goose',
           'crush',
-          'kimi'
+          'kimi',
+          'grok',
+          'antigravity'
         ].includes(id) ||
         id.startsWith('custom:')
     )
@@ -10056,6 +10082,7 @@ export const mockApi: Api = {
     const plan = mockInstallPlan(id)
     const term = await mockApi.termCreate({ kind: 'shell', cwd: HOME, title: plan.name, hidden: true })
     setTimeout(() => void mockApi.termWrite(term.id, `${plan.command}\r`), 400)
+    if (plan.stays) return { kind: 'terminal' as const, plan, terminalId: term.id }
     setTimeout(() => {
       const agent = AGENTS.find((a) => a.id === id)
       if (agent)
@@ -10064,7 +10091,14 @@ export const mockApi: Api = {
           version: agent.version || '1.0.0',
           path: `${HOME}/.local/bin/${agent.command}`
         })
-      emitLocal('install:done', { id, terminalId: term.id, ok: true, code: 0 })
+      const next = mockInstallPlan(`login:${id}`)
+      emitLocal('install:done', {
+        id,
+        terminalId: term.id,
+        ok: true,
+        code: 0,
+        ...(agent && next.interactive ? { next: next.id } : {})
+      })
     }, 3200)
     return { kind: 'terminal' as const, plan, terminalId: term.id }
   },
@@ -10149,14 +10183,23 @@ const mockWatches = new Map<string, PrWatch>()
 const mockSelectedRepo = new Map<string, string>()
 function mockInstallPlan(id: string): InstallPlan {
   const login: Record<string, string> = {
-    'login:claude': 'claude',
+    'login:claude': 'claude auth login',
     'login:codex': 'codex login',
     'login:cursor': 'cursor-agent login',
     'login:gemini': 'gemini',
+    'login:grok': 'grok login',
+    'login:antigravity': 'agy',
     'login:gh': 'gh auth login --web',
     'login:glab': 'glab auth login'
   }
-  if (login[id]) return { id, name: `Logowanie: ${id.slice(6)}`, command: login[id], interactive: true }
+  if (login[id])
+    return {
+      id,
+      name: `Logowanie: ${AGENTS.find((a) => a.id === id.slice(6))?.name ?? id.slice(6)}`,
+      command: login[id],
+      interactive: true,
+      ...(id === 'login:gemini' || id === 'login:antigravity' ? { stays: true } : {})
+    }
   const agent = AGENTS.find((a) => a.id === id)
   if (agent)
     return {

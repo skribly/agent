@@ -6,6 +6,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- **Install and sign in with one click.** Clicking an agent that is missing installs it, installs Node.js or Python first when the installer needs it, and then opens the sign-in of the agent, unless you are signed in already. Nothing has to be typed in a terminal. Claude Code no longer needs Node.js: without npm it is installed with its own installer ([Getting started](.docs/how-to/getting-started.md)).
+- **Grok Build and Antigravity CLI.** Both are built-in agents now, with install, sign-in, sessions, pipelines and resume. Grok Build is the successor of the Cursor CLI; Cursor Agent stays, for work on a Cursor plan.
 - **Archive a session.** A finished chat or agent session can be moved to an archive. It leaves the sidebar, the agent panel, the session history and the `@` list, and takes no messages until it is restored. **Session archive** in the sidebar of the Agents view and in the command palette lists archived sessions with a search; a chat can be read there, and **Restore** brings a session back with its pin, group and label.
 - **Undo a session action.** After a session or a group is unpinned, settled or snoozed, or a session is archived, the message in the corner offers **Undo** for ten seconds.
 - **Chat width on wide panels.** Settings → Layout and shortcuts → **Chat width** lets a chat message take more of a wide panel: **Wide** allows 96% of the width and **Full** 100%, while **Standard** keeps today's 88% and stays the default.
@@ -57,6 +59,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Stop an install.** **Stop and close** in the install dialog now ends the installer; before, it kept running unseen.
 - **Agents installed on Windows are found at once.** After an install, and after **Detect again**, the app reads the `PATH` of Windows again and looks in the folders that the installers use, so Cursor Agent and the others no longer stay "not installed" until a restart. An installer that ends without leaving the program behind is reported as failed. In Windows PowerShell, a panel that starts an agent may run the agent's local launcher script.
 - **Cost on the dashboard without consent.** The cost of today and of this month, and the notices of the budgets, read the session files of an agent before you allowed reading its history. They now read only the agents you allowed, and they are worked out again after midnight. Without any consent the card on Home shows a dash instead of $0.00.
 - `check-standard.mjs` reads a centred logo block at the start of the README in one pass; a block of 160 KB that never closes took about 4 s.

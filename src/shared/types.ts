@@ -246,6 +246,8 @@ export type AgentId =
   | 'goose'
   | 'crush'
   | 'kimi'
+  | 'grok'
+  | 'antigravity'
 export type SessionKind = AgentId | 'shell' | `custom:${string}`
 
 export interface CustomAgent {
@@ -1148,6 +1150,7 @@ export interface InstallPlan {
   command?: string
   requires?: 'node' | 'python' | 'brew'
   interactive: boolean
+  stays?: boolean
   url?: string
 }
 
@@ -1891,7 +1894,7 @@ export interface Events {
   'theme:system': { dark: boolean }
   'settings:changed': Settings
   'agent-cli:updated': { id: AgentId; name: string; ok: boolean; version: string }
-  'install:done': { id: string; terminalId: string; ok: boolean; code: number; missing?: boolean }
+  'install:done': { id: string; terminalId: string; ok: boolean; code: number; missing?: boolean; next?: string }
   'design:download': DesignDownload
   'docker:alert': DockerAlert
   'docker:changed': { containers: DockerContainer[]; problems: number; available: boolean }

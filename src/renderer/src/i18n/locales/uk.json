@@ -5166,5 +5166,13 @@
   "Notatka sesji": "Нотатка до сесії",
   "Usuń notatkę": "Видалити нотатку",
   "Dlaczego coś zostało zrobione, na co sesja czeka…": "Чому щось зроблено, на що чекає сесія…",
-  "Gotowy": "Готово"
+  "Gotowy": "Готово",
+  "Najpierw instaluję {0}, potem samo ruszy: {1}.": "Спочатку встановлюю {0}, потім саме почнеться: {1}.",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Питає CLI агента, чи ти увійшов: claude auth status, codex login status або cursor-agent status. Застосунок не бачить токена і сам не звертається до мережі.",
+  "Raz, po instalacji agenta z aplikacji.": "Один раз, після встановлення агента із застосунку.",
+  "serwer producenta agenta, jeśli jego CLI go pyta": "сервер виробника агента, якщо його CLI до нього звертається",
+  "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Лише перевіряє, чи існує файл входу Grok Build або Gemini CLI. Не відкриває його і не читає вмісту.",
+  "Sprawdzenie logowania agenta": "Перевірка входу агента",
+  "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Увійди в терміналі нижче (зазвичай відкривається браузер), а потім натисни «Готово».",
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Щоб одразу після встановлення відкрити вхід, але лише коли він потрібен."
 }

@@ -5166,5 +5166,13 @@
   "Notatka sesji": "Nota de la sesión",
   "Usuń notatkę": "Eliminar la nota",
   "Dlaczego coś zostało zrobione, na co sesja czeka…": "Por qué se hizo algo, qué espera la sesión…",
-  "Gotowy": "Listo"
+  "Gotowy": "Listo",
+  "Najpierw instaluję {0}, potem samo ruszy: {1}.": "Primero instalo {0}; después {1} empieza solo.",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Pregunta a la CLI del agente si has iniciado sesión: claude auth status, codex login status o cursor-agent status. La aplicación no ve el token ni se conecta por sí misma a la red.",
+  "Raz, po instalacji agenta z aplikacji.": "Una vez, después de instalar un agente desde la aplicación.",
+  "serwer producenta agenta, jeśli jego CLI go pyta": "el servidor del fabricante del agente, si su CLI lo consulta",
+  "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Solo comprueba si existe el archivo de inicio de sesión de Grok Build o Gemini CLI. No lo abre ni lee su contenido.",
+  "Sprawdzenie logowania agenta": "Comprobación del inicio de sesión del agente",
+  "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Inicia sesión en el terminal de abajo (normalmente se abre el navegador) y luego pulsa «Listo».",
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Para abrir el inicio de sesión justo después de instalar, pero solo cuando haga falta."
 }

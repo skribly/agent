@@ -5166,5 +5166,13 @@
   "Notatka sesji": "会话备注",
   "Usuń notatkę": "删除备注",
   "Dlaczego coś zostało zrobione, na co sesja czeka…": "为什么这样做、会话在等什么…",
-  "Gotowy": "就绪"
+  "Gotowy": "就绪",
+  "Najpierw instaluję {0}, potem samo ruszy: {1}.": "先安装 {0}，然后 {1} 会自动开始。",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "询问代理的 CLI 你是否已登录：claude auth status、codex login status 或 cursor-agent status。应用看不到令牌，自身也不访问网络。",
+  "Raz, po instalacji agenta z aplikacji.": "仅一次，在应用中安装代理之后。",
+  "serwer producenta agenta, jeśli jego CLI go pyta": "代理厂商的服务器（如果其 CLI 会查询）",
+  "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "仅检查 Grok Build 或 Gemini CLI 的登录文件是否存在，不会打开或读取其内容。",
+  "Sprawdzenie logowania agenta": "检查代理登录状态",
+  "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "在下面的终端中登录（通常会打开浏览器），然后点击“完成”。",
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "以便安装后立即打开登录，但仅在需要时。"
 }

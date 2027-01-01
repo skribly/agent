@@ -193,6 +193,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/services/install.ts`, `src/main/services/cli-auto-update.ts`
 
+### Agent sign-in check (`agent-login`)
+
+- **To:** the server of the agent's maker, if its CLI asks it
+- **What:** Asks the agent's CLI whether you are signed in: claude auth status, codex login status or cursor-agent status. The app does not see the token and makes no network call itself.
+- **When:** Once, after an agent is installed from the app.
+- **Why:** To open the sign-in right after the install, but only when it is needed.
+- **Carries a token:** no
+- **Code:** `src/main/services/agent-login.ts`
+
 ### Agent CLI updates (`agent-cli`)
 
 - **To:** registry.npmjs.org
@@ -284,6 +293,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **When:** When you open plugins and MCP and after you confirm a change.
 - **Why:** To manage the MCP servers of all agents in one place.
 - **Code:** `src/main/services/integrations.ts`, `src/main/services/mcp-health.ts`
+
+### Agent sign-in check (`agent-login-files`)
+
+- **Where:** ~/.grok/auth.json, ~/.gemini/oauth_creds.json
+- **Access:** read only
+- **What:** Only checks whether the sign-in file of Grok Build or Gemini CLI exists. It does not open the file or read what is in it.
+- **When:** Once, after an agent is installed from the app.
+- **Why:** To open the sign-in right after the install, but only when it is needed.
+- **Code:** `src/main/services/agent-login.ts`
 
 ### Your own Skribly server in an agent's configuration (`session-mcp`)
 

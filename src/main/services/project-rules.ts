@@ -24,7 +24,7 @@ import { readInside } from './contained'
 export const PROJECT_RULES_HEADING = '## Zasady projektu (AGENTS.md)'
 export const AGENTS_MD_MAX = 12_000
 const READ_LIMIT = 1_000_000
-export const READS_AGENTS_MD: readonly AgentId[] = ['codex', 'cursor', 'opencode', 'amp', 'droid', 'kimi']
+export const READS_AGENTS_MD: readonly AgentId[] = ['codex', 'cursor', 'opencode', 'amp', 'droid', 'kimi', 'grok']
 
 const readText = (projectPath: string, ...parts: string[]): string | undefined => {
   try {

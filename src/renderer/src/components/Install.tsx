@@ -6,7 +6,9 @@
  * password can be typed), detects agents again at the end and shows the result. The raw command is only in
  * the details. Login uses the job name login:<tool>. The end of an install arrives as an event from the main
  * process. The progress bar shows elapsed time and the last output line, so it is clear something happens
- * even when the installer is silent. The install dialog is mounted once in App. When a newer version of an agent's
+ * even when the installer is silent. One click is enough: a missing prerequisite is installed first and the work goes on
+ * to the tool (only Homebrew waits for a click), and a new agent goes straight on to its sign-in when the main process
+ * says it is needed. A sign-in that runs inside the agent's own screen ends with the Done button. The install dialog is mounted once in App. When a newer version of an agent's
  * CLI is known, CliUpdateButton confirms and runs that agent's update command in the same kind of terminal. An update the
  * app made by itself (autoUpdateAgents) is announced here.
  */
@@ -33,6 +35,8 @@ const NAMES: Record<string, string> = {
   claude: 'Claude Code',
   codex: 'Codex',
   gemini: 'Gemini CLI',
+  grok: 'Grok Build',
+  antigravity: 'Antigravity CLI',
   docker: 'Docker',
   git: 'Git'
 }
@@ -44,6 +48,15 @@ interface Job {
   code?: number
   missing?: boolean
   error?: string
+  before?: string
+  proceed?: () => void
+  retry?: () => void
+}
+
+interface Chain {
+  tried: readonly string[]
+  before?: string
+  proceed?: () => void
 }
 
 const useInstall = create<{
@@ -52,28 +65,67 @@ const useInstall = create<{
   set: (p: Partial<{ job?: Job; minimized: boolean }>) => void
 }>((set) => ({ minimized: false, set: (p) => set(p) }))
 
-export async function runInstall(tool: string, onDone?: (ok: boolean) => void, confirmed?: string): Promise<void> {
+export async function runInstall(
+  tool: string,
+  onDone?: (ok: boolean) => void,
+  confirmed?: string,
+  chain: Chain = { tried: [] }
+): Promise<void> {
   const { set } = useInstall.getState()
-  set({ job: { tool, state: 'starting' }, minimized: false })
+  const base = {
+    tool,
+    before: chain.before,
+    proceed: chain.proceed,
+    retry: () => void runInstall(tool, onDone, confirmed, chain)
+  }
+  set({ job: { ...base, state: 'starting' }, minimized: false })
   callbacks.set(tool, onDone)
   try {
     const start = await api.installTool(tool, confirmed)
     if (start.kind === 'url') {
-      set({ job: { tool, start, state: 'url' } })
+      set({ job: { ...base, start, state: 'url' } })
       if (start.plan.url) void api.openExternal(start.plan.url)
       return
     }
-    set({ job: { tool, start, state: start.kind === 'needs' ? 'needs' : 'running' } })
+    if (start.kind === 'terminal') {
+      set({ job: { ...base, start, state: 'running' } })
+      return
+    }
+    const first = start.prerequisite
+    const tried = [...chain.tried, first]
+    const proceed = () =>
+      void runInstall(first, undefined, undefined, {
+        tried,
+        before: start.plan.name,
+        proceed: () => void runInstall(tool, onDone, confirmed, { ...chain, tried })
+      })
+    if (first === 'brew' || chain.tried.includes(first)) set({ job: { ...base, start, state: 'needs', proceed } })
+    else proceed()
   } catch (e) {
-    set({ job: { tool, state: 'failed', error: (e as Error).message } })
+    set({ job: { ...base, state: 'failed', error: (e as Error).message } })
   }
 }
 const callbacks = new Map<string, ((ok: boolean) => void) | undefined>()
+const ended = new Set<string>()
 
-on('install:done', ({ id, terminalId, ok, code, missing }) => {
+function endJob(job: Job, done: boolean): void {
+  if (job.start?.kind === 'terminal') {
+    if (job.state === 'running') {
+      ended.add(job.start.terminalId)
+      if (done) callbacks.get(job.tool)?.(true)
+      callbacks.delete(job.tool)
+    }
+    void api.termKill(job.start.terminalId).catch(() => undefined)
+  }
+  useInstall.getState().set({ job: undefined })
+  if (done) void useApp.getState().refreshAgents(true)
+}
+
+on('install:done', ({ id, terminalId, ok, code, missing, next }) => {
+  if (ended.delete(terminalId)) return
   const { job, set } = useInstall.getState()
-  if (job?.start?.kind === 'terminal' && job.start.terminalId === terminalId)
-    set({ job: { ...job, state: ok ? 'ok' : 'failed', code, missing } })
+  const current = job?.start?.kind === 'terminal' && job.start.terminalId === terminalId
+  if (current) set({ job: { ...job, state: ok ? 'ok' : 'failed', code, missing } })
   const app = useApp.getState()
   void app.refreshAgents(true)
   const name = job?.start?.plan.name || NAMES[id] || id
@@ -91,6 +143,11 @@ on('install:done', ({ id, terminalId, ok, code, missing }) => {
   if (!ok) set({ minimized: false })
   callbacks.get(id)?.(ok)
   callbacks.delete(id)
+  if (!ok || !current) return
+  const proceed = job.proceed ?? (next ? () => void runInstall(next) : undefined)
+  if (!proceed) return
+  void api.termKill(terminalId).catch(() => undefined)
+  proceed()
 })
 
 on('agent-cli:updated', ({ name, ok, version }) => {
@@ -223,11 +280,7 @@ export function InstallHost() {
   const plan = job.start?.plan
   const name = plan?.name || NAMES[job.tool] || job.tool
   const login = job.tool.startsWith('login:')
-  const close = () => {
-    if (job.start?.kind === 'terminal' && job.state !== 'running')
-      void api.termKill(job.start.terminalId).catch(() => undefined)
-    set({ job: undefined })
-  }
+  const close = () => endJob(job, false)
   const url = plan?.url
   const prereq = job.start?.kind === 'needs' ? job.start.prerequisite : undefined
   return (
@@ -248,13 +301,14 @@ export function InstallHost() {
             </Button>
           )}
           {job.state === 'failed' && (
-            <Button variant="outline" onPress={() => void runInstall(job.tool)}>
+            <Button variant="outline" onPress={() => job.retry?.()}>
               Spróbuj ponownie
             </Button>
           )}
           <Button variant={job.state === 'running' ? 'outline' : 'primary'} onPress={close}>
             {job.state === 'running' ? 'Przerwij i zamknij' : 'Zamknij'}
           </Button>
+          {job.state === 'running' && plan?.stays && <Button onPress={() => endJob(job, true)}>{tr('Gotowe')}</Button>}
         </>
       }
     >
@@ -272,9 +326,13 @@ export function InstallHost() {
           <span className="grow">
             {job.state === 'starting' && 'Przygotowuję…'}
             {job.state === 'running' &&
-              (plan?.interactive || login
-                ? 'Trwa — jeśli terminal o coś pyta (hasło, logowanie w przeglądarce), odpowiedz w nim poniżej.'
-                : 'Instaluję… możesz zwinąć to okno, powiadomię Cię o końcu.')}
+              (plan?.stays
+                ? 'Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.'
+                : job.before && !plan?.interactive
+                  ? `Najpierw instaluję ${name}, potem samo ruszy: ${job.before}.`
+                  : plan?.interactive || login
+                    ? 'Trwa — jeśli terminal o coś pyta (hasło, logowanie w przeglądarce), odpowiedz w nim poniżej.'
+                    : 'Instaluję… możesz zwinąć to okno, powiadomię Cię o końcu.')}
             {job.state === 'ok' && (login ? 'Gotowe.' : tr(`${name} zainstalowany. Agenci zostali wykryci ponownie.`))}
             {job.state === 'failed' &&
               (job.error ||
@@ -289,11 +347,9 @@ export function InstallHost() {
         </div>
         {job.state === 'needs' && prereq && (
           <div className="row">
-            <InstallButton
-              tool={prereq}
-              label={`Zainstaluj ${NAMES[prereq] || prereq}`}
-              onDone={(ok) => ok && void runInstall(job.tool)}
-            />
+            <Button onPress={() => job.proceed?.()}>
+              <Download /> {tr(`Zainstaluj ${NAMES[prereq] || prereq}`)}
+            </Button>
           </div>
         )}
         <Progress

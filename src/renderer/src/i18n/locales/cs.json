@@ -5166,5 +5166,13 @@
   "Notatka sesji": "Poznámka k relaci",
   "Usuń notatkę": "Smazat poznámku",
   "Dlaczego coś zostało zrobione, na co sesja czeka…": "Proč se něco udělalo, na co relace čeká…",
-  "Gotowy": "Připraveno"
+  "Gotowy": "Připraveno",
+  "Najpierw instaluję {0}, potem samo ruszy: {1}.": "Nejdřív instaluji {0}, potom se samo spustí: {1}.",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Ptá se CLI agenta, jestli jsi přihlášen: claude auth status, codex login status nebo cursor-agent status. Aplikace token nevidí a sama se k síti nepřipojuje.",
+  "Raz, po instalacji agenta z aplikacji.": "Jednou, po instalaci agenta z aplikace.",
+  "serwer producenta agenta, jeśli jego CLI go pyta": "server výrobce agenta, pokud se ho jeho CLI ptá",
+  "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Jen zjistí, jestli existuje přihlašovací soubor Grok Build nebo Gemini CLI. Neotevírá ho a nečte jeho obsah.",
+  "Sprawdzenie logowania agenta": "Kontrola přihlášení agenta",
+  "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Přihlas se v terminálu níže (obvykle se otevře prohlížeč) a potom klikni na „Hotovo“.",
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Aby se po instalaci hned otevřelo přihlášení, ale jen když je potřeba."
 }
