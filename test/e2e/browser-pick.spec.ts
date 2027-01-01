@@ -18,6 +18,8 @@ import { eachSequential } from '../../src/main/sequential'
 import { fakeAgent } from './fake-agent'
 import { goTo, launchApp, type Launched } from './helpers'
 
+test.skip(process.platform === 'win32', 'the stand-in agent is a shell script')
+
 const KEY = 'ghp_' + 'a1B2'.repeat(9)
 const PAGE = `<!doctype html><title>Shop</title><style>body{margin:0}button,p,form,#box{position:absolute;margin:0;left:20px}
 </style><button class="buy big" style="top:20px;width:160px;height:40px" onclick="window.clicked=true">Buy now</button>
