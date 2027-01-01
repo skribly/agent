@@ -69,6 +69,10 @@ describe('the winget manifests', () => {
     ])
   })
 
+  it('name the entry the installer writes to the list of installed apps', () => {
+    expect(parsed[1].AppsAndFeaturesEntries).toEqual([{ DisplayName: 'Skribly Agent 1.4.0', Publisher: 'Dawid Olko' }])
+  })
+
   it('stop on a prerelease, a missing hash and a wrong date', () => {
     expect(() => manifests('1.5.0-beta.1', SUMS, '2027-01-01')).toThrow('not a full release version')
     expect(() => manifests('1.4.1', SUMS, '2027-01-01')).toThrow('no SHA-256 of Skribly-Setup-1.4.1-x64.exe')

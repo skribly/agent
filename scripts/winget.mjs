@@ -63,6 +63,9 @@ export function manifests(version, sums, releaseDate) {
       '  - skribly',
       '  - skryba',
       `ReleaseDate: ${releaseDate}`,
+      'AppsAndFeaturesEntries:',
+      `  - DisplayName: Skribly Agent ${version}`,
+      '    Publisher: Dawid Olko',
       'Installers:',
       ...installers,
       ...tail('installer')
