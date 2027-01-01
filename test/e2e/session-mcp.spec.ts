@@ -94,7 +94,9 @@ const hasReadTools = (run: Seen | undefined): void => {
 test('panes and chats get the read-only tools without an installed command', async () => {
   await eachSequential(['claude', 'opencode'], async (kind) => {
     const cwd = project(`pane-${kind}`)
-    await call('termCreate', { kind, cwd, cols: 100, rows: 30 })
+    const made = (await call('termCreate', { kind, cwd, cols: 100, rows: 30 })) as { id: string }
+    await launched.page.waitForTimeout(12000)
+    console.log('PROBE', kind, cwd, JSON.stringify(made), await call('termRead', made.id as never), fs.existsSync(log) && fs.readFileSync(log, 'utf8'))
     await expect.poll(() => seen(cwd).length, { timeout: 30_000 }).toBe(1)
     hasReadTools(seen(cwd)[0])
   })

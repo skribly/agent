@@ -94,3 +94,13 @@ test('leads to the session, and the pair is gone once the change is taken back',
   await page.getByRole('button', { name: 'Refresh' }).click()
   await expect(card()).toBeVisible()
 })
+
+test('probe', async () => {
+  const { page } = launched
+  await page.waitForTimeout(8000)
+  console.log('PROBE text', (await page.locator('body').innerText()).slice(0, 3000))
+  const ask = (m: string) =>
+    page.evaluate((name) => (window as never as { skribly: { invoke: (m: string) => Promise<unknown> } }).skribly.invoke(name).catch((e) => String(e)), m)
+  console.log('PROBE board', JSON.stringify(await ask('worktreeBoard'), null, 1))
+  console.log('PROBE found', JSON.stringify(await ask('worktreeConflicts'), null, 1))
+})
