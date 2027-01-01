@@ -60,6 +60,7 @@ import { costSummary, refreshEcbRates } from './services/cost'
 import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
 import { commitDiff, commitFiles } from './services/commit-diff'
+import { browserDevTools, browserDevToolsClose } from './services/browser-devtools'
 import { browserPick } from './services/page-pick'
 import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
 import { HOOK_AGENTS } from '@shared/agent-hooks'
@@ -1023,6 +1024,8 @@ const handlers: Api = {
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
   workDay: async (day) => workDay(day),
   workSession: async (agent, id) => workSession(agent, id),
+  browserDevTools: async (pageId, place) => browserDevTools(pageId, place),
+  browserDevToolsClose: async (pageId) => browserDevToolsClose(pageId),
   browserPick,
   shotSave: async (projectId, dataUrl) => {
     if (typeof dataUrl !== 'string') throw new Error('Niepoprawne dane obrazu.')

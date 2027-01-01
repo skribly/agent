@@ -66,7 +66,7 @@ import { replyLabel } from '@shared/chat-reply'
 import { shellCommand, typedText, withoutShell } from '@shared/chat-shell'
 import { modeWithinPolicy } from '@shared/agent-policy'
 import { quietRows, toolLog, type ActivityRow } from '@shared/chat-activity'
-import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
+import { allowsEdits, fitPermissionMode, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
 import { latestChatStash, type ChatStash } from '@shared/chat-stash'
 import { pasteFileName, shouldPasteAsFile, textToBase64 } from '@shared/chat-paste'
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
@@ -834,7 +834,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       const target = e.target as Node | null
       if (input.current && target && !input.current.closest('.composer-box')?.contains(target)) return
       e.preventDefault()
-      let next = resolvePermissionMode(chat)
+      let next = fitPermissionMode(resolvePermissionMode(chat), chat.agent)
       const maxMode = useApp.getState().policy?.effective.maxPermissionMode
       for (let i = 0; i < 4; i++) {
         next = nextPermissionMode(next, chat.agent)

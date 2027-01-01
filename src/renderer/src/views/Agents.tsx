@@ -47,7 +47,7 @@ import {
 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { nextWaiting } from '@shared/approval'
-import { DEFAULT_PERMISSION_MODE, normalizePermissionMode, type PermissionMode } from '@shared/permission-mode'
+import { fitPermissionMode, startingMode, type PermissionMode } from '@shared/permission-mode'
 import type {
   AgentId,
   DetectionExplain,
@@ -61,7 +61,14 @@ import { AgentMenu } from '../components/AgentDock'
 import { ChatApproval, ChatComposer, ChatThread } from '../components/AgentChat'
 import { PermissionModeSelect } from '../components/PermissionModePicker'
 import { HerdrPanel } from '../components/HerdrPanel'
-import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
+import {
+  AgentOverview,
+  byParkedUrgency,
+  byUrgency,
+  isWaiting,
+  SessionPeek,
+  useSessionPeek
+} from '../components/AgentOverview'
 import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
 import { SessionStarts } from '../components/SessionStarts'
 import { SeveralModels } from '../components/SeveralModels'
@@ -147,6 +154,13 @@ function useWorkspaces(projects: Project[], worktrees: Record<string, Worktree[]
   }, [projects, worktrees])
 }
 
+const MODE_KEY = 'skribly.newSession.mode'
+
+const usualMode = (): SessionMode => {
+  const saved = localStorage.getItem(MODE_KEY)
+  return saved === 'terminal' || saved === 'acp' ? saved : 'chat'
+}
+
 function NewSession({
   initial,
   placement,
@@ -162,7 +176,7 @@ function NewSession({
   const updates = useCliUpdates()
   const layout = useLayout()
   const [kind, setKind] = useState<SessionKind>(initial || agents.find((a) => a.installed)?.id || 'shell')
-  const [mode, setMode] = useState<SessionMode>('terminal')
+  const [pickedMode, setMode] = useState<SessionMode>(usualMode)
   const [acpAgent, setAcpAgent] = useState('')
   const placementProject = placement?.ws
     ? projects.find(
@@ -178,12 +192,11 @@ function NewSession({
   const [machine, setMachine] = useState('')
   const [name, setName] = useState('')
   const [prompt, setPrompt] = useState('')
-  const [permissionMode, setPermissionMode] = useState<PermissionMode>(DEFAULT_PERMISSION_MODE)
+  const [pickedPermission, setPermissionMode] = useState<PermissionMode>()
   const [busy, setBusy] = useState(false)
   const [several, setSeveral] = useState(false)
   const [choices, setChoices] = useState<ModelChoice[]>([])
   const promptField = useRef<HTMLTextAreaElement>(null)
-  const kept = useRef<PermissionMode>(undefined)
   const proposed = useRef({ branch: '', from: '' })
   const going = useRef(false)
   const open = useRef(true)
@@ -194,14 +207,13 @@ function NewSession({
     }
   }, [])
   const info = agents.find((a) => a.id === kind)
+  const mode = pickedMode === 'chat' && info?.headless === false ? 'terminal' : pickedMode
   const offer = info && info.installed ? updates[info.id] : undefined
   const proj = projects.find((p) => p.id === project)
-  useEffect(() => {
-    setPermissionMode(
-      kept.current ?? normalizePermissionMode(proj?.config.defaultPermissionMode, DEFAULT_PERMISSION_MODE)
-    )
-    kept.current = undefined
-  }, [proj?.id, proj?.config.defaultPermissionMode])
+  const permissionMode = fitPermissionMode(
+    pickedPermission ?? proj?.config.defaultPermissionMode ?? startingMode(kind),
+    kind
+  )
 
   const agentKind = isAgent(kind)
   const multi = several && agentKind && mode !== 'acp'
@@ -314,7 +326,6 @@ function NewSession({
     setName(plan.name)
     setPrompt(plan.prompt)
     setPermissionMode(plan.permissionMode)
-    if (plan.projectId !== project) kept.current = plan.permissionMode
     setAcpAgent(plan.acpAgent)
     setSeveral(Boolean(plan.choice))
     setChoices(plan.choice ? [plan.choice] : [])
@@ -357,7 +368,7 @@ function NewSession({
                 className={`card hover ${kind === id ? 'active' : ''} ${id === 'shell' || a?.installed ? '' : 'start-off'}`}
                 aria-pressed={kind === id}
                 style={{ padding: 9, textAlign: 'start' }}
-                onClick={() => setKind(id)}
+                onClick={() => (setKind(id), kind.startsWith('custom:') && setMode(usualMode()))}
               >
                 <div className="row">
                   <AgentAvatar id={id} />
@@ -432,7 +443,7 @@ function NewSession({
             ]}
             selectedKey={multi ? '' : machine}
             isDisabled={multi}
-            onSelectionChange={(k) => setMachine(String(k))}
+            onSelectionChange={(k) => (setMachine(String(k)), k && setMode('terminal'))}
           />
         </div>
         {(multi || where === 'new') && (
@@ -463,7 +474,7 @@ function NewSession({
               size="sm"
               isDisabled={kind === 'shell'}
               value={kind === 'shell' ? 'terminal' : mode}
-              onChange={setMode}
+              onChange={(next) => (setMode(next), localStorage.setItem(MODE_KEY, next))}
               options={[
                 {
                   value: 'terminal',
@@ -1114,7 +1125,7 @@ export default function Agents() {
     backToInbox.current = false
     inboxButton.current?.focus()
   }, [inboxOpen])
-  const [peek, setPeek] = useState<{ id: string; top: number }>()
+  const { peek, hide: hidePeek, rowProps: peekProps } = useSessionPeek()
   const [selected, setSelected] = useState<string[]>([])
   const [broadcastText, setBroadcastText] = useState('')
   const [side, setSide] = useState(true)
@@ -1473,7 +1484,7 @@ export default function Agents() {
   const sidePane = usePaneWidth('skribly.agents.side', 288, 264, 560)
   const labelFilter = activeLabel(parks, chosenLabel)
   const shownRows = labelFilter ? rows.filter((row) => parks[row.id]?.label === labelFilter) : rows
-  const order = useSessionOrder(rows, shownRows, now, () => setPeek(undefined))
+  const order = useSessionOrder(rows, shownRows, now, hidePeek)
   const sessionsIn = (key: string) => shownRows.filter((row) => row.ws === key && !parks[row.id]?.group)
   const groups = projects
     .map((p) => ({
@@ -1503,10 +1514,7 @@ export default function Agents() {
       role="presentation"
       {...order.rowProps(i.id)}
       onClick={() => jump(i.id)}
-      onMouseEnter={(e) =>
-        termById.has(i.id) && setPeek({ id: i.id, top: e.currentTarget.getBoundingClientRect().top })
-      }
-      onMouseLeave={() => setPeek(undefined)}
+      {...(termById.has(i.id) && renaming !== i.id ? peekProps(i.id) : {})}
     >
       <AgentAvatar id={i.kind} size={16} />
       {renaming === i.id ? (
@@ -1523,7 +1531,7 @@ export default function Agents() {
           />
         </span>
       ) : (
-        <span className="grow ellipsis" title={place} onDoubleClick={() => (setPeek(undefined), setRenaming(i.id))}>
+        <span className="grow ellipsis" title={place} onDoubleClick={() => (hidePeek(), setRenaming(i.id))}>
           {i.label}
         </span>
       )}
@@ -1531,8 +1539,8 @@ export default function Agents() {
       <SessionNoteMark id={i.id} />
       <SessionWarningMark id={i.id} />
       <SnoozeBadge id={i.id} />
-      <SessionLabelMenu id={i.id} onMove={() => setPeek(undefined)} />
-      <SessionGroupMenu id={i.id} onMove={() => setPeek(undefined)}>
+      <SessionLabelMenu id={i.id} onMove={hidePeek} />
+      <SessionGroupMenu id={i.id} onMove={hidePeek}>
         {(close) => (
           <>
             <button type="button" className="tb-item" onClick={() => (close(), setTimeout(() => setRenaming(i.id)))}>
@@ -1551,7 +1559,7 @@ export default function Agents() {
         size="sm"
         className="hover-only"
         onPress={() => {
-          setPeek(undefined)
+          hidePeek()
           setDeleting({ id: i.id, label: i.label, chat: chatById.has(i.id) })
         }}
       >
@@ -1935,7 +1943,7 @@ export default function Agents() {
       )}
       {handoff && <Handoff source={handoff} onClose={() => setHandoff(null)} />}
       {explain && <Explain id={explain} onClose={() => setExplain(null)} />}
-      {peek && <SessionPeek id={peek.id} top={peek.top} />}
+      {peek && <SessionPeek {...peek} />}
       {overview && (
         <AgentOverview
           terminals={terminals}

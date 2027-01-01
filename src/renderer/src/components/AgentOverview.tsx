@@ -6,7 +6,7 @@
  * polled only while a preview is on screen. A terminal preview always looks like a dark terminal: it takes the kit's
  * dark theme through data-theme, except in the contrast theme, whose black and white it keeps.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import type { TerminalInfo, TerminalPreview, TerminalStatus } from '@shared/types'
 import { api } from '../lib/api'
 import { useApp } from '../store/app'
@@ -139,12 +139,51 @@ export function AgentOverview({ terminals, labels, onOpen, onClose }: Props) {
   )
 }
 
-export function SessionPeek({ id, top }: { id: string; top: number }) {
+const PEEK_AFTER = 700
+const PEEK_GAP = 10
+
+export interface PeekAt {
+  id: string
+  top: number
+  from: DOMRect
+}
+
+export function useSessionPeek() {
+  const [peek, setPeek] = useState<PeekAt>()
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const hide = () => {
+    clearTimeout(timer.current)
+    setPeek(undefined)
+  }
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const rowProps = (id: string) => ({
+    onMouseMove: (e: MouseEvent<HTMLElement>) => {
+      const row = e.currentTarget
+      if (!row.contains(e.target as Node) || (e.target as Element).closest('button, input, [role="button"]'))
+        return hide()
+      if (peek?.id === id) return
+      hide()
+      timer.current = setTimeout(() => {
+        const list = row.closest('.pane') ?? row
+        if (row.isConnected) setPeek({ id, top: row.getBoundingClientRect().top, from: list.getBoundingClientRect() })
+      }, PEEK_AFTER)
+    },
+    onMouseLeave: hide
+  })
+  return { peek, hide, rowProps }
+}
+
+export function SessionPeek({ id, top, from }: PeekAt) {
   const screenTheme = useScreenTheme()
   const previews = usePreviews(true, 1000)
   const lines = previews[id]
   const place = (el: HTMLPreElement | null) => {
     if (!el) return
+    const rtl = getComputedStyle(el).direction === 'rtl'
+    const room = (rtl ? from.left : window.innerWidth - from.right) - 2 * PEEK_GAP
+    el.style.maxWidth = `${Math.max(0, room)}px`
+    if (rtl) el.style.right = `${window.innerWidth - from.left + PEEK_GAP}px`
+    else el.style.left = `${from.right + PEEK_GAP}px`
     const size = el.getBoundingClientRect()
     el.style.top = `${fitBox(size.left, top, size, { width: window.innerWidth, height: window.innerHeight }).top}px`
   }

@@ -329,7 +329,9 @@ export function terminalTheme(theme: ThemeData): Record<string, string> {
     background: pick('terminal.background', vars['--bg']),
     foreground: pick('terminal.foreground', vars['--fg']),
     cursor: pick('terminalCursor.foreground', vars['--accent']),
-    selectionBackground: mix(vars['--bg'], vars['--accent'], 0.3)
+    selectionBackground: vars['--accent'],
+    selectionForeground: vars['--accent-fg'],
+    selectionInactiveBackground: mix(vars['--bg'], vars['--accent'], 0.6)
   }
   const defaults =
     theme.type === 'light'

@@ -134,3 +134,70 @@ test('Escape gives the focus back, the shortcut works from the toolbar, and anot
   await page.getByRole('tab').first().click()
   await expect(bar).toHaveCount(0)
 })
+
+const box = async (of: Locator) => {
+  const found = await of.boundingBox()
+  if (!found) throw new Error('not on the screen')
+  return found
+}
+
+const tools = (app: ElectronApplication) =>
+  app.evaluate(({ BrowserWindow, webContents }) => ({
+    windows: BrowserWindow.getAllWindows().length,
+    docked: webContents.getAllWebContents().filter((c) => c.getURL().startsWith('devtools:')).length
+  }))
+
+const treeOfTools = (app: ElectronApplication): Promise<unknown> =>
+  app.evaluate(({ webContents }) =>
+    webContents
+      .getAllWebContents()
+      .find((c) => c.getURL().startsWith('devtools:'))
+      ?.executeJavaScript(
+        `(() => { const t = []; const walk = (n) => { if (n.nodeType === 3) t.push(n.data); if (n.nodeName === 'STYLE') return; if (n.shadowRoot) walk(n.shadowRoot); n.childNodes.forEach(walk) }; walk(document.body); return t.join(' ') })()`
+      )
+  )
+
+test('developer tools stand beside or below the page and leave it in use', async () => {
+  const { page, app } = launched
+  await visit(page, `${address}/first`)
+  const button = page.locator('.browser-bar').getByRole('button', { name: 'Developer tools' })
+  const before = (await tools(app)).windows
+  const stage = page.locator('.browser-stage')
+  const dock = page.locator('.browser-tools')
+  const full = await box(stage)
+
+  await button.click()
+  await expect.poll(() => tools(app)).toEqual({ windows: before, docked: 1 })
+  await expect.poll(() => treeOfTools(app)).toContain('Orchard list')
+  const left = await box(stage)
+  const right = await box(dock)
+  expect(left.width).toBeGreaterThan(full.width * 0.4)
+  expect(right.x).toBeGreaterThanOrEqual(left.x + left.width)
+
+  const divider = page.getByRole('separator', { name: 'Resize the developer tools' })
+  const line = await box(divider)
+  await page.mouse.move(line.x + 3, line.y + 200)
+  await page.mouse.down()
+  await page.mouse.move(line.x + 153, line.y + 200, { steps: 6 })
+  await page.mouse.up()
+  const narrower = (await box(dock)).width
+  expect(narrower).toBeLessThan(right.width - 100)
+  await divider.press('ArrowLeft')
+  expect((await box(dock)).width).toBeGreaterThan(narrower)
+
+  await dock.getByRole('button', { name: 'Show the tools below the page' }).click()
+  const above = await box(stage)
+  expect(above.width).toBeCloseTo(full.width, 0)
+  expect((await box(dock)).y).toBeGreaterThanOrEqual(above.y + above.height)
+  expect((await tools(app)).docked).toBe(1)
+
+  await button.click()
+  await expect(dock).toBeHidden()
+  await expect.poll(() => tools(app)).toEqual({ windows: before, docked: 0 })
+
+  await button.click()
+  await expect.poll(() => tools(app)).toEqual({ windows: before, docked: 1 })
+  expect((await box(dock)).y).toBeGreaterThanOrEqual(above.y + above.height)
+  await dock.getByRole('button', { name: 'Close the developer tools' }).click()
+  await expect.poll(async () => (await tools(app)).docked).toBe(0)
+})

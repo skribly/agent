@@ -26,7 +26,7 @@
 import { spawn } from 'node:child_process'
 import type { PermissionMode } from '@shared/permission-mode'
 import { agentAllowed, capPermissionMode } from '@shared/agent-policy'
-import { allowsEdits, resolvePermissionMode } from '@shared/permission-mode'
+import { allowsEdits, fitPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
 import { effectivePolicy } from './agent-policy'
 import type { AgentId, ChatEvent, UsageRow } from '@shared/types'
 import { TODO_TOOL_NAMES } from '@shared/agent-todos'
@@ -292,10 +292,11 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
   const policy = effectivePolicy(opts.cwd)
   if (!agentAllowed(opts.agent, policy)) throw new Error('Ten agent jest niedozwolony przez politykę uprawnień.')
   const hide = opts.hide ?? same
-  const mode = capPermissionMode(resolvePermissionMode(opts), policy.maxPermissionMode)
+  const mode = fitPermissionMode(capPermissionMode(resolvePermissionMode(opts), policy.maxPermissionMode), opts.agent)
+  const asked = opts.permissionMode ? mode : undefined
   const mcp = sessionMcpFor(opts.agent, opts.cwd, { ...process.env, ...opts.env })
   const args = [
-    ...withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, mode), opts).filter(
+    ...withOptions(opts.agent, spec.headlessArgs(opts.prompt, allowsEdits(mode), opts.sessionId, asked), opts).filter(
       (arg) => !opts.withoutTrust || arg !== '--trust'
     ),
     ...mcp.args

@@ -83,10 +83,38 @@ Closing a tab closes all of its sessions (after a confirmation showing how many 
 | Working copy                      | **Main**, an existing worktree or **+ New worktree…** (branch field; the worktree is created from the project's base branch) |
 | Machine                           | **This computer** or an SSH machine from settings                                                                            |
 | Name for the CLI and other agents | `[a-z][a-z0-9_-]{0,31}`, e.g. `reviewer`, `impl-1`                                                                           |
-| Mode                              | **Terminal** (interactive agent) or **Chat** (headless mode)                                                                 |
-| can modify files                  | chat only: whether the agent may edit files                                                                                  |
+| Mode                              | **Chat** (headless mode, the first choice) or **Terminal** (interactive agent); the last choice is kept                      |
+| Permission mode                   | chat only, see [Permission modes of a chat](#permission-modes-of-a-chat)                                                     |
 | Send to chosen models             | one message for several models, see [below](#send-one-message-to-several-models)                                             |
 | First message                     | sent right away; `Enter` starts the session, `Ctrl+Enter` (`⌘↵`) starts it in the background                                 |
+
+### Permission modes of a chat
+
+A chat runs the agent without a window to ask in, so its mode decides beforehand what the agent may do. The menu lists
+only the modes the agent has.
+
+| Mode             | Claude Code         | Cursor Agent    | Antigravity CLI                  | Codex CLI               | Other agents      |
+| ---------------- | ------------------- | --------------- | -------------------------------- | ----------------------- | ----------------- |
+| **Supervised**   | `default`           | `--mode ask`    | `--mode plan`                    | read-only sandbox       | read-only         |
+| **Accept edits** | `acceptEdits`       | no flag         | `--mode accept-edits`            | workspace-write sandbox | their edit switch |
+| **Auto**         | `auto`              | `--auto-review` | `--mode auto`                    | no                      | no                |
+| **Full access**  | `bypassPermissions` | `--force`       | `--dangerously-skip-permissions` | without a sandbox       | no                |
+
+In **Supervised** the agent changes nothing. In **Accept edits** it edits files, and Cursor and Antigravity refuse every
+command, which they say only in the answer. In **Auto** the agent checks each step itself, runs the safe ones and refuses
+the risky ones. New chats with Cursor and Antigravity start in **Auto**, the others in **Accept edits**, unless the project
+has a default of its own. OpenCode, Amp, Goose, Crush and Kimi have no such switch and follow their own settings.
+
+### Copy and paste in a terminal
+
+| System  | Copy                                                       | Paste                                    |
+| ------- | ---------------------------------------------------------- | ---------------------------------------- |
+| Windows | `Ctrl+C` with selected text, `Ctrl+Shift+C`, `Ctrl+Insert` | `Ctrl+V`, `Ctrl+Shift+V`, `Shift+Insert` |
+| Linux   | `Ctrl+C` with selected text, `Ctrl+Shift+C`, `Ctrl+Insert` | `Ctrl+Shift+V`, `Shift+Insert`           |
+| macOS   | `⌘C`                                                       | `⌘V`                                     |
+
+Copying with `Ctrl+C` clears the selection, so the next `Ctrl+C` stops the program. A right click offers the same on every
+system. When an agent uses the mouse itself, hold `Shift` (`Option` on macOS) while you select.
 
 In terminal mode Skribly opens a login shell (`$SHELL -l`, and on Windows `pwsh` or `powershell.exe`) and types the
 agent command into it with the first message as an argument (Gemini and Copilot get it via `-i`). Agents that don't
