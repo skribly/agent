@@ -41,6 +41,7 @@ import { paneChanges } from '@shared/pane-changes'
 import { DEFAULT_EXPERIMENTAL } from '@shared/settings-experimental'
 import { DEFAULT_COMPACT_AT } from '@shared/compact'
 import { DEFAULT_PROMPTS, normalizePrompts } from '@shared/prompt-suggest'
+import type { LocalSkill } from '@shared/skill-colon-expand'
 import { DEFAULT_PREFERENCES, normalizePreferences } from '@shared/preferences'
 import { cleanLabels, labelKey, type TaskLabels } from '@shared/task-labels'
 import {
@@ -4350,6 +4351,16 @@ function skillsState(): SkillsRepoState {
   }
 }
 
+function demoLocalSkills(cwd: string): LocalSkill[] {
+  const project = projects.find((p) => cwd === p.path || cwd.startsWith(`${p.path}/`))
+  const own = installedSkills.get(project?.id ?? '')
+  return SKILLS.map((s) => ({
+    name: s.name,
+    description: s.description,
+    source: own?.has(s.name) ? ('project' as const) : ('user' as const)
+  })).toSorted((a, b) => a.source.localeCompare(b.source))
+}
+
 const SKILL_PATHS: Record<SkillTarget, (name: string) => string> = {
   claude: (n) => `.claude/skills/${n}/SKILL.md`,
   codex: (n) => `.agents/skills/${n}/SKILL.md`,
@@ -8250,6 +8261,17 @@ export const mockApi: Api = {
     return skillsState()
       .skills.filter((s) => (installed?.get(s.name)?.size ?? 0) > 0)
       .map((s) => ({ name: s.name, title: s.title, description: s.description }))
+  },
+  async localSkills(cwd) {
+    await tick()
+    return demoLocalSkills(cwd)
+  },
+  async localSkillText(cwd, name) {
+    await tick()
+    const skill = SKILLS.find((s) => s.name === name)
+    if (!skill?.body) throw new Error('Nie ma już takiego skilla na tym komputerze.')
+    const own = demoLocalSkills(cwd).some((s) => s.name === name && s.source === 'project')
+    return { text: skill.body, folder: `${own ? '.claude' : '~/.claude'}/skills/${name}` }
   },
   async promptContext({ projectId }) {
     await tick()

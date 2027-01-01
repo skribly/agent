@@ -177,6 +177,7 @@ import {
   skillsTrain
 } from './services/skills'
 import { forgetPromptSkills, promptContext, promptSkills } from './services/prompt-context'
+import { localSkills, localSkillText } from './services/local-skills'
 import {
   addTaskFiles,
   localState,
@@ -866,6 +867,8 @@ const handlers: Api = {
   skillsSwitch: async (opts) => skillsSwitch(opts).finally(forgetPromptSkills),
   skillsTrain: async (opts) => skillsTrain(opts),
   promptSkills: async (projectId) => promptSkills(projectId),
+  localSkills: async (cwd) => localSkills(String(cwd || '')),
+  localSkillText: async (cwd, name) => localSkillText(String(cwd || ''), String(name)),
   promptContext: async (opts) => promptContext(opts),
   docsGenerate: async (opts) => docsGenerate(opts),
 

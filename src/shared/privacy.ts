@@ -442,11 +442,11 @@ export const FOLDER_USES = [
     id: 'agent-commands',
     title: 'Polecenia i skille agentów',
     paths:
-      '.claude/commands, .claude/skills, .agents/skills, ~/.claude/skills, ~/.codex/prompts, ~/.cursor/commands, ~/.gemini/commands, ~/.config/opencode/command i odpowiedniki w projekcie',
+      '.claude/commands, .claude/skills, .agents/skills, ~/.claude/skills, ~/.agents/skills, ~/.codex/skills, ~/.codex/prompts, ~/.cursor/commands, ~/.cursor/skills, ~/.gemini/commands, ~/.gemini/skills, ~/.copilot/skills, ~/.config/opencode i odpowiedniki w projekcie',
     access: 'read',
-    files: ['src/main/services/agent-tools.ts'],
+    files: ['src/main/services/agent-tools.ts', 'src/main/services/local-skills.ts'],
     what: 'Czyta polecenia i skille agentów, żeby je pokazać i wstawić do panelu.',
-    when: 'Gdy otwierasz podpowiedzi poleceń agenta w panelu.',
+    when: 'Gdy otwierasz podpowiedzi poleceń agenta w panelu i gdy wpisujesz dwukropek w polu wiadomości.',
     why: 'Żebyś widział, co agent potrafi w tym projekcie.'
   },
   {

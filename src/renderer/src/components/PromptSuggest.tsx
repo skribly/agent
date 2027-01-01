@@ -2,13 +2,14 @@
  * Prompt suggestions while the person types to an agent, and the library of saved prompts.
  *
  * usePromptSuggest gives a composer its list: the context starters and the newest saved prompts on an empty input,
- * the project's skills and the agent's commands after a slash, and the saved prompts that match any other one-line
- * text (ranking in shared/prompt-suggest.ts). The input keeps the focus and follows the WAI-ARIA combobox pattern: it
+ * the project's skills and the agent's commands after a slash, the skills on this computer after a colon, and the saved
+ * prompts that match any other one-line text (ranking in shared/prompt-suggest.ts and shared/skill-colon-expand.ts). A
+ * skill taken after a colon puts its text into the message in place of the `:name`. The input keeps the focus and follows the WAI-ARIA combobox pattern: it
  * points at the list with aria-controls and at the marked option with aria-activedescendant, Up and Down move, Tab or
  * Enter take the marked option, Escape closes the list until the text changes or the input gets the focus again.
  * Enter and Tab act on the list only when an option is marked, so on an empty input or free text they still send and
  * move the focus. A polite live region says how many suggestions there are and names Tab and Enter only when an
- * option is marked. The skills are fetched each time a slash command starts (the main process keeps them for two
+ * option is marked. The skills are fetched each time a slash command or a colon starts (the main process keeps them for two
  * minutes and forgets them when skills change) and the context when the empty input gets the focus; nothing is
  * fetched while the switch in Settings → Agenci is off.
  *
@@ -16,7 +17,17 @@
  * project; the library is part of the settings store. Deleting asks once more in place.
  */
 import { BookMarked, Pencil, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+  type SyntheticEvent
+} from 'react'
 import {
   promptsFor,
   removePrompt,
@@ -27,6 +38,14 @@ import {
   type SavedPrompt,
   type Suggestion
 } from '@shared/prompt-suggest'
+import {
+  colonItems,
+  colonMarked,
+  colonTrigger,
+  insertSkill,
+  type ColonTrigger,
+  type LocalSkill
+} from '@shared/skill-colon-expand'
 import type { AgentCommand, AgentId } from '@shared/types'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Checkbox, TextField, Textarea } from '@skribly/ui/forms'
@@ -78,11 +97,15 @@ export function usePromptSuggest(o: PromptSuggestOptions) {
   const [active, setActive] = useState(-1)
   const [skills, setSkills] = useState<PromptSkill[]>([])
   const [context, setContext] = useState<PromptContext>()
+  const [local, setLocal] = useState<LocalSkill[]>([])
+  const [caret, setCaret] = useState({ text: '', at: 0 })
   const skillsAsked = useRef(false)
   const contextAt = useRef(0)
   const prefix = o.agent === 'codex' ? '$' : '/'
   const empty = !o.text.trim()
   const slash = o.text.startsWith('/')
+  const colon = enabled && caret.text === o.text ? colonTrigger(o.text, caret.at) : undefined
+  const colonOpen = Boolean(colon)
 
   useEffect(() => {
     if (!slash) skillsAsked.current = false
@@ -95,6 +118,18 @@ export function usePromptSuggest(o: PromptSuggestOptions) {
   }, [enabled, slash, o.projectId])
 
   useEffect(() => {
+    if (!colonOpen) return
+    let alive = true
+    void api
+      .localSkills(o.cwd)
+      .then((list) => alive && setLocal(list))
+      .catch(() => alive && setLocal([]))
+    return () => {
+      alive = false
+    }
+  }, [colonOpen, o.cwd])
+
+  useEffect(() => {
     if (!enabled || !focused || !empty || Date.now() - contextAt.current < CONTEXT_TTL) return
     contextAt.current = Date.now()
     api
@@ -103,7 +138,7 @@ export function usePromptSuggest(o: PromptSuggestOptions) {
       .catch(() => setContext(undefined))
   }, [enabled, focused, empty, o.projectId, o.cwd])
 
-  const result = useMemo(() => {
+  const suggested = useMemo(() => {
     const starters = contextStarters({ context, openFile, skills: skills.map((s) => s.name), prefix })
     return suggestPrompts({
       text: o.text,
@@ -115,6 +150,10 @@ export function usePromptSuggest(o: PromptSuggestOptions) {
       projectId: o.projectId
     })
   }, [context, openFile, skills, prefix, o.text, o.commands, library, o.projectId])
+  const colonList = colon ? colonItems(local, colon.query) : []
+  const result = colonList.length
+    ? { mode: 'colon' as const, items: colonList, autoActive: colonMarked(colon?.query ?? '') }
+    : suggested
 
   const open = enabled && result.items.length > 0 && dismissed !== o.text && (result.mode !== 'empty' || focused)
   const items = open ? result.items : []
@@ -128,18 +167,40 @@ export function usePromptSuggest(o: PromptSuggestOptions) {
   const marked = active >= 0 && active < items.length ? items[active] : undefined
   const reveal = useCallback((el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' }), [])
 
-  const take = (s: Suggestion) => {
-    if (o.onTake?.(s)) return
-    const next = s.kind === 'starter' ? tr(s.insert) : s.insert
+  const fill = (next: string, at: number) => {
     o.setText(next)
     setDismissed(next)
     requestAnimationFrame(() => {
       const el = o.input.current
       if (!el) return
       el.focus()
-      el.setSelectionRange(next.length, next.length)
+      el.setSelectionRange(at, at)
     })
   }
+
+  const takeSkill = (name: string, at: ColonTrigger) =>
+    attempt(async () => {
+      const typed = o.text.slice(at.start, at.end)
+      setDismissed(o.text)
+      const skill = await api.localSkillText(o.cwd, name)
+      const now = o.input.current?.value ?? o.text
+      if (now.slice(at.start, at.end) !== typed) return
+      const body = skill.folder
+        ? `${skill.text}\n\n${tr('Pliki, do których odsyła ten skill, są w folderze: {0}').replace('{0}', () => skill.folder ?? '')}`
+        : skill.text
+      const next = insertSkill(now, at, body)
+      fill(next.text, next.caret)
+    })
+
+  const take = (s: Suggestion) => {
+    if (result.mode === 'colon') return void (colon && takeSkill(s.insert, colon))
+    if (o.onTake?.(s)) return
+    const next = s.kind === 'starter' ? tr(s.insert) : s.insert
+    fill(next, next.length)
+  }
+
+  const track = (el: HTMLTextAreaElement) =>
+    setCaret((c) => (c.text === el.value && c.at === el.selectionStart ? c : { text: el.value, at: el.selectionStart }))
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>): boolean => {
     if (!items.length || e.altKey || e.metaKey || e.ctrlKey) return false
@@ -172,6 +233,7 @@ export function usePromptSuggest(o: PromptSuggestOptions) {
     'aria-autocomplete': 'list' as const,
     'aria-controls': open ? listId : undefined,
     'aria-activedescendant': marked ? optionId(active) : undefined,
+    onSelect: (e: SyntheticEvent<HTMLTextAreaElement>) => track(e.currentTarget),
     onFocus: () => (setFocused(true), setDismissed(null)),
     onBlur: () => setFocused(false)
   }
@@ -217,7 +279,7 @@ export function usePromptSuggest(o: PromptSuggestOptions) {
     </div>
   )
 
-  return { open, list, live, inputProps, onKeyDown, enabled }
+  return { open, list, live, inputProps, onKeyDown, track, enabled }
 }
 
 interface Draft {
