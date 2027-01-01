@@ -160,8 +160,10 @@ npm run recordings
 `herdr`, `tasks`, `code-changes`, `code-review`, `code-review-send`, `code-history`, `pipelines`, `skills`, `audits`,
 `plugins`, `mcp`, `extensions`, `claude-design`, `browser`, `themes`, `settings`, `privacy`, `dashboard-light`,
 `session-history`, `worktrees`, `resources`, `plan` and `documents` (`.jpg`). Each file is kept under
-400 KB: a larger one is saved again at a lower JPEG quality. The UI language defaults to English
-(`SKRIBLY_DEMO_LANG=pl` for Polish).
+400 KB: a larger one is saved again at a lower JPEG quality. It takes every picture twice, first with the interface in
+English and then in Polish; a Polish file has the ending `-pl` (`tour-pl.jpg`). `SKRIBLY_DEMO_LANG=en` or `pl` takes one
+language only. A line that starts with `!` names a control the script did not find: the picture after it shows another
+state than it should, so look at it before you commit.
 
 The mock can also show states the default demo does not: add `?demo=` with one or more comma-separated flags to the
 demo address. `long` gives a session a long name; `herdr-missing`, `herdr-stopped`, `herdr-empty` and `herdr-error`
