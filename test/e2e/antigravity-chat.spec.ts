@@ -69,10 +69,12 @@ test('a chat with Antigravity shows its work and remembers the conversation', as
 
     await send('and again')
     await expect(dock.locator('.bubble.agent')).toHaveCount(2)
-    expect(calls()).toEqual([
-      '-p run the tests --output-format stream-json --mode accept-edits',
-      '-p and again --output-format stream-json --mode accept-edits --conversation talk-1'
-    ])
+    await expect
+      .poll(calls)
+      .toEqual([
+        '-p run the tests --output-format stream-json --mode accept-edits',
+        '-p and again --output-format stream-json --mode accept-edits --conversation talk-1'
+      ])
   } finally {
     await close()
     fs.rmSync(temp, { recursive: true, force: true, maxRetries: 5 })
