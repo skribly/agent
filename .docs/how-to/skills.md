@@ -91,7 +91,7 @@ from a format of the Agent's own:
 | the problems with their fixes | `agent-skills doctor --project <dir> --json`                       | `agent-skills doctor`                                                |
 | **Install or update**         | `agent-skills init --project <dir> --json`                         | `agent-skills init`                                                  |
 | **Enable** / **Disable**      | `agent-skills project enable\|disable <skill> --project <dir>`     | the same command; the switch is kept in `.skribly/agent-skills.json` |
-| **Train for this project**    | a shell pane `node <cli> init --project <dir>` and an agent pane   | `agent-skills init`, then `/train-skills` in your agent              |
+| **Train for this project**    | `agent-skills init --project <dir> --json`, then an agent pane     | `agent-skills init`, then `/train-skills` in your agent              |
 
 **Train for this project** uses the default agent (its name is on the button). The agent pane is told to run `init`
 once more (a second run changes nothing), then to follow the `train-skills` skill: confirm the profile, run the checks
