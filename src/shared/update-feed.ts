@@ -9,6 +9,7 @@
  * The portable build of Windows cannot be updated by the installer of the feed, which would put a second copy on the
  * computer: portableUpdate says what the person does instead. A copy kept by Scoop is replaced by Scoop, which knows
  * full releases only; for any other copy, and for a prerelease, the page of the release holds the new file.
+ * failedUpdate is the state after an error: without a known new version the check failed, with one only its download did.
  */
 import type { UpdateState } from './types'
 
@@ -100,4 +101,15 @@ export function portableUpdate(file: string, version: string): UpdateState {
         releaseUrl,
         message: 'Wersja przenośna nie podmienia się sama. Pobierz nowy plik Skribly-Portable i zastąp nim obecny.'
       }
+}
+
+export function failedUpdate(reason: string, version: string | undefined): UpdateState {
+  return version
+    ? {
+        status: 'manual',
+        version,
+        releaseUrl: `${RELEASES_PAGE}/tag/v${encodeURIComponent(version)}`,
+        message: `Nowa wersja nie pobrała się sama (${reason}). Pobierz ją z GitHuba i zainstaluj.`
+      }
+    : { status: 'error', message: reason }
 }

@@ -316,7 +316,7 @@ export function createForkService(deps: ForkDeps) {
         fs.mkdirSync(deps.root, { recursive: true })
         const r = await deps.git(deps.root, ['clone', '--quiet', deps.upstreamUrl, target], CLONE_MS)
         if (r.code !== 0) {
-          fs.rmSync(target, { recursive: true, force: true })
+          removeTree(target)
           throw new Error(lastLines(outputOf(r)) || 'Nie udało się sklonować źródła.')
         }
       }
