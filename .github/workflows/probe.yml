@@ -21,7 +21,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright test worktree-conflicts session-mcp
+      - run: npx playwright test worktree-conflicts -g 'light|probe'
         continue-on-error: true
+      - if: always()
+        run: node -e "console.log(require('fs').readFileSync(require('path').join(require('os').tmpdir(),'probe.txt'),'utf8').slice(0,6000))"
       - if: always()
         run: for f in $(find test-results -name error-context.md); do echo "== $f"; grep -n -i -A12 "conflict\|worktree" "$f" | head -80; done
