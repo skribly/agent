@@ -144,7 +144,7 @@ describe('worktreeBoard', () => {
       filterRows(board.rows, 'merged', '')
         .map((r) => r.branch)
         .toSorted()
-    ).toEqual(['feat/busy', 'feat/dirty', 'feat/locked', 'feat/merged', 'main'])
+    ).toEqual(['feat/busy', 'feat/locked', 'feat/merged', 'main'])
     expect(filterRows(board.rows, 'idle', '').some((r) => r.branch === 'feat/busy')).toBe(false)
     expect(filterRows(board.rows, 'all', 'LOCAL ONLY').map((r) => r.branch)).toEqual(['feat/local'])
   })

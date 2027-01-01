@@ -68,6 +68,7 @@ import { useAppearance } from './lib/appearance'
 import { NAV } from './nav'
 import { attempt, useApp, type ViewId } from './store/app'
 import { useLayout } from './store/layout'
+import { isUnseen, useChats } from './store/chats'
 import { isPaneVisible, visiblePaneIds } from './lib/visible-panes'
 import { norm } from './lib/session-plan'
 import { nextWaitingSession } from '@shared/next-waiting'
@@ -407,6 +408,12 @@ export function App() {
               status === 'blocked' ? 'error' : 'info',
               status === 'blocked' ? `${t.title} czeka na Twoją decyzję.` : `${t.title} skończył turę.`
             )
+      }),
+      on('chat:event', ({ chatId, event }) => {
+        if (event.t !== 'done' || isPaneVisible(chatId)) return
+        const chat = useChats.getState().chats.find((c) => c.id === chatId)
+        if (chat && isUnseen(chat) && useApp.getState().settings?.notifyEvents.toasts !== false)
+          useApp.getState().toast('info', `${chat.title} skończył turę.`)
       }),
       on('attention:update', (a) => set({ attention: a.entries, attentionCount: a.count })),
       on('park:update', (parks) => set({ parks })),

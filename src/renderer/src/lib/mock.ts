@@ -8090,6 +8090,11 @@ export const mockApi: Api = {
       (repo?.status.files || []).map((f, i) => `${12 - i}\t${i}\t${f.path}`).join('\n')
     )
   },
+  async folderChanges(cwd) {
+    await tick()
+    const repo = repoOf((projects.find((p) => p.path === cwd) ?? projects[0]).id)
+    return paneChanges(repo.status.branch, repo.status.files, '')
+  },
   async termDiff(id, changed) {
     const { projectId } = getSim(id).info
     if (!projectId) throw new Error('Tego pliku nie ma już wśród zmian.')

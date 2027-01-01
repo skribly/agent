@@ -78,14 +78,14 @@ Closing a tab closes all of its sessions (after a confirmation showing how many 
 
 | Field                             | Meaning                                                                                                                      |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Agent                             | an agent card or **Terminal** (plain shell). Agents that aren't installed show the install command.                          |
+| Agent                             | an agent card or **Terminal** (plain shell). Agents that aren't installed are folded under the cards.                        |
 | Project                           | the directory the session starts in                                                                                          |
 | Working copy                      | **Main**, an existing worktree or **+ New worktree…** (branch field; the worktree is created from the project's base branch) |
 | Machine                           | **This computer** or an SSH machine from settings                                                                            |
 | Name for the CLI and other agents | `[a-z][a-z0-9_-]{0,31}`, e.g. `reviewer`, `impl-1`                                                                           |
 | Mode                              | **Terminal** (interactive agent) or **Chat** (headless mode)                                                                 |
 | can modify files                  | chat only: whether the agent may edit files                                                                                  |
-| Send to chosen models             | one message for several models, see [below](#send-one-message-to-several-models)                                             |
+| Send the same task to several     | one message for several agents, see [below](#send-one-task-to-several-agents)                                                |
 | First message                     | sent right away; `Enter` starts the session, `Ctrl+Enter` (`⌘↵`) starts it in the background                                 |
 
 In terminal mode Skribly opens a login shell (`$SHELL -l`, and on Windows `pwsh` or `powershell.exe`) and types the
@@ -104,13 +104,20 @@ The sessions start one after another and are listed under the message. They do n
 You can close the dialog; the rest still start. A session that did not start says why, and its message is kept until you
 close the app: **Try again** starts it as it was, **Edit** puts it back into the form.
 
-### Send one message to several models
+### Send one task to several agents
 
-Turn on **Send to chosen models** in the Terminal or Chat mode, choose the models of an agent, then pick another agent
-to add its models too. **Default** is the model the agent uses without a choice, and a name the list does not have can be
-typed. **Run sessions** gives each model the same message, a session and a worktree of its own, on the branch you typed
-with the model at the end: `compare/basket-opus`, `compare/basket-sonnet`. A branch that exists already gets a number.
-With one model the branch stays as you typed it. The sessions run on this computer. Every model uses its own tokens.
+Turn on **Send the same task to several agents** in the Terminal or Chat mode and click the cards of the agents, for
+example Claude Code, Cursor and Antigravity. **Run sessions** gives each of them the same message, a session and a
+worktree of its own. Each agent starts with its **Default** model; open its row to choose other models or several of
+them, or to type a name the list does not have.
+
+The branch is named after the first words of the message (`agents/add-a-file`) when you type none, with the agent or the
+model at the end: `agents/add-a-file-cursor`. A branch that exists already gets a number. With one agent and one model
+nothing is added to a typed branch. The sessions run on this computer. Every agent uses the limits of its own account.
+
+A chat that ends while you look at another pane is marked **done** in the sidebar and waits in the inbox under **Chats
+with a new answer** until you open it. **Show the changes beside the pane** in the header of a chat lists the files that
+its agent changed.
 
 ## Keyboard shortcuts
 

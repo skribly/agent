@@ -61,6 +61,10 @@ test.beforeAll(async () => {
   await settle(page, 300)
   await page.getByRole('main').getByRole('button', { name: 'New session' }).first().click()
   await expect(card(page, 'Claude Code')).toContainText('2.1.0')
+  await expect(card(page, 'Amp')).toBeHidden()
+  await dialog(page)
+    .getByRole('button', { name: /^Show agents that are not installed/ })
+    .click()
 })
 
 test.afterAll(async () => {
