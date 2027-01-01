@@ -1649,7 +1649,12 @@ export default function Agents() {
         <div className="pane" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div className="tabs agents-bar">
             {!side && (
-              <IconButton label={`Pokaż obszary (${PREFIX} b)`} size="sm" onPress={() => setSide(true)}>
+              <IconButton
+                label={`Pokaż obszary (${PREFIX} b)`}
+                size="sm"
+                tooltipPlacement="bottom"
+                onPress={() => setSide(true)}
+              >
                 <PanelLeftOpen />
               </IconButton>
             )}
@@ -1688,6 +1693,7 @@ export default function Agents() {
                 <IconButton
                   label={`Nowa karta (${PREFIX} c)`}
                   size="sm"
+                  tooltipPlacement="bottom"
 
                   onPress={() => layout.addTab(workspace)}
                 >
@@ -1720,7 +1726,7 @@ export default function Agents() {
                 }
                 onKeyDown={(e) => e.key === 'Enter' && void sendBroadcast()}
               />
-              <Tooltip content="Wyślij do zaznaczonych paneli">
+              <Tooltip placement="bottom" content="Wyślij do zaznaczonych paneli">
                 <Button
                   variant="outline"
                   size="sm"
@@ -1732,7 +1738,7 @@ export default function Agents() {
                 </Button>
               </Tooltip>
             </div>
-            <Tooltip content={`Skrzynka: sesje, które czekają na Ciebie (${PREFIX} i)`}>
+            <Tooltip placement="bottom" content={`Skrzynka: sesje, które czekają na Ciebie (${PREFIX} i)`}>
               <ToggleButton
                 ref={inboxButton}
                 variant="ghost"
@@ -1745,7 +1751,7 @@ export default function Agents() {
                 {attentionCount > 0 ? <span className="badge warn">{attentionCount}</span> : <LeftCount />}
               </ToggleButton>
             </Tooltip>
-            <Tooltip content={`Historia sesji agentów i wznowienie (${PREFIX} h)`}>
+            <Tooltip placement="bottom" content={`Historia sesji agentów i wznowienie (${PREFIX} h)`}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -1755,12 +1761,12 @@ export default function Agents() {
                 <History /> <span className="bar-label">Historia</span>
               </Button>
             </Tooltip>
-            <Tooltip content="Obszary i agenci z Herdr">
+            <Tooltip placement="bottom" content="Obszary i agenci z Herdr">
               <ToggleButton variant="ghost" size="sm" isSelected={herdr} onChange={setHerdr} data-tour="herdr">
                 <Server /> <span className="bar-label">Herdr</span>
               </ToggleButton>
             </Tooltip>
-            <Tooltip content={`Podgląd agentów (${PREFIX} o)`}>
+            <Tooltip placement="bottom" content={`Podgląd agentów (${PREFIX} o)`}>
               <IconButton
                 label="Podgląd agentów"
                 tooltip={false}
@@ -1771,7 +1777,12 @@ export default function Agents() {
                 <LayoutGrid />
               </IconButton>
             </Tooltip>
-            <IconButton label={`Skróty (${PREFIX} ?)`} size="sm" onPress={() => setKeys(true)}>
+            <IconButton
+              label={`Skróty (${PREFIX} ?)`}
+              size="sm"
+              tooltipPlacement="bottom"
+              onPress={() => setKeys(true)}
+            >
               <Keyboard />
             </IconButton>
           </div>

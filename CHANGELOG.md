@@ -57,6 +57,9 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Scrollbar in the Agents toolbar.** On Windows and Linux a small vertical scrollbar stood next to **New session**. The tab strips of the Agents, Code, Browser and Audits views now scroll sideways only, with a thin bar in the colours of the app.
+- **Hints over the window buttons.** On Windows the hints of the Agents toolbar opened over the minimise, maximise and close buttons. They now open below the toolbar.
+- **New tab menu in the browser.** The menu behind **+** in the Browser view was cut off by the tab strip. It now opens in full and works from the keyboard.
 - **Cost on the dashboard without consent.** The cost of today and of this month, and the notices of the budgets, read the session files of an agent before you allowed reading its history. They now read only the agents you allowed, and they are worked out again after midnight. Without any consent the card on Home shows a dash instead of $0.00.
 - `check-standard.mjs` reads a centred logo block at the start of the README in one pass; a block of 160 KB that never closes took about 4 s.
 - `check-build.mjs` keeps the offsets of inline script and style blocks after characters such as `İ`, and finds many closed blocks without reading the whole file again for each one.
