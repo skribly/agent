@@ -235,7 +235,7 @@ export const NETWORK_CALLS = [
     title: 'Sprawdzenie logowania agenta',
     files: ['src/main/services/agent-login.ts'],
     hosts: 'serwer producenta agenta, jeśli jego CLI go pyta',
-    what: 'Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.',
+    what: 'Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status, cursor-agent status albo agy login --status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.',
     when: 'Raz, po instalacji agenta z aplikacji.',
     why: 'Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.',
     token: false
@@ -632,6 +632,16 @@ export const FOLDER_USES = [
     what: 'Gdy uruchamiasz testy wtyczki albo pozwalasz agentowi uruchomić jej kod, tworzy nowy folder tymczasowy, który w piaskownicy służy temu uruchomieniu jako folder domowy i tymczasowy (z pamięcią podręczną npm), a po uruchomieniu od razu go usuwa.',
     when: 'Tylko gdy uruchamiasz testy wtyczki albo zgadzasz się na uruchomienie jej kodu podczas budowania.',
     why: 'Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.'
+  },
+  {
+    id: 'text-only-run',
+    title: 'Pusty folder dla krótkich tekstów',
+    paths: 'nowy folder tymczasowy systemu (skribly-text-…)',
+    access: 'read-write',
+    files: ['src/main/services/headless.ts'],
+    what: 'Gdy Antigravity pisze dla Ciebie krótki tekst, na przykład opis commita, uruchamia go w nowym pustym folderze, a po odpowiedzi od razu usuwa ten folder.',
+    when: 'Gdy prosisz Antigravity o opis commita, opis pull requesta, przewodnik po zmianach albo propozycję następnej wiadomości.',
+    why: 'Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.'
   },
   {
     id: 'pane-start',
