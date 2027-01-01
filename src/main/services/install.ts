@@ -17,7 +17,7 @@ import { updateCommandOf } from '@shared/cli-update'
 import { emit } from '../bus'
 import { refreshPath, which } from '../env'
 import { acpListedAgent } from './acp/registry'
-import { AGENT_LOGIN, signedIn } from './agent-login'
+import { AGENT_LOGIN, olderLogin, signedIn } from './agent-login'
 import { AGENTS, installCommandOf, resolveAgent } from './agents'
 import { clearCliUpdateCache } from './cli-update'
 import { guard } from './network'
@@ -254,9 +254,16 @@ const byPath = (command: string, agent: (typeof AGENTS)[number]): string => {
   return `${win ? '& ' : ''}${program}${command.slice(agent.command.length)}`
 }
 
+export async function currentPlan(id: string): Promise<InstallPlan> {
+  const plan = installPlan(id)
+  const agent = id.startsWith('login:') && AGENTS.find((a) => `login:${a.id}` === id)
+  const older = agent && (await olderLogin(agent.id))
+  return older ? { ...plan, command: older, stays: true } : plan
+}
+
 export async function installTool(id: string, confirmed?: string): Promise<InstallStart> {
   if (typeof id !== 'string') throw new Error('Nieznane narzędzie.')
-  const plan = id.startsWith(ACP_INSTALL_PREFIX) ? acpInstallPlan(id, confirmed) : installPlan(id)
+  const plan = id.startsWith(ACP_INSTALL_PREFIX) ? acpInstallPlan(id, confirmed) : await currentPlan(id)
   if (!plan.command) return { kind: 'url', plan }
   guard('tool-install')
   if (plan.requires && !present(plan.requires)) return { kind: 'needs', plan, prerequisite: plan.requires }
@@ -272,21 +279,21 @@ export async function installTool(id: string, confirmed?: string): Promise<Insta
       writeTerminal(term.id, `${command}${tail}\r`)
     } catch {}
   }, 600)
-  watch(id, term.id)
+  watch(id, term.id, plan.stays)
   return { kind: 'terminal', plan, terminalId: term.id }
 }
 
-async function finish(id: string, terminalId: string, code: number): Promise<void> {
+async function finish(id: string, terminalId: string, code: number, stays?: boolean): Promise<void> {
   await refreshPath().catch(() => undefined)
   if (id.startsWith('update:') && code === 0) clearCliUpdateCache()
   const agent = AGENTS.find((a) => a.id === id)
   const missing = code === 0 && agent !== undefined && !resolveAgent(agent.id)
-  const ok = (code === 0 || loginOf(id)?.stays === true) && !missing
+  const ok = (code === 0 || stays === true) && !missing
   const next = ok && agent && loginOf(`login:${id}`) && !(await signedIn(agent.id)) ? `login:${id}` : undefined
   emit('install:done', { id, terminalId, ok, code, ...(missing ? { missing } : {}), ...(next ? { next } : {}) })
 }
 
-function watch(id: string, terminalId: string): void {
+function watch(id: string, terminalId: string, stays?: boolean): void {
   let mark = 0
   let carry = ''
   const started = Date.now()
@@ -303,7 +310,7 @@ function watch(id: string, terminalId: string): void {
     const m = MARK_RE.exec(text)
     if (m) {
       clearInterval(timer)
-      void finish(id, terminalId, Number(m[1]))
+      void finish(id, terminalId, Number(m[1]), stays)
       return
     }
     carry = text.slice(-64)

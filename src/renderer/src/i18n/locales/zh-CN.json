@@ -5170,7 +5170,6 @@
   "Usunąć sesję „{0}”?": "删除会话“{0}”？",
   "Usuń sesję: {0}": "删除会话：{0}",
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "先安装 {0}，然后 {1} 会自动开始。",
-  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "询问代理的 CLI 你是否已登录：claude auth status、codex login status 或 cursor-agent status。应用看不到令牌，自身也不访问网络。",
   "Raz, po instalacji agenta z aplikacji.": "仅一次，在应用中安装代理之后。",
   "serwer producenta agenta, jeśli jego CLI go pyta": "代理厂商的服务器（如果其 CLI 会查询）",
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "仅检查 Grok Build 或 Gemini CLI 的登录文件是否存在，不会打开或读取其内容。",
@@ -5198,5 +5197,11 @@
   "Agent edytuje pliki bez pytania, a polecenia może odrzucić.": "智能体无需询问即可编辑文件，但可能拒绝执行命令。",
   "Agent sam ocenia każdą czynność: bezpieczne wykonuje, ryzykowne odrzuca.": "智能体自行审查每个操作：执行安全的，拒绝有风险的。",
   "Uprawnienia według ustawień agenta": "权限遵循智能体自身的设置",
-  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "统计 Claude Code、Codex CLI 和 Copilot CLI。应用尚不读取 Cursor、Antigravity 和其他智能体的用量。"
+  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "统计 Claude Code、Codex CLI 和 Copilot CLI。应用尚不读取 Cursor、Antigravity 和其他智能体的用量。",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status, cursor-agent status albo agy login --status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "询问代理的 CLI 你是否已登录：claude auth status、codex login status、cursor-agent status 或 agy login --status。应用看不到令牌，自身也不访问网络。",
+  "Pusty folder dla krótkich tekstów": "用于短文本的空文件夹",
+  "nowy folder tymczasowy systemu (skribly-text-…)": "新的系统临时文件夹 (skribly-text-…)",
+  "Gdy Antigravity pisze dla Ciebie krótki tekst, na przykład opis commita, uruchamia go w nowym pustym folderze, a po odpowiedzi od razu usuwa ten folder.": "当 Antigravity 为你撰写提交信息等短文本时，它在一个新的空文件夹中运行，回答后立即删除该文件夹。",
+  "Gdy prosisz Antigravity o opis commita, opis pull requesta, przewodnik po zmianach albo propozycję następnej wiadomości.": "当你让 Antigravity 撰写提交信息、拉取请求说明、变更导览或下一条消息的建议时。",
+  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Antigravity 没有只回答的模式，这样可以防止它在此过程中更改项目文件。"
 }

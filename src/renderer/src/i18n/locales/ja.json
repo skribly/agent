@@ -5170,7 +5170,6 @@
   "Usunąć sesję „{0}”?": "セッション「{0}」を削除しますか?",
   "Usuń sesję: {0}": "セッションを削除: {0}",
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "先に {0} をインストールし、その後 {1} が自動的に始まります。",
-  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "エージェントの CLI にサインイン済みかを確認します（claude auth status、codex login status、cursor-agent status）。アプリはトークンを見ず、自らネットワークに接続しません。",
   "Raz, po instalacji agenta z aplikacji.": "アプリからエージェントをインストールした後に一度だけ。",
   "serwer producenta agenta, jeśli jego CLI go pyta": "エージェント提供元のサーバー（その CLI が問い合わせる場合）",
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Grok Build または Gemini CLI のサインインファイルが存在するかだけを確認します。開いたり内容を読んだりしません。",
@@ -5198,5 +5197,11 @@
   "Agent edytuje pliki bez pytania, a polecenia może odrzucić.": "エージェントは確認なしでファイルを編集し、コマンドは拒否することがあります。",
   "Agent sam ocenia każdą czynność: bezpieczne wykonuje, ryzykowne odrzuca.": "エージェントが各操作を自分で判断し、安全なものは実行し、危険なものは拒否します。",
   "Uprawnienia według ustawień agenta": "権限はエージェント自身の設定に従います",
-  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Claude Code、Codex CLI、Copilot CLI を集計しています。Cursor、Antigravity、その他のエージェントの使用量はまだ読み取りません。"
+  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Claude Code、Codex CLI、Copilot CLI を集計しています。Cursor、Antigravity、その他のエージェントの使用量はまだ読み取りません。",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status, cursor-agent status albo agy login --status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "エージェントの CLI にサインイン済みかを確認します（claude auth status、codex login status、cursor-agent status、agy login --status）。アプリはトークンを見ず、自らネットワークに接続しません。",
+  "Pusty folder dla krótkich tekstów": "短い文章用の空のフォルダー",
+  "nowy folder tymczasowy systemu (skribly-text-…)": "システムの新しい一時フォルダー (skribly-text-…)",
+  "Gdy Antigravity pisze dla Ciebie krótki tekst, na przykład opis commita, uruchamia go w nowym pustym folderze, a po odpowiedzi od razu usuwa ten folder.": "Antigravity がコミットメッセージなどの短い文章を書くとき、新しい空のフォルダーで実行し、回答後すぐにそのフォルダーを削除します。",
+  "Gdy prosisz Antigravity o opis commita, opis pull requesta, przewodnik po zmianach albo propozycję następnej wiadomości.": "Antigravity にコミットメッセージ、プルリクエストの説明、変更の案内、次のメッセージの提案を頼んだとき。",
+  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Antigravity には回答だけを行うモードがないため、その間にプロジェクトのファイルを変更できないようにするためです。"
 }

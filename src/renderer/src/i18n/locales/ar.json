@@ -5170,7 +5170,6 @@
   "Usunąć sesję „{0}”?": "هل تريد حذف الجلسة «{0}»؟",
   "Usuń sesję: {0}": "حذف الجلسة: {0}",
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "يتم تثبيت {0} أولاً، ثم يبدأ {1} تلقائيًا.",
-  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "يسأل أداة CLI الخاصة بالوكيل عمّا إذا كنت مسجّل الدخول: claude auth status أو codex login status أو cursor-agent status. لا يرى التطبيق الرمز ولا يتصل بالشبكة بنفسه.",
   "Raz, po instalacji agenta z aplikacji.": "مرة واحدة، بعد تثبيت وكيل من التطبيق.",
   "serwer producenta agenta, jeśli jego CLI go pyta": "خادم الشركة المنتجة للوكيل، إذا سألته أداة CLI الخاصة به",
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "يتحقق فقط من وجود ملف تسجيل الدخول الخاص بـ Grok Build أو Gemini CLI. لا يفتحه ولا يقرأ محتواه.",
@@ -5198,5 +5197,11 @@
   "Agent edytuje pliki bez pytania, a polecenia może odrzucić.": "يعدّل الوكيل الملفات دون سؤال، وقد يرفض الأوامر.",
   "Agent sam ocenia każdą czynność: bezpieczne wykonuje, ryzykowne odrzuca.": "يراجع الوكيل كل إجراء بنفسه: ينفّذ الآمن ويرفض الخطِر.",
   "Uprawnienia według ustawień agenta": "الأذونات حسب إعدادات الوكيل",
-  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "تُحتسب Claude Code وCodex CLI وCopilot CLI. لا يقرأ التطبيق بعد استهلاك Cursor وAntigravity والوكلاء الآخرين."
+  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "تُحتسب Claude Code وCodex CLI وCopilot CLI. لا يقرأ التطبيق بعد استهلاك Cursor وAntigravity والوكلاء الآخرين.",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status, cursor-agent status albo agy login --status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "يسأل أداة CLI الخاصة بالوكيل عمّا إذا كنت مسجّل الدخول: claude auth status أو codex login status، cursor-agent status أو agy login --status. لا يرى التطبيق الرمز ولا يتصل بالشبكة بنفسه.",
+  "Pusty folder dla krótkich tekstów": "مجلد فارغ للنصوص القصيرة",
+  "nowy folder tymczasowy systemu (skribly-text-…)": "مجلد مؤقت جديد في النظام (skribly-text-…)",
+  "Gdy Antigravity pisze dla Ciebie krótki tekst, na przykład opis commita, uruchamia go w nowym pustym folderze, a po odpowiedzi od razu usuwa ten folder.": "عندما يكتب Antigravity نصًا قصيرًا لك، مثل رسالة commit، يعمل في مجلد جديد فارغ يُحذف فور الإجابة.",
+  "Gdy prosisz Antigravity o opis commita, opis pull requesta, przewodnik po zmianach albo propozycję następnej wiadomości.": "عندما تطلب من Antigravity رسالة commit أو وصف pull request أو جولة في التغييرات أو اقتراحًا للرسالة التالية.",
+  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "كي لا يتمكن Antigravity من تغيير ملفات المشروع أثناء ذلك، لأنه لا يملك وضعًا يجيب فقط."
 }

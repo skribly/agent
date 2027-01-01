@@ -5170,7 +5170,6 @@
   "Usunąć sesję „{0}”?": "Smazat relaci „{0}“?",
   "Usuń sesję: {0}": "Smazat relaci: {0}",
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "Nejdřív instaluji {0}, potom se samo spustí: {1}.",
-  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Ptá se CLI agenta, jestli jsi přihlášen: claude auth status, codex login status nebo cursor-agent status. Aplikace token nevidí a sama se k síti nepřipojuje.",
   "Raz, po instalacji agenta z aplikacji.": "Jednou, po instalaci agenta z aplikace.",
   "serwer producenta agenta, jeśli jego CLI go pyta": "server výrobce agenta, pokud se ho jeho CLI ptá",
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Jen zjistí, jestli existuje přihlašovací soubor Grok Build nebo Gemini CLI. Neotevírá ho a nečte jeho obsah.",
@@ -5198,5 +5197,11 @@
   "Agent edytuje pliki bez pytania, a polecenia może odrzucić.": "Agent upravuje soubory bez ptaní a příkazy může odmítnout.",
   "Agent sam ocenia każdą czynność: bezpieczne wykonuje, ryzykowne odrzuca.": "Agent sám posuzuje každou akci: bezpečné provede, rizikové odmítne.",
   "Uprawnienia według ustawień agenta": "Oprávnění podle nastavení agenta",
-  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Počítají se Claude Code, Codex CLI a Copilot CLI. Spotřebu Cursoru, Antigravity a dalších agentů aplikace zatím nečte."
+  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Počítají se Claude Code, Codex CLI a Copilot CLI. Spotřebu Cursoru, Antigravity a dalších agentů aplikace zatím nečte.",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status, cursor-agent status albo agy login --status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Ptá se CLI agenta, jestli jsi přihlášen: claude auth status, codex login status, cursor-agent status nebo agy login --status. Aplikace token nevidí a sama se k síti nepřipojuje.",
+  "Pusty folder dla krótkich tekstów": "Prázdná složka pro krátké texty",
+  "nowy folder tymczasowy systemu (skribly-text-…)": "nová dočasná složka systému (skribly-text-…)",
+  "Gdy Antigravity pisze dla Ciebie krótki tekst, na przykład opis commita, uruchamia go w nowym pustym folderze, a po odpowiedzi od razu usuwa ten folder.": "Když pro vás Antigravity píše krátký text, například zprávu commitu, běží v nové prázdné složce, která se hned po odpovědi smaže.",
+  "Gdy prosisz Antigravity o opis commita, opis pull requesta, przewodnik po zmianach albo propozycję następnej wiadomości.": "Když požádáte Antigravity o zprávu commitu, popis pull requestu, průvodce změnami nebo návrh další zprávy.",
+  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Aby Antigravity přitom nemohl změnit soubory projektu, protože nemá režim, který jen odpovídá."
 }
