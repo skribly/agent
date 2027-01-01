@@ -3951,7 +3951,7 @@ html.sk-a11y-font body {
     display: none;
   }
 }
-@container (max-width: 360px) {
+@container (max-width: 390px) {
   .composer-bar .tb-label {
     display: none;
   }
@@ -4020,14 +4020,22 @@ html.sk-a11y-font body {
   padding: 10px 0;
   border: 0;
   border-radius: 6px;
-  background: var(--sk-border-strong) content-box;
+  background: none;
   cursor: pointer;
 }
-.tb-effort-scale button:hover {
-  background-color: var(--muted);
+.tb-effort-scale button::before {
+  content: '';
+  display: block;
+  height: 8px;
+  border: 1px solid var(--sk-border-strong);
+  border-radius: 4px;
 }
-.tb-effort-scale button.on {
-  background-color: var(--accent);
+.tb-effort-scale button:hover::before {
+  background: var(--hover);
+}
+.tb-effort-scale button.on::before {
+  border-color: var(--accent);
+  background: var(--accent);
 }
 .tb-stat {
   display: inline-flex;
