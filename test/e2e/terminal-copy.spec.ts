@@ -103,8 +103,9 @@ test('the keys copy, paste and still stop a program', async () => {
 
   await setClip('echo pasted-text')
   await page.keyboard.press(process.platform === 'win32' ? 'Control+v' : 'Control+Shift+v')
-  await expect.poll(() => output(page)).toContain('echo pasted-text')
-  expect((await output(page)).split('echo pasted-text')).toHaveLength(2)
+  const pasted = page.locator('.xterm-rows > div', { hasText: 'echo pasted-text' })
+  await expect(pasted).toHaveCount(1)
+  await expect(pasted).not.toHaveText(/pasted-text.*pasted-text/)
   await page.keyboard.press('Enter')
 
   fs.writeFileSync(path.join(folder, 'wait.js'), "console.log('is' + '-running'); setInterval(() => 1, 1000)")
