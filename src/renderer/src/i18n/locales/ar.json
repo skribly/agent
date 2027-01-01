@@ -1,5 +1,7 @@
 {
+  "{0}: instalator skończył, ale programu nie widać. Szczegóły w oknie instalacji.": "{0}: انتهى المثبّت، لكن تعذّر العثور على البرنامج. التفاصيل في نافذة التثبيت.",
   "dzień|dni|dni": "{n, plural, zero {لا أيام} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}",
+  "Instalator skończył pracę, ale programu nie ma ani w PATH, ani w znanych folderach. Log jest poniżej.": "انتهى المثبّت، لكن البرنامج غير موجود في PATH ولا في المجلدات المعروفة. السجل أدناه.",
   "plik|pliki|plików": "{n, plural, zero {لا ملفات} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}}",
   "zapis|zapisy|zapisów": "{n, plural, zero {لا سجلات} one {سجل واحد} two {سجلان} few {# سجلات} many {# سجلًا} other {# سجل}}",
   "zapisów|zapisów|zapisów": "{n, plural, zero {لا سجلات} one {سجل واحد} two {سجلان} few {# سجلات} many {# سجلًا} other {# سجل}}",
