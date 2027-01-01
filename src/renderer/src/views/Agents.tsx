@@ -368,7 +368,7 @@ function NewSession({
                 className={`card hover ${kind === id ? 'active' : ''} ${id === 'shell' || a?.installed ? '' : 'start-off'}`}
                 aria-pressed={kind === id}
                 style={{ padding: 9, textAlign: 'start' }}
-                onClick={() => (setKind(id), kind.startsWith('custom:') && setMode(usualMode()))}
+                onClick={() => (setKind(id), kind.startsWith('custom:') && setMode(machine ? 'terminal' : usualMode()))}
               >
                 <div className="row">
                   <AgentAvatar id={id} />

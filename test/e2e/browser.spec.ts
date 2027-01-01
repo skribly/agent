@@ -147,6 +147,9 @@ const tools = (app: ElectronApplication) =>
     docked: webContents.getAllWebContents().filter((c) => c.getURL().startsWith('devtools:')).length
   }))
 
+const toolsShown = (app: ElectronApplication): Promise<boolean | undefined> =>
+  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.contentView.children.at(-1)?.getVisible())
+
 const treeOfTools = (app: ElectronApplication): Promise<unknown> =>
   app.evaluate(({ webContents }) =>
     webContents
@@ -185,6 +188,11 @@ test('developer tools stand beside or below the page and leave it in use', async
   await divider.press('ArrowLeft')
   expect((await box(dock)).width).toBeGreaterThan(narrower)
 
+  await page.keyboard.press('ControlOrMeta+k')
+  await expect.poll(() => toolsShown(app)).toBe(false)
+  await page.keyboard.press('Escape')
+  await expect.poll(() => toolsShown(app)).toBe(true)
+
   await dock.getByRole('button', { name: 'Show the tools below the page' }).click()
   const above = await box(stage)
   expect(above.width).toBeCloseTo(full.width, 0)
@@ -200,4 +208,12 @@ test('developer tools stand beside or below the page and leave it in use', async
   expect((await box(dock)).y).toBeGreaterThanOrEqual(above.y + above.height)
   await dock.getByRole('button', { name: 'Close the developer tools' }).click()
   await expect.poll(async () => (await tools(app)).docked).toBe(0)
+
+  await page.getByRole('button', { name: 'New tab' }).click()
+  await page.getByRole('menuitem').first().click()
+  await button.click()
+  await expect.poll(() => tools(app)).toEqual({ windows: before, docked: 1 })
+  await page.getByRole('button', { name: 'Close tab' }).last().click()
+  await expect.poll(() => tools(app)).toEqual({ windows: before, docked: 0 })
+  await expect(page.locator('.browser-bar')).toBeVisible()
 })

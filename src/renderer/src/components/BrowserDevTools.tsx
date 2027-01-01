@@ -126,27 +126,43 @@ export function BrowserDevTools({
     const room = ref.current
     const page = webviewOf(tabId)
     if (!room || !page) return
-    const id = page.getWebContentsId()
+    let id: number | undefined
     let last = ''
+    let frame = 0
     const report = () => {
+      frame = 0
+      try {
+        id ??= page.getWebContentsId()
+      } catch {
+        return
+      }
       const { x, y, width, height } = room.getBoundingClientRect()
       const free = width > 0 && height > 0 && !document.body.classList.contains('resizing') && !isCovered(room)
       const place = free ? { x, y, width, height } : undefined
       const now = JSON.stringify(place ?? '')
       if (now === last) return
       last = now
-      void attempt(() => api.browserDevTools(id, place))
+      void attempt(() => api.browserDevTools(Number(id), place))
     }
-    const size = new ResizeObserver(report)
+    const soon = () => {
+      frame ||= requestAnimationFrame(report)
+    }
+    const size = new ResizeObserver(soon)
     size.observe(room)
-    const overlays = new MutationObserver(report)
-    overlays.observe(document.body, { childList: true, attributes: true, attributeFilter: ['class'] })
-    window.addEventListener('resize', report)
+    const overlays = new MutationObserver(soon)
+    overlays.observe(document.body, { childList: true, subtree: true })
+    const dragging = new MutationObserver(soon)
+    dragging.observe(document.body, { attributes: true, attributeFilter: ['class'] })
+    window.addEventListener('resize', soon)
+    page.addEventListener('dom-ready', soon)
     return () => {
+      cancelAnimationFrame(frame)
       size.disconnect()
       overlays.disconnect()
-      window.removeEventListener('resize', report)
-      void api.browserDevToolsClose(id).catch(() => undefined)
+      dragging.disconnect()
+      window.removeEventListener('resize', soon)
+      page.removeEventListener('dom-ready', soon)
+      if (id !== undefined) void api.browserDevToolsClose(id).catch(() => undefined)
     }
   }, [tabId])
   const below = dock.side === 'bottom'
