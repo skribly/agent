@@ -112,6 +112,7 @@ export async function chatSend(opts: {
       signal: controller.signal,
       env,
       hide,
+      watchId: opts.chatId,
       onEvent: (event) => {
         if (controller.signal.aborted) return
         if (event.t === 'init' && event.commands) rememberCommands(opts.agent, opts.cwd, event.commands)

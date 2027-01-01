@@ -100,6 +100,7 @@ import { limitResume } from './services/limit-resume'
 import { listParks, orderSessions, setPark } from './services/session-park'
 import { archiveAdd, archiveList, archiveRemove, archiveRestore, withoutArchived } from './services/session-archive'
 import { sessionReopened } from './services/session-settle'
+import { dismissWarning, forgetSession, interruptPane, sessionWarnings } from './services/session-watch'
 import { missingFolders, newScratchDir, repairFolder } from './services/session-folder'
 import { closeSessionWindow, openSessionWindow, sessionWindows } from './session-windows'
 import { setVisiblePanes } from './services/notices'
@@ -481,7 +482,11 @@ const handlers: Api = {
   termList: async () => [...listTerminals(), ...listAcpPanes()],
   termWrite: async (id, data) => writeTerminal(id, data),
   termResize: async (id, cols, rows) => resizeTerminal(id, cols, rows),
-  termKill: async (id) => (isAcpPaneId(id) ? killAcpPane(id) : killTerminal(id)),
+  termKill: async (id) => {
+    if (isAcpPaneId(id)) killAcpPane(id)
+    else killTerminal(id)
+    forgetSession(id)
+  },
   termRepairFolder: async (id, fix) => repairFolder(String(id), fix),
   termBuffer: async (id) => terminalBuffer(id),
   termPreviews: async () => terminalPreviews(),
@@ -507,6 +512,9 @@ const handlers: Api = {
   acpPrompt: async (id, text) => acpPrompt(String(id), String(text ?? '')),
   termVisible: async (ids) => setVisiblePanes(Array.isArray(ids) ? ids.filter((i) => typeof i === 'string') : []),
   attentionList: async () => attentionSnapshot(),
+  sessionWarnings: async () => sessionWarnings(),
+  sessionWarningDismiss: async (id, kind) => dismissWarning(String(id), kind === 'retry' ? 'retry' : 'conflict'),
+  termInterrupt: async (id) => interruptPane(String(id)),
   sessionWindows: async () => sessionWindows(),
   sessionWindow: async (id, open) => {
     if (!open) closeSessionWindow(String(id))

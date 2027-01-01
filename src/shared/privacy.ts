@@ -384,6 +384,16 @@ export const FOLDER_USES = [
     why: 'Żeby pokazać zużycie, listę dawnych sesji i wznawiać je bez własnej bazy.'
   },
   {
+    id: 'open-sessions',
+    title: 'Otwarte sesje agentów',
+    paths: '~/.claude/projects, ~/.codex/sessions (albo foldery z CLAUDE_CONFIG_DIR, CODEX_HOME)',
+    access: 'read',
+    files: ['src/main/services/session-watch.ts', 'src/main/services/session-tail.ts'],
+    what: 'Czyta nowe linie w pliku sesji Claude Code albo Codexa, która właśnie pracuje w terminalu: nazwy zmienianych plików, polecenia i to, czy się udały. Trzyma je tylko w pamięci, do następnej tury tej sesji, i pokazuje tylko w oknie aplikacji. Nic nie trafia na dysk, do sieci ani do logów, a pliki sesji się nie zmieniają.',
+    when: 'Dopiero po zgodzie na czytanie historii danego agenta: kilka sekund po tym, jak jego terminal coś wypisał, gdy okno aplikacji jest widoczne, i raz po końcu tury. Nie czyta sesji na innych maszynach.',
+    why: 'Żeby ostrzec, gdy dwie sesje zmieniają te same pliki albo agent powtarza polecenie, które się nie udaje.'
+  },
+  {
     id: 'agent-config',
     title: 'Konfiguracja agentów',
     paths:

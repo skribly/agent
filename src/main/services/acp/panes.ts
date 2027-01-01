@@ -10,13 +10,15 @@
  * while the same request is still open (the fingerprint); the stopReason of session/prompt ends the turn as done
  * (finished), or as idle when the person cancelled it; a process that ends makes the pane exited. A message sent
  * while the agent works waits in a queue and goes out when the turn ends. acpPrompt returns once the prompt is sent
- * or queued, because a turn can wait for the person's permission and must not hold the caller.
+ * or queued, because a turn can wait for the person's permission and must not hold the caller. Every session/update also
+ * goes to the watch over sessions (work-feed.ts), and cancelAcpTurn ends the turn the agent is in.
  */
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { emit } from '../../bus'
 import { terminalEvents } from '../pty'
+import { workFeed } from '../work-feed'
 import { which, windowsCommand } from '../../env'
 import { fingerprint } from '@shared/hash'
 import type { Approval, ApprovalKind, ApprovalOption, ApprovalResult } from '@shared/approval'
@@ -164,6 +166,7 @@ function onPermission(pane: Pane, request: AcpPermissionRequest): Promise<AcpPer
 function onUpdate(pane: Pane, note: AcpSessionUpdateNotification): void {
   const update = note?.update
   if (!update || pane.closed) return
+  workFeed.emit('acp', pane.info.id, update)
   if (update.sessionUpdate === 'agent_message_chunk') {
     const text = update.content?.type === 'text' ? update.content.text : ''
     if (text) addLine(pane, { kind: 'agent', text })
@@ -327,6 +330,15 @@ export function markAcpSeen(id: string): void {
   pane.info.seen = true
   if (pane.info.status === 'done') setStatus(pane, 'idle')
   else publish(pane)
+}
+
+export function cancelAcpTurn(id: string): boolean {
+  const pane = panes.get(id)
+  if (!pane?.busy || !pane.client) return false
+  pane.client.cancel()
+  pane.pending?.resolve({ outcome: { outcome: 'cancelled' } })
+  pane.pending = undefined
+  return true
 }
 
 export function killAcpPane(id: string): void {

@@ -133,6 +133,7 @@ export type { Forge }
 import type { AttentionSnapshot } from './attention'
 import type { VisualDiff } from './visual-diff'
 import type { SessionParkPatch, SessionParks } from './session-park'
+import type { SessionWarnings, WarningKind } from './session-warnings'
 import type { ArchivedTerminal } from './session-archive'
 import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
@@ -1378,6 +1379,9 @@ export interface Api {
   termApprove(id: string, fingerprint: string, kind: ApprovalKind): Promise<ApprovalResult>
   termVisible(ids: string[]): Promise<void>
   attentionList(): Promise<AttentionSnapshot>
+  sessionWarnings(): Promise<SessionWarnings>
+  sessionWarningDismiss(id: string, kind: WarningKind): Promise<void>
+  termInterrupt(id: string): Promise<boolean>
   sessionWindows(): Promise<string[]>
   sessionWindow(id: string, open: boolean): Promise<void>
   sessionParks(): Promise<SessionParks>
@@ -1868,6 +1872,7 @@ export interface Events {
   'acp:transcript': string
   'term:attention': { id: string; status: 'blocked' | 'done' }
   'attention:update': AttentionSnapshot
+  'session:warnings': SessionWarnings
   'park:update': SessionParks
   'session:windows': string[]
   'chat:event': { chatId: string; event: ChatEvent }

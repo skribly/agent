@@ -2228,6 +2228,7 @@ kbd {
 }
 .split-node.row {
   flex-direction: row;
+  align-items: stretch;
 }
 .split-node.col {
   flex-direction: column;
@@ -4625,6 +4626,19 @@ html.sk-a11y-font body {
   border-top: 1px solid var(--border);
   background: color-mix(in srgb, var(--warn) 12%, var(--bg));
 }
+.session-warning {
+  min-width: 0;
+  margin: 0;
+  border-width: 1px 0 0;
+}
+.session-warning > svg {
+  flex: none;
+  color: var(--warn);
+}
+.session-warning .approval-actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+}
 .approval-text {
   display: flex;
   flex-direction: column;
@@ -5207,6 +5221,11 @@ html.sk-a11y-font body {
   display: inline-flex;
   flex: none;
   color: var(--muted);
+}
+.session-warning-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--warn);
 }
 .session-label-filter {
   display: flex;

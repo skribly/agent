@@ -145,6 +145,8 @@ One module per feature of the main process.
 - `session-mcp.ts`: Decides which agent sessions of the app get the Skribly MCP server (Settings → Experimental → sessionMcp) and prepares it: the two files the flags of src/shared/session-mcp.ts point at live in `session-mcp/` of the data folder and name the app's own `skribly` command by its full path, so a chat, a pipeline or a kept pane finds it without the PATH of a new pane.
 - `session-park.ts`: Keeps the pin, snooze, settled, group and order records of agent sessions in the main process.
 - `session-settle.ts`: Settles finished agent sessions by itself when Settings → Sessions & control asks for it: after a chosen number of days without activity (settleAfterDays) or once the pull request of the session's branch is merged (settleMerged).
+- `session-tail.ts`: Reads what was added to a session file of an agent since the last read.
+- `session-watch.ts`: Watches what the agents do in their sessions and warns the person about two things while there is still time: two sessions that change the same files at once, and an agent that keeps running a command that keeps failing.
 - `settings.ts`: This service defines application defaults and reads and writes user settings.
 - `short-text.ts`: Calls the optional OpenAI-compatible endpoint for short text, set in Settings → Agenci, to give a chat a title.
 - `skill-findings.ts`: Reads the findings files the agent-skills skills leave in a project: every `.skribly/findings/<skill>.json` of the project folder, at most 20 files of at most 256 KB each, parsed and checked by `sanitizeFindings`.
@@ -187,6 +189,7 @@ One module per feature of the main process.
 - `visual-store.ts`: The screenshots of the visual regression check, kept in the app's data folder under `visual/<project>/`: one baseline per page and width (`<page>-<width>.png`, taken before a release) and the latest capture next to it (`<page>-<width>.after.png`).
 - `window-capture.ts`: Lists the windows open on the desktop and saves a snapshot of one as an attachment of the draft.
 - `window-text.ts`: Reads the on-screen text of a window snapshot with the system's own text recognition (ADR 0006, step 2), with no OCR library added.
+- `work-feed.ts`: The door through which the parts that run agents tell the watch over sessions (session-watch.ts) what happens, without knowing it: a headless run of a chat says when it starts (with its folder) and ends and passes on each line of its JSON stream, and an ACP pane passes on each session/update.
 - `worktree-board.ts`: Reads the worktrees of every project for the Worktrees view and removes one only after checking it again.
 - `worktree-conflicts.ts`: Finds the worktrees of a project whose changes will conflict when they are merged, for the Worktrees view.
 - `worktree-pool.ts`: Busy-folder detection and the pool of prepared worktrees.
@@ -345,7 +348,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `palette-session.ts`: Pure helper that finds the session the command palette acts on: the focused pane of the active tab of the Agents view, when that pane is a terminal or a chat that still exists.
 - `pane-changes.ts`: The change preview beside a pane: the files its working folder changed, with added and removed lines.
 - `pane-message.ts`: A message a person wrote to a running agent session on the issue page of Skribly Tracker, as a pane shows it: who wrote it, when, the text, and whether the agent already got it.
-- `parallel-conflicts.ts`: Detects overlapping file modifications across parallel agent sessions sharing the same folder or git worktree so users are warned before edits collide.
+- `parallel-conflicts.ts`: Finds the files that two sessions change at the same time, so the person hears about it before the changes collide.
 - `path-pattern.ts`: Path patterns of a project, as the Plan and Documents views use them: `TODO.md`, `.docs/plan/**\/*.md`.
 - `pem-text.ts`: Finds private keys in PEM in a piece of text, as character ranges.
 - `permission-mode.ts`: The four permission modes of a session: supervised (the person is asked), accept edits, auto with the agent's own review, and full access.
@@ -384,7 +387,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `recent-work.ts`: The pure rules of the "Recent work" card: which agent sessions belong to which task, which day counts as the last working day, and whether to offer the last session or a fresh one from the state file.
 - `remote-view.ts`: The pages of the remote view: a phone or a browser on the same local network opens a link with a secret token and follows the chat threads and terminal panes of this computer, and sends a message to a chat thread with a plain form while control from the phone is on.
 - `resources.ts`: The model of the Resources view and the parsers of the operating systems' own tools, shared by the main process, the demo and the tests.
-- `retry-loop.ts`: Detects repeated failing shell commands inside an agent session so the harness can offer to stop a retry loop before burning context and quota.
+- `retry-loop.ts`: Tells when an agent keeps running a command that keeps failing, so the app can offer to stop it before it burns the context and the limits.
 - `review-guide.ts`: The review guide shown on a pull request: the first of a short list of Markdown files in the project, or a default checklist when none of those files is present.
 - `review-tour.ts`: Builds the prompt for an agent-written review tour of a pull request and reads the tour back.
 - `review.ts`: The review page of the code view, without the screen: the shape of one changed file with its hunks, the parser that turns the text of `git diff` into those hunks, the fingerprint of a file's diff, the reviewed marks that go with it and the order the "next unreviewed file" key walks in.
@@ -403,6 +406,8 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `session-settle.ts`: Pure rules for settling a finished session automatically, shared by the main process, Settings and tests.
 - `session-stale-reminder.ts`: Identifies unfinished agent sessions that have been idle for several days without being snoozed or archived so the app can surface gentle reminders.
 - `session-timeline.ts`: Builds a unified chronological timeline for an agent session from prompts, file changes, approvals, and git commits so users can trace what happened when.
+- `session-warnings.ts`: What the watch over sessions tells the interface: for each session the files another session changes at the same time and the command that keeps failing.
+- `session-work.ts`: What an agent does in a session, read from the records it leaves: the shell commands it runs, the files it changes and whether each of them went through.
 - `settings-experimental.ts`: The switches of Settings → Eksperymentalne: features that pass their tests but could not be tried against the real tool they depend on, so they stay hidden until the person turns them on.
 - `ship-flow.ts`: Plans the one-button finish of a session: commit what changed, push the branch and open a pull or merge request.
 - `short-text.ts`: An optional OpenAI-compatible endpoint for short text, such as a chat title, so a frontier agent is not spent on naming.
@@ -555,6 +560,7 @@ Shared React components.
 - `SessionParkAlarms.tsx`: When a timed snooze ends, refresh the attention inbox so the session is listed again without a click.
 - `SessionParkControls.tsx`: Pin and snooze controls for one agent session, used on the session list and the overview cards.
 - `SessionStarts.tsx`: The sessions that start behind the New session dialog (store/session-starts.ts): which wait, which start, which work and which did not start and why.
+- `SessionWarnings.tsx`: The warnings about an agent session: another session changes the same files at the same time, or the agent keeps running a command that keeps failing.
 - `SessionWindow.tsx`: One agent session in a window of its own: its terminal or ACP conversation, the approval bar and the toolbar, with the files its folder changed beside it.
 - `SeveralModels.tsx`: The model choice of the New session dialog: the models of the chosen agent as checkboxes, a field for a model the list does not have, and the chosen ones with the git branch each will get.
 - `ShipSession.tsx`: Finishes a session in one confirmed step: commit what changed, push the branch and open a pull or merge request.
@@ -630,6 +636,7 @@ Zustand stores of the renderer.
 - `project-archive.ts`: Archiving a project and bringing it back, for the places in the interface that offer it.
 - `session-folder.ts`: Changing where a session works: moving a chat to another project and the repair of a session whose folder is gone, for every place in the interface that offers them.
 - `session-starts.ts`: Starts sessions for the New session dialog.
+- `session-warnings.ts`: The warnings of the watch over sessions (src/main/services/session-watch.ts) in a window: the current list, how to put one away and how to stop the agent it is about.
 
 ## `src/renderer/src/lib/`
 

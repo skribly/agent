@@ -60,6 +60,7 @@ import {
   type AttentionMarks
 } from '@shared/attention'
 import { hideSnoozed, patchPark, type SessionParks } from '@shared/session-park'
+import type { SessionWarning, SessionWarnings } from '@shared/session-warnings'
 import { orderParks } from '@shared/session-order'
 import { archiveMark, type ArchivedTerminal } from '@shared/session-archive'
 import { DEFAULT_ACCESSIBILITY, migrateSettings, normalizeAccessibility } from '@shared/accessibility'
@@ -1023,6 +1024,23 @@ const marks: AttentionMarks = {}
 let parks: SessionParks = {}
 let archivedSims: ArchivedTerminal[] = []
 let sessionWindowIds: string[] = []
+
+const demoAway = new Set<string>()
+
+function demoWarnings(): SessionWarnings {
+  const [first, second] = [...sims.values()].map((sim) => sim.info).filter((info) => info.agent && !info.hidden)
+  if (localStorage.getItem('skribly.demo.warnings') !== 'on' || !first || !second) return {}
+  const files = ['src/board/filters.ts', 'src/board/index.ts', 'src/lib/dates.ts', 'test/board.test.ts']
+  const part = (id: string, other: string, retry?: SessionWarning['retry']): SessionWarning => ({
+    ...(demoAway.has(`conflict:${id}`) ? {} : { conflict: { files, sessions: [other] } }),
+    ...(retry && !demoAway.has(`retry:${id}`) ? { retry } : {})
+  })
+  const all = {
+    [first.id]: part(first.id, second.id, { command: 'npm test -- board', times: 3 }),
+    [second.id]: part(second.id, first.id)
+  }
+  return Object.fromEntries(Object.entries(all).filter(([, warning]) => warning.conflict ?? warning.retry))
+}
 
 function setMark(id: string, mark: AttentionMark | undefined): void {
   if (mark) marks[id] = mark
@@ -7299,6 +7317,21 @@ export const mockApi: Api = {
   },
   async attentionList() {
     return hideSnoozed(snapshotOf(marks), parks, Date.now())
+  },
+  async sessionWarnings() {
+    return demoWarnings()
+  },
+  async sessionWarningDismiss(id, kind) {
+    demoAway.add(`${kind}:${id}`)
+    emitLocal('session:warnings', demoWarnings())
+  },
+  async termInterrupt(id) {
+    const sim = sims.get(id)
+    if (sim?.info.status !== 'working') return false
+    demoAway.add(`retry:${id}`)
+    emitLocal('session:warnings', demoWarnings())
+    setStatus(sim, 'idle')
+    return true
   },
   async sessionWindows() {
     return sessionWindowIds

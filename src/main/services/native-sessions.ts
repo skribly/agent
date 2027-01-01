@@ -6,7 +6,11 @@
  * ~/.claude/projects/<cwd with every char outside [a-zA-Z0-9] replaced by "-">/<uuid>.jsonl and shortens very long paths
  * with a hash, so the folder is found by prefix. Codex keeps ~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<uuid>.jsonl,
  * matched by cwd and time; its first line is `{type:"session_meta", payload:{id, cwd, ...}}` (older versions have the
- * fields at the top level). A failed folder read must never stop a terminal.
+ * fields at the top level). A failed folder read must never stop a terminal. A chat or a pipeline step in the same folder
+ * leaves a session file too, so a headless run claims its id (claimSession) and no terminal takes it. A terminal without
+ * a session takes the first file since its start, so two terminals started together in one folder do not swap theirs; one
+ * that has a session looks for the last, which a new conversation in it leaves. sessionFile gives the file of a known
+ * session, for the services that read it with the person's consent.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -34,7 +38,14 @@ function claudeDirs(cwd: string): string[] {
   return dirs
 }
 
-export function findClaudeSession(cwd: string, since: number, taken: Set<string>): string | undefined {
+export type SessionPick = 'first' | 'last'
+
+export function findClaudeSession(
+  cwd: string,
+  since: number,
+  taken: Set<string>,
+  pick: SessionPick = 'last'
+): string | undefined {
   let best: { id: string; at: number } | undefined
   for (const dir of claudeDirs(cwd)) {
     let names: string[] = []
@@ -48,8 +59,9 @@ export function findClaudeSession(cwd: string, since: number, taken: Set<string>
       if (!UUID.test(id) || taken.has(id)) continue
       try {
         const st = fs.statSync(path.join(dir, name))
-        if (birth(st) < since - 2000) continue
-        if (!best || birth(st) > best.at) best = { id, at: birth(st) }
+        const at = birth(st)
+        if (at < since - 2000) continue
+        if (!best || (pick === 'last' ? at > best.at : at < best.at)) best = { id, at }
       } catch {}
     }
   }
@@ -90,7 +102,12 @@ const norm = (p: string) => {
 
 const sameDir = (a: string, b: string): boolean => norm(a) === norm(b)
 
-export function findCodexSession(cwd: string, since: number, taken: Set<string>): string | undefined {
+export function findCodexSession(
+  cwd: string,
+  since: number,
+  taken: Set<string>,
+  pick: SessionPick = 'last'
+): string | undefined {
   const root = path.join(codexHome(), 'sessions')
   const days = new Set<string>()
   for (const t of [since, Date.now()]) {
@@ -122,19 +139,54 @@ export function findCodexSession(cwd: string, since: number, taken: Set<string>)
       }
     } catch {}
   }
-  for (const c of candidates.toSorted((a, b) => b.at - a.at)) {
+  for (const c of candidates.toSorted((a, b) => (pick === 'last' ? b.at - a.at : a.at - b.at))) {
     const meta = parseCodexMeta(firstLine(c.file), c.file)
     if (meta.id && !taken.has(meta.id) && meta.cwd && sameDir(meta.cwd, cwd)) return meta.id
   }
   return undefined
 }
 
+function newestDays(dir: string, depth: number): string[] {
+  try {
+    const names = fs.readdirSync(dir).filter((name) => /^\d+$/.test(name))
+    const dirs = names.toSorted((a, b) => b.localeCompare(a)).map((name) => path.join(dir, name))
+    return depth ? dirs.flatMap((child) => newestDays(child, depth - 1)) : dirs
+  } catch {
+    return []
+  }
+}
+
+export function sessionFile(agent: AgentId, cwd: string, id: string): string | undefined {
+  if (!UUID.test(id)) return undefined
+  if (agent === 'claude')
+    return claudeDirs(cwd)
+      .map((dir) => path.join(dir, `${id}.jsonl`))
+      .find((file) => fs.existsSync(file))
+  if (agent !== 'codex') return undefined
+  for (const dir of newestDays(path.join(codexHome(), 'sessions'), 2)) {
+    const name = fs.readdirSync(dir).find((file) => file.endsWith(`${id}.jsonl`))
+    if (name) return path.join(dir, name)
+  }
+  return undefined
+}
+
 export const DISCOVERABLE: AgentId[] = ['claude', 'codex']
 
-export function findSession(agent: AgentId, cwd: string, since: number, taken: Set<string>): string | undefined {
+const ownRuns = new Set<string>()
+
+export const claimSession = (id: string): void => void ownRuns.add(id)
+
+export function findSession(
+  agent: AgentId,
+  cwd: string,
+  since: number,
+  taken: Set<string>,
+  pick: SessionPick = 'last'
+): string | undefined {
   try {
-    if (agent === 'claude') return findClaudeSession(cwd, since, taken)
-    if (agent === 'codex') return findCodexSession(cwd, since, taken)
+    const others = new Set([...taken, ...ownRuns])
+    if (agent === 'claude') return findClaudeSession(cwd, since, others, pick)
+    if (agent === 'codex') return findCodexSession(cwd, since, others, pick)
   } catch {}
   return undefined
 }

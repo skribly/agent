@@ -17,6 +17,7 @@ import { AcpComposer, AcpPaneBody } from './AcpPane'
 import { PaneFolderRepair } from './FolderRepair'
 import { HandOverNotice } from './HandOverNotice'
 import { ApprovalBar } from './ApprovalBar'
+import { SessionWarningBar, SessionWarningHost } from './SessionWarnings'
 import { PaneMessages } from './PaneMessages'
 import { PaneChanges } from './PaneChanges'
 import { StateChip } from './StateChip'
@@ -147,6 +148,7 @@ export function SessionWindow({ id }: { id: string }) {
               {changes && <PaneChanges t={t} visible onOpen={setFile} />}
             </div>
             <PaneMessages t={t} />
+            <SessionWarningBar id={t.id} />
             <ApprovalBar t={t} />
             {t.acp && <AcpComposer t={t} />}
             {t.agent && t.status !== 'exited' && <TerminalBar t={t} />}
@@ -159,6 +161,7 @@ export function SessionWindow({ id }: { id: string }) {
       </main>
       <Toasts />
       <HandOverNotice />
+      <SessionWarningHost only={id} />
     </div>
   )
 }

@@ -72,6 +72,7 @@ import { activeLabel, isAway, isSettled, sortByParkThen } from '@shared/session-
 import { byHand } from '@shared/session-order'
 import { OrderItems, useSessionOrder } from '../components/SessionOrder'
 import { ApprovalBar } from '../components/ApprovalBar'
+import { SessionWarningBar, SessionWarningMark } from '../components/SessionWarnings'
 import { PaneMessages } from '../components/PaneMessages'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
@@ -948,6 +949,7 @@ function TermPane({
         {showChanges && <PaneChanges t={t} visible={visible} />}
       </div>
       <PaneMessages t={t} />
+      <SessionWarningBar id={t.id} />
       <ApprovalBar t={t} />
       {t.acp && <AcpComposer t={t} />}
       {t.agent && t.status !== 'exited' && <TerminalBar t={t} />}
@@ -1503,6 +1505,7 @@ export default function Agents() {
       </span>
       <SessionLabelBadge id={i.id} />
       <SessionNoteMark id={i.id} />
+      <SessionWarningMark id={i.id} />
       <SnoozeBadge id={i.id} />
       <SessionLabelMenu id={i.id} onMove={() => setPeek(undefined)} />
       <SessionGroupMenu id={i.id} onMove={() => setPeek(undefined)}>

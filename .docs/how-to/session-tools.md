@@ -212,6 +212,28 @@ to stay open: the wish is not kept after a restart. Nothing is typed when the se
 you typed anything in the pane in the meantime. When the reset time cannot be read from the screen, or has passed, the
 button reads **Continue now**.
 
+## Hear about shared files and a failing command
+
+The app warns about two things while there is still time to act. The warning sits above the message field, the session
+gets a triangle in the sidebar, and a message with **Show** appears when you are looking at something else.
+
+- **Another session is changing the same files right now.** Two sessions whose turns overlap in time changed the same
+  file. The warning names the files and the other session, and **Show the other session** opens it. **Got it** puts these
+  files away in both sessions; another shared file warns again. Sessions in separate worktrees never share a file.
+- **The agent keeps repeating a command that fails.** The same command failed three times in a row with no file changed
+  between, or six times in one turn in spite of the changes. **Stop the agent** ends the turn and leaves the session open
+  (Esc in a terminal). **Let it go on** puts the warning away for this command until the next turn. A terminal or ACP
+  session that is not on the screen also raises a system notification, with the same switches as a session that waits
+  for a decision.
+
+The app never stops an agent by itself.
+
+What is watched: every chat and ACP session, and Claude Code and Codex in a terminal once you allow reading the history
+of that agent (Settings → Privacy and network), because then the app reads the new lines of its session file. Not
+watched: other agents in a terminal, sessions on another machine, pipelines, and changes made by a command such as
+`sed`. When two terminals run the same agent in the same folder, a failing command is reported only for the terminal
+that shows it on its screen.
+
 ## Watch a pull request
 
 1. In a chat with a project, press **Watch PR** in the composer toolbar.

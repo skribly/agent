@@ -267,6 +267,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Why:** To show usage and the list of past sessions, and to resume them without a database of its own.
 - **Code:** `src/main/services/usage.ts`, `src/main/services/native-sessions.ts`, `src/main/services/session-history.ts`, `src/main/services/history-search.ts`
 
+### Open agent sessions (`open-sessions`)
+
+- **Where:** ~/.claude/projects, ~/.codex/sessions (or the folders from CLAUDE_CONFIG_DIR, CODEX_HOME)
+- **Access:** read only
+- **What:** Reads the new lines in the session file of a Claude Code or Codex session that is working in a terminal right now: the names of the changed files, the commands and whether they went through. It keeps them only in memory, until the next turn of that session, and shows them only in the app window. Nothing goes to the disk, the network or the logs, and the session files are not changed.
+- **When:** Only after you allow reading the history of that agent: a few seconds after its terminal printed something, while the app window is visible, and once after the end of a turn. It does not read sessions on other machines.
+- **Why:** To warn you when two sessions change the same files or an agent keeps repeating a command that fails.
+- **Code:** `src/main/services/session-watch.ts`, `src/main/services/session-tail.ts`
+
 ### Agent configuration (`agent-config`)
 
 - **Where:** ~/.claude.json, ~/.claude/settings.json, ~/.claude/plugins, ~/.codex/config.toml, ~/.cursor/mcp.json, ~/.gemini/settings.json and .claude, .cursor, .gemini in the project

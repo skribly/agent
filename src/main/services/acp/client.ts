@@ -1,12 +1,12 @@
 /*
  * Minimal zero-dependency Agent Client Protocol (ACP) v1 stdio client for Skribly Agent (W3-A-T15, ADR 0008).
  * Speaks newline-delimited JSON-RPC 2.0 pinned to protocolVersion 1: `initialize`, `session/new`, `session/prompt`
- * (returning `stopReason`), incoming `session/update` notifications (`agent_message_chunk`, `plan`, `tool_call`,
- * `tool_call_update`), and incoming `session/request_permission` requests returning `{ outcome: { outcome: 'selected',
- * optionId } }` or `{ outcome: { outcome: 'cancelled' } }`. Any other request from the agent (for example
- * `fs/read_text_file`) gets JSON-RPC error -32601, ids may be numbers or strings, and a spawn error, an EPIPE on
- * stdin or the process exiting rejects every pending request; stderr is read and emitted as `stderr` lines so a
- * chatty agent never blocks on a full pipe.
+ * (returning `stopReason`), the notification `session/cancel` that ends a turn, incoming `session/update` notifications
+ * (`agent_message_chunk`, `plan`, `tool_call`, `tool_call_update`), and incoming `session/request_permission` requests
+ * returning `{ outcome: { outcome: 'selected', optionId } }` or `{ outcome: { outcome: 'cancelled' } }`. Any other
+ * request from the agent (for example `fs/read_text_file`) gets JSON-RPC error -32601, ids may be numbers or strings,
+ * and a spawn error, an EPIPE on stdin or the process exiting rejects every pending request; stderr is read and emitted
+ * as `stderr` lines so a chatty agent never blocks on a full pipe.
  */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { EventEmitter } from 'node:events'
@@ -165,6 +165,11 @@ export class AcpClient extends EventEmitter {
     })
     const stopReason = typeof res.stopReason === 'string' ? (res.stopReason as AcpStopReason) : 'end_turn'
     return { stopReason }
+  }
+
+  cancel(): void {
+    if (this.closed || !this.sessionId) return
+    this.send({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId: this.sessionId } })
   }
 
   async close(): Promise<void> {
