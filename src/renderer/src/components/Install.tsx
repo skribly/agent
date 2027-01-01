@@ -42,6 +42,7 @@ interface Job {
   start?: InstallStart
   state: 'starting' | 'running' | 'ok' | 'failed' | 'needs' | 'url'
   code?: number
+  missing?: boolean
   error?: string
 }
 
@@ -69,10 +70,10 @@ export async function runInstall(tool: string, onDone?: (ok: boolean) => void, c
 }
 const callbacks = new Map<string, ((ok: boolean) => void) | undefined>()
 
-on('install:done', ({ id, terminalId, ok, code }) => {
+on('install:done', ({ id, terminalId, ok, code, missing }) => {
   const { job, set } = useInstall.getState()
   if (job?.start?.kind === 'terminal' && job.start.terminalId === terminalId)
-    set({ job: { ...job, state: ok ? 'ok' : 'failed', code } })
+    set({ job: { ...job, state: ok ? 'ok' : 'failed', code, missing } })
   const app = useApp.getState()
   void app.refreshAgents(true)
   const name = job?.start?.plan.name || NAMES[id] || id
@@ -83,7 +84,9 @@ on('install:done', ({ id, terminalId, ok, code }) => {
       ? login
         ? `${name}: gotowe.`
         : `Zainstalowano: ${name}.`
-      : `${name}: polecenie zakończyło się kodem ${code}. Szczegóły w oknie instalacji.`
+      : missing
+        ? `${name}: instalator skończył, ale programu nie widać. Szczegóły w oknie instalacji.`
+        : `${name}: polecenie zakończyło się kodem ${code}. Szczegóły w oknie instalacji.`
   )
   if (!ok) set({ minimized: false })
   callbacks.get(id)?.(ok)
@@ -273,7 +276,11 @@ export function InstallHost() {
                 ? 'Trwa — jeśli terminal o coś pyta (hasło, logowanie w przeglądarce), odpowiedz w nim poniżej.'
                 : 'Instaluję… możesz zwinąć to okno, powiadomię Cię o końcu.')}
             {job.state === 'ok' && (login ? 'Gotowe.' : tr(`${name} zainstalowany. Agenci zostali wykryci ponownie.`))}
-            {job.state === 'failed' && (job.error || `Polecenie zakończyło się kodem ${job.code}. Log jest poniżej.`)}
+            {job.state === 'failed' &&
+              (job.error ||
+                (job.missing
+                  ? 'Instalator skończył pracę, ale programu nie ma ani w PATH, ani w znanych folderach. Log jest poniżej.'
+                  : `Polecenie zakończyło się kodem ${job.code}. Log jest poniżej.`))}
             {job.state === 'url' &&
               `${name} instaluje się instalatorem producenta — otworzyłem stronę pobierania. Po instalacji wróć i kliknij „Wykryj ponownie”.`}
             {job.state === 'needs' &&

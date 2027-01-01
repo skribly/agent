@@ -6,14 +6,16 @@
  * loader built from its validated package name (npm install -g or uv tool install), taken from the list the Settings
  * page was served without fetching the registry again; the renderer sends the id and the command its confirmation
  * showed, and the install is refused unless that command is the one the main process resolves.
+ * When the command ends, PATH is read again, because the installer may have added a folder to it. An agent that still
+ * cannot be found then counts as not installed, whatever the exit code says.
  */
 import os from 'node:os'
 import type { AgentId, InstallPlan, InstallStart } from '@shared/types'
 import { updateCommandOf } from '@shared/cli-update'
 import { emit } from '../bus'
-import { which } from '../env'
+import { refreshPath, which } from '../env'
 import { acpListedAgent } from './acp/registry'
-import { AGENTS } from './agents'
+import { AGENTS, resolveAgent } from './agents'
 import { clearCliUpdateCache } from './cli-update'
 import { guard } from './network'
 import { createTerminal, outputMark, outputSince, writeTerminal } from './pty'
@@ -75,6 +77,7 @@ export function installPlan(id: string): InstallPlan {
     let command = agent.install
     if (win && agent.id === 'cursor') command = 'irm "https://cursor.com/install?win32=true" | iex'
     else if (win && /\|\s*(ba)?sh\b/.test(command)) return { id, name: agent.name, url: agent.docs, interactive: false }
+    if (win) command = command.replace(/^(.+?) && (.+)$/, '$1; if ($?) { $2 }')
     if (/^python\b/.test(command) && !which('python') && which('python3'))
       command = command.replace(/^python\b/, 'python3')
     return { id, name: agent.name, command, requires: needs(command), interactive: false, url: agent.docs }
@@ -246,6 +249,14 @@ export async function installTool(id: string, confirmed?: string): Promise<Insta
   return { kind: 'terminal', plan, terminalId: term.id }
 }
 
+async function finish(id: string, terminalId: string, code: number): Promise<void> {
+  await refreshPath().catch(() => undefined)
+  if (id.startsWith('update:') && code === 0) clearCliUpdateCache()
+  const agent = AGENTS.find((a) => a.id === id)
+  const missing = code === 0 && agent !== undefined && !resolveAgent(agent.id)
+  emit('install:done', { id, terminalId, ok: code === 0 && !missing, code, ...(missing ? { missing } : {}) })
+}
+
 function watch(id: string, terminalId: string): void {
   let mark = 0
   let carry = ''
@@ -263,9 +274,7 @@ function watch(id: string, terminalId: string): void {
     const m = MARK_RE.exec(text)
     if (m) {
       clearInterval(timer)
-      const code = Number(m[1])
-      if (id.startsWith('update:') && code === 0) clearCliUpdateCache()
-      emit('install:done', { id, terminalId, ok: code === 0, code })
+      void finish(id, terminalId, Number(m[1]))
       return
     }
     carry = text.slice(-64)
