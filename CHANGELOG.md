@@ -59,6 +59,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Tabs of the side panel in the Code view.** With a few hundred changed files the last tab dropped alone to a second line. The five tabs stay on one line now, and the buttons next to them move below together when the panel is narrow.
 - **Names of tabs and Watch PR.** A double click on the name of a tab and **Watch PR** in a chat did nothing, because they asked in a window that the app does not have. The name changes in place now, and the number of the pull request is asked in a dialog.
 - **Names of sessions under the pointer.** The buttons of a session row in the Agents sidebar squeezed its name to nothing when the pointer was over the row. The name stays readable now.
 - **New session dialog.** The dialog keeps its size and place when the mode or the agent changes, its fields stand in even columns, and the command of a custom agent stays inside its card. The offer to install an agent stands where the first message would be, and the offer to update one stands next to the fields.

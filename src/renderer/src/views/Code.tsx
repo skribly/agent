@@ -281,7 +281,7 @@ export default function Code() {
     <div className="view flush">
       <div className="split code-split" style={{ '--pane-width': `${sidePane.width}px` } as React.CSSProperties}>
         <div className="pane side" style={{ display: 'flex', flexDirection: 'column', position: 'relative' }}>
-          <div className="pane-head" style={{ gap: 6, padding: '8px 10px' }}>
+          <div className="pane-head code-side-head">
             <Segmented<Side>
               label="Panel boczny"
               size="sm"
@@ -334,30 +334,31 @@ export default function Code() {
                 }
               ]}
             />
-            <span className="grow" />
-            <IconButton
-              label={`Szybkie otwieranie (${formatShortcut('mod+p')})`}
-              size="sm"
-
-              onPress={() => setQuick(true)}
-            >
-              <FileSearch />
-            </IconButton>
-            <Tooltip content="Terminal (⌃`)">
-              <ToggleButton
-                variant="ghost"
+            <span className="code-side-actions">
+              <IconButton
+                label={`Szybkie otwieranie (${formatShortcut('mod+p')})`}
                 size="sm"
-                className="icon-toggle"
-                aria-label="Terminal (⌃`)"
-                isSelected={panelOpen}
-                onChange={(v) => setCode({ panelOpen: v })}
+
+                onPress={() => setQuick(true)}
               >
-                <SquareTerminal />
-              </ToggleButton>
-            </Tooltip>
-            <IconButton label="Odśwież" size="sm" onPress={() => void refresh()}>
-              <RefreshCw />
-            </IconButton>
+                <FileSearch />
+              </IconButton>
+              <Tooltip content="Terminal (⌃`)">
+                <ToggleButton
+                  variant="ghost"
+                  size="sm"
+                  className="icon-toggle"
+                  aria-label="Terminal (⌃`)"
+                  isSelected={panelOpen}
+                  onChange={(v) => setCode({ panelOpen: v })}
+                >
+                  <SquareTerminal />
+                </ToggleButton>
+              </Tooltip>
+              <IconButton label="Odśwież" size="sm" onPress={() => void refresh()}>
+                <RefreshCw />
+              </IconButton>
+            </span>
           </div>
 
           {side === 'files' && (

@@ -4517,6 +4517,28 @@ html.sk-a11y-font body {
   position: relative;
   grid-template-columns: min(var(--pane-width), var(--pane-cap)) minmax(0, 1fr);
 }
+.code-side-head {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px 8px 16px;
+}
+.code-side-head [role='radio'] span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.code-side-head [role='radiogroup'] {
+  flex-wrap: nowrap;
+}
+.code-side-head [role='radio'] {
+  padding-inline: 6px;
+}
+.code-side-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
 .main[data-lt760] .code-split {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: none;
