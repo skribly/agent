@@ -1,5 +1,7 @@
 {
+  "{0}: instalator skończył, ale programu nie widać. Szczegóły w oknie instalacji.": "{0}：安装程序已结束，但找不到该程序。详情见安装窗口。",
   "dzień|dni|dni": "{n, plural, other {# 天}}",
+  "Instalator skończył pracę, ale programu nie ma ani w PATH, ani w znanych folderach. Log jest poniżej.": "安装程序已结束，但 PATH 和已知文件夹中都没有该程序。日志见下方。",
   "plik|pliki|plików": "{n, plural, other {# 个文件}}",
   "zapis|zapisy|zapisów": "{n, plural, other {# 条记录}}",
   "zapisów|zapisów|zapisów": "{n, plural, other {# 条记录}}",

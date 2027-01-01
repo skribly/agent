@@ -1891,7 +1891,7 @@ export interface Events {
   'theme:system': { dark: boolean }
   'settings:changed': Settings
   'agent-cli:updated': { id: AgentId; name: string; ok: boolean; version: string }
-  'install:done': { id: string; terminalId: string; ok: boolean; code: number }
+  'install:done': { id: string; terminalId: string; ok: boolean; code: number; missing?: boolean }
   'design:download': DesignDownload
   'docker:alert': DockerAlert
   'docker:changed': { containers: DockerContainer[]; problems: number; available: boolean }

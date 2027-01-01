@@ -1,5 +1,7 @@
 {
+  "{0}: instalator skończył, ale programu nie widać. Szczegóły w oknie instalacji.": "{0}: インストーラーは終了しましたが、プログラムが見つかりません。詳細はインストール画面をご覧ください。",
   "dzień|dni|dni": "{n, plural, other {# 日}}",
+  "Instalator skończył pracę, ale programu nie ma ani w PATH, ani w znanych folderach. Log jest poniżej.": "インストーラーは終了しましたが、プログラムは PATH にも既知のフォルダーにもありません。ログは下にあります。",
   "plik|pliki|plików": "{n, plural, other {# 個のファイル}}",
   "zapis|zapisy|zapisów": "{n, plural, other {# 件のレコード}}",
   "zapisów|zapisów|zapisów": "{n, plural, other {# 件のレコード}}",
