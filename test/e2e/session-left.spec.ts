@@ -158,7 +158,7 @@ test('a restart says nothing again about a session that was announced', async ()
   const { page } = launched
   await goTo(page, 'agents')
   await expect(inbox(page)).toContainText('1')
-  await expect(page.locator('.toasts')).not.toContainText('you left')
+  await expect(page.locator('.toasts').filter({ hasText: 'you left' })).toHaveCount(0)
 })
 
 test('going back to a session counts as activity', async () => {
