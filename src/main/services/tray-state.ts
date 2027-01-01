@@ -6,21 +6,17 @@
  * change of a session status, the inbox, the settings, the projects or the display language; changes that come close
  * together are folded into one rebuild, and a rebuild that would produce the same menu is skipped. Today's token count
  * is read at most once a minute, and only as a result of one of those changes, so a hidden window with nothing
- * happening causes no work. When cost is shown in the tray, today's estimated cost is priced from the same report and
- * formatted in the chosen currency, and the budgets are checked in the same step (only when one is set). Open projects are the ones with a session in the Agents view; the recent ones are the
+ * happening causes no work. When cost is shown in the tray, today's estimated cost comes with the tokens (dayUse in
+ * cost.ts, the number the status bar shows too) and is formatted in the chosen currency, and the budgets are checked in the same step (only when one is set). Open projects are the ones with a session in the Agents view; the recent ones are the
  * rest, pinned first, then the newest added.
  */
 import type { TerminalInfo } from '@shared/types'
-import { DEFAULT_KINDS, localDay, sumKinds } from '@shared/usage'
-import { costRate, costShown, formatMoney, requestUsd, rowCost, toCurrency } from '@shared/cost'
-import { checkBudgets, currentPrices } from './cost'
+import { costRate, costShown, formatMoney, toCurrency } from '@shared/cost'
+import { checkBudgets, dayUse } from './cost'
 import { onAttention, attentionSnapshot } from './attention'
 import { listProjects, onProjectsChange } from './projects'
 import { onSettingsChange, getSettings } from './settings'
 import { listTerminals, terminalEvents } from './pty'
-import { usageRootsFor } from '@shared/history-consent'
-import { ensureHistoryConsent } from './history-consent'
-import { usageReport } from './usage'
 import { onUiLanguageChange, uiLanguage } from './ui-language'
 import { MENU_ITEMS_MAX, type TrayMenuState } from '../tray-menu'
 
@@ -40,20 +36,13 @@ async function refreshUsage(changed: () => void): Promise<void> {
   usageAt = Date.now()
   try {
     const settings = getSettings()
-    const prices = currentPrices(settings)
-    const report = await usageReport(prices, usageRootsFor(await ensureHistoryConsent({ ask: false })))
-    const today = report.days.find((d) => d.date === localDay(Date.now(), report.timeZone))
-    const total = today ? today.rows.reduce((sum, row) => sum + sumKinds(row, DEFAULT_KINDS), 0) : 0
-    const next = total > 0 ? total : undefined
+    const today = await dayUse()
+    const next = today?.tokens || undefined
     let money: string | undefined
     if (next && today && costShown(settings.cost, 'tray')) {
-      const usd = today.rows.reduce(
-        (sum, row) => sum + rowCost(row, row.agent, row.model, prices, requestUsd(settings.cost)).total,
-        0
-      )
       const rate = costRate(settings.cost)
       const lang = uiLanguage()
-      money = formatMoney(toCurrency(usd, rate), {
+      money = formatMoney(toCurrency(today.usd, rate), {
         currency: rate.currency,
         locale: lang === 'pl' ? 'pl-PL' : lang,
         decimals: settings.cost.decimals,

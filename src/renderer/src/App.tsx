@@ -15,7 +15,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
-  CircleDot,
   Cloud,
   Contrast,
   Download,
@@ -49,6 +48,7 @@ import { openSettingsSection } from './lib/settings-section'
 import { formatShortcut, inTextField } from './lib/shortcuts'
 import { Spinner } from './components/ui'
 import { DockerStatus } from './components/DockerStatus'
+import { HarnessStatusBar } from './components/HarnessStatusBar'
 import { api, isDemo, isMac, on, platform } from './lib/api'
 import { openDeepLink } from './lib/deep-link-open'
 import {
@@ -184,7 +184,7 @@ function ProjectPicker() {
 }
 
 function StatusBar() {
-  const { terminals, update, info, projectId } = useApp()
+  const { update, info, projectId } = useApp()
   const themeMode = useThemeMode()
   const releaseUrl = update.releaseUrl
   const [loaded, setLoaded] = useState({ id: projectId, name: '' })
@@ -204,8 +204,6 @@ function StatusBar() {
       clearInterval(t)
     }
   }, [projectId])
-  const working = terminals.filter((t) => t.kind !== 'shell' && t.status === 'working').length
-  const waiting = terminals.filter((t) => !t.hidden && (t.status === 'blocked' || t.status === 'done')).length
   return (
     <div className="statusbar" data-tour="statusbar">
       {branch && (
@@ -213,9 +211,7 @@ function StatusBar() {
           <GitBranch size={13} /> {branch}
         </span>
       )}
-      <span className="item">
-        <CircleDot size={13} color={working ? 'var(--ok)' : undefined} /> {working} pracuje · {waiting} czeka
-      </span>
+      <HarnessStatusBar />
       {info?.cdpEndpoint && (
         <span className="item" title="Agenci mogą sterować przeglądarką podglądu przez Chrome DevTools Protocol">
           <Cloud size={13} /> CDP {info.cdpEndpoint.replace('http://', '')}

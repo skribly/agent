@@ -3,7 +3,7 @@
  *
  * - Large prompt: from how many tokens the message field says what a prompt will use (CostNotice.tsx).
  * - Showing: one switch for cost everywhere, then one per place (usage board, chart, dashboard, session toolbar,
- *   tray menu).
+ *   status bar, tray menu).
  * - Currency: USD by default, a common code or any ISO 4217 code, with the rate the user types or the daily
  *   reference rate of the European Central Bank (off by default; the date of the rate is shown), decimals and
  *   whether amounts under the smallest step show as "< 0.01". A preview formats sample amounts.
@@ -55,6 +55,7 @@ const PLACES: Record<CostPlace, { title: string; text: string }> = {
   chart: { title: 'Wykres tokenów', text: 'Przełącznik Tokeny / Koszt nad wykresem na pulpicie.' },
   dashboard: { title: 'Pulpit', text: 'Karta z kosztem dzisiaj i w tym miesiącu.' },
   toolbar: { title: 'Pasek sesji', text: 'Koszt bieżącej sesji obok kontekstu, w terminalu i w czacie.' },
+  status: { title: 'Dolny pasek okna', text: 'Dzisiejszy koszt obok liczby pracujących agentów i budżet dnia.' },
   tray: { title: 'Menu w pasku systemowym', text: 'Dzisiejszy koszt obok dzisiejszych tokenów.' }
 }
 const AGENT_NAME: Record<UsageAgent, string> = { claude: 'Claude Code', codex: 'Codex', copilot: 'Copilot CLI' }

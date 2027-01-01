@@ -116,6 +116,7 @@ export type { GuestShareInfo }
 export type { RemoteInfo }
 import type { ProjectRepo } from './project-repos'
 import type { PipelineAnswer, PipelineQuestion, WaitingPipelineQuestion } from './pipeline-questions'
+import type { HarnessState } from './harness'
 import type { RunSubject } from './run-links'
 export type { RunSubject }
 
@@ -1629,6 +1630,7 @@ export interface Api {
   pipelineWaiting(): Promise<WaitingPipelineQuestion[]>
   pipelineAnswer(opts: { runId: string; stepId: string; choice: string; reason?: string }): Promise<PipelineRun>
   pipelineWithdraw(opts: { runId: string; stepId: string }): Promise<PipelineRun>
+  harnessState(): Promise<HarnessState>
   scheduleList(): Promise<AppSchedule[]>
   scheduleSave(input: unknown): Promise<AppSchedule>
   scheduleRemove(id: string): Promise<AppSchedule[]>
@@ -1870,6 +1872,7 @@ export interface Events {
   'session:windows': string[]
   'chat:event': { chatId: string; event: ChatEvent }
   'pipeline:update': PipelineRun
+  'harness:changed': Record<string, never>
   'update:state': UpdateState
   'notify:click': { terminalId?: string }
   'notify:inbox': Record<string, never>

@@ -10,6 +10,7 @@ import {
   historyRootsFor,
   normalizeHistoryConsent,
   usageRootsFor,
+  readsAny,
   withheldAgents
 } from '../src/shared/history-consent'
 
@@ -38,5 +39,7 @@ describe('history consent', () => {
     expect(withheldAgents(consent)).toEqual(['codex', 'copilot'])
     expect(withheldAgents({ claude: true, codex: true, copilot: true })).toEqual([])
     expect(withheldAgents({})).toEqual([...HISTORY_AGENTS])
+    expect([{}, { claude: false }, undefined].map(readsAny)).toEqual([false, false, false])
+    expect(readsAny({ claude: false, codex: true })).toBe(true)
   })
 })
