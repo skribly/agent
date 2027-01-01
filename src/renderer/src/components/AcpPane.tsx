@@ -134,7 +134,7 @@ export function AcpAgentSelect({ value, onChange }: { value: string; onChange: (
   }, [])
   const chosen = agents?.find((a) => a.id === value)
   return (
-    <div className="field" style={{ minWidth: 260 }}>
+    <div className="field">
       <Select
         label="Rejestr agentów ACP"
         items={(agents ?? []).map((a) => ({ id: a.id, label: a.name + ' ' + a.version }))}

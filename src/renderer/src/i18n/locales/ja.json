@@ -4076,7 +4076,6 @@
   "Aktualizować {0}?": "{0} を更新しますか？",
   "dostępna {0}": "{0} が利用可能",
   "Jest nowsza wersja {0} (teraz {1}). Uruchomi to w terminalu:": "新しいバージョン {0} があります（現在は {1}）。これはターミナルで実行されます:",
-  "{0}: jest nowsza wersja {1} (teraz {2}).": "{0}: 新しいバージョン {1} があります（現在は {2}）。",
   "zainstalowany": "インストール済み",
   "Oznacz": "書き込む",
   "Oznacz obraz": "画像に書き込む",

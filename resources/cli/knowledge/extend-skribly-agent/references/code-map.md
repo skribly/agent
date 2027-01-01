@@ -512,6 +512,7 @@ Shared React components.
 - `CostNotice.tsx`: What a message or a pipeline will use, said before it starts.
 - `CostSettings.tsx`: Settings → Koszt: every option of the cost estimate, each with a one-line explanation.
 - `CursorPanel.tsx`: This component manages Cursor detection, project rules, and integration actions.
+- `CutTextHint.tsx`: Shows the whole text of a label that the layout cuts with an ellipsis, such as the path of a project or the command of a custom agent.
 - `DockerSettings.tsx`: This component renders Docker monitoring preferences and daemon connection settings.
 - `DockerStatus.tsx`: This component displays Docker health in the application status bar.
 - `ExtensionBuild.tsx`: Building a plugin from a wish in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md): the wish form (the wish in the person's words, a name suggested from it, a picker of the installed coding agents, where only the agents with a build guard can be chosen, and the time limit and the budget within their safe bounds; a plugin cannot install packages, so there is no switch for it) and the build pane: the agent's terminal with, beside it, the time left, the cost against the budget (or why only the time limit applies), the steps committed so far, the protection the plugin's code gets when the person lets the agent run it (SandboxNote: the macOS sandbox profile, bubblewrap, or no sandbox on this system and why, always offline; the review page shows the same note before and after its test run) and the stop button.

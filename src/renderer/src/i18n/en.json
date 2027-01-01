@@ -4076,7 +4076,6 @@
   "Aktualizować {0}?": "Update {0}?",
   "dostępna {0}": "{0} available",
   "Jest nowsza wersja {0} (teraz {1}). Uruchomi to w terminalu:": "A newer version {0} is available (currently {1}). This will run in a terminal:",
-  "{0}: jest nowsza wersja {1} (teraz {2}).": "{0}: a newer version {1} is available (currently {2}).",
   "zainstalowany": "installed",
   "Oznacz": "Mark",
   "Oznacz obraz": "Mark image",

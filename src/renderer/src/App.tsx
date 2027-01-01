@@ -40,6 +40,7 @@ import { CloneRepo } from './components/CloneRepo'
 import { StopAgents } from './components/StopAgents'
 import { Logo } from './components/Logo'
 import { Palette } from './components/Palette'
+import { CutTextHint } from './components/CutTextHint'
 import { Toasts } from './components/Toasts'
 import { Tour } from './components/Tour'
 import { HelpMenu, ThemeToggle, THEME_MODES, useThemeMode } from './components/TitleActions'
@@ -619,6 +620,7 @@ export function App() {
       {labelsOpen && <LabelManager onClose={() => set({ labelsOpen: false })} />}
       {state.paletteOpen && <Palette />}
       <Tour />
+      <CutTextHint />
       <Toasts />
       <InstallHost />
       <HandOverNotice />
