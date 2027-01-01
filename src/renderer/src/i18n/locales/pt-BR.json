@@ -2371,7 +2371,6 @@
   "Agenci w panelach": "Agentes nos painéis",
   "Claude Code, Codex, Cursor i inni to programy, które uruchamiasz w panelach. Mają własne połączenia, własne tokeny i własne ustawienia. Ten przełącznik ich nie dotyczy.": "Claude Code, Codex, Cursor e os outros são programas que você executa nos painéis. Eles têm as próprias conexões, os próprios tokens e as próprias configurações. Este interruptor não os alcança.",
   "Agenci uruchamiani w tle": "Agentes iniciados em segundo plano",
-  "Podpowiedź commita, potoki i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "A sugestão de commit, os pipelines e as tarefas das ferramentas MCP iniciam os mesmos agentes sem um painel. O tráfego de rede deles é do agente, não do aplicativo.",
   "Terminale i SSH": "Terminais e SSH",
   "Powłoka, polecenia i połączenia SSH w panelach działają jak w zwykłym terminalu.": "O shell, os comandos e as conexões SSH nos painéis funcionam como em um terminal comum.",
   "Podgląd przeglądarki": "Prévia do navegador",
@@ -5197,5 +5196,19 @@
   "Więcej działań": "Mais ações",
   "Gdy agent pracuje": "Enquanto o agente trabalha",
   "Wiadomość trafia od razu do agenta, który to obsługuje. Inaczej czeka w kolejce.": "A mensagem vai na hora para um agente que permite isso. Caso contrário, espera na fila.",
-  "Działania celu": "Ações da meta"
+  "Działania celu": "Ações da meta",
+  "Recenzja drugiego agenta": "Revisão por um segundo agente",
+  "Kto sprawdza": "Quem revisa",
+  "Sprawdź zmiany": "Revisar as alterações",
+  "Agent czyta zmiany w folderze tej rozmowy i niczego nie zmienia. Podaje najwyżej pięć uwag, każdą ze sposobem, w jaki coś się psuje. Jego limit zużywa się tak jak przy zwykłym pytaniu.": "O agente lê as alterações na pasta desta conversa e não muda nada. Ele dá no máximo cinco observações, cada uma com a forma como algo falha. Usa o limite dele como uma pergunta comum.",
+  "Agent sprawdza zmiany. To może potrwać kilka minut.": "O agente está revisando as alterações. Pode levar alguns minutos.",
+  "Recenzent nie znalazł błędów.": "O revisor não encontrou falhas.",
+  "Zmian jest dużo: część recenzent musiał doczytać z folderu sam.": "Há muitas alterações: o revisor teve que ler parte delas na pasta.",
+  "Recenzja innego agenta ({0}). Sprawdź każdą uwagę w kodzie: prawdziwe popraw, a przy pozostałych napisz, czemu nic nie zmieniasz.": "Revisão de outro agente ({0}). Verifique cada observação no código: corrija as verdadeiras e, nas demais, diga por que não muda nada.",
+  "Recenzja tej rozmowy już trwa.": "Já há uma revisão desta conversa em andamento.",
+  "W folderze tej rozmowy nie ma zmian do sprawdzenia.": "A pasta desta conversa não tem alterações para revisar.",
+  "Recenzja przerwana.": "Revisão interrompida.",
+  "Agent nie zwrócił listy uwag. Spróbuj jeszcze raz albo wybierz innego.": "O agente não devolveu a lista de observações. Tente de novo ou escolha outro.",
+  "Podpowiedź commita, potoki, recenzja drugiego agenta i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Recenzent dostaje zmiany z folderu rozmowy, bez znalezionych w nich kluczy. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "Sugestões de commit, pipelines, a revisão por um segundo agente e tarefas de ferramentas MCP executam os mesmos agentes sem painel. O revisor recebe as alterações da pasta da conversa, sem as chaves encontradas nelas. O tráfego de rede é do agente, não do aplicativo.",
+  "W czasie recenzji zmieniły się pliki, choć recenzent miał tylko czytać: {0}. Sprawdź je.": "Arquivos mudaram durante a revisão, embora o revisor devesse só ler: {0}. Verifique-os."
 }

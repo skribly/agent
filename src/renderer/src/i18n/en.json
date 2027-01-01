@@ -2372,7 +2372,6 @@
   "Agenci w panelach": "Agents in panes",
   "Claude Code, Codex, Cursor i inni to programy, które uruchamiasz w panelach. Mają własne połączenia, własne tokeny i własne ustawienia. Ten przełącznik ich nie dotyczy.": "Claude Code, Codex, Cursor and the others are programs you run in panes. They have their own connections, their own tokens and their own settings. This switch does not reach them.",
   "Agenci uruchamiani w tle": "Agents started in the background",
-  "Podpowiedź commita, potoki i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "The commit suggestion, pipelines and tasks from the MCP tools start the same agents without a pane. Their network traffic is the agent's, not the app's.",
   "Terminale i SSH": "Terminals and SSH",
   "Powłoka, polecenia i połączenia SSH w panelach działają jak w zwykłym terminalu.": "The shell, commands and SSH connections in panes work as in an ordinary terminal.",
   "Podgląd przeglądarki": "Browser preview",
@@ -5197,5 +5196,19 @@
   "Więcej działań": "More actions",
   "Gdy agent pracuje": "While the agent works",
   "Wiadomość trafia od razu do agenta, który to obsługuje. Inaczej czeka w kolejce.": "The message goes straight to an agent that supports it. Otherwise it waits in the queue.",
-  "Działania celu": "Goal actions"
+  "Działania celu": "Goal actions",
+  "Recenzja drugiego agenta": "Review by a second agent",
+  "Kto sprawdza": "Who reviews",
+  "Sprawdź zmiany": "Review the changes",
+  "Agent czyta zmiany w folderze tej rozmowy i niczego nie zmienia. Podaje najwyżej pięć uwag, każdą ze sposobem, w jaki coś się psuje. Jego limit zużywa się tak jak przy zwykłym pytaniu.": "The agent reads the changes in the folder of this chat and changes nothing. It gives at most five remarks, each with the way something fails. It uses its limit as an ordinary question does.",
+  "Agent sprawdza zmiany. To może potrwać kilka minut.": "The agent is reviewing the changes. This can take a few minutes.",
+  "Recenzent nie znalazł błędów.": "The reviewer found no faults.",
+  "Zmian jest dużo: część recenzent musiał doczytać z folderu sam.": "There are many changes: the reviewer had to read some of them in the folder itself.",
+  "Recenzja innego agenta ({0}). Sprawdź każdą uwagę w kodzie: prawdziwe popraw, a przy pozostałych napisz, czemu nic nie zmieniasz.": "Review by another agent ({0}). Check every remark in the code: fix the ones that are true, and for the others say why you change nothing.",
+  "Recenzja tej rozmowy już trwa.": "A review of this chat is already running.",
+  "W folderze tej rozmowy nie ma zmian do sprawdzenia.": "The folder of this chat has no changes to review.",
+  "Recenzja przerwana.": "Review stopped.",
+  "Agent nie zwrócił listy uwag. Spróbuj jeszcze raz albo wybierz innego.": "The agent returned no list of remarks. Try again or pick another one.",
+  "Podpowiedź commita, potoki, recenzja drugiego agenta i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Recenzent dostaje zmiany z folderu rozmowy, bez znalezionych w nich kluczy. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "Commit suggestions, pipelines, the review by a second agent and tasks from MCP tools run the same agents without a panel. The reviewer gets the changes of the chat's folder, without the keys found in them. Their network traffic is the agent's traffic, not the app's.",
+  "W czasie recenzji zmieniły się pliki, choć recenzent miał tylko czytać: {0}. Sprawdź je.": "Files changed during the review, although the reviewer should only read: {0}. Check them."
 }

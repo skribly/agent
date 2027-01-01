@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Review by a second agent.** In a chat, **…** → **Review by a second agent** gives the changes of its folder to another agent, which answers with at most five remarks, each with the way it fails. **Fix** sends the ones you keep back to the author. Another agent than the author, and not Claude when there is a choice, is offered first ([Session tools](.docs/how-to/session-tools.md#let-a-second-agent-review)).
+
 ### Changed
 
 - **One tidy row under the message field.** Attach, the model, the permission mode and send stay in sight; the other fifteen controls moved into one menu with names, and nothing wraps in a narrow panel. The goal of a chat is one line with its own menu ([Session tools](.docs/how-to/session-tools.md#the-bar-under-the-message-field)).

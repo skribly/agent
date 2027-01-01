@@ -2371,7 +2371,6 @@
   "Agenci w panelach": "Agenti v panelech",
   "Claude Code, Codex, Cursor i inni to programy, które uruchamiasz w panelach. Mają własne połączenia, własne tokeny i własne ustawienia. Ten przełącznik ich nie dotyczy.": "Claude Code, Codex, Cursor a další jsou programy, které spouštíte v panelech. Mají vlastní připojení, vlastní tokeny a vlastní nastavení. Tento přepínač se jich netýká.",
   "Agenci uruchamiani w tle": "Agenti spouštění na pozadí",
-  "Podpowiedź commita, potoki i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "Návrh commitu, pipeline a úkoly z nástrojů MCP spouštějí tytéž agenty bez panelu. Jejich síťový provoz je provozem agenta, ne aplikace.",
   "Terminale i SSH": "Terminály a SSH",
   "Powłoka, polecenia i połączenia SSH w panelach działają jak w zwykłym terminalu.": "Shell, příkazy a připojení SSH v panelech fungují jako v běžném terminálu.",
   "Podgląd przeglądarki": "Náhled prohlížeče",
@@ -5197,5 +5196,19 @@
   "Więcej działań": "Další akce",
   "Gdy agent pracuje": "Když agent pracuje",
   "Wiadomość trafia od razu do agenta, który to obsługuje. Inaczej czeka w kolejce.": "Zpráva jde hned agentovi, který to umí. Jinak čeká ve frontě.",
-  "Działania celu": "Akce cíle"
+  "Działania celu": "Akce cíle",
+  "Recenzja drugiego agenta": "Kontrola druhým agentem",
+  "Kto sprawdza": "Kdo kontroluje",
+  "Sprawdź zmiany": "Zkontrolovat změny",
+  "Agent czyta zmiany w folderze tej rozmowy i niczego nie zmienia. Podaje najwyżej pięć uwag, każdą ze sposobem, w jaki coś się psuje. Jego limit zużywa się tak jak przy zwykłym pytaniu.": "Agent čte změny ve složce tohoto chatu a nic nemění. Uvede nejvýše pět připomínek, každou se způsobem, jakým se něco rozbije. Jeho limit se čerpá jako u běžného dotazu.",
+  "Agent sprawdza zmiany. To może potrwać kilka minut.": "Agent kontroluje změny. Může to trvat několik minut.",
+  "Recenzent nie znalazł błędów.": "Kontrolor nenašel žádné chyby.",
+  "Zmian jest dużo: część recenzent musiał doczytać z folderu sam.": "Změn je hodně: část si kontrolor musel přečíst ve složce sám.",
+  "Recenzja innego agenta ({0}). Sprawdź każdą uwagę w kodzie: prawdziwe popraw, a przy pozostałych napisz, czemu nic nie zmieniasz.": "Kontrola jiným agentem ({0}). Ověř každou připomínku v kódu: pravdivé oprav a u ostatních napiš, proč nic neměníš.",
+  "Recenzja tej rozmowy już trwa.": "Kontrola tohoto chatu už probíhá.",
+  "W folderze tej rozmowy nie ma zmian do sprawdzenia.": "Ve složce tohoto chatu nejsou žádné změny ke kontrole.",
+  "Recenzja przerwana.": "Kontrola přerušena.",
+  "Agent nie zwrócił listy uwag. Spróbuj jeszcze raz albo wybierz innego.": "Agent nevrátil seznam připomínek. Zkus to znovu nebo vyber jiného.",
+  "Podpowiedź commita, potoki, recenzja drugiego agenta i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Recenzent dostaje zmiany z folderu rozmowy, bez znalezionych w nich kluczy. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "Návrhy commitů, pipeline, kontrola druhým agentem a úlohy z nástrojů MCP spouštějí tytéž agenty bez panelu. Kontrolor dostane změny ze složky chatu bez klíčů, které se v nich najdou. Jejich síťový provoz je provozem agenta, ne aplikace.",
+  "W czasie recenzji zmieniły się pliki, choć recenzent miał tylko czytać: {0}. Sprawdź je.": "Během kontroly se změnily soubory, ačkoli kontrolor měl jen číst: {0}. Zkontroluj je."
 }

@@ -216,6 +216,20 @@ One row holds what every message needs: attach, the model, the permission mode a
 too. The model menu shows the version the agent reports, sets the effort on a scale of five bars, and **Another model…**
 opens a field for a full model name.
 
+## Let a second agent review
+
+1. In a chat whose folder is a git repository, open **…** (**More actions**) under the message field and choose
+   **Review by a second agent**.
+2. Pick who reviews. Another agent than the author is offered first, and your choice is remembered.
+3. Press **Review the changes**. The reviewer gets your messages, the goal and the diff since the base branch (or the
+   uncommitted changes when nothing differs from it), without the keys found in it. A large diff is cut, and the
+   reviewer reads the rest in the folder.
+4. Leave out the remarks you do not agree with and press **Fix**. The rest goes to the author as a message.
+
+There are at most five remarks, and each must say how something fails. The reviewer is asked not to change anything.
+Antigravity has no read-only mode that answers this way, so the app compares the folder before and after and names the
+files that changed. A review uses the limit of the agent that does it; closing the window stops it.
+
 ## Keep a goal on a session
 
 Choose **Set a goal** in **…** (**More actions**) under the message field and write the target once. The goal stands above the field, with a menu of its own. An active goal is sent with every turn until you mark it

@@ -2371,7 +2371,6 @@
   "Agenci w panelach": "Агенти на панелях",
   "Claude Code, Codex, Cursor i inni to programy, które uruchamiasz w panelach. Mają własne połączenia, własne tokeny i własne ustawienia. Ten przełącznik ich nie dotyczy.": "Claude Code, Codex, Cursor та інші — це програми, які ви запускаєте на панелях. Вони мають власні з’єднання, власні tokens і власні налаштування. Цей перемикач їх не стосується.",
   "Agenci uruchamiani w tle": "Агенти, запущені у фоні",
-  "Podpowiedź commita, potoki i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "Підказка commit, конвеєри й завдання з інструментів MCP запускають тих самих агентів без панелі. Їхній мережевий трафік — це трафік агента, а не застосунку.",
   "Terminale i SSH": "Термінали й SSH",
   "Powłoka, polecenia i połączenia SSH w panelach działają jak w zwykłym terminalu.": "Оболонка, команди й з’єднання SSH на панелях працюють як у звичайному терміналі.",
   "Podgląd przeglądarki": "Перегляд браузера",
@@ -5197,5 +5196,19 @@
   "Więcej działań": "Більше дій",
   "Gdy agent pracuje": "Поки агент працює",
   "Wiadomość trafia od razu do agenta, który to obsługuje. Inaczej czeka w kolejce.": "Повідомлення одразу надходить агенту, який це підтримує. Інакше воно чекає в черзі.",
-  "Działania celu": "Дії з метою"
+  "Działania celu": "Дії з метою",
+  "Recenzja drugiego agenta": "Перевірка другим агентом",
+  "Kto sprawdza": "Хто перевіряє",
+  "Sprawdź zmiany": "Перевірити зміни",
+  "Agent czyta zmiany w folderze tej rozmowy i niczego nie zmienia. Podaje najwyżej pięć uwag, każdą ze sposobem, w jaki coś się psuje. Jego limit zużywa się tak jak przy zwykłym pytaniu.": "Агент читає зміни в папці цього чату й нічого не змінює. Дає щонайбільше п’ять зауважень, кожне зі способом, у який щось ламається. Його ліміт витрачається як на звичайне запитання.",
+  "Agent sprawdza zmiany. To może potrwać kilka minut.": "Агент перевіряє зміни. Це може тривати кілька хвилин.",
+  "Recenzent nie znalazł błędów.": "Рецензент не знайшов помилок.",
+  "Zmian jest dużo: część recenzent musiał doczytać z folderu sam.": "Змін багато: частину рецензент мав прочитати в папці сам.",
+  "Recenzja innego agenta ({0}). Sprawdź każdą uwagę w kodzie: prawdziwe popraw, a przy pozostałych napisz, czemu nic nie zmieniasz.": "Перевірка іншим агентом ({0}). Перевір кожне зауваження в коді: правдиві виправ, а щодо решти напиши, чому нічого не змінюєш.",
+  "Recenzja tej rozmowy już trwa.": "Перевірка цього чату вже триває.",
+  "W folderze tej rozmowy nie ma zmian do sprawdzenia.": "У папці цього чату немає змін для перевірки.",
+  "Recenzja przerwana.": "Перевірку перервано.",
+  "Agent nie zwrócił listy uwag. Spróbuj jeszcze raz albo wybierz innego.": "Агент не повернув список зауважень. Спробуй ще раз або вибери іншого.",
+  "Podpowiedź commita, potoki, recenzja drugiego agenta i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Recenzent dostaje zmiany z folderu rozmowy, bez znalezionych w nich kluczy. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "Підказки комітів, конвеєри, перевірка другим агентом і завдання з інструментів MCP запускають тих самих агентів без панелі. Рецензент отримує зміни з папки чату без знайдених у них ключів. Їхній мережевий трафік є трафіком агента, а не застосунку.",
+  "W czasie recenzji zmieniły się pliki, choć recenzent miał tylko czytać: {0}. Sprawdź je.": "Під час перевірки змінилися файли, хоча рецензент мав лише читати: {0}. Перевір їх."
 }

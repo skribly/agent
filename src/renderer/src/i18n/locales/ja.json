@@ -2371,7 +2371,6 @@
   "Agenci w panelach": "ペイン内のエージェント",
   "Claude Code, Codex, Cursor i inni to programy, które uruchamiasz w panelach. Mają własne połączenia, własne tokeny i własne ustawienia. Ten przełącznik ich nie dotyczy.": "Claude Code、Codex、Cursor などは、ペインで実行するプログラムです。それぞれ独自の接続、token、設定を持っています。このスイッチはそれらには影響しません。",
   "Agenci uruchamiani w tle": "バックグラウンドで起動されたエージェント",
-  "Podpowiedź commita, potoki i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "commit の提案、パイプライン、MCP ツールからのタスクは、ペインなしで同じエージェントを起動します。そのネットワーク通信はエージェントのもので、アプリのものではありません。",
   "Terminale i SSH": "ターミナルと SSH",
   "Powłoka, polecenia i połączenia SSH w panelach działają jak w zwykłym terminalu.": "ペイン内のシェル、コマンド、SSH 接続は、通常のターミナルと同じように動作します。",
   "Podgląd przeglądarki": "ブラウザープレビュー",
@@ -5197,5 +5196,19 @@
   "Więcej działań": "その他の操作",
   "Gdy agent pracuje": "エージェントの作業中",
   "Wiadomość trafia od razu do agenta, który to obsługuje. Inaczej czeka w kolejce.": "対応するエージェントにはすぐ届きます。それ以外は待ち行列に入ります。",
-  "Działania celu": "目標の操作"
+  "Działania celu": "目標の操作",
+  "Recenzja drugiego agenta": "別のエージェントによるレビュー",
+  "Kto sprawdza": "レビュー担当",
+  "Sprawdź zmiany": "変更を確認",
+  "Agent czyta zmiany w folderze tej rozmowy i niczego nie zmienia. Podaje najwyżej pięć uwag, każdą ze sposobem, w jaki coś się psuje. Jego limit zużywa się tak jak przy zwykłym pytaniu.": "エージェントはこのチャットのフォルダーの変更を読み、何も変更しません。指摘は最大5件で、それぞれ何がどう壊れるかを示します。上限は通常の質問と同じように消費されます。",
+  "Agent sprawdza zmiany. To może potrwać kilka minut.": "エージェントが変更を確認しています。数分かかることがあります。",
+  "Recenzent nie znalazł błędów.": "問題は見つかりませんでした。",
+  "Zmian jest dużo: część recenzent musiał doczytać z folderu sam.": "変更が多いため、一部はレビュー担当がフォルダーから直接読みました。",
+  "Recenzja innego agenta ({0}). Sprawdź każdą uwagę w kodzie: prawdziwe popraw, a przy pozostałych napisz, czemu nic nie zmieniasz.": "別のエージェント ({0}) によるレビューです。各指摘をコードで確かめ、正しいものは修正し、それ以外は変更しない理由を書いてください。",
+  "Recenzja tej rozmowy już trwa.": "このチャットのレビューはすでに実行中です。",
+  "W folderze tej rozmowy nie ma zmian do sprawdzenia.": "このチャットのフォルダーに確認する変更はありません。",
+  "Recenzja przerwana.": "レビューを中止しました。",
+  "Agent nie zwrócił listy uwag. Spróbuj jeszcze raz albo wybierz innego.": "エージェントが指摘の一覧を返しませんでした。もう一度試すか、別のエージェントを選んでください。",
+  "Podpowiedź commita, potoki, recenzja drugiego agenta i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Recenzent dostaje zmiany z folderu rozmowy, bez znalezionych w nich kluczy. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "コミットの提案、パイプライン、別のエージェントによるレビュー、MCP ツールのタスクは、同じエージェントをパネルなしで実行します。レビュー担当にはチャットのフォルダーの変更が、見つかったキーを除いて渡されます。通信はエージェントのもので、アプリのものではありません。",
+  "W czasie recenzji zmieniły się pliki, choć recenzent miał tylko czytać: {0}. Sprawdź je.": "レビュー担当は読むだけのはずですが、レビュー中にファイルが変更されました: {0}。確認してください。"
 }

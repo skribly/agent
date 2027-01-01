@@ -304,6 +304,7 @@ import {
 import { prArtifacts } from './services/pr-artifacts'
 import { prViewDelete, prViewSave, prViewSelect, prViews } from './services/pr-views'
 import { reviewGuide } from './services/review-guide'
+import { secondReview, stopSecondReview } from './services/second-review'
 import { parseTour, tourPrompt } from '@shared/review-tour'
 import { prWatchList, prWatchStart, prWatchStop } from './services/pr-watch'
 import { productionErrorDraft, productionErrorRange, productionErrorStart } from './services/production-error'
@@ -632,6 +633,20 @@ const handlers: Api = {
     if (!suggestion) throw new Error('Agent nie zaproponował wiadomości.')
     return suggestion
   },
+  secondReview: async (opts) => {
+    if (!opts || [opts.chatId, opts.cwd, opts.agent, opts.language].some((v) => typeof v !== 'string' || !v))
+      throw new Error('Brak rozmowy.')
+    const base = opts.projectId ? getProject(opts.projectId).config.baseBranch : undefined
+    return secondReview({
+      chatId: opts.chatId,
+      cwd: opts.cwd,
+      agent: opts.agent,
+      language: opts.language.slice(0, 60),
+      ...(typeof opts.task === 'string' ? { task: opts.task } : {}),
+      ...(base ? { base } : {})
+    })
+  },
+  secondReviewStop: async (chatId) => stopSecondReview(chatId),
   scratchDir: async () => newScratchDir(),
   foldersMissing: async (folders) => missingFolders(folders),
   chatTitle: async (question, answer) =>

@@ -7689,6 +7689,23 @@ export const mockApi: Api = {
     demoChats.delete(chatId)
     markDemoDay(chatId, undefined)
   },
+  async secondReview() {
+    await tick()
+    return {
+      files: 3,
+      cut: false,
+      base: 'main',
+      remarks: [
+        {
+          title: 'The list is empty after midnight',
+          file: 'src/stops.ts',
+          line: 42,
+          fails: 'With a departure at 00:05 the filter compares it with the day before, so no row is shown.'
+        }
+      ]
+    }
+  },
+  async secondReviewStop() {},
   async chatNextPrompt() {
     await tick()
     return 'Demo: add a test for this change and run it.'

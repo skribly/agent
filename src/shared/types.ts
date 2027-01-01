@@ -162,6 +162,7 @@ import type { AgentCliUpdate } from './cli-update'
 import type { PrArtifact } from './pr-artifacts'
 import type { PrMergeMethod, PrReviewKind, PrSavedView, PullRequestDetail, PullRequestSummary } from './pull-request'
 import type { ReviewGuide } from './review-guide'
+import type { SecondReview } from './second-review'
 import type { TourStop } from './review-tour'
 import type { ShortTextModel } from './short-text'
 import type { ChatExport } from './chat-export'
@@ -1476,6 +1477,15 @@ export interface Api {
     messages: { role: string; text: string }[]
     goal?: string
   }): Promise<string>
+  secondReview(opts: {
+    chatId: string
+    cwd: string
+    agent: AgentId
+    projectId?: string
+    task?: string
+    language: string
+  }): Promise<SecondReview>
+  secondReviewStop(chatId: string): Promise<void>
   scratchDir(): Promise<string>
   foldersMissing(folders: string[]): Promise<string[]>
   chatTitle(question: string, answer: string): Promise<string | null>

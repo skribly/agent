@@ -13,7 +13,7 @@ Every network call of the app goes through one small module, `src/main/services/
 ## What the switch does not cover
 
 - **Agents in panes.** Claude Code, Codex, Cursor and the others are programs you run in panes. They have their own connections, their own tokens and their own settings. This switch does not reach them.
-- **Agents started in the background.** The commit suggestion, pipelines and tasks from the MCP tools start the same agents without a pane. Their network traffic is the agent's, not the app's.
+- **Agents started in the background.** Commit suggestions, pipelines, the review by a second agent and tasks from MCP tools run the same agents without a panel. The reviewer gets the changes of the chat's folder, without the keys found in them. Their network traffic is the agent's traffic, not the app's.
 - **MCP servers and npx.** The claude mcp and npx commands started from the MCP server configuration make their own network traffic. That is the traffic of those programs, not of the app.
 - **Terminals and SSH.** The shell, commands and SSH connections in panes work as in an ordinary terminal.
 - **Browser preview.** The pages you open in the preview are loaded by the browser itself, as in any other. Text that is not an address goes to the search engine chosen in Settings (DuckDuckGo at first).

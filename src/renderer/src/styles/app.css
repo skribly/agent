@@ -3963,6 +3963,23 @@ html.sk-a11y-font body {
     display: none;
   }
 }
+.second-review {
+  gap: 12px;
+}
+.second-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.second-review-list li > :is(code, p) {
+  display: block;
+  margin: 2px 0 0 24px;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
 .composer-goal {
   display: flex;
   align-items: center;

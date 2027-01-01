@@ -2371,7 +2371,6 @@
   "Agenci w panelach": "窗格中的智能体",
   "Claude Code, Codex, Cursor i inni to programy, które uruchamiasz w panelach. Mają własne połączenia, własne tokeny i własne ustawienia. Ten przełącznik ich nie dotyczy.": "Claude Code、Codex、Cursor 等是你在窗格中运行的程序。它们有各自的连接、各自的 token 和各自的设置。此开关对它们不起作用。",
   "Agenci uruchamiani w tle": "在后台启动的智能体",
-  "Podpowiedź commita, potoki i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "commit 建议、流水线和来自 MCP 工具的任务会在没有窗格的情况下启动同样的智能体。它们的网络流量属于智能体，而不是应用。",
   "Terminale i SSH": "终端和 SSH",
   "Powłoka, polecenia i połączenia SSH w panelach działają jak w zwykłym terminalu.": "窗格中的 shell、命令和 SSH 连接的工作方式与普通终端相同。",
   "Podgląd przeglądarki": "浏览器预览",
@@ -5197,5 +5196,19 @@
   "Więcej działań": "更多操作",
   "Gdy agent pracuje": "代理工作时",
   "Wiadomość trafia od razu do agenta, który to obsługuje. Inaczej czeka w kolejce.": "支持此功能的代理会立即收到消息，否则消息在队列中等待。",
-  "Działania celu": "目标操作"
+  "Działania celu": "目标操作",
+  "Recenzja drugiego agenta": "由第二个代理审查",
+  "Kto sprawdza": "由谁审查",
+  "Sprawdź zmiany": "审查更改",
+  "Agent czyta zmiany w folderze tej rozmowy i niczego nie zmienia. Podaje najwyżej pięć uwag, każdą ze sposobem, w jaki coś się psuje. Jego limit zużywa się tak jak przy zwykłym pytaniu.": "代理会读取此聊天文件夹中的更改，不做任何修改。最多给出五条意见，每条都说明问题如何发生。它的额度消耗与普通提问相同。",
+  "Agent sprawdza zmiany. To może potrwać kilka minut.": "代理正在审查更改，可能需要几分钟。",
+  "Recenzent nie znalazł błędów.": "审查者没有发现错误。",
+  "Zmian jest dużo: część recenzent musiał doczytać z folderu sam.": "更改很多：部分内容需由审查者自行在文件夹中读取。",
+  "Recenzja innego agenta ({0}). Sprawdź każdą uwagę w kodzie: prawdziwe popraw, a przy pozostałych napisz, czemu nic nie zmieniasz.": "另一个代理（{0}）的审查。请在代码中核对每条意见：属实的修复，其余说明为何不改。",
+  "Recenzja tej rozmowy już trwa.": "此聊天的审查已在进行中。",
+  "W folderze tej rozmowy nie ma zmian do sprawdzenia.": "此聊天的文件夹中没有可审查的更改。",
+  "Recenzja przerwana.": "审查已停止。",
+  "Agent nie zwrócił listy uwag. Spróbuj jeszcze raz albo wybierz innego.": "代理没有返回意见列表。请重试或选择其他代理。",
+  "Podpowiedź commita, potoki, recenzja drugiego agenta i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Recenzent dostaje zmiany z folderu rozmowy, bez znalezionych w nich kluczy. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "提交建议、流水线、第二个代理的审查以及 MCP 工具的任务会在没有面板的情况下运行相同的代理。审查者会收到聊天文件夹中的更改，其中发现的密钥会被去除。其网络流量属于代理，而非本应用。",
+  "W czasie recenzji zmieniły się pliki, choć recenzent miał tylko czytać: {0}. Sprawdź je.": "审查期间有文件被更改，而审查者本应只读取：{0}。请检查。"
 }

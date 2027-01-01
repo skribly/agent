@@ -141,6 +141,7 @@ One module per feature of the main process.
 - `review-range.ts`: The changes between two points a person chose on the review page (shared/compare-range.ts): the folder now, a commit or the start of an agent's turn.
 - `script-worker.ts`: Runs one script in a worker thread of the running app and collects its output.
 - `search.ts`: This service searches project files with ripgrep or a Node based fallback.
+- `second-review.ts`: Runs the review of a chat's changes by a second agent: collects what changed in the chat's folder since the base branch, or since the last commit when there is none or nothing differs from it, asks the chosen agent without the right to edit, and returns its remarks.
 - `secrets-warning.ts`: The one warning shown on Linux when safeStorage has no password store and falls back to basic_text: tokens are then only obfuscated (or kept until the app closes), and the dialog says how to install a keyring.
 - `selftest.ts`: The hidden start flag `--self-test-secrets`: the release workflow runs it on each packaged app (scripts/release-smoke.mjs) to prove that the system password store works through the asynchronous safeStorage API.
 - `session-archive.ts`: The archive of terminal sessions, kept in session-archive.json in the app data folder.
@@ -400,6 +401,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `run-links.ts`: Pure helpers for linking a pipeline run to a subject (a task, a pull request or a session) and to tags, so the run can be found from them.
 - `schedule-examples.ts`: Examples for scheduled tasks, offered while the list of schedules is empty.
 - `scratch-chat.ts`: Scratch chats: a thread that is not tied to a project, run in an empty folder under the app data folder, that can be attached to a project later.
+- `second-review.ts`: The review of a chat's changes by a second agent, without the screen: the question with the diff, reading the answer and the message that sends the remarks back to the author.
 - `secret-text.ts`: Finds API keys and tokens in a text by the shape their services give them, and masks a value for display.
 - `session-archive.ts`: Pure rules for archived sessions and for taking back a session action, shared by the main process, the renderer and tests.
 - `session-folder.ts`: Pure rules for the working folder of a session: moving a chat to another folder or project, and repairing a session whose folder is gone.
@@ -565,6 +567,7 @@ Shared React components.
 - `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.
 - `RemoteViewSettings.tsx`: The Settings card of the remote view in the "Sesje i sterowanie" section.
 - `RemoveProject.tsx`: Taking a project off the list, from every place that lists projects: the project picker, the dashboard, the Agents sidebar and Settings.
+- `SecondReviewDialog.tsx`: The review of a chat's changes by a second agent: the person picks the reviewer (another agent than the author is offered first and the choice is remembered), sees at most five remarks with the way each one fails, can leave some out, and one button sends the rest back to the author as a message.
 - `SessionArchive.tsx`: The archive of agent sessions, shown in the Agents view in place of the panes, and the button that opens it.
 - `SessionGroups.tsx`: Named groups of agent sessions in the sidebar of the Agents view, above the projects.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.

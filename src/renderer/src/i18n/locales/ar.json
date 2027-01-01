@@ -2371,7 +2371,6 @@
   "Agenci w panelach": "الوكلاء في اللوحات",
   "Claude Code, Codex, Cursor i inni to programy, które uruchamiasz w panelach. Mają własne połączenia, własne tokeny i własne ustawienia. Ten przełącznik ich nie dotyczy.": "Claude Code وCodex وCursor وغيرها برامج تشغّلها في اللوحات. لها اتصالاتها وtokens الخاصة بها وإعداداتها الخاصة. لا يشملها هذا المفتاح.",
   "Agenci uruchamiani w tle": "وكلاء يُشغَّلون في الخلفية",
-  "Podpowiedź commita, potoki i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "اقتراح commit وخطوط المعالجة والمهام من أدوات MCP تشغّل الوكلاء أنفسهم دون لوحة. حركة الشبكة الخاصة بها هي حركة الوكيل، وليست حركة التطبيق.",
   "Terminale i SSH": "الطرفيات وSSH",
   "Powłoka, polecenia i połączenia SSH w panelach działają jak w zwykłym terminalu.": "الصدفة والأوامر واتصالات SSH في اللوحات تعمل كما في طرفية عادية.",
   "Podgląd przeglądarki": "معاينة المتصفح",
@@ -5197,5 +5196,19 @@
   "Więcej działań": "إجراءات أخرى",
   "Gdy agent pracuje": "أثناء عمل الوكيل",
   "Wiadomość trafia od razu do agenta, który to obsługuje. Inaczej czeka w kolejce.": "تصل الرسالة فورًا إلى الوكيل الذي يدعم ذلك، وإلا تنتظر في قائمة الانتظار.",
-  "Działania celu": "إجراءات الهدف"
+  "Działania celu": "إجراءات الهدف",
+  "Recenzja drugiego agenta": "مراجعة من وكيل ثانٍ",
+  "Kto sprawdza": "من يراجع",
+  "Sprawdź zmiany": "مراجعة التغييرات",
+  "Agent czyta zmiany w folderze tej rozmowy i niczego nie zmienia. Podaje najwyżej pięć uwag, każdą ze sposobem, w jaki coś się psuje. Jego limit zużywa się tak jak przy zwykłym pytaniu.": "يقرأ الوكيل التغييرات في مجلد هذه المحادثة ولا يغيّر شيئًا. يقدّم خمس ملاحظات على الأكثر، ومع كل منها كيف يحدث الخلل. يُستهلك حدّه كما في أي سؤال عادي.",
+  "Agent sprawdza zmiany. To może potrwać kilka minut.": "يراجع الوكيل التغييرات. قد يستغرق ذلك بضع دقائق.",
+  "Recenzent nie znalazł błędów.": "لم يجد المراجع أي أخطاء.",
+  "Zmian jest dużo: część recenzent musiał doczytać z folderu sam.": "التغييرات كثيرة: اضطر المراجع إلى قراءة بعضها من المجلد بنفسه.",
+  "Recenzja innego agenta ({0}). Sprawdź każdą uwagę w kodzie: prawdziwe popraw, a przy pozostałych napisz, czemu nic nie zmieniasz.": "مراجعة من وكيل آخر ({0}). تحقّق من كل ملاحظة في الكود: أصلح الصحيح منها، واكتب في البقية سبب عدم التغيير.",
+  "Recenzja tej rozmowy już trwa.": "مراجعة هذه المحادثة جارية بالفعل.",
+  "W folderze tej rozmowy nie ma zmian do sprawdzenia.": "لا توجد تغييرات للمراجعة في مجلد هذه المحادثة.",
+  "Recenzja przerwana.": "أُوقفت المراجعة.",
+  "Agent nie zwrócił listy uwag. Spróbuj jeszcze raz albo wybierz innego.": "لم يُرجع الوكيل قائمة ملاحظات. حاول مجددًا أو اختر وكيلًا آخر.",
+  "Podpowiedź commita, potoki, recenzja drugiego agenta i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Recenzent dostaje zmiany z folderu rozmowy, bez znalezionych w nich kluczy. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "تشغّل اقتراحات commit وخطوط العمل والمراجعة من وكيل ثانٍ ومهام أدوات MCP الوكلاء أنفسهم دون لوحة. يتلقى المراجع تغييرات مجلد المحادثة دون المفاتيح الموجودة فيها. حركة الشبكة هي حركة الوكيل وليست حركة التطبيق.",
+  "W czasie recenzji zmieniły się pliki, choć recenzent miał tylko czytać: {0}. Sprawdź je.": "تغيّرت ملفات أثناء المراجعة مع أن المراجع كان عليه القراءة فقط: {0}. تحقّق منها."
 }

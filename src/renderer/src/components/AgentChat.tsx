@@ -57,6 +57,7 @@ import {
   Reply,
   Rocket,
   RotateCcw,
+  ScanSearch,
   Send,
   Share2,
   Smartphone,
@@ -136,6 +137,7 @@ import { HtmlMessagePreview } from './HtmlPreview'
 import { PermissionModePicker } from './PermissionModePicker'
 import { ComposerMenu, type ComposerActionGroup } from './ComposerMenu'
 import { GoalBar } from './GoalBar'
+import { SecondReviewDialog } from './SecondReviewDialog'
 import { useCost } from '../lib/cost'
 import { PromptCostNotice } from './CostNotice'
 import { pastedFiles } from '../lib/pasted-files'
@@ -739,6 +741,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const [goalEdit, setGoalEdit] = useState(false)
   const [goalDraft, setGoalDraft] = useState(chat.goal?.text || '')
   const [plugins, setPlugins] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
   const secrets = useChatSecrets(chat, setText)
   const prWatch = usePrWatch(chat)
   const ship = useShipSession(chat.projectId)
@@ -1184,6 +1187,13 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       label: 'Projekt',
       actions: [
         {
+          id: 'review',
+          label: 'Recenzja drugiego agenta',
+          icon: <ScanSearch size={14} />,
+          disabled: chat.busy || !chat.messages.length,
+          run: () => setReviewing(true)
+        },
+        {
           id: 'ship',
           label: 'Wyślij do recenzji',
           icon: <Rocket size={14} />,
@@ -1503,6 +1513,13 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       {secrets.dialog}
       {prWatch.dialog}
       {ship.dialog}
+      {reviewing && (
+        <SecondReviewDialog
+          chat={chat}
+          onFix={(message) => void send(chat.id, message)}
+          onClose={() => setReviewing(false)}
+        />
+      )}
       {plugins && (
         <PluginsDialog
           projectId={chat.projectId}

@@ -672,7 +672,7 @@ export const UNREACHED_BY_SWITCH = [
   {
     id: 'background-agents',
     title: 'Agenci uruchamiani w tle',
-    text: 'Podpowiedź commita, potoki i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.'
+    text: 'Podpowiedź commita, potoki, recenzja drugiego agenta i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Recenzent dostaje zmiany z folderu rozmowy, bez znalezionych w nich kluczy. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.'
   },
   {
     id: 'mcp-npx',

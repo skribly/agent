@@ -2371,7 +2371,6 @@
   "Agenci w panelach": "Agenti nei riquadri",
   "Claude Code, Codex, Cursor i inni to programy, które uruchamiasz w panelach. Mają własne połączenia, własne tokeny i własne ustawienia. Ten przełącznik ich nie dotyczy.": "Claude Code, Codex, Cursor e gli altri sono programmi che esegui nei riquadri. Hanno le proprie connessioni, i propri token e le proprie impostazioni. Questo interruttore non li riguarda.",
   "Agenci uruchamiani w tle": "Agenti avviati in background",
-  "Podpowiedź commita, potoki i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "Il suggerimento del commit, le pipeline e le attività dagli strumenti MCP avviano gli stessi agenti senza un riquadro. Il loro traffico di rete è dell'agente, non dell'app.",
   "Terminale i SSH": "Terminali e SSH",
   "Powłoka, polecenia i połączenia SSH w panelach działają jak w zwykłym terminalu.": "La shell, i comandi e le connessioni SSH nei riquadri funzionano come in un normale terminale.",
   "Podgląd przeglądarki": "Anteprima del browser",
@@ -5197,5 +5196,19 @@
   "Więcej działań": "Altre azioni",
   "Gdy agent pracuje": "Mentre l’agente lavora",
   "Wiadomość trafia od razu do agenta, który to obsługuje. Inaczej czeka w kolejce.": "Il messaggio arriva subito a un agente che lo supporta. Altrimenti attende in coda.",
-  "Działania celu": "Azioni dell’obiettivo"
+  "Działania celu": "Azioni dell’obiettivo",
+  "Recenzja drugiego agenta": "Revisione di un secondo agente",
+  "Kto sprawdza": "Chi controlla",
+  "Sprawdź zmiany": "Controlla le modifiche",
+  "Agent czyta zmiany w folderze tej rozmowy i niczego nie zmienia. Podaje najwyżej pięć uwag, każdą ze sposobem, w jaki coś się psuje. Jego limit zużywa się tak jak przy zwykłym pytaniu.": "L’agente legge le modifiche nella cartella di questa chat e non cambia nulla. Dà al massimo cinque osservazioni, ognuna con il modo in cui qualcosa si rompe. Consuma il suo limite come una domanda normale.",
+  "Agent sprawdza zmiany. To może potrwać kilka minut.": "L’agente controlla le modifiche. Può richiedere alcuni minuti.",
+  "Recenzent nie znalazł błędów.": "Il revisore non ha trovato errori.",
+  "Zmian jest dużo: część recenzent musiał doczytać z folderu sam.": "Le modifiche sono molte: il revisore ne ha dovute leggere alcune nella cartella.",
+  "Recenzja innego agenta ({0}). Sprawdź każdą uwagę w kodzie: prawdziwe popraw, a przy pozostałych napisz, czemu nic nie zmieniasz.": "Revisione di un altro agente ({0}). Verifica ogni osservazione nel codice: correggi quelle vere e per le altre scrivi perché non cambi nulla.",
+  "Recenzja tej rozmowy już trwa.": "Una revisione di questa chat è già in corso.",
+  "W folderze tej rozmowy nie ma zmian do sprawdzenia.": "La cartella di questa chat non ha modifiche da controllare.",
+  "Recenzja przerwana.": "Revisione interrotta.",
+  "Agent nie zwrócił listy uwag. Spróbuj jeszcze raz albo wybierz innego.": "L’agente non ha restituito l’elenco delle osservazioni. Riprova o scegline un altro.",
+  "Podpowiedź commita, potoki, recenzja drugiego agenta i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Recenzent dostaje zmiany z folderu rozmowy, bez znalezionych w nich kluczy. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.": "I suggerimenti di commit, le pipeline, la revisione di un secondo agente e le attività degli strumenti MCP avviano gli stessi agenti senza pannello. Il revisore riceve le modifiche della cartella della chat, senza le chiavi trovate. Il loro traffico di rete è dell’agente, non dell’app.",
+  "W czasie recenzji zmieniły się pliki, choć recenzent miał tylko czytać: {0}. Sprawdź je.": "Durante la revisione sono cambiati dei file, anche se il revisore doveva solo leggere: {0}. Controllali."
 }
