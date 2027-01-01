@@ -9272,6 +9272,8 @@ export const mockApi: Api = {
       recent: recent.toSorted((a, b) => b.date.localeCompare(a.date)).slice(0, 10)
     }
   },
+  async browserDevTools() {},
+  async browserDevToolsClose() {},
   async browserPick() {
     return undefined
   },

@@ -26,23 +26,23 @@ describe('chat fork', () => {
   })
 
   it('marks the title of the forked session', () => {
-    expect(forkTitle('Auth')).toBe('Auth (rozwidlenie)')
-    expect(forkTitle('Auth (rozwidlenie)')).toBe('Auth (rozwidlenie)')
-    expect(forkTitle('  ')).toBe('Rozwidlenie')
+    expect(forkTitle('Auth')).toBe('Auth (kopia)')
+    expect(forkTitle('Auth (kopia)')).toBe('Auth (kopia)')
+    expect(forkTitle('  ')).toBe('Kopia')
   })
 })
 
 describe('forkTitle with long titles', () => {
   it('replaces an existing fork suffix in any case and keeps other suffixes', () => {
-    expect(forkTitle('Auth  (ROZWIDLENIE)  ')).toBe('Auth (rozwidlenie)')
-    expect(forkTitle('Auth(rozwidlenie)')).toBe('Auth(rozwidlenie) (rozwidlenie)')
-    expect(forkTitle('(rozwidlenie)')).toBe('(rozwidlenie) (rozwidlenie)')
+    expect(forkTitle('Auth  (KOPIA)  ')).toBe('Auth (kopia)')
+    expect(forkTitle('Auth(kopia)')).toBe('Auth(kopia) (kopia)')
+    expect(forkTitle('(kopia)')).toBe('(kopia) (kopia)')
   })
 
   it('reads a title with many spaces quickly', () => {
     const title = `a${' '.repeat(40_000)}b`
     const started = Date.now()
-    expect(forkTitle(title)).toBe(`${title} (rozwidlenie)`)
+    expect(forkTitle(title)).toBe(`${title} (kopia)`)
     expect(Date.now() - started).toBeLessThan(1000)
   })
 })

@@ -1,7 +1,8 @@
 /*
  * Prompt suggestions while the person types to an agent, and the library of saved prompts.
  *
- * usePromptSuggest gives a composer its list: the context starters and the newest saved prompts on an empty input,
+ * usePromptSuggest gives a composer its list: the context starters and the newest saved prompts on an empty input of a
+ * chat without messages (later the list would cover the newest answer),
  * the project's skills and the agent's commands after a slash, the skills on this computer after a colon, and the saved
  * prompts that match any other one-line text (ranking in shared/prompt-suggest.ts and shared/skill-colon-expand.ts). A
  * skill taken after a colon puts its text into the message in place of the `:name`. The input keeps the focus and follows the WAI-ARIA combobox pattern: it
@@ -78,6 +79,7 @@ export interface PromptSuggestOptions {
   commands: AgentCommand[]
   input: RefObject<HTMLTextAreaElement | null>
   onTake?: (s: Suggestion) => boolean
+  started?: boolean
 }
 
 const useOpenFile = (projectId?: string): string | undefined =>
@@ -155,7 +157,8 @@ export function usePromptSuggest(o: PromptSuggestOptions) {
     ? { mode: 'colon' as const, items: colonList, autoActive: colonMarked(colon?.query ?? '') }
     : suggested
 
-  const open = enabled && result.items.length > 0 && dismissed !== o.text && (result.mode !== 'empty' || focused)
+  const open =
+    enabled && result.items.length > 0 && dismissed !== o.text && (result.mode !== 'empty' || (focused && !o.started))
   const items = open ? result.items : []
 
   const [seen, setSeen] = useState(`${o.text}|${result.mode}`)

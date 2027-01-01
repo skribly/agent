@@ -229,7 +229,7 @@ export function TokenChart({ report }: { report?: UsageReport }) {
           <BarChart
             data={chart.data}
             margin={{ left: -10, right: 6, top: 6 }}
-            title={tr('Tokeny agentów w ostatnich 14 dniach, słupek na dzień')}
+            aria-label={tr('Tokeny agentów w ostatnich 14 dniach, słupek na dzień')}
           >
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
             <XAxis
@@ -301,6 +301,10 @@ export function TokenChart({ report }: { report?: UsageReport }) {
               <span>{KIND_SUM[k]}</span> <span>{tokens(totals[k])}</span>
             </Fragment>
           ))}
+        </div>
+        <div>
+          Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja
+          jeszcze nie czyta.
         </div>
         <details className="chart-more">
           <summary>Jak to jest liczone</summary>
