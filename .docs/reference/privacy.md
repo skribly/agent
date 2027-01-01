@@ -334,10 +334,10 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **Where:** ~/.skribly/worktrees or the folder from Settings
 - **Access:** read and write
-- **What:** Creates and removes separate working copies (git worktree) for tasks and agents. The Worktrees view reads the state of every tree with local git, without the network, and removes only a clean tree that is merged or pushed, after you confirm, without deleting the branch.
+- **What:** Creates and removes separate working copies (git worktree) for tasks and agents. The Worktrees view reads the state of every tree with local git, without the network, and removes only a clean tree that is merged or pushed, after you confirm, without deleting the branch. It also merges on trial the trees that changed the same files and removes the temporary files of the trial at once.
 - **When:** When you start a task in its own worktree, when you open the Worktrees view and when you remove a tree.
 - **Why:** So that agents do not edit the same files at once.
-- **Code:** `src/main/services/worktrees.ts`, `src/main/services/worktree-board.ts`
+- **Code:** `src/main/services/worktrees.ts`, `src/main/services/worktree-board.ts`, `src/main/services/worktree-conflicts.ts`
 
 ### Local API file (`control-file`)
 

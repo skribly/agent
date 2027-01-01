@@ -470,8 +470,12 @@ export const FOLDER_USES = [
     title: 'Foldery worktree',
     paths: '~/.skribly/worktrees albo folder z Ustawień',
     access: 'read-write',
-    files: ['src/main/services/worktrees.ts', 'src/main/services/worktree-board.ts'],
-    what: 'Tworzy i usuwa osobne kopie robocze (git worktree) dla zadań i agentów. Widok Drzewa robocze czyta stan każdego drzewa lokalnym gitem, bez sieci, i usuwa tylko czyste, scalone albo wypchnięte drzewo po Twoim potwierdzeniu, bez kasowania gałęzi.',
+    files: [
+      'src/main/services/worktrees.ts',
+      'src/main/services/worktree-board.ts',
+      'src/main/services/worktree-conflicts.ts'
+    ],
+    what: 'Tworzy i usuwa osobne kopie robocze (git worktree) dla zadań i agentów. Widok Drzewa robocze czyta stan każdego drzewa lokalnym gitem, bez sieci, i usuwa tylko czyste, scalone albo wypchnięte drzewo po Twoim potwierdzeniu, bez kasowania gałęzi. Na próbę scala też drzewa, które zmieniły te same pliki, i od razu usuwa pliki tymczasowe tej próby.',
     when: 'Gdy zaczynasz zadanie w osobnym worktree, gdy otwierasz widok Drzewa robocze i gdy usuwasz drzewo.',
     why: 'Żeby agenci nie edytowali tych samych plików naraz.'
   },

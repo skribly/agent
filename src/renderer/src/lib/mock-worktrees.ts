@@ -2,13 +2,14 @@
  * Demo data of the Worktrees view: a board built from the demo projects, their worktrees in ./mock and a few more
  * trees with fixed states (changes, merged, pushed, locked, detached, a folder that is gone), so every badge and every
  * reason a removal is refused can be seen. Panes come from the demo terminals. Removal applies the same shared rules
- * as the main process. The flags `?demo=worktrees-empty` and `?demo=worktrees-error` show the empty and error states.
+ * as the main process. Two trees of the first project conflict with each other. The flags `?demo=worktrees-empty` and
+ * `?demo=worktrees-error` show the empty and error states.
  */
 
 import type { Api, Project, TerminalInfo, Worktree } from '@shared/types'
 import { removalBlockers, treeOfFolder, type WorktreePane, type WorktreeRow } from '@shared/worktree-board'
 
-type WorktreesApi = Pick<Api, 'worktreeBoard' | 'worktreeRemoveChecked'>
+type WorktreesApi = Pick<Api, 'worktreeBoard' | 'worktreeConflicts' | 'worktreeRemoveChecked'>
 
 interface Context {
   projects: () => Project[]
@@ -85,6 +86,8 @@ const EXTRA: Record<string, Array<{ branch: string; locked?: boolean }>> = {
   'demo-notes': [{ branch: 'API-21-form-request' }]
 }
 
+const CONFLICT = ['feature/WEB-147-galeria', 'fix/WEB-150-wcag-formularze']
+
 const removed = new Set<string>()
 
 function treesOf(ctx: Context, project: Project): Worktree[] {
@@ -156,6 +159,14 @@ export function createWorktreesMockApi(ctx: Context): WorktreesApi {
       if (ctx.has('worktrees-error')) throw new Error('git: nie udało się uruchomić polecenia (demo).')
       if (ctx.has('worktrees-empty')) return { rows: [], errors: [], readAt: Date.now() }
       return clone({ rows: board(), errors: [], readAt: Date.now() })
+    },
+    async worktreeConflicts() {
+      await wait(500)
+      const paths = CONFLICT.map((branch) => board().find((row) => row.branch === branch))
+      const [a, b] = ctx.has('worktrees-empty') ? [] : paths
+      const files = ['src/components/SettingsForm.tsx', 'src/styles/forms.css']
+      const pairs = a && b ? [{ projectId: a.projectId, paths: [a.path, b.path] as [string, string], files }] : []
+      return { pairs, skipped: 0, oldGit: false, failed: false }
     },
     async worktreeRemoveChecked({ projectId, path }) {
       await wait(400)
