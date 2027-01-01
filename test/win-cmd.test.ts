@@ -3,7 +3,8 @@
  * quoted the way the C runtime reads them), npm shims under node_modules/.bin get the double escape, a line break is
  * refused, and on Windows run() and windowsCommand use the line instead of `shell: true`. An npm shim is started as
  * node with its script instead, so a multi-line prompt arrives whole. A shim that only starts one `.exe` (pnpm, Bun,
- * Scoop) starts that program directly, for the same reason.
+ * Scoop) starts that program directly, for the same reason. The launcher of the Cursor CLI is replaced with the node.exe of
+ * its newest complete release.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -18,6 +19,7 @@ const execFile = vi.fn<(...args: unknown[]) => { stdin: null }>((...args: unknow
 vi.mock('node:child_process', async (load) => ({ ...(await load<object>()), execFile }))
 import {
   cmdInvocation,
+  cursorReleases,
   escapeArgument,
   escapeCommand,
   exeShimTarget,
@@ -195,6 +197,59 @@ function exeShimFile(body: string, programs: string[]): { shim: string; dir: str
   fs.writeFileSync(shim, body)
   return { shim, dir }
 }
+
+const launcher = (releases: Record<string, string[]>): string => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'win-cursor-'))
+  for (const [release, files] of Object.entries(releases)) {
+    fs.mkdirSync(path.join(dir, release), { recursive: true })
+    for (const name of files) fs.writeFileSync(path.join(dir, release, name), '')
+  }
+  const file = path.join(dir, 'cursor-agent.cmd')
+  fs.writeFileSync(
+    file,
+    '@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0cursor-agent.ps1" %*\r\n'
+  )
+  return file
+}
+
+describe('the launcher of the Cursor CLI', () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')
+  afterEach(() => {
+    if (platform) Object.defineProperty(process, 'platform', platform)
+  })
+
+  it('orders the releases from the newest and leaves out an unfinished update', () => {
+    expect(
+      cursorReleases(['2026.9.2-a', '2026.11.30-b', '2026.12.24-c.new', '2026.10.1-d.previous', 'tmp', '2026.11.4-e'])
+    ).toEqual(['2026.11.30-b', '2026.11.4-e', '2026.9.2-a'])
+  })
+
+  it('starts the newest complete release, so a multi-line prompt arrives whole', async () => {
+    const both = ['node.exe', 'index.js']
+    const file = launcher({
+      'versions/2026.9.2-a': both,
+      'versions/2026.11.30-b': both,
+      'versions/2026.12.24-c': ['node.exe']
+    })
+    onWindows()
+    const { runsThroughCmd, windowsCommand } = await import('../src/main/env')
+    const home = path.join(path.dirname(file), 'versions', '2026.11.30-b')
+    expect(windowsCommand(file, ['-p', 'a & b\n%PATH%'])).toEqual({
+      file: path.join(home, 'node.exe'),
+      args: [path.join(home, 'index.js'), '-p', 'a & b\n%PATH%']
+    })
+    expect(runsThroughCmd(file)).toBe(false)
+  })
+
+  it('takes the program beside the launcher first and keeps cmd.exe when there is none', async () => {
+    const beside = launcher({ '.': ['node.exe', 'index.js'] })
+    const empty = launcher({})
+    onWindows()
+    const { windowsCommand } = await import('../src/main/env')
+    expect(windowsCommand(beside, []).file).toBe(path.join(path.dirname(beside), 'node.exe'))
+    expect(windowsCommand(empty, ['x']).windowsVerbatimArguments).toBe(true)
+  })
+})
 
 describe('shims that start one .exe', () => {
   const platform = Object.getOwnPropertyDescriptor(process, 'platform')

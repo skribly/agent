@@ -1,7 +1,7 @@
 /*
  * End-to-end check that the interface translation leaves chat messages alone, in the built app with the English
  * interface and a saved chat whose prompt, answer and tool line are Polish words that the dictionary knows
- * ("Zapisz", "Anuluj", "Usuń"). The messages stay exactly as written, while the button inside a message ("Cofnij do
+ * ("Zapisz", "Anuluj", "Usuń"). The messages stay exactly as written, while the menu of a message ("Cofnij do
  * tego miejsca") is still shown in English, so a message is neither changed on screen nor reported as a missing
  * interface text for the machine translator.
  * Run: npm run build, then npm run test:e2e -- chat-text-i18n
@@ -58,7 +58,11 @@ test('chat messages keep their own words while the buttons in them are translate
   if (!(await page.locator('.dock').isVisible())) await page.getByRole('button', { name: 'Agent panel' }).click()
   const user = page.locator('.dock .chat > .bubble.user').first()
   await expect(user).toBeVisible()
-  await expect(user.getByRole('button', { name: 'Rewind to this message' })).toBeVisible()
+  await expect(user.getByRole('button', { name: 'Rewind to this message' })).toHaveCount(0)
+  await user.getByRole('button', { name: 'More message actions' }).click()
+  await expect(page.getByRole('button', { name: 'Rewind to this message' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open a copy of this chat' })).toBeVisible()
+  await page.keyboard.press('Escape')
   await expect(page.locator('.dock .chat > .tool-line').first()).toHaveText('▸ Usuń')
   const own = (selector: string) =>
     page

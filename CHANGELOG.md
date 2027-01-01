@@ -8,6 +8,27 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Antigravity CLI says whether you are signed in.** Installing it from the app now skips the sign-in when you are signed in already, and otherwise opens `agy login` in the browser, which closes by itself when it is done. A version older than 1.5.28 still signs in on its own screen.
 
+## [1.4.1] - 2027-01-01
+
+### Fixed
+
+- **Cursor answers in a chat on Windows.** A message with more than one line failed there with an error, because it went through a Windows batch file; the app now starts Cursor's own program directly. The first message in a new folder could wait for ever for Cursor's question about trusting the folder; the chat now answers it for the folder you chose. When an agent writes nothing for a minute, the chat says so and what to check.
+- **Rewind and fork are in a menu with plain names.** Both were large buttons under every message and easy to press by mistake, which opened a second chat with the same text. They are now under **…** as **Rewind to this message** and **Open a copy of this chat**, with a line on what each does ([Session tools](.docs/how-to/session-tools.md#rewind-to-a-message)).
+- **Suggestions no longer cover the newest message.** The list of starters above an empty message field shows only in a chat without messages.
+- **A long path no longer makes a chat scroll sideways.** The line of a tool with a long path now breaks inside the pane.
+- **A settled chat that works again loses its mark.** A message to a chat marked **Settled** opens it again, so it no longer stands as settled while the agent works.
+- **Names and icons in the Agents sidebar stay reachable.** The preview of a session opens beside the sidebar, only after the pointer rests on a name, and never while it is on an icon; its text breaks inside it. The icons of a row no longer move when the pointer comes, and the buttons of a narrow pane go to a second line instead of out of the window. A tooltip no longer covers the button above it.
+- **Copy and paste in a terminal.** On Windows and Linux **Ctrl+C** copies selected text and stops the program when nothing is selected; **Ctrl+Shift+C** and **Ctrl+Insert** copy, **Ctrl+Shift+V**, **Shift+Insert** and, on Windows, **Ctrl+V** paste. A right click on a terminal, a text field or selected text offers copy and paste on every system. Text can be selected with **Shift** (**Option** on macOS) while an agent uses the mouse, and what an agent copies itself reaches the clipboard ([Workspaces](.docs/how-to/workspaces.md#copy-and-paste-in-a-terminal)).
+- **Permission modes do what they say.** The menu lists only the modes an agent has. Cursor, Antigravity and Claude Code have **Auto**, where the agent checks each step itself, and Cursor and Antigravity have **Full access**. Until now **Supervised** let Cursor and Antigravity change files, and **Accept edits** let Cursor run every command; now the first changes nothing and the second edits files only. New chats and pipeline steps with these two start in **Auto**; an open chat keeps its mode, so switch a Cursor chat to **Auto** if it should run commands.
+- **Selected text and hovered rows are easy to see.** The selection has the accent colour everywhere, also in a terminal, and the active tab of the Agents, Browser and Code views has a tinted background.
+- **A given consent offers only to withdraw it.** Settings → Privacy and network showed **Allow** next to a consent that was given.
+- **One tooltip on the token chart.** The browser's own tooltip no longer lies over the numbers, and the chart says which agents it counts.
+
+### Changed
+
+- **Developer tools stand beside the page.** The tools of the Browser view opened in a window of their own, which covered a full-screen app on macOS. They now open beside or below the page, with a divider to drag; the side and the size are kept ([Browser](.docs/how-to/browser.md#developer-tools)).
+- **A new session starts as a chat.** **New session** opens with **Chat** chosen and remembers the mode you pick after that. An agent on an SSH machine still runs in a terminal.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added
