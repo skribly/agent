@@ -3908,6 +3908,7 @@ html.sk-a11y-font body {
 }
 .left-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 6px 12px;

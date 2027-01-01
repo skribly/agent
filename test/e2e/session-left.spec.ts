@@ -2,7 +2,7 @@
  * End-to-end check of the reminder about sessions left without a snooze, on a seeded project with saved chats and the
  * times of their last activity, so no agent needs to be installed. A message at the start names their number, the
  * inbox lists them from the longest left one, a pinned and a recent session stay out, and axe finds nothing in the
- * light and dark themes and at 390 px. A snooze for a week, the settled mark and going back to a session each take it
+ * light and dark themes and in the narrowest window the app allows. A snooze for a week, the settled mark and going back to a session each take it
  * off the list with the focus on the next row, a restart says nothing again, and the setting "Never" ends the list.
  * SKRIBLY_E2E_SHOTS=<folder> saves screenshots there. Run: npm run build, then npm run test:e2e -- session-left
  */
@@ -95,7 +95,7 @@ test('a message and the number on the inbox tell about sessions that were left',
   await expect(page.getByText('Nobody is waiting for you')).toHaveCount(0)
 })
 
-test('the list works from the keyboard and passes axe in light, dark and at 390 px', async () => {
+test('the list works from the keyboard and passes axe in light, dark and in the narrowest window', async () => {
   const { page } = launched
   await expect(rows(page).first()).toBeFocused()
   await page.keyboard.press('ArrowDown')
@@ -105,7 +105,7 @@ test('the list works from the keyboard and passes axe in light, dark and at 390 
   await setTheme(page, 'dark')
   await expectAccessible(page)
   await shot(page, 'left-dark')
-  await page.setViewportSize({ width: 390, height: 844 })
+  await page.setViewportSize({ width: 640, height: 480 })
   await settle(page, 300)
   await expectAccessible(page)
   const beyond = await page.locator('.left-item').evaluateAll(
@@ -116,7 +116,7 @@ test('the list works from the keyboard and passes axe in light, dark and at 390 
       }).length
   )
   expect(beyond).toBe(0)
-  await shot(page, 'left-390')
+  await shot(page, 'left-640')
   await page.setViewportSize({ width: 1480, height: 920 })
   await setTheme(page, 'light')
 })
