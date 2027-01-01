@@ -346,6 +346,11 @@ the window but may not move to that item.
   | Goose                                       | `goose session --resume --session-id <id>`    |
   | custom agent                                | resume arguments from its definition (`{id}`) |
 
+  A new Claude Code session is started with the ID of its conversation (`--session-id`), so two sessions in one folder
+  never resume each other's. The ID counts once something was said: an empty conversation cannot be resumed, and its pane
+  comes back as a shell. After `/clear`, and for Codex, which has no such option, the app finds the new conversation by
+  its file when a turn ends.
+
 - Other panes (shells, agents without a session, Amp, SSH sessions) start as a fresh shell in the same directory with
   a hint showing which command will start the agent again.
 

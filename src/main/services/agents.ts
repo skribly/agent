@@ -27,6 +27,7 @@ interface AgentSpec {
   headlessArgs: (prompt: string, allowEdits: boolean, sessionId?: string, mode?: PermissionMode) => string[]
   json: boolean
   resumeArgs?: (id: string) => string[]
+  sessionArgs?: (id: string) => string[]
   modelArgs?: (model: string) => string[]
   modelCommand?: 'argument' | 'picker'
   effortArgs?: (level: string) => string[]
@@ -46,6 +47,7 @@ export const AGENTS: AgentSpec[] = [
     docs: 'https://docs.claude.com/en/docs/claude-code/overview',
     interactive: (p) => (p ? [p] : []),
     resumeArgs: (id) => ['--resume', id],
+    sessionArgs: (id) => ['--session-id', id],
     modelArgs: (m) => ['--model', m],
     modelCommand: 'argument',
     effortArgs: (level) => ['--effort', level],
@@ -321,6 +323,7 @@ async function describeAgent(spec: (typeof AGENTS)[number]): Promise<AgentInfo> 
     headlessArgs: _h,
     json: _j,
     resumeArgs: _r,
+    sessionArgs: _s,
     modelArgs: _m,
     modelCommand: _c,
     effortArgs: _e,
