@@ -2321,6 +2321,23 @@ kbd {
   cursor: pointer;
 }
 .ws-head .hover-only:focus-within,
+.ag-row:is(:hover, :focus-within) {
+  gap: 2px;
+}
+.ag-row:is(:hover, :focus-within) > .ellipsis {
+  margin-inline: 4px 2px;
+}
+.ag-row:is(:hover, :focus-within) > .state {
+  display: none;
+}
+.ag-row:has(.name-input) > :is(.session-park, .state) {
+  display: none;
+}
+.ag-row .session-park button {
+  inline-size: 24px;
+  block-size: 24px;
+  min-height: 24px;
+}
 .ag-row:focus-within .hover-only,
 .ag-row:hover .hover-only,
 .ws-head:hover .hover-only,
@@ -3116,12 +3133,17 @@ mark.hl {
   color: var(--muted);
 }
 
+.list-split {
+  position: relative;
+  grid-template-columns: min(var(--pane-width), 60%) minmax(0, 1fr);
+}
 .side-resizer {
   position: absolute;
   top: 0;
-  inset-inline-end: -4px;
+  bottom: 0;
+  inset-inline-start: calc(min(var(--pane-width), var(--pane-cap, 60%)) - 1px);
   width: 8px;
-  height: 100%;
+  touch-action: none;
   cursor: col-resize;
   z-index: 5;
 }
@@ -3130,12 +3152,21 @@ mark.hl {
   position: absolute;
   top: 0;
   bottom: 0;
-  inset-inline-start: 3px;
+  inset-inline-start: 0;
   width: 2px;
   background: transparent;
   transition: background 0.15s;
 }
+.name-input {
+  width: min(200px, 100%);
+  height: 24px;
+  min-height: 24px;
+}
+.side-resizer:focus-visible {
+  outline-offset: -2px;
+}
 .side-resizer:hover::after,
+.side-resizer:focus-visible::after,
 body.resizing .side-resizer::after {
   background: var(--accent);
 }
@@ -4482,7 +4513,30 @@ html.sk-a11y-font body {
 }
 
 .code-split {
-  grid-template-columns: min(var(--code-side, 320px), 46%) minmax(0, 1fr);
+  --pane-cap: 46%;
+  position: relative;
+  grid-template-columns: min(var(--pane-width), var(--pane-cap)) minmax(0, 1fr);
+}
+.code-side-head {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px 8px 16px;
+}
+.code-side-head [role='radio'] svg {
+  display: inline-block;
+  vertical-align: -3px;
+}
+.code-side-head [role='radiogroup'] {
+  flex-wrap: nowrap;
+}
+.code-side-head [role='radio'] {
+  padding-inline: 6px;
+}
+.code-side-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
 }
 .main[data-lt760] .code-split {
   grid-template-columns: minmax(0, 1fr);

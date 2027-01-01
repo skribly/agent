@@ -6,6 +6,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- **Resize the lists on the left.** The list of the Agents, Tasks and Documents views can be made wider or narrower by dragging its edge or with the arrow keys, like the file tree of the Code view. A double click on the edge brings the usual width back, and each view keeps its own.
+- **Double click on a name.** A double click on a session in the sidebar of the Agents view changes its name in place, and **Rename** is also in the menu of its row. In the Tasks view a double click opens a task in its tracker, and an own task in its text editor.
 - **Archive a session.** A finished chat or agent session can be moved to an archive. It leaves the sidebar, the agent panel, the session history and the `@` list, and takes no messages until it is restored. **Session archive** in the sidebar of the Agents view and in the command palette lists archived sessions with a search; a chat can be read there, and **Restore** brings a session back with its pin, group and label.
 - **Undo a session action.** After a session or a group is unpinned, settled or snoozed, or a session is archived, the message in the corner offers **Undo** for ten seconds.
 - **Chat width on wide panels.** Settings → Layout and shortcuts → **Chat width** lets a chat message take more of a wide panel: **Wide** allows 96% of the width and **Full** 100%, while **Standard** keeps today's 88% and stays the default.
@@ -57,6 +59,9 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Tabs of the side panel in the Code view.** With a few hundred changed files the last tab dropped alone to a second line. The five tabs stay on one line now, and the buttons next to them move below together when the panel is narrow.
+- **Names of tabs and Watch PR.** A double click on the name of a tab and **Watch PR** in a chat did nothing, because they asked in a window that the app does not have. The name changes in place now, and the number of the pull request is asked in a dialog.
+- **Names of sessions under the pointer.** The buttons of a session row in the Agents sidebar squeezed its name to nothing when the pointer was over the row. The name stays readable now.
 - **New session dialog.** The dialog keeps its size and place when the mode or the agent changes, its fields stand in even columns, and the command of a custom agent stays inside its card. The offer to install an agent stands where the first message would be, and the offer to update one stands next to the fields.
 - **Cut texts.** A name, a path or a command that is cut with an ellipsis shows its whole text in a hint, under the pointer and for the keyboard, in every view.
 - **Scrollbar in the Agents toolbar.** On Windows and Linux a small vertical scrollbar stood next to **New session**. The tab strips of the Agents, Code, Browser and Audits views now scroll sideways only, with a thin bar in the colours of the app.
