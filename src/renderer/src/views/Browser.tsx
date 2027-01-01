@@ -50,7 +50,7 @@ import { api, isDemo, isMac, on } from '../lib/api'
 import { attempt, useApp } from '../store/app'
 import { webviewOf, type WebviewElement } from '../webview'
 import { Button, IconButton } from '@skribly/ui/actions'
-import { Tooltip } from '@skribly/ui/overlays'
+import { DropdownMenu, MenuItem, Tooltip } from '@skribly/ui/overlays'
 import { Input } from '@skribly/ui/forms'
 
 export type TabKind = 'preview' | 'claude' | 'codex' | 'cursor' | 'gemini'
@@ -181,7 +181,6 @@ export default function Browser() {
   const [activeId, setActiveId] = useState(tabs[0].id)
   const [address, setAddress] = useState(() => (tabs.find((t) => t.id === activeId) || tabs[0])?.url || '')
   const [device, setDevice] = useState<Device>('full')
-  const [menu, setMenu] = useState(false)
   const [share, setShare] = useState(false)
   const [pickTab, setPickTab] = useState('')
   const [picked, setPicked] = useState<{ mark: PageMark; src: string }>()
@@ -364,61 +363,37 @@ export default function Browser() {
             </button>
           </div>
         ))}
-        <div style={{ position: 'relative' }}>
-          <IconButton
-            label="Nowa karta"
-            size="sm"
-
-            onPress={() => setMenu(!menu)}
-          >
-            <Plus />
-          </IconButton>
-          {menu && (
-            <>
-              <div
-                role="presentation"
-                style={{ position: 'fixed', inset: 0, zIndex: 40 }}
-                onClick={() => setMenu(false)}
-              />
-              <div
-                className="card"
-                style={{
-                  position: 'absolute',
-                  top: 30,
-                  insetInlineStart: 0,
-                  zIndex: 41,
-                  width: 270,
-                  padding: 6,
-                  boxShadow: 'var(--shadow)'
-                }}
-              >
-                {(Object.keys(PROFILES) as TabKind[]).map((k) => (
-                  <button
-                    type="button"
-                    key={k}
-                    className="list-item as-button"
-                    onClick={() => (setMenu(false), k === 'preview' ? addPreview() : open(PROFILES[k].home, k))}
-                  >
-                    <span
-                      className="agent-avatar"
-                      style={{ width: 20, height: 20, fontSize: 9, background: PROFILES[k].color }}
-                    >
-                      {PROFILES[k].letter}
-                    </span>
-                    <div className="grow">
-                      <div>{k === 'preview' ? 'Podgląd projektu' : `Przeglądarka ${PROFILES[k].label}`}</div>
-                      <div className="meta">
-                        {k === 'preview'
-                          ? project?.config.devUrl || 'localhost'
-                          : `osobny profil · ${new URL(PROFILES[k].home).host}`}
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+        <DropdownMenu
+          placement="bottom start"
+          trigger={
+            <IconButton label="Nowa karta" size="sm" tooltipPlacement="bottom">
+              <Plus />
+            </IconButton>
+          }
+        >
+          {(Object.keys(PROFILES) as TabKind[]).map((k) => (
+            <MenuItem
+              key={k}
+              id={k}
+              icon={
+                <span
+                  className="agent-avatar"
+                  style={{ width: 20, height: 20, fontSize: 9, background: PROFILES[k].color }}
+                >
+                  {PROFILES[k].letter}
+                </span>
+              }
+              description={
+                k === 'preview'
+                  ? project?.config.devUrl || 'localhost'
+                  : `osobny profil · ${new URL(PROFILES[k].home).host}`
+              }
+              onAction={() => (k === 'preview' ? addPreview() : open(PROFILES[k].home, k))}
+            >
+              {k === 'preview' ? 'Podgląd projektu' : `Przeglądarka ${PROFILES[k].label}`}
+            </MenuItem>
+          ))}
+        </DropdownMenu>
       </div>
 
       <div className="browser-bar" data-tour="browser-bar">

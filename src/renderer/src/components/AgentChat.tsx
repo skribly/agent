@@ -123,7 +123,7 @@ import {
   TaskListStat,
   useToolbox
 } from './AgentToolbar'
-import { AGENT_NAMES } from './ui'
+import { AGENT_NAMES, Modal, RefInput, focusOnMount } from './ui'
 import { PromptLibrary, usePromptSuggest } from './PromptSuggest'
 import { HtmlMessagePreview } from './HtmlPreview'
 import { PermissionModePicker } from './PermissionModePicker'
@@ -599,22 +599,49 @@ function ChatPrWatch({ chat }: { chat: Chat }) {
       }),
     [chat.id]
   )
+  const [ref, setRef] = useState<string>()
   const start = () =>
     attempt(async () => {
       if (!projectId) throw new Error('Wybierz projekt.')
-      const ref = window.prompt('Numer albo odnośnik pull requesta')
-      if (!ref || !ref.trim()) return
-      const watch = await api.prWatchStart({ projectId, ref, chatId: chat.id })
+      if (!ref?.trim()) return
+      const watch = await api.prWatchStart({ projectId, ref: ref.trim(), chatId: chat.id })
+      setRef(undefined)
       setWatches(await api.prWatchList(chat.id))
       useApp.getState().toast('ok', `Śledzę PR #${watch.number}.`)
     })
   return (
     <>
       <Tooltip content="Śledź pull request">
-        <IconButton label="Śledź PR" tooltip={false} size="sm" onPress={() => void start()}>
+        <IconButton label="Śledź PR" tooltip={false} size="sm" onPress={() => setRef('')}>
           <GitPullRequest size={13} />
         </IconButton>
       </Tooltip>
+      {ref !== undefined && (
+        <Modal
+          title="Śledź pull request"
+          onClose={() => setRef(undefined)}
+          footer={
+            <>
+              <Button variant="outline" onPress={() => setRef(undefined)}>
+                Anuluj
+              </Button>
+              <Button isDisabled={!ref.trim()} onPress={() => void start()}>
+                Śledź PR
+              </Button>
+            </>
+          }
+        >
+          <label className="field">
+            <span>Numer albo odnośnik pull requesta</span>
+            <RefInput
+              ref={focusOnMount}
+              value={ref}
+              onChange={(e) => setRef(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && void start()}
+            />
+          </label>
+        </Modal>
+      )}
       {watches.map((watch) => (
         <Button
           key={watch.id}

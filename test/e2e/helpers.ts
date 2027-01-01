@@ -11,6 +11,8 @@
  * href of the link (/<view id>) and the id of its section (SECTION_OF, the sections of src/renderer/src/nav.ts), because
  * the labels change with the interface language: the rail's section button and the link in its panel from 900 px up,
  * the menu button, the section row and the link in the drawer below it.
+ * A spec that gives the app another USERPROFILE gets the AppData folders in it, because Electron does not start on
+ * Windows without them.
  * View names of the checks map to the nearest real views: workspaces is worktrees, usage is resources, extensions is claude.
  * clickSwitch clicks the visible label of a kit switch: its input is clipped to one pixel and positioned against a far
  * ancestor, so a forced click on the input lands on whatever element sits at that point, often another switch.
@@ -125,6 +127,9 @@ export async function launchApp(
     JSON.stringify({ language: 'en', tourDone: true, theme: 'light', ...QUIET_SETTINGS })
   )
   seed?.(dir)
+  if (process.platform === 'win32' && env.USERPROFILE)
+    for (const name of ['Roaming', 'Local'])
+      fs.mkdirSync(path.join(env.USERPROFILE, 'AppData', name), { recursive: true })
   const app = await electron.launch({
     args: [entry, `--user-data-dir=${dir}`],
     cwd: root,

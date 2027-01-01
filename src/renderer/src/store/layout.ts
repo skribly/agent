@@ -42,6 +42,7 @@ interface LayoutState extends Saved {
   loaded: boolean
   load: () => Promise<void>
   setWorkspace: (ws: string) => void
+  openWorkspace: (ws: string) => void
   addTab: (ws: string, title?: string) => string
   closeTab: (id: string) => void
   activate: (ws: string, tabId: string) => void
@@ -128,6 +129,10 @@ export const useLayout = create<LayoutState>((set, get) => {
       set({ tabs: saved?.tabs || [], active: saved?.active || {}, workspace: saved?.workspace, loaded: true })
     },
     setWorkspace: (ws) => update({ workspace: ws }),
+    openWorkspace: (ws) => {
+      if (get().tabs.some((t) => t.workspace === ws)) update({ workspace: ws })
+      else get().addTab(ws)
+    },
     addTab: (ws, title) => {
       const id = newId()
       const n = tabsOf(ws).length + 1

@@ -133,6 +133,7 @@ One module per feature of the main process.
 - `pty.ts`: Manages pseudo terminals used for shells and coding agent sessions.
 - `recent-work.ts`: The Recent work card: the tasks agents worked on during the last working day that had sessions, each with its last session and a recommendation (resume it, or start fresh from the state file when it is large and old).
 - `remote-view.ts`: The remote view: an opt-in HTTP server on the local network that shows the chat threads and terminal panes of this computer in a phone or a browser, and sends a message to a chat thread.
+- `repo-files.ts`: Lists the files of a Git repository for the file tree and for the search: tracked and new ones, without the ignored.
 - `resources.ts`: Reads the memory, processor share and listening ports of the process tree of every pane of the app, and the free memory and swap of the machine, for the Resources view; and stops one process of a pane's tree after a check.
 - `review-guide.ts`: Reads the review guide of a project: `.skribly/review-guide.md` or `.docs/review-guide.md`, or the default checklist when neither file is there.
 - `review-marks.ts`: The reviewed marks of the review page, one set per project folder.
@@ -509,10 +510,12 @@ Shared React components.
 - `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
 - `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
+- `Confirm.tsx`: A question before something is removed: a title, one sentence and a button that stays busy until the action ends.
 - `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.
 - `CostNotice.tsx`: What a message or a pipeline will use, said before it starts.
 - `CostSettings.tsx`: Settings → Koszt: every option of the cost estimate, each with a one-line explanation.
 - `CursorPanel.tsx`: This component manages Cursor detection, project rules, and integration actions.
+- `CutTextHint.tsx`: Shows the whole text of a label that the layout cuts with an ellipsis, such as the path of a project or the command of a custom agent.
 - `DockerSettings.tsx`: This component renders Docker monitoring preferences and daemon connection settings.
 - `DockerStatus.tsx`: This component displays Docker health in the application status bar.
 - `ExtensionBuild.tsx`: Building a plugin from a wish in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md): the wish form (the wish in the person's words, a name suggested from it, a picker of the installed coding agents, where only the agents with a build guard can be chosen, and the time limit and the budget within their safe bounds; a plugin cannot install packages, so there is no switch for it) and the build pane: the agent's terminal with, beside it, the time left, the cost against the budget (or why only the time limit applies), the steps committed so far, the protection the plugin's code gets when the person lets the agent run it (SandboxNote: the macOS sandbox profile, bubblewrap, or no sandbox on this system and why, always offline; the review page shows the same note before and after its test run) and the stop button.
@@ -536,6 +539,7 @@ Shared React components.
 - `Logo.tsx`: The Skribly Agent mark, drawn by the Logo of @skribly/ui (kind `agent`), the same mark as ui.skribly.pl.
 - `McpHealth.tsx`: The two dialogs behind the buttons of an MCP server row: the health check and the copy of one entry to another agent.
 - `MermaidBlock.tsx`: One Mermaid diagram of a document or a Markdown preview: the drawing as an image, with its source one click below for a screen reader and for copying.
+- `NameInput.tsx`: The field that takes the place of a name while it is being changed: the name of a card, of a session in the sidebar and of a panel in the Agents view.
 - `Onboarding.tsx`: This component presents the first steps for setting up a project in Skribly.
 - `OpencodeProvider.tsx`: The OpenCode provider section in Settings: set up an OpenAI-compatible provider (name, API address, the name of the environment variable that holds the key, the models) so OpenCode can use other models.
 - `Palette.tsx`: This component provides the command palette for navigating and performing actions.
@@ -555,6 +559,7 @@ Shared React components.
 - `QueueEdit.tsx`: Editing a message that waits in the queue of a chat.
 - `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.
 - `RemoteViewSettings.tsx`: The Settings card of the remote view in the "Sesje i sterowanie" section.
+- `RemoveProject.tsx`: Taking a project off the list, from every place that lists projects: the project picker, the dashboard, the Agents sidebar and Settings.
 - `SessionArchive.tsx`: The archive of agent sessions, shown in the Agents view in place of the panes, and the button that opens it.
 - `SessionGroups.tsx`: Named groups of agent sessions in the sidebar of the Agents view, above the projects.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
@@ -568,6 +573,7 @@ Shared React components.
 - `SessionWindow.tsx`: One agent session in a window of its own: its terminal or ACP conversation, the approval bar and the toolbar, with the files its folder changed beside it.
 - `SeveralModels.tsx`: The model choice of the New session dialog: the models of the chosen agent as checkboxes, a field for a model the list does not have, and the chosen ones with the git branch each will get.
 - `ShipSession.tsx`: Finishes a session in one confirmed step: commit what changed, push the branch and open a pull or merge request.
+- `SideResizer.tsx`: The handle that changes the width of the list on the left of a view: Agents, Tasks, Documents and Code.
 - `SideResult.tsx`: The way back from a side chat (src/shared/side-chat.ts): a button on a finished answer puts it as a quote into the message field of the main chat and shows that chat, in the agent panel or in its pane, with the caret after the quote.
 - `SkillsOffer.tsx`: The skills offer of a live agent session: when the project has skills switched on that this agent does not have yet in the folder where it reads skills, the session bar shows a button with their number.
 - `StageModelSettings.tsx`: Settings → Agents, "Models by task size": for each installed agent that can take a model, a model and effort for small, medium and large tasks, one model for every stage, or no suggestion.
