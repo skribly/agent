@@ -98,6 +98,7 @@ One module per feature of the main process.
 - `keep-awake.ts`: Keeps the computer from sleeping while agents work, when the setting keepAwake is on (src/shared/keep-awake.ts).
 - `ledger-export.ts`: Exports the 90-day outbound network ledger to a user-chosen JSON or CSV file through the native save dialog.
 - `ledger.ts`: Persistent 90-day outbound network ledger for Skribly Agent (W3-A-T21).
+- `limit-brake.ts`: Shared main-process reader for the automatic limit brake.
 - `limit-resume.ts`: Continues a session after its usage limit resets, when the person asked for it on the limit badge of that session.
 - `local-skills.ts`: The skills found on this computer, for the colon list of the chat composer (shared/skill-colon-expand.ts): the skill folders of the agents in the folder of the chat first, then the ones in the home folder.
 - `mac-updater.ts`: Checks for and applies application updates on macOS.
@@ -335,6 +336,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `labels.ts`: Labels of a project: names with a colour that the person puts on a task, a TODO item or a pipeline.
 - `languages.ts`: The catalogue of interface languages: code (BCP 47, as the machine translator and Intl take it), native name and Polish name.
 - `large-attachment.ts`: Decides what happens to a file that is too large to attach to a chat message: when it has a local path, the path goes into the draft instead of the file being refused, however the file was added (picked, dropped or pasted).
+- `limit-brake.ts`: Pure rule for the automatic limit brake: decides when background work for Claude must wait because Claude's subscription limit is running low, and names the holding window so the interface can explain why.
 - `linear-text.ts`: Cuts markup out of text that does not come from us (tracker pages, attachments, Word files) in one pass.
 - `markdown-preview.ts`: Which files of the Code view open as a rendered Markdown preview: a .md or .markdown file opened from the file tree (a new tab, with no line to jump to).
 - `markdown-table.ts`: The Markdown tables of an agent's answer and the ways to copy one: the GFM pipe tables (a header row, a separator row of one or more dashes with optional colons, then the body rows) found outside code fences, as tab-separated text for a spreadsheet and as a plain HTML table for documents and mail.
@@ -536,6 +538,7 @@ Shared React components.
 - `LanguageSettings.tsx`: Settings, "Language and translation": the interface language select and "Translate the Agent", where a user adds or fixes a language without a build.
 - `LayoutSettings.tsx`: Settings → Układ i skróty: the view shown at start, the sidebar (pinned at start, labels, panel width), the panels of a tab (how many, where a new one stands), the agent panel (open at start, width) and the keyboard shortcuts.
 - `LeftSessions.tsx`: The reminder about agent sessions that were left without a snooze: a part of the attention inbox and one message.
+- `LimitHoldBar.tsx`: Compact status line and override button shown wherever an automatic Claude job waits for the subscription limit brake (the start queue, schedules and pipeline runs).
 - `Logo.tsx`: The Skribly Agent mark, drawn by the Logo of @skribly/ui (kind `agent`), the same mark as ui.skribly.pl.
 - `McpHealth.tsx`: The two dialogs behind the buttons of an MCP server row: the health check and the copy of one entry to another agent.
 - `MermaidBlock.tsx`: One Mermaid diagram of a document or a Markdown preview: the drawing as an image, with its source one click below for a screen reader and for copying.
@@ -666,6 +669,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
 - `help-centre.ts`: The address of the Skribly Agent topic in the help centre, help.skribly.pl.
 - `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
+- `limit-brake-text.ts`: Formats the one-line explanation for an automatic job held by Claude's subscription limit brake.
 - `mark-seen.ts`: Marks a finished or unseen session as looked at while its pane is on screen and the window has the focus, unless the person marked it as unseen and has not opened it anew (unread.ts).
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions and LaTeX formulas (math.ts).
 - `mask.ts`: Hides secrets, account details and pairing codes in the window while the person shares or records the screen (setting maskPrivate).

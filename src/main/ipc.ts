@@ -61,7 +61,9 @@ import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
 import { commitDiff, commitFiles } from './services/commit-diff'
 import { browserPick } from './services/page-pick'
-import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
+import { installRecorder, recorderState, removeRecorder } from './services/plan-limits'
+import { BRAKE_KINDS, type BrakeTargetKind, type LimitBrakeTarget } from '@shared/limit-brake'
+import { readAppPlanLimits } from './services/limit-brake'
 import { HOOK_AGENTS } from '@shared/agent-hooks'
 import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
 import { getHistoryConsent } from './services/history-consent'
@@ -82,8 +84,9 @@ import { runHeadless } from './services/headless'
 import { canSuggest, nextPromptRequest, parseSuggestion } from '@shared/next-prompt'
 import { SCRATCH_DIR, unusedScratch } from '@shared/scratch-chat'
 import { shortTextTitle } from './services/short-text'
-import { scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
+import { liftSchedule, scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
 import {
+  liftPipelineRun,
   pipelineAnswer,
   pipelineRemove,
   pipelineRun,
@@ -210,7 +213,7 @@ import {
   worktreePoolClean
 } from './services/worktree-pool'
 import { taskTokens } from './services/task-tokens'
-import { addToQueue, clearQueue, queueState } from './services/start-queue'
+import { addToQueue, clearQueue, liftQueueItem, queueState } from './services/start-queue'
 import { harnessState } from './services/harness'
 import { commentWithShots, listE2eShots } from './services/task-e2e-shots'
 import { acceptOwnChange, trackerChangeSeen, trackerChanges, trackerWatchKick } from './services/tracker-watch'
@@ -996,13 +999,19 @@ const handlers: Api = {
   networkLedger: async () => networkLedger(),
   networkLedgerExport: async (format) => exportNetworkLedger(format === 'csv' ? 'csv' : 'json'),
   costRates: async (force) => refreshEcbRates(force === true),
-  planLimits: async () => readPlanLimits(guardEnv(), getHistoryConsent().codex === true ? codexRoots() : []),
+  planLimits: async () => readAppPlanLimits(getHistoryConsent().codex === true ? codexRoots() : []),
   limitsRecorder: async (action) =>
     action === 'install'
       ? installRecorder(guardEnv())
       : action === 'remove'
         ? removeRecorder(guardEnv())
         : recorderState(guardEnv()),
+  limitBrakeLift: async (target) => {
+    const { kind, id } = brakeTarget(target)
+    if (kind === 'queue') return liftQueueItem(id)
+    if (kind === 'schedule') return liftSchedule(id)
+    return liftPipelineRun(id)
+  },
   agentHooks: async (action, agent = 'claude') => {
     if (!(HOOK_AGENTS as readonly string[]).includes(agent)) throw new Error('Nieznany agent.')
     return action === 'install'
@@ -1295,6 +1304,19 @@ function mcpServerOpts<T>(opts: T): T {
   if (!s || typeof s.name !== 'string' || typeof s.agent !== 'string' || typeof s.file !== 'string')
     throw new Error('Niepoprawny serwer MCP.')
   return opts
+}
+
+function brakeTarget(input: unknown): LimitBrakeTarget {
+  if (
+    !isRecord(input) ||
+    typeof input.kind !== 'string' ||
+    !(BRAKE_KINDS as readonly string[]).includes(input.kind) ||
+    typeof input.id !== 'string' ||
+    !input.id.trim() ||
+    input.id.length > 200
+  )
+    throw new Error('Niepoprawne dane.')
+  return { kind: input.kind as BrakeTargetKind, id: input.id.trim() }
 }
 
 function guardDraft(input: unknown): AgentGuardDraft {

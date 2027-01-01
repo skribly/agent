@@ -130,7 +130,12 @@ hide below 1100 px of window width, so the narrow title bar keeps its search and
 
 The numbers are read when the window opens, when it comes back to the front and every 3 minutes while it is visible;
 nothing runs while the window is hidden. A window whose reset time has passed is not shown, and numbers older than six
-hours are marked in the tooltip. The switch **Subscription limits in the title bar** turns the whole feature off.
+hours are marked in the tooltip. The switch **Subscription limits in the title bar** turns the whole feature off. When
+the recorded Claude limit reaches 80% of the 5-hour window or 90% of the weekly window, **Pause automatic work when
+Claude's limit is low** (on by default) holds background starts in the queue, schedules and scheduled pipelines until
+the limit resets, while letting you start any waiting item anyway. In a pipeline you start yourself, the first stage
+starts at once and later Claude steps wait; other work started by hand never waits, and a record of the limits older
+than six hours holds nothing.
 
 ## Privacy
 

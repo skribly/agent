@@ -28,6 +28,7 @@ const run = vi.fn<(file: string, args: string[], opts: Options) => Promise<{ cod
 vi.mock('../src/main/env', () => ({ run, which: () => 'gh' }))
 vi.mock('../src/main/bus', () => ({ emit: () => undefined }))
 vi.mock('../src/main/services/network', () => ({ isNetworkSwitchOn: () => false, guard: () => undefined }))
+vi.mock('../src/main/services/limit-brake', () => ({ claudeHold: () => undefined }))
 vi.mock('../src/main/services/projects', () => ({ getProject: (id: string) => ({ id, path: '/tmp/p' }) }))
 vi.mock('../src/main/services/pipelines', () => ({ pipelineRun: async () => undefined, pipelinesList: () => [] }))
 const createTerminal = vi.fn<(...args: unknown[]) => Promise<void>>(async () => undefined)

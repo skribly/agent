@@ -58,6 +58,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { key: 'acpRegistry', label: 'Rejestr agentów ACP', section: 'acp' },
   { key: 'cost', label: 'Pokazuj koszt', section: 'cost' },
   { key: 'cost.limits', label: 'Limity abonamentu w górnym pasku', section: 'cost' },
+  { key: 'cost.brake', label: 'Wstrzymuj automatyczną pracę przy niskim limicie Claude', section: 'cost' },
   { key: 'restoreSessions', label: 'Odtwarzaj sesje po restarcie', section: 'control' },
   { key: 'keepSessions', label: 'Agenci działają dalej po restarcie', section: 'control' },
   { key: 'settleAfterDays', label: 'Załatwiaj sesje bez aktywności', section: 'control' },

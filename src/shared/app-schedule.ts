@@ -2,9 +2,12 @@
  * Pure helpers for schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or
  * pull request appears. The light rule is enforced by the main-process service: a schedule only fires while a window
  * is open. A schedule may carry a gate: a command of the person that runs first and says with its exit code whether
- * there is work (0), nothing to do (1) or that it broke (anything else); its last answer is kept in `lastGate`. This
- * file only parses definitions, reads that answer and decides whether a clock trigger is due, so it is easy to test.
+ * there is work (0), nothing to do (1) or that it broke (anything else); its last answer is kept in `lastGate`. A
+ * due schedule whose Claude action is held by the limit brake carries the transient `hold` reason in memory while it
+ * waits. This file only parses definitions, reads that answer and decides whether a clock trigger is due, so it is
+ * easy to test.
  */
+import type { LimitHold } from './limit-brake'
 import { isStageId, type TaskStageId } from './task-stages'
 
 export const SCHEDULE_TRIGGERS = ['at', 'daily', 'new-issue', 'new-pull-request'] as const
@@ -62,6 +65,7 @@ export interface AppSchedule {
   lastGate?: GateAnswer
   lastRunAt?: string
   seenIds?: string[]
+  hold?: LimitHold
 }
 
 export function parseTime(value: unknown): string | undefined {

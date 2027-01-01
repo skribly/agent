@@ -115,7 +115,10 @@ ones of [shared files and a failing command](session-tools.md#hear-about-shared-
 ## Schedules
 
 **Schedule** in the Pipelines view starts a pipeline, an agent or a stage of a task once, every day at an hour, or when a
-new issue or pull request appears. It works only while a window of the app is open.
+new issue or pull request appears. It works only while a window of the app is open. When Claude's subscription limit
+runs low (80% of the 5-hour window or 90% of the weekly window), a due Claude schedule or scheduled pipeline waits
+without spending the run and offers **Start anyway**; in a pipeline you start yourself, the first stage starts at once
+and later Claude steps wait until the limit resets or you press **Start anyway** (Settings → Cost turns this off).
 
 A schedule can name a **check script**: one command that runs first, in the project folder, so a run without work starts
 no agent and spends no tokens. Its exit code decides:

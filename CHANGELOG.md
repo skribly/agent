@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Pause automatic Claude work when the limit runs low.** Background starts for Claude in the start queue, schedules and scheduled pipelines wait from 80% of the 5-hour limit or 90% of the weekly limit, say why and when the limit resets, and each waiting item can be started anyway. In a pipeline you start yourself, the first stage starts at once and later Claude steps wait; other work you start by hand never waits. Settings → Cost has a switch to turn this off ([Usage cost](.docs/how-to/usage-cost.md)).
+
 ## [1.4.0] - 2027-01-01
 
 ### Added

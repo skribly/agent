@@ -28,6 +28,7 @@ vi.mock('../src/main/bus', () => ({
   emit: (name: string, value: { id: string }) => void (name === 'schedule:run' && ran.push(value.id))
 }))
 vi.mock('../src/main/services/network', () => ({ isNetworkSwitchOn: () => false, guard: () => undefined }))
+vi.mock('../src/main/services/limit-brake', () => ({ claudeHold: () => undefined }))
 vi.mock('../src/main/services/projects', () => ({ getProject: (id: string) => ({ id, path: '/tmp/p' }) }))
 vi.mock('../src/main/services/pipelines', () => ({
   pipelineRun: vi.fn<() => Promise<void>>(),

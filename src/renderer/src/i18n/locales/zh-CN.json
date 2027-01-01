@@ -4748,7 +4748,7 @@
   "Brak polecenia node w PATH, a linia statusu Claude Code bez niego nie zadziała.": "PATH 中没有 node 命令,没有它 Claude Code 的状态栏无法工作。",
   "~/.claude/settings.json i najnowszy plik w ~/.codex/sessions (albo foldery z CLAUDE_CONFIG_DIR, CODEX_HOME)": "~/.claude/settings.json 和 ~/.codex/sessions 中最新的文件(或 CLAUDE_CONFIG_DIR、CODEX_HOME 中的文件夹)",
   "Tylko gdy sam zainstalujesz rejestrator w Ustawieniach → Koszt i potwierdzisz: ustawia statusLine Claude Code na skrypt w folderze danych aplikacji, najpierw odkłada kopię pliku, a Twoją własną linię statusu zapamiętuje i uruchamia dalej. Skrypt zapisuje w folderze danych tylko procenty i czasy odnowienia limitów 5-godzinnego i tygodniowego. Usunięcie przywraca poprzednią linię statusu. Dla Codex czyta koniec najnowszego pliku sesji, tylko po zgodzie na odczyt jego historii, i niczego tam nie zmienia.": "仅当你自己在设置 → 费用中安装记录器并确认时:它将 Claude Code 的 statusLine 设置为应用数据文件夹中的脚本,先复制该文件,记住你自己的状态栏并继续运行它。脚本只在数据文件夹中保存 5 小时和每周限额的百分比和重置时间。移除时恢复之前的状态栏。对于 Codex,仅在允许读取其历史记录后读取最新会话文件的末尾,且不在其中做任何更改。",
-  "Instalacja i usunięcie tylko po potwierdzeniu; odczyt przy otwarciu okna i co 3 minuty, gdy okno jest widoczne, jeśli limity w górnym pasku są włączone.": "安装和移除仅在确认后进行;如果标题栏中的限额已开启,则在打开窗口时以及窗口可见期间每 3 分钟读取一次。",
+  "Instalacja i usunięcie tylko po potwierdzeniu; odczyt przy otwarciu okna i co 3 minuty, gdy okno jest widoczne, jeśli limity w górnym pasku są włączone; także odczyt zapisanych limitów Claude z własnego folderu danych przed automatycznym startem Claude, gdy wstrzymywanie przy niskim limicie jest włączone.": "安装和移除仅在确认后进行;如果标题栏中的限额已开启,则在打开窗口时以及窗口可见期间每 3 分钟读取一次;如果限额不足时暂停自动任务已开启,还会在 Claude 自动启动前从应用数据文件夹读取已保存的 Claude 限额。",
   "Żeby limity abonamentu Claude i Codex były widoczne w górnym pasku bez przełączania się do terminala.": "让 Claude 和 Codex 的订阅限额显示在标题栏中,无需切换到终端。",
   "Skribly ustawi statusLine w pliku {0} na swój skrypt w folderze danych aplikacji i najpierw odłoży kopię tego pliku. Jeśli masz już własną linię statusu, skrypt uruchomi ją z tym samym wejściem i pokaże jej wynik. Zapisywane są tylko procenty i czasy odnowienia limitów.": "Skribly 将把 {0} 中的 statusLine 设置为应用数据文件夹中的自有脚本,并先复制该文件。如果你已有自己的状态栏,脚本会用相同的输入运行它并显示其输出。只保存限额的百分比和重置时间。",
   "Skribly przywróci poprzednią linię statusu w pliku {0} i usunie skrypt oraz zapisane wartości limitów.": "Skribly 将恢复 {0} 中之前的状态栏,并移除脚本和已保存的限额值。",
@@ -5182,5 +5182,12 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "仅检查 Grok Build 或 Gemini CLI 的登录文件是否存在，不会打开或读取其内容。",
   "Sprawdzenie logowania agenta": "检查代理登录状态",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "在下面的终端中登录（通常会打开浏览器），然后点击“完成”。",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "以便安装后立即打开登录，但仅在需要时。"
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "以便安装后立即打开登录，但仅在需要时。",
+  "Czeka: limit Claude {0}% ({1}), reset {2}": "等待中：Claude 限额 {0}% ({1})，重置时间 {2}",
+  "Czeka: limit Claude {0}% ({1})": "等待中：Claude 限额 {0}% ({1})",
+  "tydzień": "周",
+  "Uruchom mimo to": "仍要启动",
+  "Wstrzymuj automatyczną pracę przy niskim limicie Claude": "Claude 限额不足时暂停自动任务",
+  "Automatyczne starty Claude czekają od 80% limitu 5-godzinnego albo 90% tygodniowego, a praca uruchamiana ręcznie nigdy nie czeka.": "Claude 的自动启动在达到 5 小时限额的 80% 或每周限额的 90% 时会等待，而手动启动的工作从不等待。",
+  "Niepoprawne dane.": "数据无效。"
 }
