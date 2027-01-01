@@ -4522,10 +4522,9 @@ html.sk-a11y-font body {
   gap: 6px;
   padding: 8px 10px 8px 16px;
 }
-.code-side-head [role='radio'] span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.code-side-head [role='radio'] svg {
+  display: inline-block;
+  vertical-align: -3px;
 }
 .code-side-head [role='radiogroup'] {
   flex-wrap: nowrap;

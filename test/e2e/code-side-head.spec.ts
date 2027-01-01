@@ -46,6 +46,7 @@ test('the tabs of the side panel stay on one line at every width', async () => {
     await settle(page, 300)
     await goTo(page, 'code')
     await expect(tabs).toContainText('278')
+    await expect(tabs.getByRole('radio', { name: 'History', exact: true })).toBeVisible()
     const head = await page.locator('.code-side-head').boundingBox()
     const boxes = await Promise.all((await tabs.getByRole('radio').all()).map((tab) => tab.boundingBox()))
     expect(boxes).toHaveLength(5)

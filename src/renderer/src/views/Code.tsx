@@ -296,6 +296,7 @@ export default function Code() {
                   value: 'changes',
                   label: (
                     <span title="Zmiany i commit">
+                      <span className="sr-only">Zmiany i commit</span>
                       <GitCommitHorizontal /> {status?.files.length || ''}
                     </span>
                   )
@@ -304,6 +305,7 @@ export default function Code() {
                   value: 'files',
                   label: (
                     <span title="Pliki">
+                      <span className="sr-only">Pliki</span>
                       <Folder />
                     </span>
                   )
@@ -312,6 +314,7 @@ export default function Code() {
                   value: 'search',
                   label: (
                     <span title={`Szukaj w plikach (${formatShortcut('mod+shift+f')})`}>
+                      <span className="sr-only">{`Szukaj w plikach (${formatShortcut('mod+shift+f')})`}</span>
                       <Search />
                     </span>
                   )
@@ -320,6 +323,7 @@ export default function Code() {
                   value: 'history',
                   label: (
                     <span title="Historia">
+                      <span className="sr-only">Historia</span>
                       <History />
                     </span>
                   )
@@ -328,6 +332,7 @@ export default function Code() {
                   value: 'pulls',
                   label: (
                     <span title="Pull requesty">
+                      <span className="sr-only">Pull requesty</span>
                       <GitPullRequest />
                     </span>
                   )
