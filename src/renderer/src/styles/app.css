@@ -3939,6 +3939,13 @@ html.sk-a11y-font body {
   flex: 0 1 auto;
   min-width: 0;
 }
+.composer-bar > .own-rules {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .composer-send {
   display: flex;
   align-items: center;

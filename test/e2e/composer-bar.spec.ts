@@ -5,7 +5,7 @@
  * Run: npm run build, then npm run test:e2e -- composer-bar
  */
 import { AxeBuilder } from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -40,6 +40,16 @@ const seed = (dir: string): void => {
           { role: 'agent', text: 'Fixed.' }
         ],
         dock: true
+      },
+      {
+        id: 'chat-rules',
+        agent: 'opencode',
+        cwd: project,
+        projectId: 'p1',
+        title: 'Own rules',
+        busy: false,
+        messages: [{ role: 'user', text: 'Hello' }],
+        dock: true
       }
     ])
   )
@@ -56,24 +66,38 @@ test.afterAll(async () => {
   fs.rmSync(project, { recursive: true, force: true })
 })
 
+const pick = async (page: Page, title: string): Promise<void> => {
+  await page.locator('.dock').getByRole('button', { name: 'Conversations in this project' }).click()
+  await page.locator('.tb-item .tb-row').getByText(title, { exact: true }).click()
+}
+
+const resize = (page: Page, width: number) =>
+  page.evaluate((w) => {
+    document.querySelectorAll<HTMLElement>('.composer-box').forEach((box) => (box.style.width = `${w}px`))
+  }, width)
+
+const layout = (page: Page) =>
+  page.locator('.dock .composer-bar').evaluate((el) => {
+    const outer = el.getBoundingClientRect()
+    const inner = [...el.querySelectorAll('button')].map((b) => b.getBoundingClientRect())
+    return {
+      rows: new Set(inner.map((r) => Math.round((r.top + r.bottom) / 2 / 6))).size,
+      inside: inner.every((r) => r.left >= outer.left && r.right <= outer.right + 0.5),
+      apart: inner.every((r, i) => i === 0 || r.left >= inner[i - 1].right - 0.5)
+    }
+  })
+
 for (const width of [320, 640])
   test(`the bar is one row inside the field at ${width} px`, async () => {
     const { page } = launched
-    await page.evaluate((w) => {
-      document.querySelectorAll<HTMLElement>('.composer-box').forEach((box) => (box.style.width = `${w}px`))
-    }, width)
-    const bar = page.locator('.dock .composer-bar')
-    await expect(bar.getByRole('button', { name: /Opus 5\.6/ })).toBeVisible()
-    const fits = await bar.evaluate((el) => {
-      const outer = el.getBoundingClientRect()
-      const inner = [...el.querySelectorAll('button')].map((b) => b.getBoundingClientRect())
-      return {
-        rows: new Set(inner.map((r) => Math.round((r.top + r.bottom) / 2 / 6))).size,
-        inside: inner.every((r) => r.left >= outer.left && r.right <= outer.right + 0.5),
-        apart: inner.every((r, i) => i === 0 || r.left >= inner[i - 1].right - 0.5)
-      }
-    })
-    expect(fits).toEqual({ rows: 1, inside: true, apart: true })
+    await pick(page, 'Own rules')
+    await expect(page.locator('.dock .composer-bar .own-rules')).toBeVisible()
+    await resize(page, width)
+    expect(await layout(page)).toEqual({ rows: 1, inside: true, apart: true })
+    await pick(page, 'Stop times')
+    await expect(page.locator('.dock .composer-bar').getByRole('button', { name: /Opus 5\.6/ })).toBeVisible()
+    await resize(page, width)
+    expect(await layout(page)).toEqual({ rows: 1, inside: true, apart: true })
   })
 
 test('the menu switches steering and sets a goal that has its own menu', async () => {

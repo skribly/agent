@@ -39,7 +39,7 @@ import type { AgentCommand, AgentId, AgentModel, AgentToolbox, ClaudePlugin } fr
 import type { ExpandedAttachments } from '@shared/attach-folder'
 import { annotatedName, isImagePath } from '@shared/image-annotate'
 import { activeProjects } from '@shared/project-archive'
-import { modelName, shownModel } from '@shared/model-name'
+import { modelName, modelRows, shownModel } from '@shared/model-name'
 import { tr } from '../i18n'
 import { api } from '../lib/api'
 import { AttachmentName } from './AttachmentPreview'
@@ -158,6 +158,7 @@ export function ModelMenu({
   if (!toolbox?.canPickModel) return null
   const chosen = toolbox.models.find((m) => m.id === model)
   const label = shownModel(model, chosen?.label, reported) || 'Domyślny'
+  const names = modelRows(toolbox.models)
   const now = reported && !model ? modelName(reported) : ''
   const pick = (m: AgentModel | undefined, close: () => void) => (onModel(m?.id), close())
   return (
@@ -190,7 +191,7 @@ export function ModelMenu({
             )}
             {!model && <Check size={13} />}
           </button>
-          {toolbox.models.map((m) => (
+          {toolbox.models.map((m, i) => (
             <button
               type="button"
               key={m.id}
@@ -198,7 +199,7 @@ export function ModelMenu({
               onClick={() => pick(m, close)}
             >
               <span className="grow ellipsis" title={m.id}>
-                {m.label === m.id ? modelName(m.id) : m.label}
+                {names[i]}
               </span>
               {m.hint && <span className="tb-sub">{m.hint}</span>}
               {model === m.id && <Check size={13} />}
