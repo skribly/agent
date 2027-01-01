@@ -4,6 +4,11 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Fixed
+
+- **Several agents on one task are easier to start and follow.** In **New session** the installed agents stand first and the others are folded. **Send the same task to several agents** now works by clicking the cards: each chosen agent gets the message, a session and a worktree of its own, with its default model unless you open its row. The branch is named after the message when you type none, and the window says what is still missing when **Run** is off. A chat that ends in a pane you do not see is marked as done, counted with the sessions that wait for you and listed in the inbox, and a chat pane can show the files its agent changed ([Agents and workspaces](.docs/how-to/workspaces.md#send-one-task-to-several-agents)).
+- **A branch with unsaved work is not called merged.** The **Worktrees** view marked a new branch whose changes are not committed yet as merged into the main branch.
+
 ## [1.4.1] - 2027-01-01
 
 ### Fixed
@@ -86,8 +91,6 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
-- **Several agents on one task are easier to start and follow.** In **New session** the installed agents stand first and the others are folded. **Send the same task to several agents** now works by clicking the cards: each chosen agent gets the message, a session and a worktree of its own, with its default model unless you open its row. The branch is named after the message when you type none, and the window says what is still missing when **Run** is off. A chat that ends in a pane you do not see is marked as done, counted with the sessions that wait for you and listed in the inbox, and a chat pane can show the files its agent changed ([Agents and workspaces](.docs/how-to/workspaces.md#send-one-task-to-several-agents)).
-- **A branch with unsaved work is not called merged.** The **Worktrees** view marked a new branch whose changes are not committed yet as merged into the main branch.
 - **Stop an install.** **Stop and close** in the install dialog now ends the installer; before, it kept running unseen.
 - **Choosing a project opens it.** A click on a project's name in the Agents sidebar, or a choice in the project menu of the title bar, makes the project current and opens its workspace. Before, the name only folded the list and the menu left the old workspace on the screen; the arrow folds the list now.
 - **Train for the project** in the Skills view no longer leaves a terminal called `agent-skills init` among the sessions, which also came back after each restart.
