@@ -346,7 +346,7 @@ export const SHELLS =
 
 export function agentFromBinary(name: string | undefined): AgentId | undefined {
   if (!name) return undefined
-  const base = name.split(/[\\/]/).pop() ?? ''.replace(/\.(exe|cmd|js|mjs|cjs)$/i, '').toLowerCase()
+  const base = (name.split(/[\\/]/).pop() ?? '').replace(/\.(exe|cmd|js|mjs|cjs)$/i, '').toLowerCase()
   return BINARIES.find(([re]) => re.test(base))?.[1]
 }
 
