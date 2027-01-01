@@ -51,7 +51,8 @@ async function changesOf(tree: Worktree, base: string): Promise<Changed | undefi
     ])
     const untracked = new Set(list(fresh))
     return { tree, files: new Set([...list(own), ...untracked]), untracked, dirty: open !== '' }
-  } catch {
+  } catch (e) {
+    console.log('PROBE changes', e)
     return undefined
   }
 }
@@ -126,14 +127,15 @@ async function conflictsOf(project: Project, trees: Worktree[]): Promise<Worktre
     const commits = new Map(
       await pool(taking, async (one, at): Promise<[Changed, string]> => {
         const shared = new Set(pairs.flatMap(([a, b, files]) => (a === one || b === one ? files : [])))
-        return [one, await commitForTrial(one, shared, temp, `index-${at}`, env).catch(() => '')]
+        return [one, await commitForTrial(one, shared, temp, `index-${at}`, env).catch((e) => (console.log('PROBE commit', e), ''))]
       })
     )
     const results = await pool(pairs, async ([a, b]) => {
       const [first, second] = [commits.get(a), commits.get(b)]
       if (!first || !second) return undefined
       const args = ['merge-tree', '--write-tree', '--name-only', '--no-messages', '-z', first, second]
-      const { code, stdout } = await gitWith(env, project.path, args)
+      const { code, stdout, stderr } = await gitWith(env, project.path, args)
+      console.log('PROBE merge', code, JSON.stringify(stdout), stderr, env)
       const conflict: WorktreeConflict = {
         projectId: project.id,
         paths: [a.tree.path, b.tree.path],
@@ -164,7 +166,7 @@ export async function worktreeConflicts(projects: readonly Project[]): Promise<W
       return conflictsOf(
         project,
         trees.map((one) => one.tree)
-      ).catch(() => ({ pairs: [], skipped: 0, oldGit: false, failed: true }))
+      ).catch((e) => (console.log('PROBE project', e), { pairs: [], skipped: 0, oldGit: false, failed: true }))
     },
     1
   )
