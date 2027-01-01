@@ -55,7 +55,7 @@ const call = (method: string, options: Record<string, unknown>): Promise<unknown
   launched.page.evaluate(([name, input]) => window.skribly?.invoke(name as string, input), [method, options])
 
 test.beforeAll(async () => {
-  folder = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'skribly-session-mcp-'))
+  folder = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'skribly-session-mcp-'))
   log = path.join(folder, 'agents.log')
   fs.mkdirSync(path.join(folder, 'bin'))
   standIn('claude')
