@@ -6,6 +6,12 @@
  * pane; output that arrives meanwhile waits for the end of the replay. Fitting is skipped while the element is hidden.
  * Ctrl/Cmd+Shift+F opens a search field over the pane: it finds the text in the scrollback, selects the match and
  * scrolls to it, and Enter or the arrows step to the next or previous match. Escape closes the search.
+ *
+ * Ctrl+C copies the selected text and clears the selection, so the next Ctrl+C stops the program again; with nothing
+ * selected it goes to the program at once. Ctrl+Shift+C and Ctrl+Insert copy, Ctrl+Shift+V, Shift+Insert and, on
+ * Windows, Ctrl+V paste. macOS keeps Cmd+C and Cmd+V from its menu. A program that takes the mouse (Claude Code does)
+ * still lets text be selected with Shift, or Option on macOS, and may put text on the clipboard itself (OSC 52), which
+ * is write-only here and ignored in the replay of old output.
  */
 import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
@@ -15,12 +21,37 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { findTerminalMatches, stepMatch, type TerminalMatch } from '@shared/terminal-search'
 import { replayTape } from '@shared/terminal-tape'
 import { IconButton } from '@skribly/ui/actions'
-import { api, on } from '../lib/api'
+import { api, isMac, on, platform } from '../lib/api'
 import { xtermTheme } from '../lib/theme'
 import { useApp, useReduceMotion } from '../store/app'
 import { tr } from '../i18n/current'
 
 const termFontSize = (size: number): number => Math.max(11, size - 0.5)
+
+const CLIPBOARD_MAX = 1_000_000
+
+const copy = (text: string): void => void navigator.clipboard.writeText(text).catch(() => undefined)
+
+function clipboardOf(data: string): string | undefined {
+  const encoded = data.slice(data.indexOf(';') + 1)
+  if (!encoded || encoded === '?' || encoded.length > CLIPBOARD_MAX) return undefined
+  try {
+    return new TextDecoder().decode(Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)))
+  } catch {
+    return undefined
+  }
+}
+
+function clipboardKey(term: Terminal, e: KeyboardEvent): 'copy' | 'paste' | undefined {
+  if (isMac || e.altKey || e.metaKey) return undefined
+  const { ctrlKey, shiftKey, code } = e
+  if (code === 'Insert') return ctrlKey && !shiftKey ? 'copy' : shiftKey && !ctrlKey ? 'paste' : undefined
+  if (!ctrlKey) return undefined
+  const key = e.key.toLowerCase()
+  if (key === 'c' && (shiftKey || term.hasSelection())) return 'copy'
+  if (key === 'v' && (shiftKey || platform === 'win32')) return 'paste'
+  return undefined
+}
 
 function bufferLines(term: Terminal): string[] {
   const buffer = term.buffer.active
@@ -54,7 +85,8 @@ export function TerminalView({ id, onFocus }: { id: string; onFocus?: () => void
       allowProposedApi: true,
       scrollback: 8000,
       theme: xtermTheme(useApp.getState().theme),
-      macOptionIsMeta: true
+      macOptionIsMeta: true,
+      macOptionClickForcesSelection: true
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
@@ -78,6 +110,23 @@ export function TerminalView({ id, onFocus }: { id: string; onFocus?: () => void
       ready = true
       doFit()
     }
+    term.attachCustomKeyEventHandler((e) => {
+      const wanted = clipboardKey(term, e)
+      if (!wanted) return true
+      if (wanted === 'copy') {
+        e.preventDefault()
+        if (e.type === 'keydown' && term.hasSelection()) {
+          copy(term.getSelection())
+          term.clearSelection()
+        }
+      }
+      return false
+    })
+    term.parser.registerOscHandler(52, (data) => {
+      const text = ready ? clipboardOf(data) : undefined
+      if (text) copy(text)
+      return true
+    })
     term.onData((data) => void api.termWrite(id, data))
     const focusOff = term.textarea
       ? (term.textarea.addEventListener('focus', () => focused()), () => undefined)

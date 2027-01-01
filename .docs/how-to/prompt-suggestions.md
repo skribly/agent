@@ -10,7 +10,7 @@ sent until you press `Enter` on your own message; a suggestion only fills the fi
 
 | You type                                | The list shows                                                                                                               |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| nothing (empty field)                   | starters for this folder, then your newest saved prompts                                                                     |
+| nothing (empty field) in a new chat     | starters for this folder, then your newest saved prompts                                                                     |
 | `/` and a word                          | the [agent-skills](skills.md) skills installed in the project with their one-line description, then the agent's own commands |
 | `:` and a name, anywhere in the message | the skills on this computer; taking one puts its **text** into the message (see below)                                       |
 | any other line                          | your saved prompts whose name or text contains every word you typed; the prompts of the open project come first              |
