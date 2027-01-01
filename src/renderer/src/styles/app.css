@@ -787,7 +787,19 @@ kbd {
   padding: 0 12px;
   background: var(--panel);
   flex: none;
-  overflow-x: auto;
+  overflow: auto hidden;
+}
+.tabs::-webkit-scrollbar,
+.agents-tabs::-webkit-scrollbar,
+.btabs::-webkit-scrollbar,
+.etabs::-webkit-scrollbar {
+  height: 4px;
+}
+.tabs::-webkit-scrollbar-thumb,
+.agents-tabs::-webkit-scrollbar-thumb,
+.btabs::-webkit-scrollbar-thumb,
+.etabs::-webkit-scrollbar-thumb {
+  border: 0;
 }
 .agents-bar {
   container: agents-bar / inline-size;
@@ -805,8 +817,7 @@ kbd {
   align-items: center;
   gap: 2px;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  overflow: auto hidden;
 }
 .agents-bar > .agents-broadcast {
   flex: 0 1 min(440px, 36cqw);
@@ -862,7 +873,7 @@ kbd {
   position: absolute;
   inset-inline-start: 8px;
   inset-inline-end: 8px;
-  bottom: -1px;
+  bottom: 0;
   height: 2px;
   border-radius: 2px;
   background: var(--accent);
@@ -1888,7 +1899,7 @@ kbd {
   padding: 6px 8px 0;
   background: var(--side);
   border-bottom: 1px solid var(--border);
-  overflow-x: auto;
+  overflow: auto hidden;
   flex: none;
 }
 .btab {
@@ -2359,12 +2370,8 @@ body.resizing .xterm {
   gap: 1px;
   background: var(--side);
   border-bottom: 1px solid var(--border);
-  overflow-x: auto;
+  overflow: auto hidden;
   flex: none;
-  scrollbar-width: thin;
-}
-.etabs::-webkit-scrollbar {
-  height: 4px;
 }
 .etab {
   display: flex;
