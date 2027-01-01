@@ -33,6 +33,7 @@ import {
   useProjectLabels
 } from '../components/Labels'
 import { migrateLegacyLabels, groupByLabel, labelsOf, matchesLabel, taskItemKey } from '@shared/labels'
+import { SideResizer, usePaneWidth } from '../components/SideResizer'
 import { StartQueue } from '../components/StartQueue'
 import { ParallelNotice, SetupForm, useBusy, type SetupAnswer } from '../components/WorktreePool'
 import { SIZE_LABEL, suggestModel } from '@shared/task-stages'
@@ -42,6 +43,10 @@ import { Button, IconButton } from '@skribly/ui/actions'
 import { Checkbox, Input, Select } from '@skribly/ui/forms'
 
 const pickKey = (t: Task) => `${t.trackerId}:${t.key}`
+
+const openInTracker = (t: Task) => {
+  if (t.url) void attempt(() => api.openExternal(t.url))
+}
 
 const focusOnMount = (el: HTMLElement | null) => {
   el?.focus()
@@ -259,6 +264,8 @@ export default function Tasks() {
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState<Task>()
+  const [editing, setEditing] = useState<string>()
+  const sidePane = usePaneWidth('skribly.tasks.side', 420, 260, 720)
   const [detail, setDetail] = useState<Task>()
   const [starting, setStarting] = useState<Task>()
   const [own, setOwn] = useState(false)
@@ -424,6 +431,7 @@ export default function Tasks() {
         type="button"
         className={`list-item as-button grow ${selected?.key === t.key ? 'active' : ''}`}
         onClick={() => setSelected(t)}
+        onDoubleClick={() => openInTracker(t)}
       >
         <div className="grow">
           <div className="row" style={{ gap: 6 }}>
@@ -475,6 +483,7 @@ export default function Tasks() {
           description: `**Etap:** ${t.stage}\n\n**Następny krok:** ${t.next || '—'}\n\nPliki zadania: \`${t.dir}\``
         })
       }
+      onDoubleClick={() => t.projectId === projectId && setEditing(t.key)}
     >
       <span className={`badge ${STAGE_COLOR[t.stage]}`}>{t.stage}</span>
       <div className="grow">
@@ -491,7 +500,7 @@ export default function Tasks() {
 
   return (
     <div className="view flush">
-      <div className="split" style={{ gridTemplateColumns: '420px 1fr' }}>
+      <div className="split list-split" style={{ '--pane-width': `${sidePane.width}px` } as React.CSSProperties}>
         <div className="pane side" style={{ display: 'flex', flexDirection: 'column' }}>
           <div className="pane-head">
             <ListTodo size={14} /> <span className="grow">Zadania</span>
@@ -647,6 +656,7 @@ export default function Tasks() {
                       aria-label={`${t.key} ${t.title}`}
                       className={`list-item as-button ${selected?.key === t.key ? 'active' : ''}`}
                       onClick={() => setSelected(t)}
+                      onDoubleClick={() => openInTracker(t)}
                     >
                       <div className="grow">
                         <div className="row" style={{ gap: 6 }}>
@@ -703,8 +713,11 @@ export default function Tasks() {
               {projectId && detail.trackerKind === 'local' && local.some((t) => t.key === detail.key) && (
                 <div className="row">
                   <EditLocalText
+                    key={detail.key}
                     projectId={projectId}
                     task={detail}
+                    open={editing === detail.key}
+                    onOpenChange={(open) => setEditing(open ? detail.key : undefined)}
                     onSaved={(title) => {
                       setSelected(undefined)
                       void load()
@@ -748,6 +761,7 @@ export default function Tasks() {
             />
           )}
         </section>
+        <SideResizer pane={sidePane} />
       </div>
       {starting && <StartTask task={starting} onClose={() => setStarting(undefined)} />}
       {creating && (

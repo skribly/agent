@@ -9,7 +9,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { FileNode } from '@shared/types'
-import { git, isRepo, languageOf } from './git'
+import { isRepo, languageOf } from './git'
+import { repoFiles } from './repo-files'
 import { filePreviewKind, imageMime, PREVIEW_LIMIT_BYTES } from '@shared/file-preview'
 
 const SKIP = new Set([
@@ -74,10 +75,7 @@ export function inside(root: string, rel: string): string {
 }
 
 async function listPaths(root: string): Promise<string[]> {
-  if (await isRepo(root)) {
-    const out = await git(root, ['ls-files', '--cached', '--others', '--exclude-standard', '-z'])
-    return out.split('\0').filter(Boolean).slice(0, MAX_FILES)
-  }
+  if (await isRepo(root)) return repoFiles(root, MAX_FILES)
   const result: string[] = []
   const walk = (dir: string, rel: string) => {
     if (result.length >= MAX_FILES) return
@@ -103,8 +101,8 @@ export async function tree(root: string): Promise<FileNode[]> {
     for (let i = 0; i < parts.length; i++) {
       acc = acc ? `${acc}/${parts[i]}` : parts[i]
       const last = i === parts.length - 1
-      if (last) level.push({ name: parts[i], path: acc, dir: false })
-      else {
+      if (last && parts[i]) level.push({ name: parts[i], path: acc, dir: false })
+      else if (!last) {
         let node = dirs.get(acc)
         if (!node) {
           node = { name: parts[i], path: acc, dir: true, children: [] }

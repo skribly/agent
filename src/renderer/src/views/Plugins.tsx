@@ -467,7 +467,7 @@ function AddMcp({ projectId, onClose, onDone }: { projectId?: string; onClose: (
         {MCP_PRESETS.map((p) => (
           <button
             key={p.label}
-            className={`card hover ${spec.name === p.spec.name && String(spec.args) === String(p.spec.args) ? 'list-item active' : ''}`}
+            className={`card hover ${spec.name === p.spec.name && String(spec.args) === String(p.spec.args) ? 'active' : ''}`}
             style={{ padding: 8, textAlign: 'start' }}
             onClick={() => pick(p.spec)}
           >

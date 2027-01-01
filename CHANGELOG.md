@@ -8,6 +8,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Delete a session from the sidebar.** The bin button on a session's row in the Agents view deletes a chat or closes a terminal, after a question. Until now a chat could only be closed in its pane or archived.
 - **Remove a project where you see it.** The project menu in the title bar, the projects on the dashboard and the project rows in the Agents sidebar have a **Remove from list** button, which was only in Settings → Projects → Configure. It removes the entry in Skribly after a question; the folder on the disk, the repository and the sessions stay.
+- **Resize the lists on the left.** The list of the Agents, Tasks and Documents views can be made wider or narrower by dragging its edge or with the arrow keys, like the file tree of the Code view. A double click on the edge brings the usual width back, and each view keeps its own.
+- **Double click on a name.** A double click on a session in the sidebar of the Agents view changes its name in place, and **Rename** is also in the menu of its row. In the Tasks view a double click opens a task in its tracker, and an own task in its text editor.
 - **Archive a session.** A finished chat or agent session can be moved to an archive. It leaves the sidebar, the agent panel, the session history and the `@` list, and takes no messages until it is restored. **Session archive** in the sidebar of the Agents view and in the command palette lists archived sessions with a search; a chat can be read there, and **Restore** brings a session back with its pin, group and label.
 - **Undo a session action.** After a session or a group is unpinned, settled or snoozed, or a session is archived, the message in the corner offers **Undo** for ten seconds.
 - **Chat width on wide panels.** Settings → Layout and shortcuts → **Chat width** lets a chat message take more of a wide panel: **Wide** allows 96% of the width and **Full** 100%, while **Standard** keeps today's 88% and stays the default.
@@ -61,6 +63,14 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Choosing a project opens it.** A click on a project's name in the Agents sidebar, or a choice in the project menu of the title bar, makes the project current and opens its workspace. Before, the name only folded the list and the menu left the old workspace on the screen; the arrow folds the list now.
 - **Train for the project** in the Skills view no longer leaves a terminal called `agent-skills init` among the sessions, which also came back after each restart.
+- **Tabs of the side panel in the Code view.** With a few hundred changed files the last tab dropped alone to a second line. The five tabs stay on one line now, and the buttons next to them move below together when the panel is narrow.
+- **Names of tabs and Watch PR.** A double click on the name of a tab and **Watch PR** in a chat did nothing, because they asked in a window that the app does not have. The name changes in place now, and the number of the pull request is asked in a dialog.
+- **Names of sessions under the pointer.** The buttons of a session row in the Agents sidebar squeezed its name to nothing when the pointer was over the row. The name stays readable now.
+- **New session dialog.** The dialog keeps its size and place when the mode or the agent changes, its fields stand in even columns, and the command of a custom agent stays inside its card. The offer to install an agent stands where the first message would be, and the offer to update one stands next to the fields.
+- **Cut texts.** A name, a path or a command that is cut with an ellipsis shows its whole text in a hint, under the pointer and for the keyboard, in every view.
+- **Scrollbar in the Agents toolbar.** On Windows and Linux a small vertical scrollbar stood next to **New session**. The tab strips of the Agents, Code, Browser and Audits views now scroll sideways only, with a thin bar in the colours of the app.
+- **Hints over the window buttons.** On Windows the hints of the Agents toolbar opened over the minimise, maximise and close buttons. They now open below the toolbar.
+- **New tab menu in the browser.** The menu behind **+** in the Browser view was cut off by the tab strip. It now opens in full and works from the keyboard.
 - **Agents installed on Windows are found at once.** After an install, and after **Detect again**, the app reads the `PATH` of Windows again and looks in the folders that the installers use, so Cursor Agent and the others no longer stay "not installed" until a restart. An installer that ends without leaving the program behind is reported as failed. In Windows PowerShell, a panel that starts an agent may run the agent's local launcher script.
 - **Cost on the dashboard without consent.** The cost of today and of this month, and the notices of the budgets, read the session files of an agent before you allowed reading its history. They now read only the agents you allowed, and they are worked out again after midnight. Without any consent the card on Home shows a dash instead of $0.00.
 - `check-standard.mjs` reads a centred logo block at the start of the README in one pass; a block of 160 KB that never closes took about 4 s.
@@ -137,6 +147,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Reopening a closed commit diff.** Ctrl/⌘+Shift+T in the Code view brings a closed commit diff back as the diff of that commit and file. It opened the review of changes instead.
 - **Command palette in other languages.** The palette is searched by the text it shows, so in the English interface **Hide private data while the screen is shared** is found by its English words. Before, only the Polish source text was searched.
 - **Select text in the agent panel.** The text of a chat in the agent panel can be selected with the mouse and copied, as in the Agents view.
+- **Files of a repository inside a project.** A folder that is a Git repository of its own showed one entry with no name, and opening it said that the file is gone. The file tree, quick open and the search list its real files now, and its row in the changes has a name and leads to the folder.
 
 ## [1.3.1] - 2027-01-01
 
