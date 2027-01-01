@@ -2,7 +2,8 @@
  * The review page of the code view, without the screen: the shape of one changed file with its hunks, the parser that
  * turns the text of `git diff` into those hunks, the fingerprint of a file's diff, the reviewed marks that go with it
  * and the order the "next unreviewed file" key walks in. The scopes are the uncommitted changes, the merge request
- * (everything since the base branch) and the last turn of an agent (since the snapshot taken when it started working).
+ * (everything since the base branch), the last turn of an agent (since the snapshot taken when it started working) and
+ * the range between two chosen points (compare-range.ts).
  *
  * A reviewed mark stores the fingerprint of the file's diff at the time it was set, so when the file changes again the
  * fingerprint differs and the mark counts for nothing (and is dropped the next time the page is read). The fingerprint is
@@ -12,10 +13,10 @@
 
 import { fingerprint } from './hash'
 
-export type ReviewScope = 'uncommitted' | 'merge-request' | 'turn'
+export type ReviewScope = 'uncommitted' | 'merge-request' | 'turn' | 'range'
 
 export const reviewScope = (value: unknown): ReviewScope =>
-  value === 'merge-request' || value === 'turn' ? value : 'uncommitted'
+  value === 'merge-request' || value === 'turn' || value === 'range' ? value : 'uncommitted'
 
 export type ReviewKind = 'added' | 'modified' | 'deleted' | 'renamed'
 

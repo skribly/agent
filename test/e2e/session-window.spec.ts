@@ -2,7 +2,8 @@
  * End-to-end check of a session in its own window (npm run build, then npm run test:e2e -- session-window). A shell
  * session of a small repository opens in a second window: the main window stops drawing its terminal and says where it
  * is, the new window runs a command, lists the changed file and shows its diff, has no axe violation, and closing it
- * brings the terminal back with its output.
+ * brings the terminal back with its output. The text of a terminal keeps a distance from the edges of its panel, and
+ * the shell is told the size that is left inside.
  */
 import { AxeBuilder } from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
@@ -76,4 +77,36 @@ test('opens a session in its own window and brings it back', async () => {
   await own.getByRole('button', { name: 'Move back to the main window' }).click()
   await closed
   await expect(page.locator('.xterm-rows')).toContainText('from-42-window')
+})
+
+test('keeps the text of a terminal away from the edges of its panel', async () => {
+  const { page } = run
+  const room = () =>
+    page
+      .locator('.term-host')
+      .first()
+      .evaluate((host) => {
+        const outer = host.getBoundingClientRect()
+        const inner = (host.querySelector('.xterm-screen') ?? host).getBoundingClientRect()
+        const rows = host.querySelectorAll('.xterm-rows > div').length
+        return {
+          left: inner.left - outer.left,
+          top: inner.top - outer.top,
+          right: outer.right - inner.right,
+          bottom: outer.bottom - inner.bottom,
+          rows,
+          line: inner.height / rows
+        }
+      })
+  await expect.poll(async () => (await room()).right).toBeGreaterThanOrEqual(16)
+  const found = await room()
+  expect(found.left).toBe(16)
+  expect(found.top).toBe(12)
+  expect(found.bottom).toBeGreaterThanOrEqual(12)
+  expect(found.bottom).toBeLessThan(12 + found.line + 1)
+
+  await page.locator('.xterm').first().click()
+  await page.keyboard.type('stty size | tr " " x')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.xterm-rows').first()).toContainText(new RegExp(`(^|\\D)${found.rows}x\\d+`))
 })

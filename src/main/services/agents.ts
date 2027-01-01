@@ -27,11 +27,15 @@ interface AgentSpec {
   headlessArgs: (prompt: string, allowEdits: boolean, sessionId?: string, mode?: PermissionMode) => string[]
   json: boolean
   resumeArgs?: (id: string) => string[]
+  sessionArgs?: (id: string) => string[]
   modelArgs?: (model: string) => string[]
   modelCommand?: 'argument' | 'picker'
   effortArgs?: (level: string) => string[]
   remoteArgs?: string[]
+  stopKey?: string
 }
+
+const CTRL_C = '\u0003'
 
 export const AGENTS: AgentSpec[] = [
   {
@@ -46,6 +50,7 @@ export const AGENTS: AgentSpec[] = [
     docs: 'https://docs.claude.com/en/docs/claude-code/overview',
     interactive: (p) => (p ? [p] : []),
     resumeArgs: (id) => ['--resume', id],
+    sessionArgs: (id) => ['--session-id', id],
     modelArgs: (m) => ['--model', m],
     modelCommand: 'argument',
     effortArgs: (level) => ['--effort', level],
@@ -86,6 +91,7 @@ export const AGENTS: AgentSpec[] = [
     vendor: 'Anysphere',
     command: 'cursor-agent',
     color: '#7C8CF8',
+    stopKey: CTRL_C,
     headless: true,
     json: true,
     install: 'curl https://cursor.com/install -fsS | bash',
@@ -154,6 +160,7 @@ export const AGENTS: AgentSpec[] = [
     vendor: 'Aider',
     command: 'aider',
     color: '#14B8A6',
+    stopKey: CTRL_C,
     headless: true,
     json: false,
     install: 'python -m pip install aider-install && aider-install',
@@ -211,6 +218,7 @@ export const AGENTS: AgentSpec[] = [
     vendor: 'Block',
     command: 'goose',
     color: '#A3A3A3',
+    stopKey: CTRL_C,
     headless: true,
     json: false,
     install: 'curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh | bash',
@@ -321,6 +329,7 @@ async function describeAgent(spec: (typeof AGENTS)[number]): Promise<AgentInfo> 
     headlessArgs: _h,
     json: _j,
     resumeArgs: _r,
+    sessionArgs: _s,
     modelArgs: _m,
     modelCommand: _c,
     effortArgs: _e,

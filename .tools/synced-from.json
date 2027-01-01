@@ -9,6 +9,7 @@
     ".tools/check-build.mjs",
     ".tools/check-wording.mjs",
     ".tools/check-schema-isolation.mjs",
+    ".tools/check-role-switch.mjs",
     ".tools/check-branch-flow.mjs",
     ".tools/check-push-terms.mjs",
     ".tools/gitleaks.toml",

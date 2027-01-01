@@ -5,8 +5,11 @@
  * gets the stream and the last output, with the sizes it was printed at, when it reconnects. detect.ts finds the pane state (working, waiting for a
  * decision, done, ready) from a hidden copy of the screen. A foreground agent started through node or Python is found by
  * its command line and then by the banner on screen (for 30 s); another program such as vim, ssh or npm run keeps the
- * pane's agent and drops it from a shell. Native session files appear only after the first message, so they are
- * checked again after a turn (at most every 10 s). The agent start command is typed into the shell, by name from PATH
+ * pane's agent and drops it from a shell. A new Claude Code pane gets the id of its conversation at the start
+ * (sessionArgs), and the id counts as its session once the file of that conversation is there, because one in which
+ * nothing was said cannot be resumed. Only where no id was given (Codex, an agent started by hand) or the conversation
+ * was left with /clear is the session looked for among the new files of the folder, after a turn (at most every 10 s),
+ * and only when the person pressed Enter after the last line of the known conversation. The agent start command is typed into the shell, by name from PATH
  * to keep shell aliases, or by full path. Remote panes use ssh, enter the folder and start a login shell. Echo of what
  * the user just typed is not work. Showing a pane to the person turns done into ready. Panes are saved on change and
  * restored after a start with the same ids: agents with a native session resume, the rest come back as a shell with a
@@ -99,7 +102,7 @@ import {
   type HookMark,
   type Verdict
 } from './detect'
-import { DISCOVERABLE, findSession } from './native-sessions'
+import { DISCOVERABLE, findSession, sessionFile } from './native-sessions'
 import { getProject } from './projects'
 import { getSettings } from './settings'
 import { trackerEnv } from './trackers/env'
@@ -132,6 +135,8 @@ interface Session {
   identifyUntil: number
   agentSince: number
   lastDiscovery: number
+  conversation?: string
+  lastEnter: number
   timers: NodeJS.Timeout[]
 }
 
@@ -216,7 +221,7 @@ function setStatus(s: Session, status: TerminalStatus): void {
     emit('term:attention', { id: s.info.id, status })
     notify(s, status, worked)
   }
-  if (status === 'done' || status === 'idle' || status === 'blocked') maybeDiscover(s)
+  if (status === 'done' || status === 'idle' || status === 'blocked') maybeDiscover(s, previous === 'working')
 }
 
 function evaluate(s: Session, now: number): void {
@@ -262,6 +267,7 @@ function evaluate(s: Session, now: number): void {
   if (limitChanged) s.info.limit = limit && { ...limit, until: resetTime(limit, now) }
   const before = s.info.status
   setStatus(s, next.status)
+  if (next.status === 'working' && unwritten(s) && now - s.lastDiscovery >= 3000) discover(s)
   if ((approvalChanged || limitChanged) && s.info.status === before) publish(s)
 }
 
@@ -382,20 +388,38 @@ function noteTask(info: TerminalInfo, opts?: Pick<TerminalCreate, 'model' | 'eff
     })
 }
 
-function discover(s: Session): void {
+const givenConversation = (s: Session): string | undefined =>
+  s.info.agent && s.info.agent === s.info.kind ? s.conversation : undefined
+const unwritten = (s: Session): boolean => !s.info.agentSession && Boolean(givenConversation(s))
+
+function writtenSince(file: string, at: number): boolean {
+  try {
+    return fs.statSync(file).mtimeMs >= at
+  } catch {
+    return false
+  }
+}
+
+function discover(s: Session, turnEnded = false): void {
   const agent = s.info.agent
   if (!agent || !DISCOVERABLE.includes(agent) || s.info.machine || !sessions.has(s.info.id)) return
   s.lastDiscovery = Date.now()
-  const taken = new Set(
-    [...sessions.values()].flatMap((o) => (o !== s && o.info.agentSession ? [o.info.agentSession] : []))
-  )
-  const found = findSession(agent, s.info.cwd, s.agentSince, taken)
-  if (found && found !== s.info.agentSession) {
-    s.info.agentSession = found
-    noteTask(s.info)
-    publish(s)
-    persistSoon()
-  }
+  const known = s.info.agentSession ?? givenConversation(s)
+  const file = known && sessionFile(agent, s.info.cwd, known)
+  if (known && file && !s.info.agentSession) return learnConversation(s, known)
+  if (file && writtenSince(file, s.lastEnter)) return
+  if (unwritten(s) && !(turnEnded && s.lastEnter)) return
+  const others = [...sessions.values()].filter((o) => o !== s)
+  const taken = new Set(others.flatMap((o) => [o.info.agentSession, o.conversation].filter((id) => id !== undefined)))
+  const found = findSession(agent, s.info.cwd, s.agentSince, taken, known ? 'last' : 'first')
+  if (found && found !== s.info.agentSession) learnConversation(s, found)
+}
+
+function learnConversation(s: Session, id: string): void {
+  s.info.agentSession = id
+  noteTask(s.info)
+  publish(s)
+  persistSoon()
 }
 
 function scheduleDiscovery(s: Session): void {
@@ -405,11 +429,11 @@ function scheduleDiscovery(s: Session): void {
   for (const sec of [4, 10, 20, 40, 60]) s.timers.push(setTimeout(() => discover(s), sec * 1000))
 }
 
-function maybeDiscover(s: Session): void {
+function maybeDiscover(s: Session, turnEnded: boolean): void {
   if (!s.info.agent || !DISCOVERABLE.includes(s.info.agent)) return
-  if (Date.now() - s.lastDiscovery < 10_000) return
-  if (s.info.agentSession && Date.now() - s.agentSince > 30 * 60_000) return
-  discover(s)
+  if (!unwritten(s) && Date.now() - s.lastDiscovery < 10_000) return
+  if (s.info.agent !== 'claude' && s.info.agentSession && Date.now() - s.agentSince > 30 * 60_000) return
+  discover(s, turnEnded)
 }
 
 function checkName(name: string, selfId?: string): void {
@@ -478,8 +502,19 @@ function whenReady(s: Session, maxMs: number, fn: () => void): void {
   setTimeout(tick, 150)
 }
 
+function conversationArgs(builtin: AgentId | undefined, args: string[]): { id?: string; args: string[] } {
+  const flags = builtin && agentSpec(builtin).sessionArgs
+  if (!flags) return { args }
+  const at = args.indexOf(flags('')[0])
+  if (at >= 0) return { id: args[at + 1], args }
+  const id = randomUUID()
+  return { id, args: [...args, ...flags(id)] }
+}
+
 interface Extra {
   restored?: boolean
+  session?: string
+  conversation?: string
   attach?: boolean
   hint?: string
   args?: string[]
@@ -548,9 +583,12 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
   const wsl = !machine && isWin ? wslFor(opts) : undefined
   const here = builtin && !machine && !wsl && !extra.attach && !extra.args
   const mcp = here ? sessionMcpFor(builtin, opts.cwd) : NO_SESSION_MCP
+  const ownArgs = extra.args ?? mcp.args
+  const fresh = !machine && !wsl && !extra.attach && !opts.resume
+  const started = fresh ? conversationArgs(builtin, ownArgs) : { id: extra.conversation, args: ownArgs }
   const launched = extra.attach
     ? { typePrompt: false }
-    : launchLine(opts, Boolean(machine) || Boolean(wsl), extra.args ?? mcp.args, extra.program)
+    : launchLine(opts, Boolean(machine) || Boolean(wsl), started.args, extra.program)
   const launch = launched.line && extra.exitAfter ? { ...launched, line: `${launched.line}; exit` } : launched
   const info: TerminalInfo = {
     id,
@@ -563,7 +601,7 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     startedAt: new Date().toISOString(),
     seen: false,
     agent: builtin,
-    agentSession: opts.resume,
+    agentSession: opts.resume ?? extra.session,
     name,
     worktree: opts.worktree,
     machine: machine?.id,
@@ -636,6 +674,8 @@ export async function createTerminal(input: TerminalCreate, extra: Extra = {}): 
     identifyUntil: 0,
     agentSince: now,
     lastDiscovery: 0,
+    conversation: started.id,
+    lastEnter: 0,
     timers: []
   }
   sessions.set(id, session)
@@ -709,6 +749,7 @@ function get(id: string): Session {
 export function writeTerminal(id: string, data: string): void {
   const s = get(id)
   s.lastInput = Date.now()
+  if (data.includes('\r')) s.lastEnter = s.lastInput
   s.pty.write(data)
 }
 
@@ -724,6 +765,7 @@ export function armLimitResume(id: string, armed: boolean): void {
 export function sendText(id: string, text: string): void {
   const s = get(id)
   s.lastInput = Date.now()
+  s.lastEnter = s.lastInput
   s.pty.write(`\x1b[200~${text}\x1b[201~`)
   setTimeout(() => {
     if (sessions.has(id)) s.pty.write('\r')
@@ -902,6 +944,7 @@ interface SavedSession {
   name?: string
   agent?: AgentId
   agentSession?: string
+  conversation?: string
   worktree?: string
   machine?: string
 }
@@ -925,7 +968,7 @@ function persistNow(): void {
   clearTimeout(persistTimer)
   const list: SavedSession[] = [...sessions.values()]
     .filter((s) => !s.info.hidden && !s.brief)
-    .map(({ info: i }) => ({
+    .map(({ info: i, conversation }) => ({
       id: i.id,
       kind: i.kind,
       cwd: i.cwd,
@@ -935,6 +978,7 @@ function persistNow(): void {
       name: i.name,
       agent: i.agent,
       agentSession: i.agentSession,
+      conversation: i.agentSession ? undefined : conversation,
       worktree: i.worktree,
       machine: i.machine
     }))
@@ -979,7 +1023,12 @@ export async function restoreSessions(): Promise<number> {
             worktree: s.worktree,
             id: s.id
           },
-          { restored: true, attach: true }
+          {
+            restored: true,
+            attach: true,
+            session: s.kind === s.agent ? s.agentSession : undefined,
+            conversation: s.conversation
+          }
         )
         count++
         return
@@ -988,8 +1037,10 @@ export async function restoreSessions(): Promise<number> {
       const cwd = s.cwd
       const agentKind: SessionKind | undefined = s.kind !== 'shell' ? s.kind : s.agent
       const builtin = agentKind ? builtinAgent(agentKind) : undefined
+      const begun = builtin && s.conversation && sessionFile(builtin, cwd, s.conversation) ? s.conversation : undefined
+      const conversation = s.agentSession ?? begun
       const canResume = Boolean(
-        s.agentSession &&
+        conversation &&
         agentKind &&
         !machine &&
         (builtin ? agentSpec(builtin).resumeArgs : customAgent(agentKind)?.resumeArgs?.length)
@@ -1006,10 +1057,10 @@ export async function restoreSessions(): Promise<number> {
       if (canResume && agentKind) {
         const label = builtin ? agentSpec(builtin).name : customAgent(agentKind)?.name || agentKind
         await createTerminal(
-          { ...base, kind: agentKind, resume: s.agentSession },
+          { ...base, kind: agentKind, resume: conversation },
           {
             restored: true,
-            hint: `Skribly: wznawiam sesję ${label} po restarcie aplikacji (${(s.agentSession ?? '').slice(0, 8)}…).`
+            hint: `Skribly: wznawiam sesję ${label} po restarcie aplikacji (${(conversation ?? '').slice(0, 8)}…).`
           }
         )
       } else {

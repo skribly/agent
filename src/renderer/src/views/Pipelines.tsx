@@ -4,7 +4,8 @@
  * wait for an answer, or be withdrawn; waiting questions are listed in one place. A step or the whole pipeline can name
  * a concurrency pool so only a few of that kind of work run at once. A run can carry tags and a subject (a task, a pull
  * request or a session) so it can be found from them. A schedule can start an agent, a pipeline or a task stage at a
- * set time, or when a new issue or pull request appears, only while the app is open.
+ * set time, or when a new issue or pull request appears, only while the app is open. Steps that change the same files
+ * are named before a run (ParallelWriters) and, while they work, marked with the warning the sessions have.
  */
 
 import {
@@ -39,6 +40,7 @@ import {
 } from 'lucide-react'
 import { parseQuestion, type WaitingPipelineQuestion } from '@shared/pipeline-questions'
 import { groupByLabel, matchesLabel, pipelineItemKey } from '@shared/labels'
+import { pipelineWorkId } from '@shared/pipeline-writers'
 import { filterRuns, parseSubject, parseTags, subjectLabel, type RunSubjectKind } from '@shared/run-links'
 import type { AppSchedule, ScheduleActionKind, ScheduleTriggerKind } from '@shared/app-schedule'
 import { scheduleExamples, type ScheduleExample } from '@shared/schedule-examples'
@@ -82,8 +84,11 @@ import {
   setStepRect,
   type Rect
 } from '@shared/pipeline-layout'
+import { PipelineCostNotice, RunUsage } from '../components/CostNotice'
 import { AgentAvatar, AGENT_NAMES, Choice, Empty, Markdown, Modal, Spinner } from '../components/ui'
 import { api, on } from '../lib/api'
+import { ParallelWriters } from '../components/ParallelWriters'
+import { SessionWarningBar, SessionWarningMark } from '../components/SessionWarnings'
 import { ago } from '../lib/format'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
@@ -96,6 +101,7 @@ const NO_SUBJECT = 'none'
 type StepData = {
   step: PipelineStep
   status?: StepStatus
+  workId?: string
   selected: boolean
   onResized?: (id: string, rect: Rect) => void
 }
@@ -110,7 +116,7 @@ const STATUS_ICON: Record<StepStatus, React.ReactNode> = {
 }
 
 function StepNode({ data, selected: picked }: NodeProps<Node<StepData>>) {
-  const { step, status, selected } = data
+  const { step, status, workId, selected } = data
   const [open, setOpen] = useState(false)
   return (
     <div
@@ -136,6 +142,7 @@ function StepNode({ data, selected: picked }: NodeProps<Node<StepData>>) {
             {AGENT_NAMES[step.agent]} · {step.allowEdits ? 'zmienia pliki' : 'tylko czyta'}
           </div>
         </div>
+        {workId && <SessionWarningMark id={workId} />}
         {status && STATUS_ICON[status]}
       </div>
       <div className="step-body">{step.prompt}</div>
@@ -161,6 +168,8 @@ const FLOW_LABELS = {
 const statusOf = (run: PipelineRun | undefined, id: string): StepStatus | undefined =>
   run?.steps.find((r) => r.stepId === id)?.status
 
+const workOf = (run: PipelineRun | undefined, id: string): string | undefined => run && pipelineWorkId(run.id, id)
+
 function buildNodes(
   p: Pipeline,
   run: PipelineRun | undefined,
@@ -182,7 +191,13 @@ function buildNodes(
       selected: old?.selected,
       ariaLabel: `${step.role} (${AGENT_NAMES[step.agent]})`,
       domAttributes: { 'aria-describedby': 'flow-keys-hint' },
-      data: { step, status: statusOf(run, step.id), selected: selected === step.id, onResized }
+      data: {
+        step,
+        status: statusOf(run, step.id),
+        workId: workOf(run, step.id),
+        selected: selected === step.id,
+        onResized
+      }
     }
   })
 }
@@ -265,6 +280,7 @@ function Editor({ value, onClose, onSave }: { value: Pipeline; onClose: () => vo
         Kroki z tym samym numerem etapu pracują równolegle. Każdy krok dostaje cel, wyniki wcześniejszych etapów (plik
         handoff.md) i swoje polecenie.
       </p>
+      <ParallelWriters steps={p.steps} onOrder={(steps) => setP({ ...p, steps })} />
       {p.steps.map((s, i) => (
         <div key={s.id} className="card flat col">
           <div className="row wrap">
@@ -677,6 +693,18 @@ export default function Pipelines() {
     })
   }, [refreshWaiting])
 
+  const focusWork = useApp((s) => s.focusPipelineWork)
+  useEffect(() => {
+    const target = focusWork && runs.find((r) => r.id === focusWork.runId)
+    if (!target) return
+    setActive(target.pipelineId)
+    setRunId(target.id)
+    setStep(focusWork.stepId)
+    useApp.getState().set({ focusPipelineWork: undefined })
+    const node = `.react-flow__node[data-id="${CSS.escape(focusWork.stepId)}"]`
+    setTimeout(() => document.querySelector<HTMLElement>(node)?.focus(), 200)
+  }, [focusWork, runs])
+
   const pipeline = list.find((p) => p.id === active)
   const run = runs.find((r) => r.id === runId) || runs.find((r) => r.pipelineId === active && r.status === 'running')
   const shownRun = pipeline && run?.pipelineId === pipeline.id ? run : undefined
@@ -746,7 +774,10 @@ export default function Pipelines() {
   }
   useEffect(() => {
     setNodes((prev) =>
-      prev.map((n) => ({ ...n, data: { ...n.data, status: statusOf(shownRun, n.id), selected: step === n.id } }))
+      prev.map((n) => ({
+        ...n,
+        data: { ...n.data, status: statusOf(shownRun, n.id), workId: workOf(shownRun, n.id), selected: step === n.id }
+      }))
     )
   }, [shownRun, step])
   const onNodesChange = useCallback(
@@ -1037,7 +1068,6 @@ export default function Pipelines() {
               >
                 <div className="col grow" style={{ gap: 6 }}>
                   <Input
-                    className="grow"
                     placeholder="Cel, np. „Dodaj eksport raportu do CSV z filtrami jak w widoku tabeli”"
                     value={goal}
                     onChange={(e) => setGoal(e.target.value)}
@@ -1077,6 +1107,7 @@ export default function Pipelines() {
                       aria-label="Tagi uruchomienia"
                     />
                   </div>
+                  <PipelineCostNotice pipeline={pipeline} pipelines={list} runs={runs} />
                 </div>
                 {run?.status === 'paused' && run.pipelineId === pipeline.id && (
                   <Tooltip content="Kroki zakończone zostają, przerwane i nieudane uruchomią się od nowa.">
@@ -1146,6 +1177,11 @@ export default function Pipelines() {
                   (Ustawienia → Agenci).
                 </div>
               )}
+              <ParallelWriters
+                key={pipeline.id}
+                steps={pipeline.steps}
+                onOrder={(steps) => commit({ ...pipeline, steps })}
+              />
               <div className="flow" role="presentation" onKeyDown={onFlowKeyDown}>
                 <p id="flow-keys-hint" className="sr-only">
                   Strzałki przesuwają krok o jedną kratkę, Shift ze strzałkami zmienia jego rozmiar, Enter pokazuje
@@ -1199,6 +1235,7 @@ export default function Pipelines() {
                       <AgentAvatar id={s.agent} /> <h3 className="grow">{s.role}</h3>{' '}
                       {stepRun && STATUS_ICON[stepRun.status]}
                     </div>
+                    {shownRun && <SessionWarningBar id={pipelineWorkId(shownRun.id, s.id)} />}
                     <div className="small muted">
                       Etap {s.stage} · {AGENT_NAMES[s.agent]} · {s.allowEdits ? 'może zmieniać pliki' : 'tylko odczyt'}
                     </div>
@@ -1231,6 +1268,7 @@ export default function Pipelines() {
                 {run.subject ? ` · ${subjectLabel(run.subject)}` : ''}
                 {run.tags?.length ? ` · ${run.tags.join(', ')}` : ''}
               </div>
+              <RunUsage run={run} />
               {run.steps.map((s) => {
                 const def = pipeline?.steps.find((x) => x.id === s.stepId)
                 return (
@@ -1241,6 +1279,7 @@ export default function Pipelines() {
                     onClick={() => setStep(s.stepId)}
                   >
                     {STATUS_ICON[s.status]} <span className="grow ellipsis">{def?.role || s.stepId}</span>
+                    <SessionWarningMark id={pipelineWorkId(run.id, s.stepId)} />
                     {def && <AgentAvatar id={def.agent} size={16} />}
                   </button>
                 )

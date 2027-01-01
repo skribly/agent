@@ -158,18 +158,22 @@ export function IssuesPanel({ projectId }: { projectId: string }) {
 
   return (
     <div className="issues-panel">
-      <div className="pane-head" style={{ minHeight: 30, border: 0 }}>
-        <span className="grow">Zgłoszenia</span>
+      <div className="pane-head" style={{ minHeight: 30, border: 0, flexWrap: 'wrap' }}>
+        <span className="grow" style={{ minWidth: 'max-content' }}>
+          Zgłoszenia
+        </span>
         {busy || (authenticated && !issues && !error) ? <Spinner /> : null}
-        <Button size="sm" variant={state === 'open' ? 'primary' : 'outline'} onPress={() => setState('open')}>
-          Otwarte
-        </Button>
-        <Button size="sm" variant={state === 'closed' ? 'primary' : 'outline'} onPress={() => setState('closed')}>
-          Zamknięte
-        </Button>
-        <Button size="sm" variant={state === 'all' ? 'primary' : 'outline'} onPress={() => setState('all')}>
-          Wszystkie
-        </Button>
+        <div className="row">
+          <Button size="sm" variant={state === 'open' ? 'primary' : 'outline'} onPress={() => setState('open')}>
+            Otwarte
+          </Button>
+          <Button size="sm" variant={state === 'closed' ? 'primary' : 'outline'} onPress={() => setState('closed')}>
+            Zamknięte
+          </Button>
+          <Button size="sm" variant={state === 'all' ? 'primary' : 'outline'} onPress={() => setState('all')}>
+            Wszystkie
+          </Button>
+        </div>
       </div>
       {error ? (
         <div className="muted small" style={{ padding: '4px 12px', color: 'var(--danger)' }}>

@@ -5,7 +5,8 @@
  * improve step use it. Agents with JSON output (Claude, Codex, Cursor) give events (text, tools, the session id to continue
  * with), the others plain text. A line of plain text that happens to be valid JSON ("null", "42") stays text. Agent formats
  * differ and change, so lines are read defensively. Codex sends a command twice (item.started and item.completed), shown
- * once, at the start. Tracker accounts from the settings are offered to the agent's skills, preferring the one assigned to
+ * once, at the start. What a run used is read from its last line: Claude Code names its models there, Codex does not, so
+ * its tokens have no price. Tracker accounts from the settings are offered to the agent's skills, preferring the one assigned to
  * the project the agent works in. A TodoWrite payload is kept whole so the session bar can read the agent's task list. A
  * subagent call carries its task and kind, and every tool result gives a tool-end event, so the bar can list subagents.
  * The caller can give a function that hides secrets; it runs before a detail, a title or an error is shortened, so a value
@@ -16,22 +17,25 @@
  * input instead (stdinPromptArgs), so a multi-line prompt also works with a batch file that is not such a shim.
  * Quitting the app ends a run (children.ts), and such a run never settles: a half answer must not be saved as the result
  * of a pipeline step, so the run stays open on disk and the next start marks it as interrupted. When the folder of a run
- * is gone, the system blames the agent's program, so the error is replaced with one that names the folder.
+ * is gone, the system blames the agent's program, so the error is replaced with one that names the folder. A run with a
+ * watchId also tells the watch over sessions (work-feed.ts) when it starts and ends and hands it the lines of the stream.
  */
 import { spawn } from 'node:child_process'
 import type { PermissionMode } from '@shared/permission-mode'
 import { agentAllowed, capPermissionMode } from '@shared/agent-policy'
 import { allowsEdits, resolvePermissionMode } from '@shared/permission-mode'
 import { effectivePolicy } from './agent-policy'
-import type { AgentId, ChatEvent } from '@shared/types'
+import type { AgentId, ChatEvent, UsageRow } from '@shared/types'
 import { TODO_TOOL_NAMES } from '@shared/agent-todos'
 import { isSubagentTool, subagentCall } from '@shared/subagents'
 import fs from 'node:fs'
 import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
+import { claimSession } from './native-sessions'
 import { listProjects } from './projects'
 import { sessionMcpFor } from './session-mcp'
 import { trackerEnv } from './trackers/env'
+import { workFeed } from './work-feed'
 import { isQuitting, startChild } from '../children'
 import { runsThroughCmd, windowsCommand } from '../env'
 import { stdinPromptArgs } from '@shared/win-cmd'
@@ -62,6 +66,8 @@ export interface HeadlessOptions {
   signal?: AbortSignal
   env?: Record<string, string>
   hide?: (text: string) => string
+  watchId?: string
+  watchTitle?: string
 }
 
 export function withOptions(
@@ -121,6 +127,14 @@ interface StreamItem {
   changes?: Array<{ path: string }>
 }
 
+interface ModelUse {
+  contextWindow?: number
+  inputTokens?: number
+  outputTokens?: number
+  cacheReadInputTokens?: number
+  cacheCreationInputTokens?: number
+}
+
 interface StreamLine {
   type?: string
   subtype?: string
@@ -130,11 +144,44 @@ interface StreamLine {
   plugins?: unknown
   message?: { content?: StreamBlock[] } | string
   tool_call?: Record<string, { args?: { path?: string; command?: string } } | undefined>
-  usage?: { input_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number }
-  modelUsage?: Record<string, { contextWindow?: number } | undefined>
+  usage?: {
+    input_tokens?: number
+    output_tokens?: number
+    cached_input_tokens?: number
+    cache_read_input_tokens?: number
+    cache_creation_input_tokens?: number
+  }
+  modelUsage?: Record<string, ModelUse | undefined>
   total_cost_usd?: number
   item?: StreamItem
   msg?: StreamItem
+}
+
+const amount = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0
+
+const modelRows = (use: StreamLine['modelUsage']): UsageRow[] =>
+  Object.entries(use ?? {})
+    .map(([model, m]) => ({
+      agent: 'claude' as const,
+      model,
+      input: amount(m?.inputTokens),
+      output: amount(m?.outputTokens),
+      cacheWrite: amount(m?.cacheCreationInputTokens),
+      cacheRead: amount(m?.cacheReadInputTokens)
+    }))
+    .filter((row) => row.input + row.output + row.cacheWrite + row.cacheRead > 0)
+
+function codexRow(usage: NonNullable<StreamLine['usage']>): UsageRow {
+  const cacheRead = Math.min(amount(usage.cached_input_tokens), amount(usage.input_tokens))
+  return {
+    agent: 'codex',
+    model: '',
+    input: amount(usage.input_tokens) - cacheRead,
+    output: amount(usage.output_tokens),
+    cacheWrite: 0,
+    cacheRead
+  }
 }
 
 export function parseLine(line: string, hide: Hide = same): ChatEvent[] {
@@ -192,16 +239,19 @@ export function parseLine(line: string, hide: Hide = same): ChatEvent[] {
     const tokens =
       (usage.input_tokens || 0) + (usage.cache_read_input_tokens || 0) + (usage.cache_creation_input_tokens || 0)
     const window = Object.values(obj.modelUsage || {})[0]?.contextWindow
+    const rows = modelRows(obj.modelUsage)
     return [
       {
         t: 'done',
         sessionId: obj.session_id,
         cost: obj.total_cost_usd,
         tokens: tokens || undefined,
-        contextWindow: window
+        contextWindow: window,
+        ...(rows.length ? { usage: rows } : {})
       }
     ]
   }
+  if (obj.type === 'turn.completed') return obj.usage ? [{ t: 'done', usage: [codexRow(obj.usage)] }] : []
   if (obj.type === 'thread.started') return []
   const item = obj.item || obj.msg
   if (item) {
@@ -254,6 +304,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     else child.stdin.end()
     let text = ''
     let sessionId = opts.sessionId
+    let claimed = false
     let summary: Extract<ChatEvent, { t: 'done' }> = { t: 'done' }
     let pending = ''
     let stderr = ''
@@ -281,6 +332,10 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       const lines = pending.split('\n')
       pending = lines.pop() || ''
       for (const line of lines) {
+        if (opts.watchId) workFeed.emit('line', opts.watchId, hide(line))
+        const own = claimed ? undefined : /"(?:session_id|thread_id)"\s*:\s*"([^"]+)"/.exec(line)
+        if (own) claimSession(own[1])
+        claimed ||= Boolean(own)
         const thread = /"thread_id"\s*:\s*"([^"]+)"/.exec(line)
         if (thread) sessionId = thread[1]
         handle(parseLine(line, hide))
@@ -295,7 +350,11 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     })
     child.once('spawn', () => {
       countRun(opts.agent, 1)
-      child.once('close', () => countRun(opts.agent, -1))
+      if (opts.watchId) workFeed.emit('start', opts.watchId, opts.cwd, opts.watchTitle)
+      child.once('close', () => {
+        countRun(opts.agent, -1)
+        if (opts.watchId) workFeed.emit('end', opts.watchId)
+      })
     })
     child.on('close', (code) => {
       clearTimeout(timer)

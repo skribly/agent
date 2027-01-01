@@ -16,6 +16,7 @@ import {
   Folder,
   GitBranch,
   GitCommitHorizontal,
+  GitCompareArrows,
   GitPullRequest,
   History,
   RefreshCw,
@@ -32,6 +33,7 @@ import { PullRequestsPanel } from '../components/code/PullRequestsPanel'
 import { Confirm, type ConfirmSpec } from '../components/code/Confirm'
 import { EditorArea, saveFileTab } from '../components/code/EditorArea'
 import { FileTree, type TreeMenuItem } from '../components/code/FileTree'
+import { commitPoint, NOW } from '@shared/compare-range'
 import { absolutePath } from '@shared/file-paths'
 import { flattenTree } from '../components/code/fuzzy'
 import { disposeModel, getEditor } from '../components/code/models'
@@ -465,6 +467,18 @@ export default function Code() {
                   </div>
                   <div className="small muted">
                     Rodzice: {selectedCommit.parents.map((p) => p.slice(0, 8)).join(', ') || '—'}
+                  </div>
+                  <div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => {
+                        useCode.getState().reviewIn('range', { from: commitPoint(selectedCommit.hash), to: NOW })
+                        useCode.getState().openReview()
+                      }}
+                    >
+                      <GitCompareArrows /> Porównaj z innym punktem
+                    </Button>
                   </div>
                   {projectId && <CommitFiles projectId={projectId} hash={selectedCommit.hash} />}
                 </div>

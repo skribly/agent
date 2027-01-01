@@ -213,10 +213,29 @@ seems wrong.
 | Badge on the **Agents** icon      | the number of sessions that wait for you, as in the attention inbox (or, when nothing is waiting, the number working)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Dock icon (macOS, Linux) and tray | the same number; on macOS it is also shown next to the tray icon, and the tray tooltip says it in words                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | Screen reader                     | a polite announcement ("Waiting for you: 2") whenever that number changes; no sound is played                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Status bar                        | "N working · M waiting"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Status bar                        | "N working · M waiting", today's cost once it is known, and a note when the daily budget is near or passed; press it for [the work of the day](#the-work-of-the-day)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | In-app message                    | an agent in a pane you can't see (another view, workspace, tab, or another pane maximized) asks for a decision ("… is waiting for your decision.") or has finished its turn ("… finished its turn.")                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | System notification               | an agent asks for a decision ("<session> is waiting for a decision") or finished a turn after at least 15 s of work ("<session> is done"), and you can't see it: the window is in the background, or the session's pane is not on screen. Silent unless you switch the sound on; none for a muted agent or project; several within four seconds fold into one ("N sessions are waiting for you") that opens the inbox. Clicking one session's notification shows the window and the pane. When Skribly could read the question, the notification also carries it and the command, and on macOS it has buttons that answer it (see [Answer an approval](#answer-an-approval-from-the-pane-or-the-notification)). On macOS the Dock icon also bounces. Plain shells don't notify. |
 | `skribly notify`                  | an agent or script can send a notification itself ([CLI and MCP](../reference/cli-and-mcp.md))                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+
+### The work of the day
+
+The counts in the status bar are a button. It opens **Agents' work today**: how many agents work now and how many wait
+for you, the sessions, finished turns and turns that ended with an error since midnight, the pipeline steps that ask a
+question (press one to open Pipelines), the tokens and the [estimated cost](usage-cost.md) of the day, and the daily
+budget. It counts panes, chats and pipelines; a plain shell is left out. A turn shorter than six seconds is
+counted only when the agent itself says it is done, because a redrawn screen looks the same.
+
+While an agent works, the panel has **Stop every agent**; the command palette has it too. The app first asks and lists
+the agents that work now, panes and chats together. Each one then gets the key its program stops on (Esc or Ctrl+C), a
+session over ACP gets a cancelled turn, and a chat the same as its Stop button. The sessions stay open and the files stay
+as they are at that moment. Messages that waited in the queue of a chat or of an ACP session are not sent. An agent that
+waits for your decision is left alone, because it does nothing until you answer, and so are pipelines: the question says
+when one still runs and leads to it.
+
+The counts survive a restart (`harness-day.json` in the app's data folder keeps session ids and numbers, no text) and
+start again at midnight. Tokens and cost need the consent to read the session files (Settings → Privacy and network);
+until then the panel says so and shows no amount. Nothing is read while the window is hidden.
 
 ### Agents that keep running through a restart
 
@@ -283,6 +302,9 @@ The buttons beside a session in the Agents view and its overview offer three way
   When the session works in a linked worktree and the project trusts a `settle` command from `.skribly/actions.json`,
   settling runs it there (see [checked-in setup and settle](tasks-and-trackers.md#checked-in-setup-and-settle)).
 
+A session in which nothing happened for a few days and that was not snoozed stands in a list of its own at the bottom of
+the inbox: see [a session you left](session-tools.md#be-reminded-about-a-session-you-left).
+
 Unpinning, settling and snoozing can be taken back with **Undo** for a few seconds, and a session you are done with can
 move to the [archive](session-tools.md#archive-a-session), out of the sidebar and the search, until you restore it.
 
@@ -333,6 +355,11 @@ the window but may not move to that item.
   | OpenCode, Crush, Kimi CLI                   | `--session <id>`                              |
   | Goose                                       | `goose session --resume --session-id <id>`    |
   | custom agent                                | resume arguments from its definition (`{id}`) |
+
+  A new Claude Code session is started with the ID of its conversation (`--session-id`), so two sessions in one folder
+  never resume each other's. The ID counts once something was said: an empty conversation cannot be resumed, and its pane
+  comes back as a shell. After `/clear`, and for Codex, which has no such option, the app finds the new conversation by
+  its file when a turn ends.
 
 - Other panes (shells, agents without a session, Amp, SSH sessions) start as a fresh shell in the same directory with
   a hint showing which command will start the agent again.

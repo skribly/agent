@@ -1,73 +1,74 @@
 /*
- * Computes comparison specs between any two chosen git commits or any two
- * session turns, including changed-file classification and git range strings.
+ * The two ends of a range on the review page: the folder as it is now, a commit, or the start of an agent's turn.
+ *
+ * An end is kept as text (`now`, `commit:<hash>`, `turn:<time it started>`), so it can be the value of a list and cross
+ * the bridge to the main process. parsePoint takes only a whole object id or a whole ISO time, so nothing else reaches
+ * git; a turn is looked up by its time, and its tree never leaves the main process. usableRange keeps what the person
+ * chose while both ends still exist and fills a missing end: from the commit before the newest one to now. isBackwards
+ * says that the first end is later than the second, so the page can say why additions look like deletions.
  */
+import type { AgentId, GitCommit } from './types'
 
-export interface CommitRefPoint {
-  hash: string
-  subject?: string
-  at?: number
+export const NOW = 'now'
+
+export type RangePoint = { kind: 'now' } | { kind: 'commit'; hash: string } | { kind: 'turn'; at: string }
+
+export interface ReviewRange {
+  from: string
+  to: string
 }
 
-export interface CommitPairSpec {
-  fromHash: string
-  toHash: string
-  range: string
-  reversed: boolean
+export interface TurnPoint {
+  at: string
+  agent?: AgentId
+  title?: string
 }
 
-export interface TurnFileSnapshot {
-  turnId: string
-  turnIndex: number
-  files: Readonly<Record<string, string>>
+export interface RangePoints {
+  commits: Array<Pick<GitCommit, 'hash' | 'subject' | 'date'>>
+  turns: TurnPoint[]
 }
 
-export interface TurnFileChange {
-  path: string
-  status: 'added' | 'modified' | 'deleted'
+const HASH = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
+const ISO = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/
+
+export const commitPoint = (hash: string): string => `commit:${hash}`
+export const turnPoint = (at: string): string => `turn:${at}`
+
+export function parsePoint(text: unknown): RangePoint | undefined {
+  if (typeof text !== 'string') return undefined
+  if (text === NOW) return { kind: 'now' }
+  const [, kind, id] = /^(commit|turn):(.+)$/.exec(text) ?? []
+  if (kind === 'commit' && HASH.test(id)) return { kind, hash: id }
+  if (kind === 'turn' && ISO.test(id)) return { kind, at: id }
+  return undefined
 }
 
-export interface TurnPairDiff {
-  fromTurnId: string
-  toTurnId: string
-  changes: TurnFileChange[]
+const known = (points: RangePoints, text: string | undefined): boolean => {
+  const point = parsePoint(text)
+  if (point?.kind === 'commit') return points.commits.some((c) => c.hash === point.hash)
+  if (point?.kind === 'turn') return points.turns.some((t) => t.at === point.at)
+  return point !== undefined
 }
 
-export function buildCommitPairSpec(a: CommitRefPoint, b: CommitRefPoint): CommitPairSpec {
-  const reversed = a.at !== undefined && b.at !== undefined && a.at > b.at
-  const from = reversed ? b : a
-  const to = reversed ? a : b
-  const fromHash = from.hash.trim()
-  const toHash = to.hash.trim()
+export function usableRange(points: RangePoints, wanted?: ReviewRange): ReviewRange | undefined {
+  const first = points.commits[1] ?? points.commits[0]
+  const from = first ? commitPoint(first.hash) : points.turns[0] && turnPoint(points.turns[0].at)
+  if (!from) return undefined
   return {
-    fromHash,
-    toHash,
-    range: `${fromHash}..${toHash}`,
-    reversed
+    from: wanted && known(points, wanted.from) ? wanted.from : from,
+    to: wanted && known(points, wanted.to) ? wanted.to : NOW
   }
 }
 
-export function compareTurnSnapshots(a: TurnFileSnapshot, b: TurnFileSnapshot): TurnPairDiff {
-  const [from, to] = a.turnIndex <= b.turnIndex ? [a, b] : [b, a]
-  const allPaths = new Set<string>([...Object.keys(from.files), ...Object.keys(to.files)])
-  const sortedPaths = [...allPaths].toSorted((x, y) => x.localeCompare(y))
+export const swapped = ({ from, to }: ReviewRange): ReviewRange => ({ from: to, to: from })
 
-  const changes: TurnFileChange[] = []
-  for (const filePath of sortedPaths) {
-    const before = from.files[filePath]
-    const after = to.files[filePath]
-    if (before === undefined && after !== undefined) {
-      changes.push({ path: filePath, status: 'added' })
-    } else if (before !== undefined && after === undefined) {
-      changes.push({ path: filePath, status: 'deleted' })
-    } else if (before !== after) {
-      changes.push({ path: filePath, status: 'modified' })
-    }
-  }
-
-  return {
-    fromTurnId: from.turnId,
-    toTurnId: to.turnId,
-    changes
-  }
+const timeOf = (points: RangePoints, text: string): number => {
+  const point = parsePoint(text)
+  if (point?.kind === 'turn') return Date.parse(point.at)
+  if (point?.kind === 'commit') return Date.parse(points.commits.find((c) => c.hash === point.hash)?.date ?? '')
+  return Infinity
 }
+
+export const isBackwards = (points: RangePoints, { from, to }: ReviewRange): boolean =>
+  timeOf(points, from) > timeOf(points, to)

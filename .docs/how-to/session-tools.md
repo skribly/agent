@@ -76,6 +76,24 @@ same check-mark button. Settings → Sessions & control can set the mark for you
 Only an idle or ended agent session is settled. A session that works or asks, a pinned or snoozed one and a plain
 terminal are left alone. The `settle` command of `.skribly/actions.json` runs only when you settle a session by hand.
 
+## Be reminded about a session you left
+
+A session in which nothing happened for three days, and which is neither pinned nor snoozed or settled, stands under
+**Sessions you left** in the **Inbox** of the Agents view. The app says so once, with a button that opens the inbox, and
+the Inbox button shows the number of these sessions while nobody waits for you.
+
+- Press the session to go back to it. That counts as activity, so the days start anew.
+- **Snooze** offers **Until tomorrow morning**, **For a week** and **For good**. When the snooze ends and nothing happened in
+  the meantime, the session is on the list again.
+- **Settled** marks it as finished work.
+
+A question that you saw and did not answer is on this list too. A result you have not seen stays in the upper list. A chat
+of the agent panel, a plain terminal and a session that works are never listed.
+
+Settings → Sessions & control → **Remind about sessions you left** (`remindAfterDays`) sets 1, 3, 7, 14 or 30 days or
+**Never**. The days are counted from the first start of a version that has the reminder, so older sessions do not come up
+at once. The times are kept in `session-activity.json` in the app data folder, and nothing leaves the computer.
+
 ## Group sessions from several projects
 
 1. In the sidebar of the Agents view, point at a session and press **Order and group of the session**.
@@ -211,6 +229,29 @@ minute after the reset time; the badge then shows that moment, and **Do not cont
 to stay open: the wish is not kept after a restart. Nothing is typed when the session asks a question, has moved on, or
 you typed anything in the pane in the meantime. When the reset time cannot be read from the screen, or has passed, the
 button reads **Continue now**.
+
+## Hear about shared files and a failing command
+
+The app warns about two things while there is still time to act. The warning sits above the message field, the session
+gets a triangle in the sidebar, and a message with **Show** appears when you are looking at something else.
+
+- **Another session is changing the same files right now.** Two sessions whose turns overlap in time changed the same
+  file. The warning names the files and the other session, and **Show the other session** opens it. **Got it** puts these
+  files away in both sessions; another shared file warns again. Sessions in separate worktrees never share a file.
+- **The agent keeps repeating a command that fails.** The same command failed three times in a row with no file changed
+  between, or six times in one turn in spite of the changes. **Stop the agent** ends the turn and leaves the session open
+  (Esc in a terminal). **Let it go on** puts the warning away for this command until the next turn. A terminal or ACP
+  session that is not on the screen also raises a system notification, with the same switches as a session that waits
+  for a decision.
+
+The app never stops an agent by itself.
+
+What is watched: every chat and ACP session, the [steps of a pipeline](pipelines.md#steps-that-change-files-at-the-same-time)
+that run Claude Code or Codex, and Claude Code and Codex in a terminal once you allow reading the history
+of that agent (Settings → Privacy and network), because then the app reads the new lines of its session file. Not
+watched: other agents in a terminal, sessions on another machine, and changes made by a command such as
+`sed`. When two terminals run the same agent in the same folder, a failing command is reported only for the terminal
+that shows it on its screen.
 
 ## Watch a pull request
 

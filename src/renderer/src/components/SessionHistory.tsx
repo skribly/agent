@@ -3,7 +3,7 @@
  * project or for all projects, with search by text and a filter by agent.
  *
  * - Read only. The list comes from the main process, which reads the head of each agent's own session file; the
- *   first line of a session is shown here and nowhere else.
+ *   first line of a session is shown here and in the Agent work view, and nowhere else.
  * - Everything works from the keyboard: the search box owns the arrow keys (the list is a combobox listbox),
  *   Enter resumes the marked session, and the filters are ordinary controls in the tab order.
  * - Choosing a session reopens it in its own folder with the agent's resume command, built in the main process
@@ -469,7 +469,7 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
       )}
       <p className="muted" style={{ fontSize: 11.5, marginTop: 6 }}>
         <History size={11} /> Skribly tylko czyta pliki sesji agentów, nic w nich nie zapisuje. Pierwsza linia i
-        fragmenty znalezionych wiadomości są widoczne wyłącznie tutaj.
+        fragmenty znalezionych wiadomości są widoczne tylko tutaj i w widoku Praca agentów.
       </p>
     </Modal>
   )

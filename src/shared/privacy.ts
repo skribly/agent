@@ -377,11 +377,22 @@ export const FOLDER_USES = [
       'src/main/services/usage.ts',
       'src/main/services/native-sessions.ts',
       'src/main/services/session-history.ts',
-      'src/main/services/history-search.ts'
+      'src/main/services/history-search.ts',
+      'src/main/services/agent-work.ts'
     ],
-    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości. Pierwsza linia jest widoczna tylko w oknie historii i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia. Gdy w Ustawieniach → Prywatność i sieć włączysz „Wczytuj wcześniejsze wiadomości” (domyślnie wyłączone), przy otwarciu sesji z historii jako czat czyta też koniec tego jednego pliku i pokazuje ostatnie wiadomości w czacie; nie trafiają one do sieci ani do logów. Gdy w oknie historii włączysz „Szukaj w wiadomościach” (domyślnie wyłączone), wyszukiwanie czyta też treść plików z listy i pokazuje w tym oknie fragment wiadomości z trafieniem, z zamaskowanymi kluczami; niczego nie zapisuje i nie wysyła do sieci ani do logów.',
-    when: 'Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji i gdy wznawiasz sesję.',
+    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości. Pierwsza linia jest widoczna tylko w oknie historii i w widoku Praca agentów i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia. Gdy w Ustawieniach → Prywatność i sieć włączysz „Wczytuj wcześniejsze wiadomości” (domyślnie wyłączone), przy otwarciu sesji z historii jako czat czyta też koniec tego jednego pliku i pokazuje ostatnie wiadomości w czacie; nie trafiają one do sieci ani do logów. Gdy w oknie historii włączysz „Szukaj w wiadomościach” (domyślnie wyłączone), wyszukiwanie czyta też treść plików z listy i pokazuje w tym oknie fragment wiadomości z trafieniem, z zamaskowanymi kluczami; niczego nie zapisuje i nie wysyła do sieci ani do logów. Widok Praca agentów, gdy go otworzysz, czyta z tych plików (także z plików podagentów) wiadomości, zmienione pliki, zgody, czas i ostatnią odpowiedź, a z git w folderze sesji listę commitów; pokazuje je z zamaskowanymi kluczami, trzyma w pamięci do zamknięcia aplikacji, niczego nie zapisuje i nie wysyła do sieci ani do logów.',
+    when: 'Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji, gdy wznawiasz sesję, a także po turze agenta, żeby dolny pasek i zasobnik pokazały zużycie z dzisiaj.',
     why: 'Żeby pokazać zużycie, listę dawnych sesji i wznawiać je bez własnej bazy.'
+  },
+  {
+    id: 'open-sessions',
+    title: 'Otwarte sesje agentów',
+    paths: '~/.claude/projects, ~/.codex/sessions (albo foldery z CLAUDE_CONFIG_DIR, CODEX_HOME)',
+    access: 'read',
+    files: ['src/main/services/session-watch.ts', 'src/main/services/session-tail.ts'],
+    what: 'Czyta nowe linie w pliku sesji Claude Code albo Codexa, która właśnie pracuje w terminalu: nazwy zmienianych plików, polecenia i to, czy się udały. Trzyma je tylko w pamięci, do następnej tury tej sesji, i pokazuje tylko w oknie aplikacji. Nic nie trafia na dysk, do sieci ani do logów, a pliki sesji się nie zmieniają.',
+    when: 'Dopiero po zgodzie na czytanie historii danego agenta: kilka sekund po tym, jak jego terminal coś wypisał, gdy okno aplikacji jest widoczne, i raz po końcu tury. Nie czyta sesji na innych maszynach.',
+    why: 'Żeby ostrzec, gdy dwie sesje zmieniają te same pliki albo agent powtarza polecenie, które się nie udaje.'
   },
   {
     id: 'agent-config',
@@ -442,11 +453,11 @@ export const FOLDER_USES = [
     id: 'agent-commands',
     title: 'Polecenia i skille agentów',
     paths:
-      '.claude/commands, .claude/skills, .agents/skills, ~/.claude/skills, ~/.codex/prompts, ~/.cursor/commands, ~/.gemini/commands, ~/.config/opencode/command i odpowiedniki w projekcie',
+      '.claude/commands, .claude/skills, .agents/skills, ~/.claude/skills, ~/.agents/skills, ~/.codex/skills, ~/.codex/prompts, ~/.cursor/commands, ~/.cursor/skills, ~/.gemini/commands, ~/.gemini/skills, ~/.copilot/skills, ~/.config/opencode i odpowiedniki w projekcie',
     access: 'read',
-    files: ['src/main/services/agent-tools.ts'],
+    files: ['src/main/services/agent-tools.ts', 'src/main/services/local-skills.ts'],
     what: 'Czyta polecenia i skille agentów, żeby je pokazać i wstawić do panelu.',
-    when: 'Gdy otwierasz podpowiedzi poleceń agenta w panelu.',
+    when: 'Gdy otwierasz podpowiedzi poleceń agenta w panelu i gdy wpisujesz dwukropek w polu wiadomości.',
     why: 'Żebyś widział, co agent potrafi w tym projekcie.'
   },
   {
@@ -470,8 +481,12 @@ export const FOLDER_USES = [
     title: 'Foldery worktree',
     paths: '~/.skribly/worktrees albo folder z Ustawień',
     access: 'read-write',
-    files: ['src/main/services/worktrees.ts', 'src/main/services/worktree-board.ts'],
-    what: 'Tworzy i usuwa osobne kopie robocze (git worktree) dla zadań i agentów. Widok Drzewa robocze czyta stan każdego drzewa lokalnym gitem, bez sieci, i usuwa tylko czyste, scalone albo wypchnięte drzewo po Twoim potwierdzeniu, bez kasowania gałęzi.',
+    files: [
+      'src/main/services/worktrees.ts',
+      'src/main/services/worktree-board.ts',
+      'src/main/services/worktree-conflicts.ts'
+    ],
+    what: 'Tworzy i usuwa osobne kopie robocze (git worktree) dla zadań i agentów. Widok Drzewa robocze czyta stan każdego drzewa lokalnym gitem, bez sieci, i usuwa tylko czyste, scalone albo wypchnięte drzewo po Twoim potwierdzeniu, bez kasowania gałęzi. Na próbę scala też drzewa, które zmieniły te same pliki, i od razu usuwa pliki tymczasowe tej próby.',
     when: 'Gdy zaczynasz zadanie w osobnym worktree, gdy otwierasz widok Drzewa robocze i gdy usuwasz drzewo.',
     why: 'Żeby agenci nie edytowali tych samych plików naraz.'
   },

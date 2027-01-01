@@ -1,7 +1,8 @@
 /*
- * The review page of the code view: every changed file of the project on one scrollable page, in one of three scopes
+ * The review page of the code view: every changed file of the project on one scrollable page, in one of four scopes
  * (the uncommitted changes; everything going into the merge request: the changes since the merge base with the base
- * branch plus the uncommitted ones; or the last turn: what changed in the folder since an agent last started working).
+ * branch plus the uncommitted ones; the last turn: what changed in the folder since an agent last started working; or
+ * between two points the person chose: commits, starts of turns and the folder now, ReviewRange.tsx).
  *
  * Each file carries a reviewed checkbox; a mark holds only while the diff of the file stays the same, and the N key (or the
  * button) jumps to the next file that is not reviewed. A note is added by clicking a line number (shift-click extends it
@@ -27,14 +28,17 @@ import {
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildReviewMessage, rangeLabel, type DiffNote, type NoteSide } from '@shared/diff-notes'
 import { clock } from '../../lib/format'
-import { nextUnreviewed, reviewScope, type ReviewData, type ReviewFile, type ReviewScope } from '@shared/review'
+import { usableRange, type RangePoints } from '@shared/compare-range'
+import { nextUnreviewed, type ReviewData, type ReviewFile, type ReviewScope } from '@shared/review'
 import { findingsForFile, type FileFinding, type FindingSeverity, type SkillFindings } from '@shared/skill-findings'
 import { api } from '../../lib/api'
 import { formatShortcut } from '../../lib/shortcuts'
 import { attempt, useApp } from '../../store/app'
 import { Empty, Spinner } from '../ui'
 import { useNotes } from './notes'
+import { ReviewRangePicker, rangePoints } from './ReviewRange'
 import { ReviewSend } from './ReviewSend'
+import { useCode } from './store'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Checkbox } from '@skribly/ui/forms'
 import { Segmented } from '@skribly/ui/navigation'
@@ -65,15 +69,6 @@ interface Picked {
   end: number
   x: number
   y: number
-}
-
-const SCOPE_KEY = 'skribly.review.scope'
-const loadScope = (): ReviewScope => {
-  try {
-    return reviewScope(localStorage.getItem(SCOPE_KEY))
-  } catch {
-    return 'uncommitted'
-  }
 }
 
 const composerKey = (d: Draft) => `${d.id || 'new'}:${d.side}:${d.start}-${d.end}`
@@ -403,7 +398,10 @@ const Section = memo(function Section(p: SectionProps) {
 
 export function ReviewPage({ projectId }: { projectId: string }) {
   const notes = useNotes((s) => s.notes)
-  const [scope, setScope] = useState<ReviewScope>(loadScope)
+  const scope = useCode((s) => s.reviewScope)
+  const wanted = useCode((s) => s.reviewRange)
+  const reviewIn = useCode((s) => s.reviewIn)
+  const [points, setPoints] = useState<RangePoints>()
   const [data, setData] = useState<ReviewData>()
   const [failed, setFailed] = useState('')
   const [loading, setLoading] = useState(false)
@@ -436,7 +434,7 @@ export function ReviewPage({ projectId }: { projectId: string }) {
 
   const reload = useRef<() => Promise<void>>(() => Promise.resolve())
 
-  const scopeKey = `${projectId}\n${scope}`
+  const scopeKey = [projectId, scope, ...(scope === 'range' ? [wanted?.from, wanted?.to] : [])].join('\n')
   const [seenScope, setSeenScope] = useState(scopeKey)
   if (seenScope !== scopeKey) {
     setSeenScope(scopeKey)
@@ -450,7 +448,12 @@ export function ReviewPage({ projectId }: { projectId: string }) {
     let alive = true
     const load = async () => {
       try {
-        const next = await api.reviewLoad(projectId, scope)
+        const known = scope === 'range' ? await rangePoints(projectId) : undefined
+        const ends = known && usableRange(known, wanted)
+        if (!alive) return
+        setPoints(known)
+        const next: ReviewData =
+          known && !ends ? { scope, files: [], reviewed: [] } : await api.reviewLoad(projectId, scope, ends)
         const found = await api.skillFindings(projectId).catch(() => ({ reports: [] }))
         if (!alive) return
         setData(next)
@@ -471,14 +474,7 @@ export function ReviewPage({ projectId }: { projectId: string }) {
       alive = false
       window.removeEventListener('focus', onFocus)
     }
-  }, [projectId, scope])
-
-  const changeScope = (next: ReviewScope) => {
-    try {
-      localStorage.setItem(SCOPE_KEY, next)
-    } catch {}
-    setScope(next)
-  }
+  }, [projectId, scope, wanted])
 
   const register = useCallback((path: string, el: HTMLElement | null) => {
     if (el) sections.current.set(path, el)
@@ -703,6 +699,7 @@ export function ReviewPage({ projectId }: { projectId: string }) {
   const done = files ? files.filter((f) => reviewed.has(f.path)).length : 0
   const total = files ? files.length : 0
   const base = data?.base
+  const range = points && usableRange(points, wanted)
   const noteCount = notes.length
   const outside = notes.length - scopeNotes.length
 
@@ -713,11 +710,12 @@ export function ReviewPage({ projectId }: { projectId: string }) {
           label="Zakres przeglądu"
           size="sm"
           value={scope}
-          onChange={changeScope}
+          onChange={(next) => reviewIn(next)}
           options={[
             { value: 'uncommitted', label: 'Niezatwierdzone' },
             { value: 'merge-request', label: 'Do merge requestu' },
-            { value: 'turn', label: 'Ostatnia tura' }
+            { value: 'turn', label: 'Ostatnia tura' },
+            { value: 'range', label: 'Między punktami' }
           ]}
         />
         {scope === 'turn' && data && (
@@ -752,6 +750,9 @@ export function ReviewPage({ projectId }: { projectId: string }) {
           <Send /> Wyślij do agenta…
         </Button>
       </div>
+      {scope === 'range' && points && range && (
+        <ReviewRangePicker points={points} range={range} onChange={(next) => reviewIn('range', next)} />
+      )}
       <div
         className="rv-scroll"
         role="presentation"
@@ -778,7 +779,11 @@ export function ReviewPage({ projectId }: { projectId: string }) {
                 ? 'Nie ma niezatwierdzonych zmian w tym projekcie.'
                 : scope === 'turn'
                   ? 'Agent nie zmienił niczego w ostatniej turze.'
-                  : 'Nic nie różni tej gałęzi od gałęzi bazowej.'
+                  : scope === 'range'
+                    ? range
+                      ? 'Między wybranymi punktami nic się nie różni.'
+                      : 'Ten projekt nie ma jeszcze commitów ani tur agenta do porównania.'
+                    : 'Nic nie różni tej gałęzi od gałęzi bazowej.'
             }
           />
         )}

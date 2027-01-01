@@ -48,6 +48,7 @@ import nodePath from 'node:path'
 import { agentToolbox, terminalStats } from './services/agent-tools'
 import { expandAttachments } from './services/attach-folder'
 import { attachmentPdf, attachmentPreview } from './services/attachment-preview'
+import { attachmentTokens } from './services/attachment-tokens'
 import { chatSend, chatSteer, chatSteerState, chatStop } from './services/chat'
 import { chatSecretRemove, chatSecrets, chatSecretSave } from './services/chat-secrets'
 import { exportChat } from './services/chat-export'
@@ -66,12 +67,14 @@ import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } f
 import { getHistoryConsent } from './services/history-consent'
 import { codexRoots } from './services/usage'
 import { historyList, historyResume, historySearch, historyTranscript } from './services/session-history'
+import { workDay, workSession } from './services/agent-work'
 import { docsGenerate } from './services/docs'
 import * as files from './services/files'
 import * as git from './services/git'
 import { diffNotes } from './services/diff-notes'
 import { reviewMarks } from './services/review-marks'
-import { lastTurn } from './services/turn-snapshots'
+import { reviewRangeFiles, reviewTurns } from './services/review-range'
+import { lastTurn, startTurn } from './services/turn-snapshots'
 import { reviewScope } from '@shared/review'
 import { readSkillFindings } from './services/skill-findings'
 import { searchText } from './services/search'
@@ -97,7 +100,8 @@ import { attentionSnapshot } from './services/attention'
 import { limitResume } from './services/limit-resume'
 import { listParks, orderSessions, setPark } from './services/session-park'
 import { archiveAdd, archiveList, archiveRemove, archiveRestore, withoutArchived } from './services/session-archive'
-import { sessionReopened } from './services/session-settle'
+import { sessionActivity, sessionUsed } from './services/session-settle'
+import { dismissWarning, forgetSession, interruptPane, sessionWarnings } from './services/session-watch'
 import { missingFolders, newScratchDir, repairFolder } from './services/session-folder'
 import { closeSessionWindow, openSessionWindow, sessionWindows } from './session-windows'
 import { setVisiblePanes } from './services/notices'
@@ -177,6 +181,7 @@ import {
   skillsTrain
 } from './services/skills'
 import { forgetPromptSkills, promptContext, promptSkills } from './services/prompt-context'
+import { localSkills, localSkillText } from './services/local-skills'
 import {
   addTaskFiles,
   localState,
@@ -206,6 +211,7 @@ import {
 } from './services/worktree-pool'
 import { taskTokens } from './services/task-tokens'
 import { addToQueue, clearQueue, queueState } from './services/start-queue'
+import { harnessState } from './services/harness'
 import { commentWithShots, listE2eShots } from './services/task-e2e-shots'
 import { acceptOwnChange, trackerChangeSeen, trackerChanges, trackerWatchKick } from './services/tracker-watch'
 import { deepLinkTake } from './services/deep-link'
@@ -229,7 +235,7 @@ import {
   tasksMine,
   trackerProjects
 } from './services/trackers'
-import { updateCheck, updateInstall } from './services/updater'
+import { isPortable, updateCheck, updateInstall } from './services/updater'
 import { i18nCache, i18nClear, i18nOnline, i18nTranslate } from './services/i18n'
 import { deleteUserLanguage, exportLanguageFile, saveUserLanguage, userLanguages } from './services/user-languages'
 import { cleanSuggestion, collectCommitContext, commitPrompt } from './services/commit-context'
@@ -334,6 +340,7 @@ import {
 } from './services/vcs'
 import { activityConfigSet, activityConfigState, getActivity, invalidateActivity } from './services/activity'
 import { removeWorktreeChecked, worktreeBoard } from './services/worktree-board'
+import { worktreeConflicts } from './services/worktree-conflicts'
 import { resourcesRead, resourcesStop } from './services/resources'
 import { planPatternsOf } from '@shared/plan'
 import { allRepos, findRepo } from '@shared/project-repos'
@@ -343,6 +350,8 @@ import { docsAsset, docsIndex, docsRead, docsSearch, docsStamp } from './service
 
 const selectedRepo = new Map<string, string>()
 
+const isSessionIds = (ids: unknown): ids is string[] =>
+  Array.isArray(ids) && ids.length <= 1000 && ids.every((id) => typeof id === 'string' && id && id.length <= 200)
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -385,6 +394,7 @@ const handlers: Api = {
     arch: process.arch,
     dataDir: dataDir(),
     demo: false,
+    portable: isPortable(),
     cdpEndpoint: getSettings().shareBrowserWithAgents ? `http://127.0.0.1:${getSettings().cdpPort}` : undefined
   }),
   settingsGet: async () => getSettings(),
@@ -475,7 +485,11 @@ const handlers: Api = {
   termList: async () => [...listTerminals(), ...listAcpPanes()],
   termWrite: async (id, data) => writeTerminal(id, data),
   termResize: async (id, cols, rows) => resizeTerminal(id, cols, rows),
-  termKill: async (id) => (isAcpPaneId(id) ? killAcpPane(id) : killTerminal(id)),
+  termKill: async (id) => {
+    if (isAcpPaneId(id)) killAcpPane(id)
+    else killTerminal(id)
+    forgetSession(id)
+  },
   termRepairFolder: async (id, fix) => repairFolder(String(id), fix),
   termBuffer: async (id) => terminalBuffer(id),
   termPreviews: async () => terminalPreviews(),
@@ -501,6 +515,9 @@ const handlers: Api = {
   acpPrompt: async (id, text) => acpPrompt(String(id), String(text ?? '')),
   termVisible: async (ids) => setVisiblePanes(Array.isArray(ids) ? ids.filter((i) => typeof i === 'string') : []),
   attentionList: async () => attentionSnapshot(),
+  sessionWarnings: async () => sessionWarnings(),
+  sessionWarningDismiss: async (id, kind) => dismissWarning(String(id), kind === 'retry' ? 'retry' : 'conflict'),
+  termInterrupt: async (id) => interruptPane(String(id)),
   sessionWindows: async () => sessionWindows(),
   sessionWindow: async (id, open) => {
     if (!open) closeSessionWindow(String(id))
@@ -510,13 +527,20 @@ const handlers: Api = {
   sessionParks: async () => listParks(),
   sessionPark: async (id, patch) => {
     if (typeof id !== 'string' || !id || id.length > 200 || !isRecord(patch)) throw new Error('Niepoprawne dane sesji.')
-    if (patch.settledAt === null) sessionReopened(id)
+    if (patch.settledAt === null) sessionUsed(id)
     return setPark(id, patch)
   },
   sessionOrder: async (ids) => {
-    if (!Array.isArray(ids) || ids.length > 1000 || ids.some((id) => typeof id !== 'string' || !id || id.length > 200))
-      throw new Error('Niepoprawne dane sesji.')
+    if (!isSessionIds(ids)) throw new Error('Niepoprawne dane sesji.')
     return orderSessions(ids)
+  },
+  sessionActivity: async (ids) => {
+    if (!isSessionIds(ids)) throw new Error('Niepoprawne dane sesji.')
+    return sessionActivity(ids)
+  },
+  sessionUsed: async (id) => {
+    if (!isSessionIds([id])) throw new Error('Niepoprawne dane sesji.')
+    sessionUsed(id)
   },
   archiveList: async () => archiveList(),
   archiveAdd: async (id) => archiveAdd(String(id)),
@@ -578,7 +602,9 @@ const handlers: Api = {
 
   chatSend: async (opts) => {
     if (!opts || typeof opts !== 'object') throw new Error('Brak rozmowy.')
+    void startTurn(opts.cwd, new Date(), { agent: opts.agent })
     void chatSend(opts)
+    sessionUsed(String(opts.chatId))
   },
   chatSecrets: async () => chatSecrets(),
   chatSecretSave: async (name, value) => chatSecretSave(name, value),
@@ -640,6 +666,7 @@ const handlers: Api = {
   windowCaptureSave: async (id) => captureWindow(windowCaptureDeps(), id),
   imageDataUrl: async (file) => imageDataUrl(file),
   attachmentPreview: async (file) => attachmentPreview(file),
+  attachmentTokens: async (paths) => attachmentTokens(paths),
   attachmentPdfOpen: async (file) => {
     const problem = await shell.openPath(attachmentPdf(file))
     if (problem) throw new Error(problem)
@@ -765,8 +792,13 @@ const handlers: Api = {
   gitCommitDiff: async (projectId, hash, file, from) => commitDiff(cwdOf(projectId), hash, file, from),
   gitStage: async (projectId, list, stage) => git.stage(cwdOf(projectId), list, stage),
   gitDiscard: async (projectId, list) => git.discard(cwdOf(projectId), list),
-  reviewLoad: async (projectId, scope) => {
+  reviewTurns: async (projectId) => reviewTurns(cwdOf(projectId)),
+  reviewLoad: async (projectId, scope, range) => {
     const mode = reviewScope(scope)
+    if (mode === 'range') {
+      const changed = await reviewRangeFiles(cwdOf(projectId), range)
+      return { scope: mode, files: changed, reviewed: reviewMarks.reviewed(projectId, mode, changed) }
+    }
     if (mode === 'turn') {
       const cwd = cwdOf(projectId)
       const turn = await lastTurn(cwd)
@@ -865,6 +897,8 @@ const handlers: Api = {
   skillsSwitch: async (opts) => skillsSwitch(opts).finally(forgetPromptSkills),
   skillsTrain: async (opts) => skillsTrain(opts),
   promptSkills: async (projectId) => promptSkills(projectId),
+  localSkills: async (cwd) => localSkills(String(cwd || '')),
+  localSkillText: async (cwd, name) => localSkillText(String(cwd || ''), String(name)),
   promptContext: async (opts) => promptContext(opts),
   docsGenerate: async (opts) => docsGenerate(opts),
 
@@ -894,6 +928,7 @@ const handlers: Api = {
   pipelineResume: async (id) => pipelineResume(id),
   pipelineRuns: async () => pipelineRuns(),
   pipelineWaiting: async () => pipelineWaiting(),
+  harnessState: async () => harnessState(),
   pipelineAnswer: async (opts) => pipelineAnswer(opts),
   pipelineWithdraw: async (opts) => pipelineWithdraw(opts),
   scheduleList: async () => scheduleList(),
@@ -983,6 +1018,8 @@ const handlers: Api = {
   historySearch: async (filter) => historySearch(filter),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
+  workDay: async (day) => workDay(day),
+  workSession: async (agent, id) => workSession(agent, id),
   browserPick,
   shotSave: async (projectId, dataUrl) => {
     if (typeof dataUrl !== 'string') throw new Error('Niepoprawne dane obrazu.')
@@ -1181,6 +1218,7 @@ const handlers: Api = {
   },
   pickFolder: async (title) => pickFolder(title),
   worktreeBoard: async () => worktreeBoard(listProjects(), listTerminals()),
+  worktreeConflicts: async () => worktreeConflicts(listProjects()),
   worktreeRemoveChecked: async ({ projectId, path: tree }) =>
     removeWorktreeChecked(getProject(projectId), tree, listTerminals()),
   resourcesRead: async () => resourcesRead(terminalProcesses()),

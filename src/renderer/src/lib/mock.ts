@@ -38,9 +38,11 @@ import type { WorkRecordMode } from '@shared/work-record'
 import type { AcpTranscript } from '@shared/acp-pane'
 import { checkTranslation, hasErrors } from '@shared/i18n-check'
 import { paneChanges } from '@shared/pane-changes'
+import { pipelineWorkId } from '@shared/pipeline-writers'
 import { DEFAULT_EXPERIMENTAL } from '@shared/settings-experimental'
 import { DEFAULT_COMPACT_AT } from '@shared/compact'
 import { DEFAULT_PROMPTS, normalizePrompts } from '@shared/prompt-suggest'
+import type { LocalSkill } from '@shared/skill-colon-expand'
 import { DEFAULT_PREFERENCES, normalizePreferences } from '@shared/preferences'
 import { cleanLabels, labelKey, type TaskLabels } from '@shared/task-labels'
 import {
@@ -59,6 +61,7 @@ import {
   type AttentionMarks
 } from '@shared/attention'
 import { hideSnoozed, patchPark, type SessionParks } from '@shared/session-park'
+import type { SessionWarning, SessionWarnings } from '@shared/session-warnings'
 import { orderParks } from '@shared/session-order'
 import { archiveMark, type ArchivedTerminal } from '@shared/session-archive'
 import { DEFAULT_ACCESSIBILITY, migrateSettings, normalizeAccessibility } from '@shared/accessibility'
@@ -140,17 +143,28 @@ import {
   type AdditionItem
 } from '@shared/additions'
 import { normalizePipeline, pruneLayout, upsertPipeline } from '@shared/pipeline-layout'
+import { dayTotals, emptyDay, markDay, nextPaneRun, paneMark, type HarnessMark, type PaneRun } from '@shared/harness'
 import { emitLocal } from './api'
 import { version as APP_VERSION } from '../../../../package.json'
 import type { PrWatch } from '@shared/pr-watch'
 import { allRepos, findRepo } from '@shared/project-repos'
 import { isProblem, makeAlert } from '@shared/docker'
 import { parseSchedule, type AppSchedule } from '@shared/app-schedule'
-import { BOARD_PERIODS, DEFAULT_PERIOD, buildCoverage, lastDays, localDay, zoneName } from '@shared/usage'
+import {
+  BOARD_PERIODS,
+  DEFAULT_KINDS,
+  DEFAULT_PERIOD,
+  buildCoverage,
+  lastDays,
+  localDay,
+  sumKinds,
+  zoneName
+} from '@shared/usage'
 import { DEFAULT_COST, addCost, effectivePrices, emptyCost, normalizeCost, requestUsd, rowCost } from '@shared/cost'
 import { createVcsMockApi } from './mock-vcs'
 import { createWorktreesMockApi } from './mock-worktrees'
 import { createResourcesMockApi } from './mock-resources'
+import { createWorkMockApi } from './mock-work'
 import { createPlanMockApi } from './mock-plan'
 import { createGuardMockApi } from './mock-guard'
 import { createDraftsMockApi } from './mock-drafts'
@@ -171,7 +185,7 @@ import { taskItemKey, type ProjectLabels } from '@shared/labels'
 import { matchesScope } from '@shared/history'
 import { MessageHits, searchTerms } from '@shared/history-search'
 import type { TranscriptMessage } from '@shared/history-import'
-import { mockReviewData, mockReviewMark, type MockChange } from './mock-review'
+import { mockRangeChanges, mockReviewData, mockReviewMark, mockTurns, type MockChange } from './mock-review'
 
 const MIN = 60_000
 const HOUR = 60 * MIN
@@ -315,13 +329,14 @@ const DEFAULT_SETTINGS: Settings = {
   updateChannel: 'stable',
   networkOff: false,
   maskPrivate: false,
-  historyConsent: {},
+  historyConsent: { claude: true, codex: true, copilot: true },
   historyTranscript: false,
   trackerWatch: true,
   systemCertificates: true,
   restoreSessions: true,
   keepSessions: false,
   settleAfterDays: 0,
+  remindAfterDays: 3,
   settleMerged: false,
   worktreesDir: `${HOME}/Projekty/.worktrees`,
   machines: [{ id: 'm1', label: 'serwer-ci', host: 'deploy@ci.example.com' }],
@@ -1010,13 +1025,60 @@ function write(sim: Sim, text: string): void {
 
 const marks: AttentionMarks = {}
 let parks: SessionParks = {}
+const usedAt = new Map<string, number>()
 let archivedSims: ArchivedTerminal[] = []
 let sessionWindowIds: string[] = []
+
+const demoAway = new Set<string>()
+
+function demoPipelineWarnings(): SessionWarnings {
+  const working = [...liveRuns.values()].flatMap((run) => {
+    const pipeline = pipelines.find((p) => p.id === run.pipelineId)
+    const steps = (pipeline?.steps ?? []).filter(
+      (step) => step.allowEdits && run.steps.some((s) => s.stepId === step.id && s.status === 'running')
+    )
+    return steps.map((step) => ({ id: pipelineWorkId(run.id, step.id), title: `${step.role} (${pipeline?.name})` }))
+  })
+  if (working.length < 2) return {}
+  return Object.fromEntries(
+    working
+      .filter(({ id }) => !demoAway.has(`conflict:${id}`))
+      .map(({ id, title }) => [
+        id,
+        {
+          title,
+          conflict: { files: ['src/lib/dates.ts'], sessions: working.map((w) => w.id).filter((other) => other !== id) }
+        }
+      ])
+  )
+}
+
+function demoWarnings(): SessionWarnings {
+  const steps = demoPipelineWarnings()
+  const [first, second] = [...sims.values()].map((sim) => sim.info).filter((info) => info.agent && !info.hidden)
+  if (localStorage.getItem('skribly.demo.warnings') !== 'on' || !first || !second) return steps
+  const files = ['src/board/filters.ts', 'src/board/index.ts', 'src/lib/dates.ts', 'test/board.test.ts']
+  const part = (id: string, other: string, retry?: SessionWarning['retry']): SessionWarning => ({
+    ...(demoAway.has(`conflict:${id}`) ? {} : { conflict: { files, sessions: [other] } }),
+    ...(retry && !demoAway.has(`retry:${id}`) ? { retry } : {})
+  })
+  const all = {
+    [first.id]: part(first.id, second.id, { command: 'npm test -- board', times: 3 }),
+    [second.id]: part(second.id, first.id)
+  }
+  const told = Object.fromEntries(Object.entries(all).filter(([, warning]) => warning.conflict ?? warning.retry))
+  return { ...told, ...steps }
+}
 
 function setMark(id: string, mark: AttentionMark | undefined): void {
   if (mark) marks[id] = mark
   else delete marks[id]
   emitLocal('attention:update', snapshotOf(marks))
+}
+
+function markUsed(id: string): void {
+  usedAt.set(id, Date.now())
+  emitLocal('session:activity', { id, at: Date.now() })
 }
 
 function track(sim: Sim, status: TerminalStatus): void {
@@ -1027,9 +1089,24 @@ function track(sim: Sim, status: TerminalStatus): void {
   if (next !== prev) setMark(sim.info.id, next)
 }
 
+let demoDay = emptyDay('')
+const demoPanes = new Map<string, PaneRun>()
+const demoChats = new Set<string>()
+
+function markDemoDay(id: string, mark: HarnessMark | undefined): void {
+  if (mark) demoDay = markDay(demoDay, localDay(Date.now()), id, mark)
+  emitLocal('harness:changed', {})
+}
+
 function setStatus(sim: Sim, status: TerminalStatus): void {
   if (sim.info.status === status) return
+  if (sim.info.kind !== 'shell') {
+    const before = demoPanes.get(sim.info.id)
+    demoPanes.set(sim.info.id, nextPaneRun(before, status, Date.now()))
+    markDemoDay(sim.info.id, paneMark(before, { status, exitCode: sim.info.exitCode }, Date.now()))
+  }
   sim.info.status = status
+  if (!demoHas('left') && (status === 'working' || status === 'blocked')) markUsed(sim.info.id)
   if (status === 'blocked') {
     const approval = parseApproval(screenLines(sim.buffer).slice(-40), sim.info.agent)
     if (approval) sim.info.approval = approval
@@ -4350,6 +4427,16 @@ function skillsState(): SkillsRepoState {
   }
 }
 
+function demoLocalSkills(cwd: string): LocalSkill[] {
+  const project = projects.find((p) => cwd === p.path || cwd.startsWith(`${p.path}/`))
+  const own = installedSkills.get(project?.id ?? '')
+  return SKILLS.map((s) => ({
+    name: s.name,
+    description: s.description,
+    source: own?.has(s.name) ? ('project' as const) : ('user' as const)
+  })).toSorted((a, b) => a.source.localeCompare(b.source))
+}
+
 const SKILL_PATHS: Record<SkillTarget, (name: string) => string> = {
   claude: (n) => `.claude/skills/${n}/SKILL.md`,
   codex: (n) => `.agents/skills/${n}/SKILL.md`,
@@ -5543,7 +5630,8 @@ const finishedRun = (
       status: 'done' as const,
       output: stepOutput(step, goal, project),
       startedAt,
-      finishedAt: new Date(t).toISOString()
+      finishedAt: new Date(t).toISOString(),
+      usage: stepUsageDemo(step)
     }
   })
   return {
@@ -5557,6 +5645,21 @@ const finishedRun = (
     steps,
     handoffFile: `${project.path}/.skribly/runs/${id}/handoff.md`
   }
+}
+
+function stepUsageDemo(step: PipelineStep): UsageRow[] | undefined {
+  if (step.agent !== 'claude' && step.agent !== 'codex') return undefined
+  const size = (step.allowEdits ? 3 : 1) + (step.role.length % 4) / 4
+  return [
+    {
+      agent: step.agent,
+      model: step.agent === 'claude' ? 'claude-opus-5' : '',
+      input: Math.round(2_400 * size),
+      output: Math.round(6_100 * size),
+      cacheWrite: step.agent === 'claude' ? Math.round(38_000 * size) : 0,
+      cacheRead: Math.round(410_000 * size)
+    }
+  ]
 }
 
 function initialRuns(): PipelineRun[] {
@@ -5581,12 +5684,14 @@ const history = (): PipelineRun[] => (runHistory ??= initialRuns())
 
 function publishRun(run: PipelineRun): void {
   emitLocal('pipeline:update', clone(run))
+  emitLocal('session:warnings', demoWarnings())
 }
 
 function finishRun(run: PipelineRun): void {
   liveRuns.delete(run.id)
   runHistory = [run, ...history().filter((r) => r.id !== run.id)].slice(0, 30)
   publishRun(run)
+  markDemoDay(run.id, undefined)
 }
 
 async function runStep(run: PipelineRun, step: PipelineStep, project: Project): Promise<void> {
@@ -5609,7 +5714,9 @@ async function runStep(run: PipelineRun, step: PipelineStep, project: Project): 
   if (stoppedRuns.has(run.id)) return
   state.status = 'done'
   state.finishedAt = iso()
+  state.usage = stepUsageDemo(step)
   publishRun(run)
+  markDemoDay(run.id, 'turn')
 }
 
 async function runPipeline(run: PipelineRun, pipeline: Pipeline, project: Project): Promise<void> {
@@ -7213,6 +7320,10 @@ export const mockApi: Api = {
     await tick()
     return { kind: 'missing' as const }
   },
+  async attachmentTokens(paths) {
+    await tick()
+    return { tokens: paths.length * 12_000, uncounted: 0 }
+  },
   async attachmentPdfOpen() {
     await tick()
   },
@@ -7242,6 +7353,21 @@ export const mockApi: Api = {
   async attentionList() {
     return hideSnoozed(snapshotOf(marks), parks, Date.now())
   },
+  async sessionWarnings() {
+    return demoWarnings()
+  },
+  async sessionWarningDismiss(id, kind) {
+    demoAway.add(`${kind}:${id}`)
+    emitLocal('session:warnings', demoWarnings())
+  },
+  async termInterrupt(id) {
+    const sim = sims.get(id)
+    if (sim?.info.status !== 'working') return false
+    demoAway.add(`retry:${id}`)
+    emitLocal('session:warnings', demoWarnings())
+    setStatus(sim, 'idle')
+    return true
+  },
   async sessionWindows() {
     return sessionWindowIds
   },
@@ -7260,6 +7386,13 @@ export const mockApi: Api = {
   async sessionOrder(ids) {
     parks = orderParks(parks, ids)
     return parks
+  },
+  async sessionActivity(ids) {
+    const start = Date.now() - (demoHas('left') ? 4 * DAY : 0)
+    return Object.fromEntries(ids.map((id) => [id, usedAt.get(id) ?? start]))
+  },
+  async sessionUsed(id) {
+    markUsed(id)
   },
   async archiveList() {
     return archivedSims
@@ -7470,8 +7603,11 @@ export const mockApi: Api = {
     chatTokens.set(opts.chatId, token)
     const alive = () => chatTokens.get(opts.chatId) === token
     const emit = (event: ChatEvent) => alive() && emitLocal('chat:event', { chatId: opts.chatId, event })
+    demoChats.add(opts.chatId)
+    markDemoDay(opts.chatId, undefined)
     const reply = chatReply(opts.text, opts.agent, opts.cwd)
     await delay(600)
+    if (opts.agent === 'claude') emit({ t: 'init', model: opts.model || 'claude-opus-5' })
     const stream = async (parts: string[], base: number, spread: number): Promise<boolean> => {
       if (!parts.length) return true
       if (!alive()) return false
@@ -7487,8 +7623,11 @@ export const mockApi: Api = {
     emit({
       t: 'done',
       sessionId: opts.sessionId || sessionId(),
-      cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined
+      cost: opts.agent === 'claude' ? Number((0.012 + Math.random() * 0.03).toFixed(4)) : undefined,
+      ...(opts.agent === 'claude' ? { tokens: 38_400, contextWindow: 200_000 } : {})
     })
+    demoChats.delete(opts.chatId)
+    markDemoDay(opts.chatId, 'turn')
   },
   async chatSecrets() {
     return demoSecrets
@@ -7523,6 +7662,8 @@ export const mockApi: Api = {
   },
   async chatStop(chatId) {
     chatTokens.set(chatId, (chatTokens.get(chatId) ?? 0) + 1)
+    demoChats.delete(chatId)
+    markDemoDay(chatId, undefined)
   },
   async chatNextPrompt() {
     await tick()
@@ -7941,7 +8082,11 @@ export const mockApi: Api = {
     if (entry?.kind === 'deleted') return { original: contentOf(project, path), modified: '', language, deleted: true }
     return { original: originalOf(project, path), modified: contentOf(project, path), language }
   },
-  async reviewLoad(projectId, scope) {
+  async reviewTurns() {
+    await tick()
+    return clone(mockTurns())
+  },
+  async reviewLoad(projectId, scope, range) {
     await tick()
     const project = getProject(projectId)
     const status = repoOf(projectId).status
@@ -7960,6 +8105,7 @@ export const mockApi: Api = {
         modified
       })
     }
+    if (scope === 'range') return mockReviewData(projectId, scope, mockRangeChanges(changes, range))
     if (scope === 'turn') {
       const turn = changes.slice(0, 2)
       return { ...mockReviewData(projectId, scope, turn), turnAt: new Date(Date.now() - 4 * 60_000).toISOString() }
@@ -8250,6 +8396,17 @@ export const mockApi: Api = {
     return skillsState()
       .skills.filter((s) => (installed?.get(s.name)?.size ?? 0) > 0)
       .map((s) => ({ name: s.name, title: s.title, description: s.description }))
+  },
+  async localSkills(cwd) {
+    await tick()
+    return demoLocalSkills(cwd)
+  },
+  async localSkillText(cwd, name) {
+    await tick()
+    const skill = SKILLS.find((s) => s.name === name)
+    if (!skill?.body) throw new Error('Nie ma już takiego skilla na tym komputerze.')
+    const own = demoLocalSkills(cwd).some((s) => s.name === name && s.source === 'project')
+    return { text: skill.body, folder: `${own ? '.claude' : '~/.claude'}/skills/${name}` }
   },
   async promptContext({ projectId }) {
     await tick()
@@ -8608,6 +8765,28 @@ export const mockApi: Api = {
   async pipelineWaiting() {
     return []
   },
+  async harnessState() {
+    await tick()
+    const today = localDay(Date.now())
+    const prices = effectivePrices(settings.cost.overrides)
+    const cost = emptyCost()
+    let tokens = 0
+    for (const row of usageBoardDemo(30).rows) {
+      if (row.date !== today) continue
+      tokens += sumKinds(row, DEFAULT_KINDS)
+      addCost(cost, rowCost(row, row.agent, row.model, prices, requestUsd(settings.cost)))
+    }
+    const working = [...sims.values()].filter((s) => s.info.kind !== 'shell' && s.info.status === 'working')
+    const runs = [...liveRuns.values()].filter((r) => r.status === 'running').map((r) => r.id)
+    return {
+      day: today,
+      today: dayTotals(demoDay, today, [...working.map((s) => s.info.id), ...demoChats, ...runs]),
+      chats: demoChats.size,
+      runs: runs.length,
+      questions: [],
+      use: { tokens, usd: cost.total, unpriced: cost.unpriced }
+    }
+  },
   async pipelineAnswer() {
     throw new Error('To pytanie już nie czeka na odpowiedź.')
   },
@@ -8944,6 +9123,14 @@ export const mockApi: Api = {
       resume: id
     })
   },
+
+  ...createWorkMockApi({
+    history: () => historyDemo().sessions,
+    panes: () => [...sims.values()].map((s) => clone(s.info)),
+    projects: () => projects,
+    demo: demoHas,
+    tick
+  }),
 
   async historyTranscript(agent, id) {
     await tick(60, 140)

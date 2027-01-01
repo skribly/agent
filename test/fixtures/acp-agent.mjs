@@ -3,7 +3,8 @@
  * initialize (protocolVersion: 1), session/new (cwd, mcpServers), session/prompt (content blocks -> stopReason),
  * session/update (agent_message_chunk, plan, tool_call, tool_call_update), and session/request_permission (with a
  * numeric id, or a string id for "ask-permission-string"); for "ask-fs" it sends an fs/read_text_file request with a
- * string id and ends the turn once the client answers, writing the error code it got to stderr.
+ * string id and ends the turn once the client answers, writing the error code it got to stderr; "work-on" keeps the turn
+ * open until session/cancel ends it as cancelled.
  */
 import readline from 'node:readline'
 
@@ -80,6 +81,10 @@ rl.on('line', (line) => {
         }
       }
     })
+    if (text.includes('work-on')) {
+      pendingPromptId = msg.id
+      return
+    }
     if (text.includes('ask-fs')) {
       pendingPromptId = msg.id
       send({
@@ -133,6 +138,13 @@ rl.on('line', (line) => {
       }
     })
     send({ jsonrpc: '2.0', id: msg.id, result: { stopReason: 'end_turn' } })
+    return
+  }
+
+  if (msg.method === 'session/cancel' && pendingPromptId !== null) {
+    const replyId = pendingPromptId
+    pendingPromptId = null
+    send({ jsonrpc: '2.0', id: replyId, result: { stopReason: 'cancelled' } })
     return
   }
 

@@ -9,6 +9,11 @@
  * activity. For merges `gh` is asked about the branch checked out in the session's folder, never for a base branch, and
  * a merge counts only when the commit in the folder is part of the merged pull request. The check runs every ten
  * minutes, only while a window is visible, and asks `gh` only with the setting on and the network allowed.
+ *
+ * The same times serve the reminder about a session that was left (session-left.ts). The renderer asks for them with
+ * the ids it shows, chats included; a session it asks about for the first time starts to count at that moment, so an
+ * old one is never reported by surprise. A later activity is sent as the session:activity event, at most once a minute
+ * for a session. The times of sessions that are gone are dropped at the next start.
  */
 import { BrowserWindow } from 'electron'
 import {
@@ -21,6 +26,7 @@ import {
 } from '@shared/session-settle'
 import { appHasOpenWindow } from '@shared/pr-watch'
 import type { Settings, TerminalInfo } from '@shared/types'
+import { emit } from '../bus'
 import { run, which } from '../env'
 import { eachSequential } from '../sequential'
 import { readJson, writeJson } from '../store'
@@ -35,12 +41,14 @@ const FILE = 'session-activity'
 const CHECK_MS = 10 * 60_000
 const FIRST_MS = 60_000
 const SAVE_MS = 2000
+const TELL_MS = 60_000
 const BASES = new Set(['main', 'master', 'develop'])
 
 let activities: SessionActivities | undefined
 let sweeping = false
 let saving: ReturnType<typeof setTimeout> | undefined
 const settledIn = new Set<string>()
+const toldAt = new Map<string, number>()
 
 const current = (): SessionActivities => (activities ??= sanitizeActivities(readJson<SessionActivities>(FILE, {})))
 
@@ -58,6 +66,9 @@ function note(id: string, patch: Partial<SessionActivities[string]>): void {
   const known = current()
   activities = { ...known, [id]: { ...(known[id] ?? { at: Date.now() }), ...patch } }
   saving ??= setTimeout(save, SAVE_MS)
+  if (patch.at === undefined || patch.at - (toldAt.get(id) ?? 0) < TELL_MS) return
+  toldAt.set(id, patch.at)
+  emit('session:activity', { id, at: patch.at })
 }
 
 export function onSessionStatus(info: TerminalInfo): void {
@@ -66,13 +77,32 @@ export function onSessionStatus(info: TerminalInfo): void {
     note(info.id, { at: Date.now() })
 }
 
-export const sessionReopened = (id: string): void => note(id, { at: Date.now() })
+export const sessionUsed = (id: string): void => note(id, { at: Date.now() })
 
-function refresh(list: TerminalInfo[], now: number): void {
+function refresh(ids: readonly string[], now: number): SessionActivities {
   const known = current()
-  activities = Object.fromEntries(
-    list.map((t) => [t.id, { ...known[t.id], at: Math.max(known[t.id]?.at ?? now, lastInputAt(t.id)) }])
-  )
+  const late = ids.flatMap((id) => {
+    const at = Math.max(known[id]?.at ?? now, lastInputAt(id))
+    return at === known[id]?.at ? [] : [[id, { ...known[id], at }] as const]
+  })
+  if (late.length) activities = { ...known, ...Object.fromEntries(late) }
+  return current()
+}
+
+export function sessionActivity(ids: readonly string[]): Record<string, number> {
+  const before = current()
+  const known = refresh(ids, Date.now())
+  if (known !== before) saving ??= setTimeout(save, SAVE_MS)
+  return Object.fromEntries(ids.map((id) => [id, known[id].at]))
+}
+
+export function pruneActivities(live: Iterable<string>): void {
+  const keep = new Set(live)
+  const known = Object.entries(current())
+  const kept = known.filter(([id]) => keep.has(id))
+  if (kept.length === known.length) return
+  activities = Object.fromEntries(kept)
+  saving ??= setTimeout(save, SAVE_MS)
 }
 
 const windowsOpen = (): boolean =>
@@ -120,7 +150,10 @@ const open = (id: string): TerminalInfo | undefined =>
 export async function sweepSessions(settings: Pick<Settings, 'settleAfterDays' | 'settleMerged'>): Promise<string[]> {
   const settled: string[] = []
   const list = listTerminals()
-  refresh(list, Date.now())
+  refresh(
+    list.map((t) => t.id),
+    Date.now()
+  )
   await eachSequential(list, async ({ id }) => {
     const t = open(id)
     if (!t) return

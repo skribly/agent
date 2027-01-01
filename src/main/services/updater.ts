@@ -3,7 +3,8 @@
  * Every system reads the GitHub Releases of the public repository skribly/agent with no token: macOS through its own
  * installer in mac-updater.ts, Windows and Linux through electron-updater with a fixed public GitHub feed. The update
  * channel of the settings (stable, or beta with prereleases) is read before every check, so switching it needs no
- * restart (src/shared/update-feed.ts). A GitHub token saved by an earlier version for the former private feed is
+ * restart (src/shared/update-feed.ts). The portable build of Windows, which says so in PORTABLE_EXECUTABLE_FILE, only
+ * learns about a new version: nothing is downloaded and no installer runs. A GitHub token saved by an earlier version for the former private feed is
  * deleted on start. A failed download reaches the person as the error event's state; the rejected download promise
  * electron-updater returns is caught here, so it is not left unhandled in the main process.
  */
@@ -13,7 +14,7 @@ import type { UpdateState } from '@shared/types'
 import { emit } from '../bus'
 import { hasSecret, setSecret } from '../store'
 import { getSettings } from './settings'
-import { LATEST_RELEASE, normalizeChannel, PUBLIC_FEED, resolveFeed } from '@shared/update-feed'
+import { LATEST_RELEASE, normalizeChannel, portableUpdate, PUBLIC_FEED, resolveFeed } from '@shared/update-feed'
 import { download, fetchRelease, installOnQuit, newer } from './mac-updater'
 import { networkBlocked } from './network'
 
@@ -27,6 +28,8 @@ function set(next: UpdateState) {
 }
 
 const useMac = process.platform === 'darwin'
+const portableFile = process.platform === 'win32' ? process.env.PORTABLE_EXECUTABLE_FILE : undefined
+export const isPortable = (): boolean => !!portableFile
 let macBundle: string | undefined
 let macBusy = false
 
@@ -87,10 +90,16 @@ export async function initUpdater(): Promise<void> {
     return
   }
   configureFeed()
-  autoUpdater.autoDownload = true
-  autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.autoDownload = !portableFile
+  autoUpdater.autoInstallOnAppQuit = !portableFile
   autoUpdater.on('checking-for-update', () => set({ status: 'checking' }))
-  autoUpdater.on('update-available', (info) => set({ status: 'downloading', version: info.version, progress: 0 }))
+  autoUpdater.on('update-available', (info) =>
+    set(
+      portableFile
+        ? portableUpdate(portableFile, info.version)
+        : { status: 'downloading', version: info.version, progress: 0 }
+    )
+  )
   autoUpdater.on('update-not-available', () => set({ status: 'none', version: app.getVersion() }))
   autoUpdater.on('download-progress', (p) => set({ ...state, status: 'downloading', progress: Math.round(p.percent) }))
   autoUpdater.on('update-downloaded', (info) => set({ status: 'ready', version: info.version }))

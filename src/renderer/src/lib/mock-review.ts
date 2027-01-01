@@ -1,9 +1,11 @@
 /*
  * The review page in demo mode: turns the changed files of a demo project into hunks with a small line diff and keeps
  * the reviewed marks in memory, through the same shared helpers the main process uses, so the browser demo behaves like
- * the app. It is attached to mockApi in ./mock.
+ * the app. Between two chosen points it shows a part of those files, the other way round when the range is backwards. It
+ * is attached to mockApi in ./mock.
  */
 
+import { parsePoint, type ReviewRange, type TurnPoint } from '@shared/compare-range'
 import {
   pruneMarks,
   reviewedPaths,
@@ -94,6 +96,37 @@ export function mockReviewFile(change: MockChange): ReviewFile {
 }
 
 const marks = new Map<string, ReviewMarks>()
+
+const turnsAt = Date.now()
+const minutesAgo = (minutes: number): string => new Date(turnsAt - minutes * 60_000).toISOString()
+export const mockTurns = (): TurnPoint[] => [
+  { at: minutesAgo(4), agent: 'claude', title: 'WEB-142 · claude' },
+  { at: minutesAgo(21), agent: 'codex', title: '2047 · codex' },
+  { at: minutesAgo(48), agent: 'claude', title: 'WEB-142 · claude' }
+]
+
+const TURNED: Record<ReviewKind, ReviewKind> = {
+  added: 'deleted',
+  deleted: 'added',
+  modified: 'modified',
+  renamed: 'renamed'
+}
+
+export function mockRangeChanges(changes: MockChange[], range?: ReviewRange): MockChange[] {
+  const turns = mockTurns()
+  const depth = (text: unknown): number => {
+    const point = parsePoint(text)
+    if (!point) throw new Error('Wybierz dwa punkty do porównania.')
+    if (point.kind === 'now') return 0
+    return point.kind === 'commit' ? changes.length : turns.findIndex((t) => t.at === point.at) + 1
+  }
+  const from = depth(range?.from)
+  const to = depth(range?.to)
+  if (from >= to) return changes.slice(to, from)
+  return changes
+    .slice(from, to)
+    .map((c) => ({ path: c.path, kind: TURNED[c.kind], original: c.modified, modified: c.original }))
+}
 
 export function mockReviewData(
   projectId: string,

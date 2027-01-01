@@ -345,10 +345,16 @@ export async function snapshotTree(cwd: string): Promise<string | undefined> {
   }
 }
 
+export const isCommit = (cwd: string, hash: string): Promise<boolean> => resolves(cwd, hash)
+
 export async function reviewTurnFiles(cwd: string, tree: string): Promise<ReviewFile[]> {
   const now = await snapshotTree(cwd)
-  if (!now || now === tree) return []
-  const text = await git(cwd, ['diff', '--no-color', '--no-ext-diff', '-M', '--unified=3', tree, now, '--'])
+  return now ? reviewObjects(cwd, tree, now) : []
+}
+
+export async function reviewObjects(cwd: string, from: string, to: string): Promise<ReviewFile[]> {
+  if (from === to) return []
+  const text = await git(cwd, ['diff', '--no-color', '--no-ext-diff', '-M', '--unified=3', from, to, '--'])
   return parseUnifiedDiff(text)
     .map(withFingerprint)
     .toSorted((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))

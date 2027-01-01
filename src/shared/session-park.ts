@@ -201,11 +201,15 @@ export function sanitizeParks(raw: unknown): SessionParks {
 
 export const HOUR_MS = 60 * 60 * 1000
 
-export function tomorrowMorning(now: number, hour = 9): number {
+function morningIn(now: number, days: number, hour: number): number {
   const date = new Date(now)
-  date.setDate(date.getDate() + 1)
+  date.setDate(date.getDate() + days)
   date.setHours(hour, 0, 0, 0)
   return date.getTime()
 }
+
+export const tomorrowMorning = (now: number, hour = 9): number => morningIn(now, 1, hour)
+
+export const nextWeekMorning = (now: number, hour = 9): number => morningIn(now, 7, hour)
 
 export const hourFromNow = (now: number): number => now + HOUR_MS

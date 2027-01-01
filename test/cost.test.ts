@@ -29,6 +29,7 @@ import {
   rowCost,
   toCurrency
 } from '@shared/cost'
+import { LARGE_PROMPT_TOKENS } from '@shared/cost-estimate'
 import { PRICES, PRICE_URL } from '@shared/prices'
 import { boardCsv, groupBoard } from '@shared/usage'
 import type { UsageBoardRow } from '@shared/types'
@@ -241,6 +242,14 @@ describe('overrides', () => {
 })
 
 describe('currency', () => {
+  it('keeps from how many tokens a prompt is large, with zero for off and the default for a damaged value', () => {
+    expect(normalizeCost({}).largePrompt).toBe(LARGE_PROMPT_TOKENS)
+    expect(normalizeCost({ largePrompt: 0 }).largePrompt).toBe(0)
+    expect(normalizeCost({ largePrompt: 5000.4 }).largePrompt).toBe(5000)
+    expect(normalizeCost({ largePrompt: 'x' }).largePrompt).toBe(LARGE_PROMPT_TOKENS)
+    expect(normalizeCost({ largePrompt: -4 }).largePrompt).toBe(LARGE_PROMPT_TOKENS)
+  })
+
   it('converts with the rate the user typed, or the ECB reference rate with its date', () => {
     const typed = normalizeCost({ currency: 'PLN', rate: 3.9 })
     expect(costRate(typed)).toEqual({ currency: 'PLN', rate: 3.9, source: 'user' })
@@ -391,7 +400,13 @@ describe('turning cost off', () => {
     for (const place of COST_PLACES) expect(costShown(off, place)).toBe(false)
     for (const place of COST_PLACES) expect(costShown(DEFAULT_COST, place)).toBe(true)
     const noTray = normalizeCost({ places: { tray: false } })
-    expect(COST_PLACES.filter((p) => costShown(noTray, p))).toEqual(['board', 'chart', 'dashboard', 'toolbar'])
+    expect(COST_PLACES.filter((p) => costShown(noTray, p))).toEqual([
+      'board',
+      'chart',
+      'dashboard',
+      'toolbar',
+      'status'
+    ])
     expect(costShown(undefined, 'board')).toBe(false)
   })
 

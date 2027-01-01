@@ -160,17 +160,20 @@ npm run recordings
 `herdr`, `tasks`, `code-changes`, `code-review`, `code-review-send`, `code-history`, `pipelines`, `skills`, `audits`,
 `plugins`, `mcp`, `extensions`, `claude-design`, `browser`, `themes`, `settings`, `privacy`, `dashboard-light`,
 `session-history`, `worktrees`, `resources`, `plan` and `documents` (`.jpg`). Each file is kept under
-400 KB: a larger one is saved again at a lower JPEG quality. The UI language defaults to English
-(`SKRIBLY_DEMO_LANG=pl` for Polish).
+400 KB: a larger one is saved again at a lower JPEG quality. It takes every picture twice, first with the interface in
+English and then in Polish; a Polish file has the ending `-pl` (`tour-pl.jpg`). `SKRIBLY_DEMO_LANG=en` or `pl` takes one
+language only. A line that starts with `!` names a control the script did not find: the picture after it shows another
+state than it should, so look at it before you commit.
 
 The mock can also show states the default demo does not: add `?demo=` with one or more comma-separated flags to the
-demo address. `long` gives a session a long name; `herdr-missing`, `herdr-stopped`, `herdr-empty` and `herdr-error`
+demo address. `long` gives a session a long name; `left` lets the last activity of every session be four days ago; `herdr-missing`, `herdr-stopped`, `herdr-empty` and `herdr-error`
 change what the Herdr panel reads; `extensions-issues` marks two team additions as changed and two entries as
 ignored, `extensions-refused` refuses the team folder and `extensions-empty` shows no additions; `board-empty` and
 `board-error` give the usage board no records or a read error; `worktrees-empty`, `worktrees-error` and
 `worktrees-slow` show the Worktrees view with no tree, with a read error and while it loads; `resources-empty`,
 `resources-error`, `resources-low` and `resources-windows` show the Resources view with no pane, a failed read, short
-free memory and no processor numbers; `plan-empty`, `plan-error`,
+free memory and no processor numbers; `work-empty`, `work-error` and `work-large` show the Agent work view with no
+session, a failed read and a day too large to read whole; `plan-empty`, `plan-error`,
 `docs-empty` and `docs-error` give the Plan and Documents views no files or a failed read.
 
 `scripts/recordings.mjs` uses the same demo server (`scripts/demo.mjs`, HMR off so edits in `src/` don't reload the

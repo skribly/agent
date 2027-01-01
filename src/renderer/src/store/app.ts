@@ -44,6 +44,7 @@ export type ViewId =
   | 'help'
   | 'worktrees'
   | 'resources'
+  | 'work'
   | 'plan'
   | 'documents'
   | 'extend'
@@ -77,10 +78,12 @@ interface State {
   attention: AttentionEntry[]
   attentionCount: number
   parks: SessionParks
+  activity: Record<string, number>
   sessionWindows: string[]
   inboxOpen: boolean
   historyOpen: boolean
   focusTerminal?: string
+  focusPipelineWork?: { runId: string; stepId: string }
   theme: ThemeData
   systemDark: boolean
   systemContrast: boolean
@@ -91,6 +94,7 @@ interface State {
   tourOpen: boolean
   dockOpen: boolean
   cloneOpen: boolean
+  stopAgentsOpen: boolean
   labelsOpen: boolean
   labelTarget?: { itemKey: string; title: string }
   browserUrl?: string
@@ -133,6 +137,7 @@ export const useApp = create<State>((set, get) => ({
   attention: [],
   attentionCount: 0,
   parks: {},
+  activity: {},
   sessionWindows: [],
   inboxOpen: false,
   historyOpen: false,
@@ -145,6 +150,7 @@ export const useApp = create<State>((set, get) => ({
   paletteOpen: false,
   dockOpen: readDockOpen(),
   cloneOpen: false,
+  stopAgentsOpen: false,
   labelsOpen: false,
   tourOpen: false,
   setView: (view) => set({ view }),

@@ -1443,6 +1443,12 @@ function Projects() {
   )
 }
 
+const dayChoices = () =>
+  SETTLE_DAYS.map((n) => ({
+    value: String(n),
+    label: n ? `${n} ${tr(n === 1 ? 'dzień' : 'dni')}` : tr('Nigdy')
+  }))
+
 function Control({ settings }: { settings: Settings }) {
   const { saveSettings, projects, projectId } = useApp()
   const save = (patch: Partial<Settings>) => void attempt(() => saveSettings(patch))
@@ -1495,10 +1501,19 @@ function Control({ settings }: { settings: Settings }) {
             className="choice-narrow"
             value={String(settings.settleAfterDays)}
             onChange={(value) => save({ settleAfterDays: Number(value) })}
-            options={SETTLE_DAYS.map((n) => ({
-              value: String(n),
-              label: n ? `${n} ${tr(n === 1 ? 'dzień' : 'dni')}` : tr('Nigdy')
-            }))}
+            options={dayChoices()}
+          />
+        </Option>
+        <Option
+          title="Przypominaj o zostawionych sesjach"
+          text="Sesja agenta bez żadnej tury i bez wpisywania przez tyle dni trafia na listę w Skrzynce widoku Agenci, a aplikacja mówi o niej jeden raz. Przypięte, odłożone i załatwione sesje pomija."
+        >
+          <Choice
+            label="Przypominaj o zostawionych sesjach"
+            className="choice-narrow"
+            value={String(settings.remindAfterDays)}
+            onChange={(value) => save({ remindAfterDays: Number(value) })}
+            options={dayChoices()}
           />
         </Option>
         <Option
@@ -2151,21 +2166,25 @@ function Updates({ settings }: { settings: Settings }) {
     <>
       <Head
         title="Aktualizacje"
-        text="Każda nowa wersja z GitHub Releases pobiera się w tle i instaluje przy następnym uruchomieniu."
+        text={
+          info?.portable
+            ? 'Wersja przenośna nie podmienia się sama. Aplikacja mówi, gdy na GitHub Releases jest nowa.'
+            : 'Każda nowa wersja z GitHub Releases pobiera się w tle i instaluje przy następnym uruchomieniu.'
+        }
       >
         <Button variant="outline" onPress={() => void api.openExternal(RELEASES_PAGE)}>
           <ExternalLink /> Lista zmian
         </Button>
       </Head>
       <div className="card col" style={{ gap: 12, marginBottom: 14 }}>
-        <div className="row" style={{ gap: 12 }}>
+        <div className="row wrap" style={{ gap: 12 }}>
           <div className="stat">
             <div className="icon" style={{ marginBottom: 0 }}>
               <Download size={18} />
             </div>
           </div>
           <div className="grow">
-            <div className="row" style={{ gap: 6 }}>
+            <div className="row wrap" style={{ gap: 6 }}>
               <strong>Skribly {info?.version}</strong>
               {info?.demo && <span className="badge warn">demo</span>}
               {update.version && update.version !== info?.version && (
@@ -2212,7 +2231,17 @@ function Updates({ settings }: { settings: Settings }) {
               </Button>
             </div>
           )}
-          {update.status === 'manual' && update.releaseUrl && (
+          {update.status === 'manual' && update.command && (
+            <div className="row wrap" style={{ gap: 12, marginTop: 6 }}>
+              <code className="output-box" translate="no" style={{ padding: '10px 16px' }}>
+                {update.command}
+              </code>
+              <Button variant="outline" onPress={() => copy(update.command ?? '')}>
+                <Copy /> Kopiuj
+              </Button>
+            </div>
+          )}
+          {update.status === 'manual' && !update.command && update.releaseUrl && (
             <div>
               <Button onPress={() => void api.openExternal(update.releaseUrl ?? '')}>
                 <Download /> Pobierz z GitHuba
@@ -2224,7 +2253,11 @@ function Updates({ settings }: { settings: Settings }) {
       <div className="card" style={{ padding: '4px 16px' }}>
         <Option
           title="Aktualizuj automatycznie"
-          text="Sprawdza przy starcie i co 4 godziny, pobiera w tle i instaluje przy zamknięciu aplikacji — także na macOS."
+          text={
+            info?.portable
+              ? 'Sprawdza przy starcie i co 4 godziny i mówi, gdy jest nowa wersja. Niczego nie pobiera ani nie instaluje.'
+              : 'Sprawdza przy starcie i co 4 godziny, pobiera w tle i instaluje przy zamknięciu aplikacji — także na macOS.'
+          }
         >
           <Switch
             on={denyAutoUpdate ? false : settings.autoUpdate}
