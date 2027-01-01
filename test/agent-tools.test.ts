@@ -223,6 +223,10 @@ describe('commands and models', () => {
     expect(
       parseModelList('Available models\n\n- gpt-5.2\n  sonnet-4.5 (default)\nanthropic/claude-opus\n').map((m) => m.id)
     ).toEqual(['gpt-5.2', 'sonnet-4.5', 'anthropic/claude-opus'])
+    expect(parseModelList('gemini-3.8-flash-high\ngemini-3.1-pro-high\n').map((m) => m.id)).toEqual([
+      'gemini-3.8-flash-high',
+      'gemini-3.1-pro-high'
+    ])
   })
 
   it('formats a session time', () => {
