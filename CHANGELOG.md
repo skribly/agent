@@ -57,6 +57,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **New session dialog.** The dialog keeps its size and place when the mode or the agent changes, its fields stand in even columns, and the command of a custom agent stays inside its card. The offer to install an agent stands where the first message would be, and the offer to update one stands next to the fields.
+- **Cut texts.** A name, a path or a command that is cut with an ellipsis shows its whole text in a hint, under the pointer and for the keyboard, in every view.
 - **Scrollbar in the Agents toolbar.** On Windows and Linux a small vertical scrollbar stood next to **New session**. The tab strips of the Agents, Code, Browser and Audits views now scroll sideways only, with a thin bar in the colours of the app.
 - **Hints over the window buttons.** On Windows the hints of the Agents toolbar opened over the minimise, maximise and close buttons. They now open below the toolbar.
 - **New tab menu in the browser.** The menu behind **+** in the Browser view was cut off by the tab strip. It now opens in full and works from the keyboard.

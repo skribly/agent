@@ -324,7 +324,7 @@ function NewSession({
       onClose={onClose}
       footer={
         <>
-          <span className="small muted grow">
+          <span className="small muted grow start-hint">
             {tr(
               `Enter w polu wiadomości uruchamia, ${formatShortcut('mod+enter')} uruchamia w tle i zostawia okno na następną.`
             )}{' '}
@@ -342,141 +342,122 @@ function NewSession({
         </>
       }
     >
-      <div className="grid cols-4" style={{ gap: 8 }}>
-        {[...agents.map((a) => a.id), 'shell' as const].map((id) => {
-          const a = agents.find((x) => x.id === id)
-          return (
-            <button
-              key={id}
-              className={`card hover ${kind === id ? 'list-item active' : ''}`}
-              style={{ padding: 9, opacity: id === 'shell' || a?.installed ? 1 : 0.5, textAlign: 'start' }}
-              onClick={() => setKind(id)}
-            >
-              <div className="row">
-                <AgentAvatar id={id} />
-                <div className="grow">
-                  <div style={{ fontWeight: 600 }} className="ellipsis">
-                    {AGENT_NAMES[id]}
-                  </div>
-                  <div className="tiny muted ellipsis">
-                    {id === 'shell'
-                      ? 'zwykła powłoka'
-                      : a?.installed
-                        ? updates[a.id]
-                          ? `${a.version || tr('zainstalowany')} · ${tr(`dostępna ${updates[a.id]?.latest}`)}`
-                          : a.version || tr('zainstalowany')
-                        : 'brak'}
+      <div className="start-dialog">
+        <div className="start-agents">
+          {[...agents.map((a) => a.id), 'shell' as const].map((id) => {
+            const a = agents.find((x) => x.id === id)
+            return (
+              <button
+                key={id}
+                className={`card hover ${kind === id ? 'active' : ''} ${id === 'shell' || a?.installed ? '' : 'start-off'}`}
+                aria-pressed={kind === id}
+                style={{ padding: 9, textAlign: 'start' }}
+                onClick={() => setKind(id)}
+              >
+                <div className="row">
+                  <AgentAvatar id={id} />
+                  <div className="grow">
+                    <div style={{ fontWeight: 600 }} className="ellipsis">
+                      {AGENT_NAMES[id]}
+                    </div>
+                    <div className="tiny muted ellipsis">
+                      {id === 'shell'
+                        ? 'zwykła powłoka'
+                        : a?.installed
+                          ? updates[a.id]
+                            ? `${a.version || tr('zainstalowany')} · ${tr(`dostępna ${updates[a.id]?.latest}`)}`
+                            : a.version || tr('zainstalowany')
+                          : 'brak'}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </button>
-          )
-        })}
-        {(settings?.customAgents || []).map((c) => {
-          const id = `custom:${c.id}` as const
-          return (
-            <button
-              key={id}
-              className={`card hover ${kind === id ? 'list-item active' : ''}`}
-              style={{ padding: 9, textAlign: 'start' }}
-              onClick={() => (setKind(id), setMode('terminal'))}
-            >
-              <div className="row">
-                <AgentAvatar id={id} color={c.color} />
-                <div className="grow">
-                  <div style={{ fontWeight: 600 }} className="ellipsis">
-                    {c.name}
+              </button>
+            )
+          })}
+          {(settings?.customAgents || []).map((c) => {
+            const id = `custom:${c.id}` as const
+            return (
+              <button
+                key={id}
+                className={`card hover ${kind === id ? 'active' : ''}`}
+                aria-pressed={kind === id}
+                style={{ padding: 9, textAlign: 'start' }}
+                onClick={() => (setKind(id), setMode('terminal'))}
+              >
+                <div className="row">
+                  <AgentAvatar id={id} color={c.color} />
+                  <div className="grow">
+                    <div style={{ fontWeight: 600 }} className="ellipsis">
+                      {c.name}
+                    </div>
+                    <div className="tiny muted ellipsis">{c.command}</div>
                   </div>
-                  <div className="tiny muted ellipsis">{c.command}</div>
                 </div>
-              </div>
-            </button>
-          )
-        })}
-      </div>
-      {info && !info.installed && (
-        <div className="card flat small">
-          <div className="row wrap" style={{ gap: 8 }}>
-            <span className="grow">{info.name} nie jest jeszcze zainstalowany.</span>
-            <InstallButton tool={info.id} small label={`Zainstaluj ${info.name}`} />
-            <Button variant="ghost" size="sm" onPress={() => void api.openExternal(info.docs)}>
-              Dokumentacja
-            </Button>
-          </div>
-          <InstallDetails tool={info.id} command={info.install} />
+              </button>
+            )
+          })}
         </div>
-      )}
-      {info && offer ? (
-        <div className="card flat small">
-          <div className="row wrap" style={{ gap: 8 }}>
-            <span className="grow">
-              {tr(`${info.name}: jest nowsza wersja ${offer.latest} (teraz ${offer.current || info.version}).`)}
-            </span>
-            <CliUpdateButton id={info.id} name={info.name} update={offer} />
-          </div>
+        <div className="start-fields">
+          <Select
+            label="Projekt"
+            items={activeProjects(projects, project).map((p) => ({ id: p.id, label: p.name }))}
+            selectedKey={project}
+            onSelectionChange={(k) => (setProject(String(k)), setWhere('main'))}
+          />
+          <Select
+            label="Kopia robocza"
+            items={
+              multi
+                ? [{ id: 'new', label: 'Nowy worktree dla każdego modelu' }]
+                : [
+                    { id: 'main', label: `Główna (${proj?.path.split(/[\\/]/).pop()})` },
+                    ...wts.map((w) => ({ id: norm(w.path), label: `⑂ ${w.branch}` })),
+                    { id: 'new', label: '+ Nowy worktree…' }
+                  ]
+            }
+            selectedKey={multi ? 'new' : where}
+            isDisabled={multi}
+            onSelectionChange={(k) => setWhere(String(k))}
+          />
+          <Select
+            label="Maszyna"
+            items={[
+              { id: '', label: 'Ten komputer' },
+              ...(settings?.machines || []).map((m) => ({ id: m.id, label: `${m.label} (${m.host})` }))
+            ]}
+            selectedKey={multi ? '' : machine}
+            isDisabled={multi}
+            onSelectionChange={(k) => setMachine(String(k))}
+          />
         </div>
-      ) : null}
-      <div className="grid cols-3" style={{ gap: 10 }}>
-        <Select
-          label="Projekt"
-          items={activeProjects(projects, project).map((p) => ({ id: p.id, label: p.name }))}
-          selectedKey={project}
-          onSelectionChange={(k) => (setProject(String(k)), setWhere('main'))}
-        />
-        <Select
-          label="Kopia robocza"
-          items={
-            multi
-              ? [{ id: 'new', label: 'Nowy worktree dla każdego modelu' }]
-              : [
-                  { id: 'main', label: `Główna (${proj?.path.split(/[\\/]/).pop()})` },
-                  ...wts.map((w) => ({ id: norm(w.path), label: `⑂ ${w.branch}` })),
-                  { id: 'new', label: '+ Nowy worktree…' }
-                ]
-          }
-          selectedKey={multi ? 'new' : where}
-          isDisabled={multi}
-          onSelectionChange={(k) => setWhere(String(k))}
-        />
-        <Select
-          label="Maszyna"
-          items={[
-            { id: '', label: 'Ten komputer' },
-            ...(settings?.machines || []).map((m) => ({ id: m.id, label: `${m.label} (${m.host})` }))
-          ]}
-          selectedKey={multi ? '' : machine}
-          isDisabled={multi}
-          onSelectionChange={(k) => setMachine(String(k))}
-        />
-      </div>
-      {(multi || where === 'new') && (
-        <label className="field">
-          <span>Gałąź nowego worktree (powstanie z {proj?.config.baseBranch || 'HEAD'})</span>
-          <RefInput
-            value={branch}
-            onChange={(e) => setBranch(e.target.value)}
-            placeholder="np. feature/WEB-142-ulubione"
-            ref={focusOnMount}
-          />
-        </label>
-      )}
-      <div className="row wrap" style={{ alignItems: 'flex-end' }}>
-        <label className="field">
-          <span>Nazwa dla CLI i innych agentów</span>
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value.toLowerCase())}
-            placeholder="np. reviewer"
-            style={{ width: 200, borderColor: nameOk ? undefined : 'var(--danger)' }}
-          />
-        </label>
-        {kind !== 'shell' && (
-          <div className="field">
+        {(multi || where === 'new') && (
+          <label className="field">
+            <span>Gałąź nowego worktree (powstanie z {proj?.config.baseBranch || 'HEAD'})</span>
+            <RefInput
+              value={branch}
+              onChange={(e) => setBranch(e.target.value)}
+              placeholder="np. feature/WEB-142-ulubione"
+              ref={focusOnMount}
+            />
+          </label>
+        )}
+        <div className="start-fields">
+          <label className="field">
+            <span>Nazwa dla CLI i innych agentów</span>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value.toLowerCase())}
+              placeholder="np. reviewer"
+              style={{ borderColor: nameOk ? undefined : 'var(--danger)' }}
+            />
+          </label>
+          <div className="field start-mode">
             <span>Tryb</span>
             <Segmented
               label="Tryb"
               size="sm"
-              value={mode}
+              isDisabled={kind === 'shell'}
+              value={kind === 'shell' ? 'terminal' : mode}
               onChange={setMode}
               options={[
                 {
@@ -499,53 +480,75 @@ function NewSession({
               ]}
             />
           </div>
+          <div className="start-extra">
+            {kind !== 'shell' && mode === 'acp' && <AcpAgentSelect value={acpAgent} onChange={setAcpAgent} />}
+            {kind !== 'shell' && mode === 'chat' && (
+              <label className="field" htmlFor="start-permission-mode">
+                <span>Tryb uprawnień</span>
+                <PermissionModeSelect
+                  id="start-permission-mode"
+                  value={permissionMode}
+                  agent={kind}
+                  onChange={setPermissionMode}
+                />
+              </label>
+            )}
+            {info && offer && mode !== 'acp' && (
+              <div className="row start-offer">
+                <CliUpdateButton id={info.id} name={info.name} update={offer} />
+              </div>
+            )}
+          </div>
+          <Checkbox
+            className={`start-several ${kind === 'shell' ? 'start-hidden' : ''}`}
+            isSelected={multi}
+            isDisabled={!agentKind || mode === 'acp'}
+            onChange={setSeveral}
+          >
+            Wyślij do wybranych modeli
+          </Checkbox>
+        </div>
+        {multi && (
+          <SeveralModels
+            agent={info?.installed ? info.id : undefined}
+            cwd={proj?.path}
+            chosen={choices}
+            branches={branch.trim() && proj ? plansOf(draftOf(), choices, []).map((p) => p.tree.branch ?? '') : []}
+            onChange={setChoices}
+          />
         )}
-        {mode === 'acp' && <AcpAgentSelect value={acpAgent} onChange={setAcpAgent} />}
-        {mode === 'chat' && kind !== 'shell' && (
-          <label className="field" style={{ marginBottom: 6 }} htmlFor="start-permission-mode">
-            <span>Tryb uprawnień</span>
-            <PermissionModeSelect
-              id="start-permission-mode"
-              value={permissionMode}
-              agent={kind}
-              onChange={setPermissionMode}
+        {info && !info.installed && !multi ? null : (
+          <label className={`field ${kind === 'shell' ? 'start-hidden' : ''}`}>
+            <span>{multi ? 'Pierwsza wiadomość dla każdego modelu' : 'Pierwsza wiadomość (opcjonalnie)'}</span>
+            <textarea
+              ref={promptField}
+              className="sk-textarea"
+              rows={3}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+                e.preventDefault()
+                start(e.metaKey || e.ctrlKey)
+              }}
+              placeholder="np. /task PROJ-142 albo „Przejrzyj moduł płatności i zaproponuj testy”"
             />
           </label>
         )}
-        {agentKind && mode !== 'acp' && (
-          <Checkbox className="several-models-on" isSelected={several} onChange={setSeveral}>
-            Wyślij do wybranych modeli
-          </Checkbox>
+        {info && !info.installed && (
+          <div className="card flat small start-install">
+            <div className="row wrap" style={{ gap: 8 }}>
+              <span className="grow">{info.name} nie jest jeszcze zainstalowany.</span>
+              <InstallButton tool={info.id} small label={`Zainstaluj ${info.name}`} />
+              <Button variant="ghost" size="sm" onPress={() => void api.openExternal(info.docs)}>
+                Dokumentacja
+              </Button>
+            </div>
+            <InstallDetails tool={info.id} command={info.install} />
+          </div>
         )}
+        <SessionStarts onEdit={edit} />
       </div>
-      {multi && (
-        <SeveralModels
-          agent={info?.installed ? info.id : undefined}
-          cwd={proj?.path}
-          chosen={choices}
-          branches={branch.trim() && proj ? plansOf(draftOf(), choices, []).map((p) => p.tree.branch ?? '') : []}
-          onChange={setChoices}
-        />
-      )}
-      {kind !== 'shell' && (
-        <label className="field">
-          <span>{multi ? 'Pierwsza wiadomość dla każdego modelu' : 'Pierwsza wiadomość (opcjonalnie)'}</span>
-          <textarea
-            ref={promptField}
-            className="sk-textarea"
-            rows={3}
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
-              e.preventDefault()
-              start(e.metaKey || e.ctrlKey)
-            }}
-            placeholder="np. /task PROJ-142 albo „Przejrzyj moduł płatności i zaproponuj testy”"
-          />
-        </label>
-      )}
-      <SessionStarts onEdit={edit} />
     </Modal>
   )
 }
