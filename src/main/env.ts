@@ -13,6 +13,10 @@
  * script the shim names, so the arguments, a multi-line prompt too, reach it unchanged. A shim that only starts one
  * `.exe` with its arguments (pnpm, Bun, Scoop) starts that program directly for the same reason; only another batch
  * file goes through cmd.exe, and there an argument with a line break is still refused.
+ *
+ * Windows has no login shell to read. An installer writes its folder to the PATH in the registry, which a running app
+ * never sees, so refreshPath reads that PATH again after an install and when the person asks to detect agents. The
+ * folders that the installers of the agents use are added at every start too. Both only add folders at the end of PATH.
  */
 import { execFile, spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -20,8 +24,61 @@ import os from 'node:os'
 import path from 'node:path'
 import { cmdInvocation, exeShimTarget, isBatchFile, npmShimScript } from '@shared/win-cmd'
 
+export function toolFolders(
+  platform: NodeJS.Platform = process.platform,
+  env: NodeJS.ProcessEnv = process.env,
+  home = os.homedir()
+): string[] {
+  const own = [path.join(home, '.local', 'bin'), path.join(home, '.grok', 'bin')]
+  if (platform !== 'win32') return [...own, '/opt/homebrew/bin', '/usr/local/bin']
+  const local = env.LOCALAPPDATA || path.join(home, 'AppData', 'Local')
+  return [
+    ...own,
+    path.join(local, 'cursor-agent'),
+    path.join(local, 'agy', 'bin'),
+    path.join(local, 'Microsoft', 'WinGet', 'Links'),
+    path.join(env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'npm'),
+    path.join(env.ProgramFiles || 'C:\\Program Files', 'nodejs')
+  ]
+}
+
+export function withFolders(current: string, folders: readonly string[], platform = process.platform): string {
+  const win = platform === 'win32'
+  const separator = win ? ';' : ':'
+  const key = (dir: string) => (win ? path.win32.normalize(dir).replace(/\\$/, '').toLowerCase() : dir)
+  const parts = current.split(separator).filter(Boolean)
+  const seen = new Set(parts.map(key))
+  for (const raw of folders) {
+    const dir = raw.trim()
+    if (!dir || seen.has(key(dir))) continue
+    seen.add(key(dir))
+    parts.push(dir)
+  }
+  return parts.join(separator)
+}
+
+const addToolFolders = (): void => {
+  process.env.PATH = withFolders(
+    process.env.PATH || '',
+    toolFolders().filter((dir) => fs.existsSync(dir))
+  )
+}
+
+const REGISTRY_PATH =
+  "[Console]::OutputEncoding = [Text.Encoding]::UTF8; 'Machine', 'User' | ForEach-Object { [Environment]::GetEnvironmentVariable('Path', $_) }"
+
+export async function refreshPath(): Promise<void> {
+  if (process.platform === 'win32') {
+    const r = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', REGISTRY_PATH], {
+      timeout: 10_000
+    })
+    if (r.code === 0) process.env.PATH = withFolders(process.env.PATH || '', r.stdout.split(/[;\r\n]+/))
+  }
+  addToolFolders()
+}
+
 export async function loadShellEnv(): Promise<void> {
-  if (process.platform === 'win32') return
+  if (process.platform === 'win32') return addToolFolders()
   const shell = process.env.SHELL || (process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash')
   const marker = '__SKRIBLY_ENV__'
   const out = await new Promise<string>((resolve) => {
@@ -46,11 +103,10 @@ export async function loadShellEnv(): Promise<void> {
     const key = line.slice(0, eq)
     if (key === 'PATH' || !(key in process.env)) process.env[key] = line.slice(eq + 1)
   }
-  const extra = [path.join(os.homedir(), '.local/bin'), '/opt/homebrew/bin', '/usr/local/bin']
   const parts = new Set((process.env.PATH || '').split(path.delimiter))
   for (const dir of launched) if (dir) parts.add(dir)
-  for (const dir of extra) if (fs.existsSync(dir)) parts.add(dir)
   process.env.PATH = [...parts].join(path.delimiter)
+  addToolFolders()
 }
 
 export function which(command: string): string | undefined {
