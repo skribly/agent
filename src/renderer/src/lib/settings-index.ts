@@ -61,6 +61,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   { key: 'restoreSessions', label: 'Odtwarzaj sesje po restarcie', section: 'control' },
   { key: 'keepSessions', label: 'Agenci działają dalej po restarcie', section: 'control' },
   { key: 'settleAfterDays', label: 'Załatwiaj sesje bez aktywności', section: 'control' },
+  { key: 'remindAfterDays', label: 'Przypominaj o zostawionych sesjach', section: 'control' },
   { key: 'settleMerged', label: 'Załatwiaj sesje po scaleniu pull requesta', section: 'control' },
   { key: 'worktreesDir', label: 'Katalog worktree', section: 'control' },
   { key: 'machines', label: 'Maszyny SSH', section: 'control' },

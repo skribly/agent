@@ -166,7 +166,7 @@ language only. A line that starts with `!` names a control the script did not fi
 state than it should, so look at it before you commit.
 
 The mock can also show states the default demo does not: add `?demo=` with one or more comma-separated flags to the
-demo address. `long` gives a session a long name; `herdr-missing`, `herdr-stopped`, `herdr-empty` and `herdr-error`
+demo address. `long` gives a session a long name; `left` lets the last activity of every session be four days ago; `herdr-missing`, `herdr-stopped`, `herdr-empty` and `herdr-error`
 change what the Herdr panel reads; `extensions-issues` marks two team additions as changed and two entries as
 ignored, `extensions-refused` refuses the team folder and `extensions-empty` shows no additions; `board-empty` and
 `board-error` give the usage board no records or a read error; `worktrees-empty`, `worktrees-error` and

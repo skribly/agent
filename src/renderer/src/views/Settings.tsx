@@ -1443,6 +1443,12 @@ function Projects() {
   )
 }
 
+const dayChoices = () =>
+  SETTLE_DAYS.map((n) => ({
+    value: String(n),
+    label: n ? `${n} ${tr(n === 1 ? 'dzień' : 'dni')}` : tr('Nigdy')
+  }))
+
 function Control({ settings }: { settings: Settings }) {
   const { saveSettings, projects, projectId } = useApp()
   const save = (patch: Partial<Settings>) => void attempt(() => saveSettings(patch))
@@ -1495,10 +1501,19 @@ function Control({ settings }: { settings: Settings }) {
             className="choice-narrow"
             value={String(settings.settleAfterDays)}
             onChange={(value) => save({ settleAfterDays: Number(value) })}
-            options={SETTLE_DAYS.map((n) => ({
-              value: String(n),
-              label: n ? `${n} ${tr(n === 1 ? 'dzień' : 'dni')}` : tr('Nigdy')
-            }))}
+            options={dayChoices()}
+          />
+        </Option>
+        <Option
+          title="Przypominaj o zostawionych sesjach"
+          text="Sesja agenta bez żadnej tury i bez wpisywania przez tyle dni trafia na listę w Skrzynce widoku Agenci, a aplikacja mówi o niej jeden raz. Przypięte, odłożone i załatwione sesje pomija."
+        >
+          <Choice
+            label="Przypominaj o zostawionych sesjach"
+            className="choice-narrow"
+            value={String(settings.remindAfterDays)}
+            onChange={(value) => save({ remindAfterDays: Number(value) })}
+            options={dayChoices()}
           />
         </Option>
         <Option

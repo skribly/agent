@@ -77,6 +77,7 @@ interface State {
   attention: AttentionEntry[]
   attentionCount: number
   parks: SessionParks
+  activity: Record<string, number>
   sessionWindows: string[]
   inboxOpen: boolean
   historyOpen: boolean
@@ -135,6 +136,7 @@ export const useApp = create<State>((set, get) => ({
   attention: [],
   attentionCount: 0,
   parks: {},
+  activity: {},
   sessionWindows: [],
   inboxOpen: false,
   historyOpen: false,

@@ -1225,6 +1225,7 @@ export interface Settings extends Preferences {
   restoreSessions: boolean
   keepSessions: boolean
   settleAfterDays: number
+  remindAfterDays: number
   settleMerged: boolean
   worktreesDir: string
   machines: Machine[]
@@ -1387,6 +1388,8 @@ export interface Api {
   sessionParks(): Promise<SessionParks>
   sessionPark(id: string, patch: SessionParkPatch): Promise<SessionParks>
   sessionOrder(ids: string[]): Promise<SessionParks>
+  sessionActivity(ids: string[]): Promise<Record<string, number>>
+  sessionUsed(id: string): Promise<void>
   sessionSettleActions(id: string): Promise<SettleRun>
   archiveList(): Promise<ArchivedTerminal[]>
   archiveAdd(id: string): Promise<ArchivedTerminal[]>
@@ -1874,6 +1877,7 @@ export interface Events {
   'attention:update': AttentionSnapshot
   'session:warnings': SessionWarnings
   'park:update': SessionParks
+  'session:activity': { id: string; at: number }
   'session:windows': string[]
   'chat:event': { chatId: string; event: ChatEvent }
   'pipeline:update': PipelineRun

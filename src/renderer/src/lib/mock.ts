@@ -335,6 +335,7 @@ const DEFAULT_SETTINGS: Settings = {
   restoreSessions: true,
   keepSessions: false,
   settleAfterDays: 0,
+  remindAfterDays: 3,
   settleMerged: false,
   worktreesDir: `${HOME}/Projekty/.worktrees`,
   machines: [{ id: 'm1', label: 'serwer-ci', host: 'deploy@ci.example.com' }],
@@ -1023,6 +1024,7 @@ function write(sim: Sim, text: string): void {
 
 const marks: AttentionMarks = {}
 let parks: SessionParks = {}
+const usedAt = new Map<string, number>()
 let archivedSims: ArchivedTerminal[] = []
 let sessionWindowIds: string[] = []
 
@@ -1073,6 +1075,11 @@ function setMark(id: string, mark: AttentionMark | undefined): void {
   emitLocal('attention:update', snapshotOf(marks))
 }
 
+function markUsed(id: string): void {
+  usedAt.set(id, Date.now())
+  emitLocal('session:activity', { id, at: Date.now() })
+}
+
 function track(sim: Sim, status: TerminalStatus): void {
   if (sim.info.kind === 'shell') return
   const prev = marks[sim.info.id]
@@ -1098,6 +1105,7 @@ function setStatus(sim: Sim, status: TerminalStatus): void {
     markDemoDay(sim.info.id, paneMark(before, { status, exitCode: sim.info.exitCode }, Date.now()))
   }
   sim.info.status = status
+  if (!demoHas('left') && (status === 'working' || status === 'blocked')) markUsed(sim.info.id)
   if (status === 'blocked') {
     const approval = parseApproval(screenLines(sim.buffer).slice(-40), sim.info.agent)
     if (approval) sim.info.approval = approval
@@ -7377,6 +7385,13 @@ export const mockApi: Api = {
   async sessionOrder(ids) {
     parks = orderParks(parks, ids)
     return parks
+  },
+  async sessionActivity(ids) {
+    const start = Date.now() - (demoHas('left') ? 4 * DAY : 0)
+    return Object.fromEntries(ids.map((id) => [id, usedAt.get(id) ?? start]))
+  },
+  async sessionUsed(id) {
+    markUsed(id)
   },
   async archiveList() {
     return archivedSims

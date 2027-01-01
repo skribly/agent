@@ -76,6 +76,7 @@ import { SessionWarningBar, SessionWarningMark } from '../components/SessionWarn
 import { PaneMessages } from '../components/PaneMessages'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
+import { LeftCount } from '../components/LeftSessions'
 import { ArchiveButton, SessionArchive } from '../components/SessionArchive'
 import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
@@ -1741,7 +1742,7 @@ export default function Agents() {
                 data-tour="inbox"
               >
                 <Inbox /> <span className="bar-label">Skrzynka</span>
-                {attentionCount > 0 && <span className="badge warn">{attentionCount}</span>}
+                {attentionCount > 0 ? <span className="badge warn">{attentionCount}</span> : <LeftCount />}
               </ToggleButton>
             </Tooltip>
             <Tooltip content={`Historia sesji agentów i wznowienie (${PREFIX} h)`}>
