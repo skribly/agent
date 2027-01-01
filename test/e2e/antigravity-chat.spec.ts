@@ -65,14 +65,14 @@ test('a chat with Antigravity shows its work and remembers the conversation', as
     await send('run the tests')
     await expect(dock.getByText('run_command: npm test')).toBeVisible()
     await expect(dock.getByText('Antigravity skipped a step that needs your consent')).toHaveCount(1)
-    await expect(dock.locator('.bubble.agent')).toContainText('All done.')
+    await expect(dock.locator('.bubble.agent').last()).toContainText('All done.')
 
     await send('and again')
-    await expect(dock.locator('.bubble.agent')).toHaveCount(2)
-    expect(calls()).toEqual([
+    await expect.poll(calls).toEqual([
       '-p run the tests --output-format stream-json --mode accept-edits',
       '-p and again --output-format stream-json --mode accept-edits --conversation talk-1'
     ])
+    await expect(dock.locator('.bubble.agent')).toHaveText(['All done.', 'All done.'])
   } finally {
     await close()
     fs.rmSync(temp, { recursive: true, force: true, maxRetries: 5 })
