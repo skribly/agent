@@ -1,5 +1,7 @@
 {
+  "{0}: instalator skończył, ale programu nie widać. Szczegóły w oknie instalacji.": "{0} : l'installateur a terminé, mais le programme est introuvable. Voir la fenêtre d'installation pour les détails.",
   "dzień|dni|dni": "{n, plural, one {# jour} other {# jours}}",
+  "Instalator skończył pracę, ale programu nie ma ani w PATH, ani w znanych folderach. Log jest poniżej.": "L'installateur a terminé, mais le programme n'est ni dans PATH ni dans les dossiers connus. Le journal est ci-dessous.",
   "plik|pliki|plików": "{n, plural, one {# fichier} other {# fichiers}}",
   "zapis|zapisy|zapisów": "{n, plural, one {# enregistrement} other {# enregistrements}}",
   "zapisów|zapisów|zapisów": "{n, plural, one {# enregistrement} other {# enregistrements}}",

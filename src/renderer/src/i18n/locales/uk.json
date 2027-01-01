@@ -1,5 +1,7 @@
 {
+  "{0}: instalator skończył, ale programu nie widać. Szczegóły w oknie instalacji.": "{0}: інсталятор завершив роботу, але програму не знайдено. Подробиці у вікні встановлення.",
   "dzień|dni|dni": "{n, plural, one {# день} few {# дні} many {# днів} other {# дня}}",
+  "Instalator skończył pracę, ale programu nie ma ani w PATH, ani w znanych folderach. Log jest poniżej.": "Інсталятор завершив роботу, але програми немає ні в PATH, ні у відомих теках. Журнал нижче.",
   "plik|pliki|plików": "{n, plural, one {# файл} few {# файли} many {# файлів} other {# файлу}}",
   "zapis|zapisy|zapisów": "{n, plural, one {# запис} few {# записи} many {# записів} other {# запису}}",
   "zapisów|zapisów|zapisów": "{n, plural, one {# запис} few {# записи} many {# записів} other {# запису}}",

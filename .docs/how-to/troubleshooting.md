@@ -17,8 +17,9 @@ and a concrete fix.
    without conditions).
 4. A shell with a very slow startup (over 5 s) won't return its environment in time. Speed up the startup or add a
    symlink to the agent in `~/.local/bin`.
-5. Windows: Skribly doesn't read the shell; the agent must be in the system `PATH`. Restart Skribly after an npm install.
-6. Restart Skribly after changing `PATH`. The environment is read once at startup.
+5. Windows: Skribly doesn't read the shell. **Detect again** reads the `PATH` of Windows and the folders that the
+   installers use, such as `%LOCALAPPDATA%\cursor-agent`, so a restart isn't needed after an install.
+6. macOS and Linux: restart Skribly after changing `PATH`. The login shell is read once at startup.
 
 ## Claude Code only in the VS Code extension
 
