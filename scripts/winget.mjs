@@ -17,6 +17,7 @@ import { isEntry } from './lib/is-entry.mjs'
 
 const ID = 'Skribly.Agent'
 const SCHEMA = '1.28.0'
+const PRODUCT_CODE = 'de8dae7b-e5f6-5ff2-9ebf-760826cad94d'
 const REPO = `https://github.com/${RELEASE_HOME}`
 
 const head = (type) => `# yaml-language-server: $schema=https://aka.ms/winget-manifest.${type}.${SCHEMA}.schema.json`
@@ -62,10 +63,12 @@ export function manifests(version, sums, releaseDate) {
       'Protocols:',
       '  - skribly',
       '  - skryba',
+      `ProductCode: ${PRODUCT_CODE}`,
       `ReleaseDate: ${releaseDate}`,
       'AppsAndFeaturesEntries:',
       `  - DisplayName: Skribly Agent ${version}`,
       '    Publisher: Dawid Olko',
+      `    ProductCode: ${PRODUCT_CODE}`,
       'Installers:',
       ...installers,
       ...tail('installer')

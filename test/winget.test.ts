@@ -70,7 +70,11 @@ describe('the winget manifests', () => {
   })
 
   it('name the entry the installer writes to the list of installed apps', () => {
-    expect(parsed[1].AppsAndFeaturesEntries).toEqual([{ DisplayName: 'Skribly Agent 1.4.0', Publisher: 'Dawid Olko' }])
+    const config = yaml.load(fs.readFileSync('electron-builder.yml', 'utf8')) as { nsis: { guid: string } }
+    expect(parsed[1].ProductCode).toBe(config.nsis.guid)
+    expect(parsed[1].AppsAndFeaturesEntries).toEqual([
+      { DisplayName: 'Skribly Agent 1.4.0', Publisher: 'Dawid Olko', ProductCode: config.nsis.guid }
+    ])
   })
 
   it('stop on a prerelease, a missing hash and a wrong date', () => {
