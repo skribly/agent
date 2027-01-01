@@ -133,6 +133,7 @@ describe('secondReview', () => {
     await expect(secondReview(input())).resolves.toEqual({ files: 2, cut: false, base: 'main', remarks: [] })
     const asked = runHeadless.mock.calls[0]?.[0]
     expect(asked?.allowEdits).toBe(false)
+    expect(asked?.readsFolder).toBe(true)
     expect(asked?.prompt).toContain('+two')
     expect(asked?.prompt).toContain('+fresh')
     expect(asked?.prompt).toContain('Do it')

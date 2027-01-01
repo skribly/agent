@@ -40,6 +40,7 @@ export async function secondReview(input: SecondReviewInput): Promise<SecondRevi
       cwd: input.cwd,
       prompt: reviewQuestion({ diff: text, language: input.language, ...(input.task ? { task: input.task } : {}) }),
       allowEdits: false,
+      readsFolder: true,
       timeoutMs: 10 * 60_000,
       signal: stop.signal,
       onEvent: (event) => {
