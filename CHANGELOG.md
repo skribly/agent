@@ -6,7 +6,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
-- **Antigravity CLI says whether you are signed in.** Installing it from the app now skips the sign-in when you are signed in already, and otherwise opens `agy login` in the browser, which closes by itself when it is done. It needs Antigravity CLI 1.5.28 or newer.
+- **Antigravity CLI says whether you are signed in.** Installing it from the app now skips the sign-in when you are signed in already, and otherwise opens `agy login` in the browser, which closes by itself when it is done. A version older than 1.5.28 still signs in on its own screen.
 
 ## [1.4.0] - 2027-01-01
 

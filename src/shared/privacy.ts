@@ -235,7 +235,7 @@ export const NETWORK_CALLS = [
     title: 'Sprawdzenie logowania agenta',
     files: ['src/main/services/agent-login.ts'],
     hosts: 'serwer producenta agenta, jeśli jego CLI go pyta',
-    what: 'Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.',
+    what: 'Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status, cursor-agent status albo agy login --status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.',
     when: 'Raz, po instalacji agenta z aplikacji.',
     why: 'Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.',
     token: false

@@ -5176,7 +5176,7 @@
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "先に {0} をインストールし、その後 {1} が自動的に始まります。",
   "Nie sprawdzono aktualizacji": "更新を確認できませんでした",
   "Nowa wersja nie pobrała się sama ({0}). Pobierz ją z GitHuba i zainstaluj.": "新しいバージョンを自動でダウンロードできませんでした ({0})。GitHub からダウンロードしてインストールしてください。",
-  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "エージェントの CLI にサインイン済みかを確認します（claude auth status、codex login status、cursor-agent status）。アプリはトークンを見ず、自らネットワークに接続しません。",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status, cursor-agent status albo agy login --status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "エージェントの CLI にサインイン済みかを確認します（claude auth status、codex login status、cursor-agent status、agy login --status）。アプリはトークンを見ず、自らネットワークに接続しません。",
   "Raz, po instalacji agenta z aplikacji.": "アプリからエージェントをインストールした後に一度だけ。",
   "serwer producenta agenta, jeśli jego CLI go pyta": "エージェント提供元のサーバー（その CLI が問い合わせる場合）",
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Grok Build または Gemini CLI のサインインファイルが存在するかだけを確認します。開いたり内容を読んだりしません。",

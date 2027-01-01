@@ -196,7 +196,7 @@ Every network call of the app goes through one small module, `src/main/services/
 ### Agent sign-in check (`agent-login`)
 
 - **To:** the server of the agent's maker, if its CLI asks it
-- **What:** Asks the agent's CLI whether you are signed in: claude auth status, codex login status or cursor-agent status. The app does not see the token and makes no network call itself.
+- **What:** Asks the agent's CLI whether you are signed in: claude auth status, codex login status, cursor-agent status or agy login --status. The app does not see the token and makes no network call itself.
 - **When:** Once, after an agent is installed from the app.
 - **Why:** To open the sign-in right after the install, but only when it is needed.
 - **Carries a token:** no

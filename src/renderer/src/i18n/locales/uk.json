@@ -5176,7 +5176,7 @@
   "Najpierw instaluję {0}, potem samo ruszy: {1}.": "Спочатку встановлюю {0}, потім саме почнеться: {1}.",
   "Nie sprawdzono aktualizacji": "Оновлення не перевірено",
   "Nowa wersja nie pobrała się sama ({0}). Pobierz ją z GitHuba i zainstaluj.": "Не вдалося завантажити нову версію автоматично ({0}). Завантажте її з GitHub і встановіть.",
-  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Питає CLI агента, чи ти увійшов: claude auth status, codex login status або cursor-agent status. Застосунок не бачить токена і сам не звертається до мережі.",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status, cursor-agent status albo agy login --status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Питає CLI агента, чи ти увійшов: claude auth status, codex login status, cursor-agent status або agy login --status. Застосунок не бачить токена і сам не звертається до мережі.",
   "Raz, po instalacji agenta z aplikacji.": "Один раз, після встановлення агента із застосунку.",
   "serwer producenta agenta, jeśli jego CLI go pyta": "сервер виробника агента, якщо його CLI до нього звертається",
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Лише перевіряє, чи існує файл входу Grok Build або Gemini CLI. Не відкриває його і не читає вмісту.",
