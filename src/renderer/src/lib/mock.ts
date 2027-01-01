@@ -172,7 +172,7 @@ import { taskItemKey, type ProjectLabels } from '@shared/labels'
 import { matchesScope } from '@shared/history'
 import { MessageHits, searchTerms } from '@shared/history-search'
 import type { TranscriptMessage } from '@shared/history-import'
-import { mockReviewData, mockReviewMark, type MockChange } from './mock-review'
+import { mockRangeChanges, mockReviewData, mockReviewMark, mockTurns, type MockChange } from './mock-review'
 
 const MIN = 60_000
 const HOUR = 60 * MIN
@@ -7975,7 +7975,11 @@ export const mockApi: Api = {
     if (entry?.kind === 'deleted') return { original: contentOf(project, path), modified: '', language, deleted: true }
     return { original: originalOf(project, path), modified: contentOf(project, path), language }
   },
-  async reviewLoad(projectId, scope) {
+  async reviewTurns() {
+    await tick()
+    return clone(mockTurns())
+  },
+  async reviewLoad(projectId, scope, range) {
     await tick()
     const project = getProject(projectId)
     const status = repoOf(projectId).status
@@ -7994,6 +7998,7 @@ export const mockApi: Api = {
         modified
       })
     }
+    if (scope === 'range') return mockReviewData(projectId, scope, mockRangeChanges(changes, range))
     if (scope === 'turn') {
       const turn = changes.slice(0, 2)
       return { ...mockReviewData(projectId, scope, turn), turnAt: new Date(Date.now() - 4 * 60_000).toISOString() }

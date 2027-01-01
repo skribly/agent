@@ -144,6 +144,7 @@ One module per feature of the main process.
 - `resources.ts`: Reads the memory, processor share and listening ports of the process tree of every pane of the app, and the free memory and swap of the machine, for the Resources view; and stops one process of a pane's tree after a check.
 - `review-guide.ts`: Reads the review guide of a project: `.skribly/review-guide.md` or `.docs/review-guide.md`, or the default checklist when neither file is there.
 - `review-marks.ts`: The reviewed marks of the review page, one set per project folder.
+- `review-range.ts`: The changes between two points a person chose on the review page (shared/compare-range.ts): the folder now, a commit or the start of an agent's turn.
 - `script-worker.ts`: Runs one script in a worker thread of the running app and collects its output.
 - `search.ts`: This service searches project files with ripgrep or a Node based fallback.
 - `secrets-warning.ts`: The one warning shown on Linux when safeStorage has no password store and falls back to basic_text: tokens are then only obfuscated (or kept until the app closes), and the dialog says how to install a keyring.
@@ -186,7 +187,7 @@ One module per feature of the main process.
 - `tracker-work-links.ts`: Links the work of a task to its issue in the work graph of Skribly Tracker, for a project whose session reporting is on: the branch of the task, its commits and its pull request (or merge request).
 - `tracker-work-records.ts`: Sends the work record of a pane's Tracker session (core ADR 0072): what the conversation used, the approvals answered with the app's buttons and the project rules in force.
 - `tray-state.ts`: Collects the state behind the tray menu and tells the tray when it must be rebuilt.
-- `turn-snapshots.ts`: The start of an agent's last turn, per working folder, for the "last turn" scope of the review page.
+- `turn-snapshots.ts`: The starts of the agents' turns, per working folder, for the "last turn" and "between two points" scopes of the review page.
 - `ui-language.ts`: Display language in the main process.
 - `updater.ts`: This service checks for application releases and manages downloaded updates.
 - `usage-board.ts`: The usage board behind the usage window: token use per day, agent and project for a chosen period, and the statement of which agents could be measured at all.
@@ -304,7 +305,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `command-shape.ts`: The shape of a command and of an agent's question: the only form in which they leave the computer in the work record.
 - `commit-files.ts`: The files one commit changed, for the git history: the shape the interface shows and the parser of `git diff-tree --name-status -z`, where a rename or a copy carries two paths.
 - `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
-- `compare-range.ts`: Computes comparison specs between any two chosen git commits or any two session turns, including changed-file classification and git range strings.
+- `compare-range.ts`: The two ends of a range on the review page: the folder as it is now, a commit, or the start of an agent's turn.
 - `concurrency-pools.ts`: Pure helpers for named concurrency pools: each pool caps how many pipeline steps or runs work at once and lets the rest wait in order.
 - `cost-estimate.ts`: Says before the work starts how much a message or a pipeline will use.
 - `cost.ts`: The cost estimate of token use: pure functions shared by the main process (tray, budgets), the renderer (board, chart, dashboard, toolbar, Settings) and the tests.
@@ -618,7 +619,8 @@ Components of the Code and changes view.
 - `PullRequest.tsx`: Shows pull request or merge request status and creation controls for a project branch.
 - `PullRequestsPanel.tsx`: The pull requests side panel of the Code view: the open pull requests of the project, recently merged ones, saved filter views, stacked pull requests, a review guide, an agent-written review tour on request and the detail of one (title, body, branches, checks and files).
 - `QuickOpen.tsx`: Provides fuzzy file opening with recent files and optional line and column targets.
-- `ReviewPage.tsx`: The review page of the code view: every changed file of the project on one scrollable page, in one of three scopes (the uncommitted changes; everything going into the merge request: the changes since the merge base with the base branch plus the uncommitted ones; or the last turn: what changed in the folder since an agent last started working).
+- `ReviewPage.tsx`: The review page of the code view: every changed file of the project on one scrollable page, in one of four scopes (the uncommitted changes; everything going into the merge request: the changes since the merge base with the base branch plus the uncommitted ones; the last turn: what changed in the folder since an agent last started working; or between two points the person chose: commits, starts of turns and the folder now, ReviewRange.tsx).
+- `ReviewRange.tsx`: The choice of the two ends of a range on the review page: the folder now, the start of a kept turn of an agent, or a commit of the project, newest first, with a button that swaps them.
 - `ReviewSend.tsx`: The dialog that sends the notes of a review to an agent session as one message, or copies the message.
 - `SearchPanel.tsx`: Searches project files and groups matching lines into a virtualized result list.
 - `VirtualList.tsx`: Renders only the visible rows of a fixed-height list with overscan.

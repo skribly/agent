@@ -147,6 +147,7 @@ import type { Preferences } from './preferences'
 import type { DiffNote } from './diff-notes'
 import type { Approval, ApprovalKind, ApprovalResult } from './approval'
 import type { ReviewData, ReviewScope } from './review'
+import type { ReviewRange, TurnPoint } from './compare-range'
 import type { PermissionMode } from './permission-mode'
 import type { FindingsRead } from './skill-findings'
 import type { PaneMessage, PaneMessageAction } from './pane-message'
@@ -1545,7 +1546,8 @@ export interface Api {
     file: string,
     staged: boolean
   ): Promise<{ original: string; modified: string; language: string; binary?: boolean; deleted?: boolean }>
-  reviewLoad(projectId: string, scope: ReviewScope): Promise<ReviewData>
+  reviewLoad(projectId: string, scope: ReviewScope, range?: ReviewRange): Promise<ReviewData>
+  reviewTurns(projectId: string): Promise<TurnPoint[]>
   reviewMark(projectId: string, scope: ReviewScope, file: string, fingerprint: string | null): Promise<void>
   skillFindings(projectId: string): Promise<FindingsRead>
   diffNotesList(projectId: string): Promise<DiffNote[]>

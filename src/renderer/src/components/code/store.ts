@@ -7,13 +7,15 @@
  * preview.
  * File contents live in the Monaco models (./models); only tab metadata is here. A new tab opens
  * next to the active one. A diff is fetched anew on every open, because the file may have changed; the diff of a commit
- * never changes, so it is kept. A full or
- * blocked localStorage is tolerated silently.
+ * never changes, so it is kept. The scope of the review page is remembered, the range chosen on it only until another
+ * project is opened. A full or blocked localStorage is tolerated silently.
  */
 
 import { create } from 'zustand'
 import type { SearchMatch } from '@shared/types'
 import type { CommitDiff, CommitFile } from '@shared/commit-files'
+import type { ReviewRange } from '@shared/compare-range'
+import { reviewScope, type ReviewScope } from '@shared/review'
 import { markdownPreviewOnOpen } from '@shared/markdown-preview'
 import { htmlPreviewOnOpen } from '@shared/html-preview'
 import { filePreviewOnOpen } from '@shared/file-preview'
@@ -100,6 +102,9 @@ interface CodeState {
   openCommitDiff: (hash: string, file: Pick<CommitFile, 'path' | 'from'>) => void
   openHistory: () => void
   openReview: () => void
+  reviewScope: ReviewScope
+  reviewRange?: ReviewRange
+  reviewIn: (scope: ReviewScope, range?: ReviewRange) => void
   activate: (id: string) => void
   close: (id: string) => Tab | undefined
   closed: Tab[]
@@ -115,6 +120,7 @@ export const diffTabId = (path: string, staged: boolean) => `d:${staged ? 1 : 0}
 export const commitTabId = (hash: string, path: string) => `c:${hash}:${path}`
 const HISTORY = 'history'
 const REVIEW = 'review'
+const REVIEW_SCOPE = 'skribly.review.scope'
 
 const read = <T>(key: string, fallback: T): T => {
   try {
@@ -128,6 +134,14 @@ const write = (key: string, value: unknown) => {
   try {
     localStorage.setItem(key, JSON.stringify(value))
   } catch {}
+}
+
+const savedReviewScope = (): ReviewScope => {
+  try {
+    return reviewScope(localStorage.getItem(REVIEW_SCOPE))
+  } catch {
+    return 'uncommitted'
+  }
 }
 
 type SavedTab =
@@ -183,6 +197,7 @@ export const useCode = create<CodeState>((set, get) => {
     recent: [],
     panelOpen: read('skribly.code.panel', false),
     panelHeight: read('skribly.code.panelHeight', 260),
+    reviewScope: savedReviewScope(),
     search: { query: '', regex: false, caseSensitive: false, glob: '', results: [], busy: false },
     load: (projectId) => {
       if (get().projectId === projectId) return
@@ -207,6 +222,7 @@ export const useCode = create<CodeState>((set, get) => {
         reveal: undefined,
         cursor: undefined,
         agentRequest: undefined,
+        reviewRange: undefined,
         search: { ...get().search, results: [], done: undefined, error: undefined }
       })
     },
@@ -238,6 +254,12 @@ export const useCode = create<CodeState>((set, get) => {
     },
     openHistory: () => update({ tabs: insert({ kind: 'history', id: HISTORY }), active: HISTORY }),
     openReview: () => update({ tabs: insert({ kind: 'review', id: REVIEW }), active: REVIEW }),
+    reviewIn: (scope, range) => {
+      try {
+        localStorage.setItem(REVIEW_SCOPE, scope)
+      } catch {}
+      set({ reviewScope: scope, ...(range ? { reviewRange: range } : {}) })
+    },
     activate: (id) => update({ active: id }),
     reopenClosed: () => {
       const closed = [...get().closed]
