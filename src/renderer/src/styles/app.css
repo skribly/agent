@@ -5416,16 +5416,16 @@ html.sk-a11y-font body {
 .work-view {
   position: relative;
 }
-[dir='rtl'] .work-day svg {
+[dir='rtl'] .work-date svg {
   transform: scaleX(-1);
 }
-.work-day {
+.work-date {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-bottom: 14px;
 }
-.work-day h2 {
+.work-date h2 {
   margin: 0;
   font-size: 16px;
 }

@@ -216,7 +216,7 @@ export default function Work() {
         </div>
       </div>
 
-      <div className="work-day">
+      <div className="work-date">
         <IconButton label="Poprzedni dzień" variant="outline" size="sm" onPress={() => setDay(shiftDay(day, -1))}>
           <ChevronLeft />
         </IconButton>
