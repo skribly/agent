@@ -57,7 +57,15 @@ jobs:
         run: |
           winget validate --manifest $env:MANIFEST --disable-interactivity
           if ($LASTEXITCODE -ne 0) { throw "winget validate: $LASTEXITCODE" }
+      - name: The mark winget gives an installer of its reviewed source
+        run: |
+          foreach ($map in 'Domains', 'EscDomains') {
+            $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings\ZoneMap\$map\github.com"
+            New-Item -Path $key -Force | Out-Null
+            New-ItemProperty -Path $key -Name https -Value 2 -PropertyType DWord -Force | Out-Null
+          }
       - name: Install for the user
+        timeout-minutes: 6
         run: |
           winget settings --enable LocalManifestFiles
           winget install --manifest $env:MANIFEST --scope user --accept-package-agreements --accept-source-agreements --disable-interactivity
@@ -72,6 +80,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "winget uninstall: $LASTEXITCODE" }
           $left = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty | Where-Object { $_.DisplayName -like 'Skribly*' }
           if ($left) { throw 'the uninstall entry is still there' }
+      - name: What was waiting
+        if: failure() || cancelled()
+        run: Get-Process | Where-Object { $_.MainWindowHandle -or $_.ProcessName -match 'smartscreen|Skribly|winget' } | Select-Object ProcessName, MainWindowTitle | Format-Table -AutoSize
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: winget-manifests

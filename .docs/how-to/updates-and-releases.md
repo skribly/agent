@@ -218,7 +218,9 @@ installers, each for the user (`/currentuser`) and the machine (`/allusers`), wi
 `.github/workflows/winget-test.yml` validates them and installs and uninstalls the app for the user with them on
 Windows, on a pull request that changes the script and by hand for any version
 (`gh workflow run winget-test.yml -R skribly/agent -f version=<version>`); its artifact `winget-manifests` holds the
-files.
+files. winget marks an installer of its reviewed source as trusted, but one of a local manifest as a file from the
+internet, which makes SmartScreen ask. The workflow therefore puts `github.com` into the trusted zone of its throwaway
+runner, so the installer carries the same mark as it will from the reviewed source.
 
 Nothing is submitted yet. It is the owner's call: the pull request in `microsoft/winget-pkgs` is public, goes out under
 the owner's GitHub account and asks once for Microsoft's contributor licence agreement. To submit, copy the `manifests`
