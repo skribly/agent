@@ -2,7 +2,8 @@
  * Tests of trackerSave, called through the IPC dispatcher: an account that is not an object with a known tracker kind, or
  * with a text field or scope of the wrong type, is refused with "Niepoprawne konto trackera." and nothing is written.
  * Before, a list or a number was saved as an account with no kind, and a kind such as "constructor" read the
- * Object.prototype member as its default address. A valid account is still saved, and the test removes it.
+ * Object.prototype member as its default address. A valid account is still saved, and the test removes it. A
+ * Skribly Tracker account saved without an address is the hosted one, tracker.skribly.pl; an address that was typed stays.
  */
 import { describe, expect, it, vi } from 'vitest'
 
@@ -61,7 +62,13 @@ describe('trackerSave input', () => {
       kind: string
       url: string
     }
-    expect(saved).toMatchObject({ kind: 'skribly' })
+    expect(saved).toMatchObject({ kind: 'skribly', url: 'https://tracker.skribly.pl' })
     await invoke('trackerRemove', [saved.id])
+    const own = (await invoke('trackerSave', [{ kind: 'skribly', name: 'Own', url: 'http://localhost:8100' }])) as {
+      id: string
+      url: string
+    }
+    expect(own.url).toBe('http://localhost:8100')
+    await invoke('trackerRemove', [own.id])
   })
 })
