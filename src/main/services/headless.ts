@@ -18,6 +18,8 @@
  * Cursor gets `--trust`, because its question about a new folder has no answer without a terminal; a version that does not
  * know the flag is started again without it. An agent with JSON output that writes nothing for a minute gets a notice in
  * the chat (SILENT_HINT), since it may wait for a sign-in that only a terminal shows.
+ * Antigravity has no mode that answers a short text without leave to edit files, so a run that may not edit and asks for
+ * no mode (a commit message, a tour of a pull request) starts in an empty folder, which is removed afterwards.
  * Quitting the app ends a run (children.ts), and such a run never settles: a half answer must not be saved as the result
  * of a pipeline step, so the run stays open on disk and the next start marks it as interrupted. When the folder of a run
  * is gone, the system blames the agent's program, so the error is replaced with one that names the folder. A run with a
@@ -32,6 +34,7 @@ import type { AgentId, ChatEvent, UsageRow } from '@shared/types'
 import { TODO_TOOL_NAMES } from '@shared/agent-todos'
 import { isSubagentTool, subagentCall } from '@shared/subagents'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
 import { antigravityEvents, isRefusal, REFUSAL_HINT, answerIn, type AntigravityLine } from './antigravity-stream'
@@ -305,6 +308,11 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     ...mcp.args
   ]
   const trackerVars = await agentTrackerEnv(opts.cwd)
+  const away =
+    opts.agent === 'antigravity' && !asked && !allowsEdits(mode) && fs.existsSync(opts.cwd)
+      ? fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-text-'))
+      : undefined
+  const leave = () => away && fs.rmSync(away, { recursive: true, force: true, maxRetries: 3 })
   const viaStdin =
     runsThroughCmd(file) && /[\r\n]/.test(opts.prompt) ? stdinPromptArgs(opts.agent, args, opts.prompt) : undefined
   const command = windowsCommand(file, viaStdin ?? args)
@@ -312,7 +320,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     if (isQuitting()) return
     const child = startChild(() =>
       spawn(command.file, command.args, {
-        cwd: opts.cwd,
+        cwd: away ?? opts.cwd,
         env: { ...process.env, ...trackerVars, ...opts.env, ...mcp.env, NO_COLOR: '1', FORCE_COLOR: '0' },
         windowsHide: true,
         windowsVerbatimArguments: command.windowsVerbatimArguments
@@ -379,6 +387,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       clearTimeout(timer)
       clearTimeout(silence)
       dropAbort()
+      leave()
       const gone = (err as NodeJS.ErrnoException).code === 'ENOENT' && !fs.existsSync(opts.cwd)
       reject(gone ? new Error(`Folder, w którym miał działać agent, już nie istnieje: ${opts.cwd}`) : err)
     })
@@ -394,6 +403,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       clearTimeout(timer)
       clearTimeout(silence)
       dropAbort()
+      leave()
       if (isQuitting()) return
       if (code && !text && !opts.withoutTrust && args.includes('--trust') && refusesTrust(stderr))
         return resolve(runHeadless({ ...opts, withoutTrust: true }))

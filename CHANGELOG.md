@@ -7,6 +7,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 ### Fixed
 
 - **A chat with Antigravity remembers the conversation.** Each message went to Antigravity as a new conversation, so it forgot the earlier ones, and the chat did not show the tools it used. Now a message continues the same conversation, also after a restart, and the chat shows each tool and the answer as it is written. Antigravity cannot ask for a consent in a chat; when it skips a step for that reason the chat says so, and the new **Auto** permission mode lets it run the commands that it finds safe. Its models are in the model list, attached files are open to it, and a session in a terminal shows when Antigravity waits for a decision.
+- **Antigravity writes short texts away from your files.** A commit message, a pull request description or a tour of a pull request written by Antigravity ran in the project folder, where it could also change files. It now runs in an empty folder that is removed afterwards.
 
 ## [1.4.1] - 2027-01-01
 
