@@ -209,6 +209,11 @@ describe('the source', () => {
   })
 })
 
+const gate = () => {
+  const open: Array<() => void> = []
+  return { passed: new Promise<void>((resolve) => void open.push(resolve)), open: () => open[0]() }
+}
+
 describe('a change', () => {
   it('is a worktree on fork/<name> from origin/develop, and its branch outlives a removal', async () => {
     const service = createForkService(deps())
@@ -265,6 +270,33 @@ describe('a change', () => {
     expect(after.forks).toEqual([])
     expect(fs.existsSync(fork.path)).toBe(false)
     expect(fs.existsSync(path.join(shared, 'electron', 'index.js'))).toBe(true)
+  })
+
+  it('calls a change built when git answers about it only after the build has ended', async () => {
+    const base = deps()
+    const asked = gate()
+    const late = gate()
+    let slow = false
+    const service = createForkService(
+      deps({
+        git: async (cwd, args, timeout) => {
+          const waits = slow && args[0] === 'status'
+          if (waits) asked.open()
+          const answer = await base.git(cwd, args, timeout)
+          if (waits) await late.passed
+          return answer
+        }
+      })
+    )
+    await service.cloneSource()
+    await service.create('quiet-tray')
+    slow = true
+    const early = service.state()
+    await asked.passed
+    slow = false
+    expect((await service.build('quiet-tray')).phase).toBe('built')
+    late.open()
+    expect((await early).forks[0].phase).toBe('built')
   })
 
   it('builds with the install and the build of the source and records the built commit', async () => {

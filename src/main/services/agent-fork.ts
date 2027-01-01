@@ -16,7 +16,8 @@
  * development build runs at a time and every one stops with the app. A pull request draft is made only on the
  * person's confirmation: the GitHub CLI's login, a push of the branch to the upstream when the person may push there
  * or to their fork (made with `gh repo fork` when missing) and `gh pr create --draft`. Nothing here runs by itself.
- * Every effect comes in through the dependencies, so the tests run it on temporary repositories with a fake GitHub CLI
+ * The state of a change is read again after git has answered, so an answer that began before a build ended does not
+ * call the finished change not built. Every effect comes in through the dependencies, so the tests run it on temporary repositories with a fake GitHub CLI
  * and a fake process.
  */
 import fs from 'node:fs'
@@ -215,12 +216,14 @@ export function createForkService(deps: ForkDeps) {
     return r.code === 0 ? r.stdout.trim() : undefined
   }
 
-  async function info(fork: StoredFork): Promise<ForkInfo> {
+  async function info(known: StoredFork): Promise<ForkInfo> {
+    let fork = known
     const entry = liveOf(fork.name)
     const missing = !fs.existsSync(fork.path)
     const head = missing ? undefined : await gitTry(fork.path, ['rev-parse', 'HEAD'])
     const status = missing ? '' : ((await gitTry(fork.path, ['status', '--porcelain'])) ?? '')
     const ahead = missing ? 0 : Number(await gitTry(fork.path, ['rev-list', '--count', `${fork.baseRef}..HEAD`])) || 0
+    fork = read().forks.find((one) => one.name === known.name) ?? known
     const phase: ForkPhase =
       entry.phase ?? (fork.builtAt && !missing && builtApp(fork.path) ? 'built' : missing ? 'failed' : 'new')
     const result: ForkInfo = {
