@@ -1,6 +1,6 @@
 /*
  * The four permission modes of a session: supervised, accept edits, auto (with the agent's own review) and
- * full access. Auto stays in the list but is disabled for every bundled agent today. The same control is used
+ * full access. Auto stays in the list but is disabled for an agent without that mode. The same control is used
  * in the chat composer, the new-session dialog and the project settings (the default for new chats).
  */
 import { ShieldCheck, Sparkles, SquarePen, Unlock } from 'lucide-react'
@@ -27,6 +27,11 @@ const MODE_HINT: Record<PermissionMode, string> = {
   full: 'Agent działa bez pytań o uprawnienia.'
 }
 
+const AUTO_HINT = 'Agent sam ocenia polecenia: bezpieczne wykonuje, a ryzykowne pomija.'
+
+const hintOf = (mode: PermissionMode, agent?: string): string =>
+  mode === 'auto' && modeAvailable(mode, agent) ? AUTO_HINT : MODE_HINT[mode]
+
 const MODE_ICON: Record<PermissionMode, typeof SquarePen> = {
   supervised: ShieldCheck,
   'accept-edits': SquarePen,
@@ -52,7 +57,7 @@ export function PermissionModePicker({
     <DropdownMenu
       placement="bottom start"
       trigger={
-        <Tooltip content={`${tr(MODE_HINT[mode])} · ${formatShortcut('mod+shift+m')}`}>
+        <Tooltip content={`${tr(hintOf(mode, agent))} · ${formatShortcut('mod+shift+m')}`}>
           <Button variant="ghost" size="sm" aria-label={`${tr('Tryb uprawnień')}: ${tr(MODE_LABEL[mode])}`}>
             <Icon size={13} /> <span className="tb-label">{tr(MODE_LABEL[mode])}</span>
           </Button>
@@ -71,7 +76,7 @@ export function PermissionModePicker({
             description={tr(
               modeAvailable(id, agent) && !modeWithinPolicy(id, maxMode)
                 ? 'Ten tryb blokuje polityka uprawnień.'
-                : MODE_HINT[id]
+                : hintOf(id, agent)
             )}
             onAction={() => onChange(id)}
           >

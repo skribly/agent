@@ -30,10 +30,11 @@ describe('normalize and migrate', () => {
 })
 
 describe('availability and flags', () => {
-  it('never offers auto today, and only Claude Code offers full access', () => {
+  it('offers auto only for Antigravity, and only Claude Code offers full access', () => {
     expect(availableModes('claude')).toEqual(['supervised', 'accept-edits', 'full'])
     expect(availableModes('codex')).toEqual(['supervised', 'accept-edits'])
     expect(modeAvailable('auto', 'claude')).toBe(false)
+    expect(availableModes('antigravity')).toEqual(['supervised', 'accept-edits', 'auto'])
     expect(modeAvailable('full', 'codex')).toBe(false)
     expect(allowsEdits('supervised')).toBe(false)
     expect(allowsEdits('full')).toBe(true)

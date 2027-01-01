@@ -278,6 +278,15 @@ export const MANIFESTS: Partial<Record<AgentId, Rule[]>> = {
       n: 8,
       any: [/^\s*[🌕🌖🌗🌘🌑🌒🌓🌔]/mu, new RegExp(`^\\s*[${BRAILLE}]\\s+(thinking|working|using )`, 'im')]
     }
+  ],
+  antigravity: [
+    {
+      id: 'antigravity.approval',
+      state: 'blocked',
+      n: 30,
+      all: [/^[\s│]*([❯>]\s*)?\d\.\s*yes, (accept this change|allow creation|and always allow)\b/im],
+      any: [/\?\s*$/m]
+    }
   ]
 }
 
