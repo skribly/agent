@@ -4371,7 +4371,7 @@
   "Cel wstrzymany": "Ціль призупинено",
   "Cel": "Ціль",
   "Cel tej sesji": "Ціль цієї сесії",
-  "Rozwidl sesję": "Розгалужити цю сесію",
+  "Otwórz kopię czatu": "Відкрити копію чату",
   "Cofnij do tego miejsca": "Повернутися до цього повідомлення",
   "Cofnij i przywróć pliki": "Повернутися і відновити файли",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "Відновити файли в цій теці до стану перед цим повідомленням? Незбережені зміни після цієї точки буде втрачено.",
@@ -5182,5 +5182,10 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Лише перевіряє, чи існує файл входу Grok Build або Gemini CLI. Не відкриває його і не читає вмісту.",
   "Sprawdzenie logowania agenta": "Перевірка входу агента",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Увійди в терміналі нижче (зазвичай відкривається браузер), а потім натисни «Готово».",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Щоб одразу після встановлення відкрити вхід, але лише коли він потрібен."
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Щоб одразу після встановлення відкрити вхід, але лише коли він потрібен.",
+  "Więcej działań na wiadomości": "Інші дії з повідомленням",
+  "Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.": "Видаляє пізніші повідомлення з цієї розмови, а ваше повертає в поле.",
+  "Cofa też pliki w folderze do stanu sprzed tej wiadomości.": "Також повертає файли в папці до стану перед цим повідомленням.",
+  "Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.": "Відкриває другий чат із копією розмови до цього місця. Цей лишається без змін.",
+  "Agent od minuty nic nie odpowiada. Może czekać na logowanie albo na zgodę na pracę w tym folderze, a czat tego nie pokaże. Zatrzymaj wiadomość i uruchom tego agenta w terminalu w tym folderze, żeby to sprawdzić.": "Агент не відповідає вже хвилину. Можливо, він чекає на вхід або на згоду працювати в цій папці, чого чат не показує. Зупиніть повідомлення й запустіть цього агента в терміналі в цій папці, щоб перевірити."
 }

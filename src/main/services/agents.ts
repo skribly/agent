@@ -107,6 +107,7 @@ export const AGENTS: AgentSpec[] = [
       p,
       '--output-format',
       'stream-json',
+      '--trust',
       ...(edits ? ['--force'] : []),
       ...(session ? ['--resume', session] : [])
     ]

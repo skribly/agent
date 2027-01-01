@@ -4371,7 +4371,7 @@
   "Cel wstrzymany": "目標を一時停止",
   "Cel": "目標",
   "Cel tej sesji": "このセッションの目標",
-  "Rozwidl sesję": "このセッションを分岐",
+  "Otwórz kopię czatu": "チャットのコピーを開く",
   "Cofnij do tego miejsca": "このメッセージまで戻す",
   "Cofnij i przywróć pliki": "戻してファイルを復元",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "このフォルダーのファイルを、このメッセージより前の状態に戻しますか？それ以降の未保存の変更は失われます。",
@@ -5182,5 +5182,10 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Grok Build または Gemini CLI のサインインファイルが存在するかだけを確認します。開いたり内容を読んだりしません。",
   "Sprawdzenie logowania agenta": "エージェントのサインイン確認",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "下のターミナルでサインインし（通常はブラウザーが開きます）、「完了」をクリックしてください。",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "インストール直後に、必要な場合だけサインインを開くため。"
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "インストール直後に、必要な場合だけサインインを開くため。",
+  "Więcej działań na wiadomości": "メッセージのその他の操作",
+  "Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.": "このチャットの以降のメッセージを削除し、あなたのメッセージを入力欄に戻します。",
+  "Cofa też pliki w folderze do stanu sprzed tej wiadomości.": "フォルダー内のファイルも、このメッセージより前の状態に戻します。",
+  "Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.": "ここまでの会話のコピーで 2 つ目のチャットを開きます。このチャットは変わりません。",
+  "Agent od minuty nic nie odpowiada. Może czekać na logowanie albo na zgodę na pracę w tym folderze, a czat tego nie pokaże. Zatrzymaj wiadomość i uruchom tego agenta w terminalu w tym folderze, żeby to sprawdzić.": "エージェントが 1 分間応答していません。サインインか、このフォルダーで作業する許可を待っている可能性がありますが、チャットには表示できません。メッセージを停止し、このフォルダーのターミナルでこのエージェントを起動して確認してください。"
 }

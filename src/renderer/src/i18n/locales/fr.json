@@ -4371,7 +4371,7 @@
   "Cel wstrzymany": "Objectif en pause",
   "Cel": "Objectif",
   "Cel tej sesji": "Objectif de cette session",
-  "Rozwidl sesję": "Dupliquer cette session",
+  "Otwórz kopię czatu": "Ouvrir une copie de la discussion",
   "Cofnij do tego miejsca": "Revenir à ce message",
   "Cofnij i przywróć pliki": "Revenir et restaurer les fichiers",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "Restaurer les fichiers de ce dossier à l’état d’avant ce message ? Les modifications non enregistrées après ce point seront perdues.",
@@ -5182,5 +5182,10 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Vérifie seulement si le fichier de connexion de Grok Build ou de Gemini CLI existe. Il n’est ni ouvert ni lu.",
   "Sprawdzenie logowania agenta": "Vérification de la connexion de l’agent",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Connecte-toi dans le terminal ci-dessous (un navigateur s’ouvre en général), puis clique sur « Terminé ».",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Pour ouvrir la connexion juste après l’installation, mais seulement si elle est nécessaire."
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Pour ouvrir la connexion juste après l’installation, mais seulement si elle est nécessaire.",
+  "Więcej działań na wiadomości": "Plus d'actions sur le message",
+  "Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.": "Supprime les messages suivants de cette discussion et remet le vôtre dans le champ.",
+  "Cofa też pliki w folderze do stanu sprzed tej wiadomości.": "Remet aussi les fichiers du dossier dans leur état d'avant ce message.",
+  "Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.": "Ouvre une deuxième discussion avec une copie de la conversation jusqu'ici. Celle-ci reste inchangée.",
+  "Agent od minuty nic nie odpowiada. Może czekać na logowanie albo na zgodę na pracę w tym folderze, a czat tego nie pokaże. Zatrzymaj wiadomość i uruchom tego agenta w terminalu w tym folderze, żeby to sprawdzić.": "L'agent ne répond pas depuis une minute. Il attend peut-être une connexion ou l'autorisation de travailler dans ce dossier, ce que la discussion ne peut pas afficher. Arrêtez le message et lancez cet agent dans un terminal dans ce dossier pour vérifier."
 }

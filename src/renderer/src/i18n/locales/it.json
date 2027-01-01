@@ -4371,7 +4371,7 @@
   "Cel wstrzymany": "Obiettivo in pausa",
   "Cel": "Obiettivo",
   "Cel tej sesji": "Obiettivo di questa sessione",
-  "Rozwidl sesję": "Biforca questa sessione",
+  "Otwórz kopię czatu": "Apri una copia della chat",
   "Cofnij do tego miejsca": "Torna a questo messaggio",
   "Cofnij i przywróć pliki": "Torna e ripristina i file",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "Ripristinare i file di questa cartella allo stato precedente a questo messaggio? Le modifiche non salvate successive andranno perse.",
@@ -5182,5 +5182,10 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Controlla solo se esiste il file di accesso di Grok Build o Gemini CLI. Non lo apre e non ne legge il contenuto.",
   "Sprawdzenie logowania agenta": "Controllo dell’accesso dell’agente",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Accedi nel terminale qui sotto (di solito si apre il browser), poi fai clic su «Fatto».",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Per aprire l’accesso subito dopo l’installazione, ma solo quando serve."
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Per aprire l’accesso subito dopo l’installazione, ma solo quando serve.",
+  "Więcej działań na wiadomości": "Altre azioni sul messaggio",
+  "Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.": "Rimuove i messaggi successivi da questa chat e riporta il tuo nel campo.",
+  "Cofa też pliki w folderze do stanu sprzed tej wiadomości.": "Riporta anche i file della cartella allo stato precedente a questo messaggio.",
+  "Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.": "Apre una seconda chat con una copia della conversazione fino a qui. Questa resta invariata.",
+  "Agent od minuty nic nie odpowiada. Może czekać na logowanie albo na zgodę na pracę w tym folderze, a czat tego nie pokaże. Zatrzymaj wiadomość i uruchom tego agenta w terminalu w tym folderze, żeby to sprawdzić.": "L'agente non risponde da un minuto. Forse attende un accesso o il consenso a lavorare in questa cartella, che la chat non può mostrare. Ferma il messaggio e avvia questo agente in un terminale in questa cartella per verificare."
 }

@@ -47,6 +47,7 @@ import {
   BookMarked,
   BookmarkPlus,
   Clock,
+  Ellipsis,
   GitPullRequest,
   Lightbulb,
   MessagesSquare,
@@ -117,6 +118,7 @@ import {
   FileChips,
   ModelMenu,
   PluginsMenu,
+  Popover,
   RemoteButton,
   SessionClock,
   SubagentStat,
@@ -263,29 +265,6 @@ const MessageRow = memo(function MessageRow({
       {m.role === 'agent' && m.text ? <HtmlMessagePreview text={m.text} /> : null}
       {turn !== undefined && (m.role === 'user' || m.text.trim()) ? (
         <div className="toolbar-row" style={{ marginTop: 8 }}>
-          <Button size="sm" variant="outline" onPress={() => rewind()}>
-            Cofnij do tego miejsca
-          </Button>
-          {restoreHead ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onPress={() => {
-                if (
-                  !window.confirm(
-                    'Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.'
-                  )
-                )
-                  return
-                rewind(true)
-              }}
-            >
-              Cofnij i przywróć pliki
-            </Button>
-          ) : null}
-          <Button size="sm" variant="outline" onPress={() => forkFrom(chatId, i, dock)}>
-            Rozwidl sesję
-          </Button>
           {replyable ? (
             <Button
               size="sm"
@@ -312,6 +291,40 @@ const MessageRow = memo(function MessageRow({
             </ToggleButton>
           ) : null}
           {replyable ? <AddToMain chatId={chatId} text={m.text} /> : null}
+          <Popover label="Więcej działań na wiadomości" width={300} button={<Ellipsis size={14} aria-hidden />}>
+            {(close) => (
+              <div className="col message-actions">
+                <Button variant="ghost" size="sm" onPress={() => (close(), rewind())}>
+                  Cofnij do tego miejsca
+                </Button>
+                <p>Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.</p>
+                {restoreHead ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => {
+                        close()
+                        if (
+                          window.confirm(
+                            'Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.'
+                          )
+                        )
+                          rewind(true)
+                      }}
+                    >
+                      Cofnij i przywróć pliki
+                    </Button>
+                    <p>Cofa też pliki w folderze do stanu sprzed tej wiadomości.</p>
+                  </>
+                ) : null}
+                <Button variant="ghost" size="sm" onPress={() => (close(), forkFrom(chatId, i, dock))}>
+                  Otwórz kopię czatu
+                </Button>
+                <p>Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.</p>
+              </div>
+            )}
+          </Popover>
         </div>
       ) : null}
     </div>
@@ -799,6 +812,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   }
   const suggest = usePromptSuggest({
     text,
+    started: chat.messages.length > 0,
     setText: (next) => setText(secrets.take(next)),
     agent: chat.agent,
     projectId: chat.projectId,

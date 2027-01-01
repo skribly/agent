@@ -4,6 +4,15 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.4.1] - 2027-01-01
+
+### Fixed
+
+- **Cursor answers in a chat on Windows.** A message with more than one line failed there with an error, because it went through a Windows batch file; the app now starts Cursor's own program directly. The first message in a new folder could wait for ever for Cursor's question about trusting the folder; the chat now answers it for the folder you chose. When an agent writes nothing for a minute, the chat says so and what to check.
+- **Rewind and fork are in a menu with plain names.** Both were large buttons under every message and easy to press by mistake, which opened a second chat with the same text. They are now under **…** as **Rewind to this message** and **Open a copy of this chat**, with a line on what each does ([Session tools](.docs/how-to/session-tools.md#rewind-to-a-message)).
+- **Suggestions no longer cover the newest message.** The list of starters above an empty message field shows only in a chat without messages.
+- **A settled chat that works again loses its mark.** A message to a chat marked **Settled** opens it again, so it no longer stands as settled while the agent works.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added

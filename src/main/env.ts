@@ -11,7 +11,8 @@
  * and escaped (src/shared/win-cmd.ts) instead of `shell: true`, which would let `&` or `|` in an argument run as a
  * command. An npm shim (`claude.cmd`, `codex.cmd`, `gemini.cmd`) is not run through cmd.exe at all: node starts the
  * script the shim names, so the arguments, a multi-line prompt too, reach it unchanged. A shim that only starts one
- * `.exe` with its arguments (pnpm, Bun, Scoop) starts that program directly for the same reason; only another batch
+ * `.exe` with its arguments (pnpm, Bun, Scoop) starts that program directly for the same reason, and the launcher of the
+ * Cursor CLI, which goes through PowerShell, is replaced with the node.exe and index.js it would start; only another batch
  * file goes through cmd.exe, and there an argument with a line break is still refused.
  *
  * Windows has no login shell to read. An installer writes its folder to the PATH in the registry, which a running app
@@ -22,7 +23,14 @@ import { execFile, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { cmdInvocation, exeShimTarget, isBatchFile, npmShimScript } from '@shared/win-cmd'
+import {
+  cmdInvocation,
+  cursorReleases,
+  exeShimTarget,
+  isBatchFile,
+  npmShimScript,
+  startsCursorScript
+} from '@shared/win-cmd'
 
 export function toolFolders(
   platform: NodeJS.Platform = process.platform,
@@ -170,8 +178,22 @@ function exeShim(file: string): string | undefined {
   return isFile(program) ? program : undefined
 }
 
+function cursorShim(file: string): { node: string; script: string } | undefined {
+  const dir = path.dirname(file)
+  let releases: string[] = []
+  try {
+    if (fs.statSync(file).size > 64 * 1024 || !startsCursorScript(fs.readFileSync(file, 'utf8'))) return undefined
+    releases = cursorReleases(fs.readdirSync(path.join(dir, 'versions')))
+  } catch {}
+  for (const home of [dir, ...releases.map((name) => path.join(dir, 'versions', name))]) {
+    const found = { node: path.join(home, 'node.exe'), script: path.join(home, 'index.js') }
+    if (isFile(found.node) && isFile(found.script)) return found
+  }
+  return undefined
+}
+
 export function runsThroughCmd(file: string): boolean {
-  return process.platform === 'win32' && isBatchFile(file) && !npmShim(file) && !exeShim(file)
+  return process.platform === 'win32' && isBatchFile(file) && !npmShim(file) && !cursorShim(file) && !exeShim(file)
 }
 
 export function windowsCommand(
@@ -179,7 +201,7 @@ export function windowsCommand(
   args: readonly string[]
 ): { file: string; args: string[]; windowsVerbatimArguments?: true } {
   if (process.platform !== 'win32' || !isBatchFile(file)) return { file, args: [...args] }
-  const shim = npmShim(file)
+  const shim = npmShim(file) ?? cursorShim(file)
   if (shim) return { file: shim.node, args: [shim.script, ...args] }
   const program = exeShim(file)
   if (program) return { file: program, args: [...args] }

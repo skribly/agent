@@ -4371,7 +4371,7 @@
   "Cel wstrzymany": "目标已暂停",
   "Cel": "目标",
   "Cel tej sesji": "此会话的目标",
-  "Rozwidl sesję": "分叉此会话",
+  "Otwórz kopię czatu": "打开聊天副本",
   "Cofnij do tego miejsca": "回退到此消息",
   "Cofnij i przywróć pliki": "回退并还原文件",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "要将此文件夹中的文件恢复到本条消息之前的状态吗？该时间点之后的未保存更改将会丢失。",
@@ -5182,5 +5182,10 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "仅检查 Grok Build 或 Gemini CLI 的登录文件是否存在，不会打开或读取其内容。",
   "Sprawdzenie logowania agenta": "检查代理登录状态",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "在下面的终端中登录（通常会打开浏览器），然后点击“完成”。",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "以便安装后立即打开登录，但仅在需要时。"
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "以便安装后立即打开登录，但仅在需要时。",
+  "Więcej działań na wiadomości": "更多消息操作",
+  "Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.": "删除此聊天中之后的消息，并将你的消息放回输入框。",
+  "Cofa też pliki w folderze do stanu sprzed tej wiadomości.": "还会将文件夹中的文件恢复到此消息之前的状态。",
+  "Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.": "打开第二个聊天，其中包含到此处为止的对话副本。此聊天保持不变。",
+  "Agent od minuty nic nie odpowiada. Może czekać na logowanie albo na zgodę na pracę w tym folderze, a czat tego nie pokaże. Zatrzymaj wiadomość i uruchom tego agenta w terminalu w tym folderze, żeby to sprawdzić.": "代理已有一分钟没有响应。它可能在等待登录或等待允许在此文件夹中工作，而聊天无法显示这些提示。请停止此消息，并在此文件夹的终端中启动该代理进行检查。"
 }

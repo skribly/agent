@@ -4371,7 +4371,7 @@
   "Cel wstrzymany": "الهدف متوقف",
   "Cel": "الهدف",
   "Cel tej sesji": "هدف هذه الجلسة",
-  "Rozwidl sesję": "تفرع هذه الجلسة",
+  "Otwórz kopię czatu": "فتح نسخة من المحادثة",
   "Cofnij do tego miejsca": "الرجوع إلى هذه الرسالة",
   "Cofnij i przywróć pliki": "الرجوع واستعادة الملفات",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "استعادة الملفات في هذا المجلد إلى حالتها قبل هذه الرسالة؟ ستُفقد التغييرات غير المحفوظة بعد هذه النقطة.",
@@ -5182,5 +5182,10 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "يتحقق فقط من وجود ملف تسجيل الدخول الخاص بـ Grok Build أو Gemini CLI. لا يفتحه ولا يقرأ محتواه.",
   "Sprawdzenie logowania agenta": "التحقق من تسجيل دخول الوكيل",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "سجّل الدخول في الطرفية أدناه (يُفتح المتصفح عادةً)، ثم انقر «تم».",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "لفتح تسجيل الدخول مباشرة بعد التثبيت، ولكن عند الحاجة فقط."
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "لفتح تسجيل الدخول مباشرة بعد التثبيت، ولكن عند الحاجة فقط.",
+  "Więcej działań na wiadomości": "إجراءات أخرى للرسالة",
+  "Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.": "يحذف الرسائل اللاحقة من هذه المحادثة ويعيد رسالتك إلى الحقل.",
+  "Cofa też pliki w folderze do stanu sprzed tej wiadomości.": "يعيد أيضًا ملفات المجلد إلى حالتها قبل هذه الرسالة.",
+  "Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.": "يفتح محادثة ثانية بنسخة من الحوار حتى هنا. تبقى هذه المحادثة كما هي.",
+  "Agent od minuty nic nie odpowiada. Może czekać na logowanie albo na zgodę na pracę w tym folderze, a czat tego nie pokaże. Zatrzymaj wiadomość i uruchom tego agenta w terminalu w tym folderze, żeby to sprawdzić.": "لم يُجب الوكيل منذ دقيقة. قد يكون في انتظار تسجيل الدخول أو الموافقة على العمل في هذا المجلد، وهو ما لا تستطيع المحادثة عرضه. أوقف الرسالة وشغّل هذا الوكيل في طرفية داخل هذا المجلد للتحقق."
 }

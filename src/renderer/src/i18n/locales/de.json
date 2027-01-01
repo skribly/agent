@@ -4371,7 +4371,7 @@
   "Cel wstrzymany": "Ziel pausiert",
   "Cel": "Ziel",
   "Cel tej sesji": "Ziel dieser Sitzung",
-  "Rozwidl sesję": "Diese Sitzung verzweigen",
+  "Otwórz kopię czatu": "Kopie des Chats öffnen",
   "Cofnij do tego miejsca": "Zu dieser Nachricht zurückgehen",
   "Cofnij i przywróć pliki": "Zurückgehen und Dateien wiederherstellen",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "Dateien in diesem Ordner auf den Stand vor dieser Nachricht zurücksetzen? Nicht gespeicherte Änderungen danach gehen verloren.",
@@ -5182,5 +5182,10 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Prüft nur, ob die Anmeldedatei von Grok Build oder Gemini CLI existiert. Sie wird weder geöffnet noch gelesen.",
   "Sprawdzenie logowania agenta": "Prüfung der Agenten-Anmeldung",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Melde dich unten im Terminal an (meist öffnet sich ein Browser) und klicke dann auf „Fertig“.",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Damit sich nach der Installation gleich die Anmeldung öffnet, aber nur, wenn sie nötig ist."
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Damit sich nach der Installation gleich die Anmeldung öffnet, aber nur, wenn sie nötig ist.",
+  "Więcej działań na wiadomości": "Weitere Aktionen für die Nachricht",
+  "Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.": "Entfernt die späteren Nachrichten aus diesem Chat und legt Ihre zurück ins Eingabefeld.",
+  "Cofa też pliki w folderze do stanu sprzed tej wiadomości.": "Setzt auch die Dateien im Ordner auf den Stand vor dieser Nachricht zurück.",
+  "Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.": "Öffnet einen zweiten Chat mit einer Kopie des Gesprächs bis hierher. Dieser bleibt unverändert.",
+  "Agent od minuty nic nie odpowiada. Może czekać na logowanie albo na zgodę na pracę w tym folderze, a czat tego nie pokaże. Zatrzymaj wiadomość i uruchom tego agenta w terminalu w tym folderze, żeby to sprawdzić.": "Der Agent antwortet seit einer Minute nicht. Vielleicht wartet er auf eine Anmeldung oder auf die Erlaubnis, in diesem Ordner zu arbeiten, was der Chat nicht zeigen kann. Stoppen Sie die Nachricht und starten Sie diesen Agenten in einem Terminal in diesem Ordner, um das zu prüfen."
 }

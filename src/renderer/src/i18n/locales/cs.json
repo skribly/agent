@@ -4371,7 +4371,7 @@
   "Cel wstrzymany": "Cíl pozastaven",
   "Cel": "Cíl",
   "Cel tej sesji": "Cíl této relace",
-  "Rozwidl sesję": "Rozvětvit tuto relaci",
+  "Otwórz kopię czatu": "Otevřít kopii chatu",
   "Cofnij do tego miejsca": "Vrátit se k této zprávě",
   "Cofnij i przywróć pliki": "Vrátit a obnovit soubory",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "Obnovit soubory v této složce do stavu před touto zprávou? Neuložené změny po tomto bodě budou ztraceny.",
@@ -5182,5 +5182,10 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Jen zjistí, jestli existuje přihlašovací soubor Grok Build nebo Gemini CLI. Neotevírá ho a nečte jeho obsah.",
   "Sprawdzenie logowania agenta": "Kontrola přihlášení agenta",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Přihlas se v terminálu níže (obvykle se otevře prohlížeč) a potom klikni na „Hotovo“.",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Aby se po instalaci hned otevřelo přihlášení, ale jen když je potřeba."
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Aby se po instalaci hned otevřelo přihlášení, ale jen když je potřeba.",
+  "Więcej działań na wiadomości": "Další akce se zprávou",
+  "Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.": "Odstraní pozdější zprávy z této konverzace a vaši vrátí do pole.",
+  "Cofa też pliki w folderze do stanu sprzed tej wiadomości.": "Vrátí také soubory ve složce do stavu před touto zprávou.",
+  "Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.": "Otevře druhý chat s kopií konverzace až sem. Tento zůstane beze změny.",
+  "Agent od minuty nic nie odpowiada. Może czekać na logowanie albo na zgodę na pracę w tym folderze, a czat tego nie pokaże. Zatrzymaj wiadomość i uruchom tego agenta w terminalu w tym folderze, żeby to sprawdzić.": "Agent už minutu neodpovídá. Možná čeká na přihlášení nebo na souhlas s prací v této složce, což chat neukáže. Zastavte zprávu a spusťte tohoto agenta v terminálu v této složce, abyste to ověřili."
 }

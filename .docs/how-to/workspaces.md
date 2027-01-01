@@ -473,7 +473,7 @@ you read until you come back to the end or send a message.
 | --------------- | --------------------------------------------------- | ------------------------------- | ------------------------ |
 | Claude Code     | `claude -p … --output-format stream-json --verbose` | `--permission-mode acceptEdits` | `--permission-mode plan` |
 | Codex           | `codex exec --json …`                               | `--full-auto`                   | `--sandbox read-only`    |
-| Cursor Agent    | `cursor-agent -p … --output-format stream-json`     | `--force`                       | (no flag)                |
+| Cursor Agent    | `cursor-agent -p … --trust` and JSON output         | `--force`                       | (no flag)                |
 | Gemini CLI      | `gemini -p …`                                       | `--approval-mode auto_edit`     | (no flag)                |
 | Copilot CLI     | `copilot -p …`                                      | `--allow-all-tools`             | (no flag)                |
 | Aider           | `aider --message … --yes-always`                    | (no flag)                       | `--dry-run`              |
@@ -483,6 +483,10 @@ you read until you come back to the end or send a message.
 
 Amp, Droid, Qwen Code, Goose and Crush also have a headless mode (the flags are in `src/main/services/agents.ts`).
 Kimi CLI works in the terminal only.
+
+`--trust` answers Cursor's question whether you trust the folder, which a chat cannot show; without it the first message in
+a new folder would wait for ever. Start a chat with Cursor only in a folder you trust. When an agent with JSON output writes
+nothing for a minute, the chat says so, because it may wait for a sign-in that only a terminal shows.
 
 **Find in a chat.** `Ctrl+F` (`⌘F`) with the focus in a chat pane or in the agent panel opens a find bar over the thread.
 It marks every match and counts them; `Enter` and `Shift+Enter` or the arrows go to the next and the previous one, and

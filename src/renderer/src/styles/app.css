@@ -5382,6 +5382,22 @@ html.sk-a11y-font body {
   background: var(--hover);
 }
 
+.message-actions {
+  gap: 2px;
+  padding: 4px;
+}
+
+.message-actions > button {
+  justify-content: flex-start;
+}
+
+.message-actions p {
+  margin: 0 0 6px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .chat-secrets {
   gap: 4px;
   margin: 0;

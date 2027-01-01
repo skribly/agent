@@ -4371,7 +4371,7 @@
   "Cel wstrzymany": "Objetivo pausado",
   "Cel": "Objetivo",
   "Cel tej sesji": "Objetivo desta sessão",
-  "Rozwidl sesję": "Bifurcar esta sessão",
+  "Otwórz kopię czatu": "Abrir uma cópia do chat",
   "Cofnij do tego miejsca": "Voltar a esta mensagem",
   "Cofnij i przywróć pliki": "Voltar e restaurar arquivos",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "Restaurar os arquivos desta pasta ao estado de antes desta mensagem? As alterações não salvas depois desse ponto serão perdidas.",
@@ -5182,5 +5182,10 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Apenas verifica se o arquivo de login do Grok Build ou do Gemini CLI existe. Não o abre nem lê o conteúdo.",
   "Sprawdzenie logowania agenta": "Verificação do login do agente",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Entre pelo terminal abaixo (normalmente o navegador abre) e depois clique em “Concluído”.",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Para abrir o login logo após a instalação, mas só quando for necessário."
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Para abrir o login logo após a instalação, mas só quando for necessário.",
+  "Więcej działań na wiadomości": "Mais ações da mensagem",
+  "Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.": "Remove as mensagens posteriores deste chat e devolve a sua ao campo.",
+  "Cofa też pliki w folderze do stanu sprzed tej wiadomości.": "Também devolve os arquivos da pasta ao estado anterior a esta mensagem.",
+  "Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.": "Abre um segundo chat com uma cópia da conversa até aqui. Este fica como está.",
+  "Agent od minuty nic nie odpowiada. Może czekać na logowanie albo na zgodę na pracę w tym folderze, a czat tego nie pokaże. Zatrzymaj wiadomość i uruchom tego agenta w terminalu w tym folderze, żeby to sprawdzić.": "O agente não responde há um minuto. Ele pode estar esperando um login ou a permissão para trabalhar nesta pasta, o que o chat não consegue mostrar. Pare a mensagem e inicie este agente em um terminal nesta pasta para verificar."
 }

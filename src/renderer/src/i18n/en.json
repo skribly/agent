@@ -4371,7 +4371,7 @@
   "Cel wstrzymany": "Goal paused",
   "Cel": "Goal",
   "Cel tej sesji": "Goal for this session",
-  "Rozwidl sesję": "Fork this session",
+  "Otwórz kopię czatu": "Open a copy of this chat",
   "Cofnij do tego miejsca": "Rewind to this message",
   "Cofnij i przywróć pliki": "Rewind and restore files",
   "Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.": "Restore the files in this folder to the state from before this message? Unsaved changes after that point will be lost.",
@@ -5182,5 +5182,10 @@
   "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Only checks whether the sign-in file of Grok Build or Gemini CLI exists. It does not open the file or read what is in it.",
   "Sprawdzenie logowania agenta": "Agent sign-in check",
   "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Sign in in the terminal below (a browser usually opens), then click “Done”.",
-  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "To open the sign-in right after the install, but only when it is needed."
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "To open the sign-in right after the install, but only when it is needed.",
+  "Więcej działań na wiadomości": "More message actions",
+  "Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.": "Removes the later messages from this chat and puts yours back in the field.",
+  "Cofa też pliki w folderze do stanu sprzed tej wiadomości.": "Also takes the files in the folder back to their state before this message.",
+  "Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.": "Opens a second chat with the conversation up to here. This one stays as it is.",
+  "Agent od minuty nic nie odpowiada. Może czekać na logowanie albo na zgodę na pracę w tym folderze, a czat tego nie pokaże. Zatrzymaj wiadomość i uruchom tego agenta w terminalu w tym folderze, żeby to sprawdzić.": "The agent has not answered for a minute. It may be waiting for a sign-in or for a consent to work in this folder, which the chat cannot show. Stop the message and start this agent in a terminal in this folder to check."
 }
