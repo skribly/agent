@@ -83,7 +83,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await launched.close()
-  fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5 })
+  fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
 })
 
 const hasReadTools = (run: Seen | undefined): void => {
