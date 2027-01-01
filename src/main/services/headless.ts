@@ -380,7 +380,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
       if (opts.agent === 'antigravity' && !refused && isRefusal(stderr)) handle([{ t: 'error', message: REFUSAL_HINT }])
       if (code && !text.trim() && !outcome?.failed)
         opts.onEvent?.({ t: 'error', message: hide(stderr).trim().slice(-800) || `Agent zakończył się kodem ${code}` })
-      opts.onEvent?.({ ...summary, sessionId })
+      opts.onEvent?.({ ...summary, sessionId, ...(code !== 0 || outcome?.failed ? { failed: true } : {}) })
       if (outcome?.failed) return resolve({ text: '', sessionId, code: code || 1 })
       resolve({ text: hide(outcome?.answer ?? '') || text, sessionId, code: code ?? 0 })
     })

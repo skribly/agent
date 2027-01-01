@@ -49,15 +49,7 @@ import {
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { nextWaiting } from '@shared/approval'
 import { DEFAULT_PERMISSION_MODE, normalizePermissionMode, type PermissionMode } from '@shared/permission-mode'
-import type {
-  AgentId,
-  DetectionExplain,
-  Project,
-  SessionKind,
-  TerminalInfo,
-  TerminalStatus,
-  Worktree
-} from '@shared/types'
+import type { AgentId, DetectionExplain, Project, SessionKind, TerminalInfo, Worktree } from '@shared/types'
 import { AgentMenu } from '../components/AgentDock'
 import { ChatApproval, ChatComposer, ChatThread } from '../components/AgentChat'
 import { PermissionModeSelect } from '../components/PermissionModePicker'
@@ -93,7 +85,7 @@ import { ChatBookmarks } from '../components/ChatBookmarks'
 import { ChatExport } from '../components/ChatExport'
 import { ChatProjectMenu } from '../components/ChatProjectMenu'
 import { PaneFolderRepair } from '../components/FolderRepair'
-import { STATUS_LABEL, StateChip } from '../components/StateChip'
+import { STATUS_LABEL, StateChip, type SessionStatus } from '../components/StateChip'
 import { useMarkSeen } from '../lib/mark-seen'
 import {
   nextBranch,
@@ -115,7 +107,7 @@ import { markOnboarding } from '../components/Onboarding'
 import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '../components/Install'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
-import { chatStatus, isUnseen, markChatSeen, regenerateTitle, useChats, type Chat } from '../store/chats'
+import { chatStatus, markChatSeen, regenerateTitle, useChats, waitingChats, type Chat } from '../store/chats'
 import { useArchive } from '../store/archive'
 import { mayHandOver } from '../store/hand-over'
 import { anyPending, isAgent, openSession, tellFailed, useSessionStarts, type Placement } from '../store/session-starts'
@@ -130,9 +122,9 @@ const focusOnMount = (el: HTMLElement | null) => {
   el?.focus()
 }
 
-const PRIORITY: TerminalStatus[] = ['blocked', 'done', 'working', 'starting', 'idle', 'exited']
+const PRIORITY: SessionStatus[] = ['blocked', 'failed', 'done', 'working', 'starting', 'idle', 'exited']
 
-const roll = (states: TerminalStatus[]): TerminalStatus | undefined => PRIORITY.find((s) => states.includes(s))
+const roll = (states: SessionStatus[]): SessionStatus | undefined => PRIORITY.find((s) => states.includes(s))
 const kindOf = (t: TerminalInfo): SessionKind => t.agent || t.kind
 
 function useWorkspaces(projects: Project[], worktrees: Record<string, Worktree[]>) {
@@ -216,15 +208,19 @@ function NewSession({
   const unfolded = allAgents || !present.length
   const takePart = (on: boolean) => {
     setSeveral(on)
-    if (on && !choices.length && info?.installed) setChoices([defaultChoice(info.id)])
     if (!on && choices.length) setKind(choices[0].agent)
+    setChoices(on && info?.installed ? [defaultChoice(info.id)] : [])
   }
   const pick = (id: AgentId | 'shell') => {
     setKind(id)
-    if (!multi || !agents.some((a) => a.id === id && a.installed)) return
+    if (!several || mode === 'acp' || !agents.some((a) => a.id === id && a.installed)) return
     const agent = id as AgentId
     setChoices((now) =>
-      now.some((c) => c.agent === agent) ? now.filter((c) => c.agent !== agent) : [...now, defaultChoice(agent)]
+      !now.some((c) => c.agent === agent)
+        ? [...now, defaultChoice(agent)]
+        : multi
+          ? now.filter((c) => c.agent !== agent)
+          : now
     )
   }
   const addProject = () =>
@@ -280,7 +276,7 @@ function NewSession({
       try {
         const draft = draftOf()
         const branches = async (): Promise<string[]> => {
-          const { local, remote } = await api.gitBranches(draft.projectId)
+          const { local, remote } = await api.gitBranches(draft.projectId, true)
           return [
             ...local,
             ...remote,
@@ -1274,10 +1270,10 @@ export default function Agents() {
     }
   }, [focusTerminal, layout.loaded, layout.tabs, jump, set])
 
-  const answers = chats.filter(isUnseen).length
+  const answers = waitingChats(chats, parks, now).length
   const termById = useMemo(() => new Map(terminals.map((t) => [t.id, t])), [terminals])
   const chatById = useMemo(() => new Map(chats.map((c) => [c.id, c])), [chats])
-  const stateOf = (id: string): TerminalStatus | undefined => {
+  const stateOf = (id: string): SessionStatus | undefined => {
     const chat = chatById.get(id)
     return termById.get(id)?.status || (chat && chatStatus(chat))
   }
@@ -1543,7 +1539,7 @@ export default function Agents() {
           label: c.title,
           title: c.title,
           kind: c.agent as SessionKind,
-          status: chatStatus(c) as TerminalStatus,
+          status: chatStatus(c) as SessionStatus,
           ws: of(c.cwd)
         }))
     ],
@@ -1810,7 +1806,7 @@ export default function Agents() {
                 const state = roll(
                   leaves(t.root)
                     .map((p) => stateOf(p.id))
-                    .filter((s): s is TerminalStatus => Boolean(s))
+                    .filter((s): s is SessionStatus => Boolean(s))
                 )
                 return (
                   <div

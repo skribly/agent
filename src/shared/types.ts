@@ -1300,6 +1300,7 @@ export type ChatEvent =
   | { t: 'tool-end'; id: string; failed: boolean }
   | {
       t: 'done'
+      failed?: boolean
       sessionId?: string
       cost?: number
       tokens?: number
@@ -1578,7 +1579,7 @@ export interface Api {
     agent: AgentId
   ): Promise<{ terminal: TerminalInfo; range: CommitRange; fingerprint: string }>
   productionErrorDraft(projectId: string, input: unknown): Promise<{ url: string; branch: string }>
-  gitBranches(projectId: string): Promise<{ current: string; local: string[]; remote: string[] }>
+  gitBranches(projectId: string, mainRepo?: boolean): Promise<{ current: string; local: string[]; remote: string[] }>
   gitCheckout(projectId: string, branch: string, create?: boolean): Promise<void>
   gitCommit(projectId: string, message: string): Promise<{ hash: string }>
   gitPush(projectId: string): Promise<string>

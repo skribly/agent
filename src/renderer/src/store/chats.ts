@@ -26,10 +26,12 @@
  * once, after its first answer (src/shared/short-text.ts). The names of the secrets attached to a chat are saved with it,
  * never a value (src/shared/chat-secrets.ts); every message tells the agent which ones it can use. An archived chat keeps
  * its messages and takes no new one, from any part of the app, until it is restored (src/shared/session-archive.ts). An
- * answer that ended in a pane nobody looks at is marked unseen, so the chat is shown as done until its pane is opened.
+ * answer that ended in a pane nobody looks at is marked unseen, so the chat is shown as done, or as
+ * failed when its turn ended with an error, until its pane is opened; waitingChats leaves out the snoozed and settled.
  */
 
 import { parseSide, sideContext, sideNote, sidePrompt, sideTitle, type SideOf } from '@shared/side-chat'
+import { isAway, type SessionParks } from '@shared/session-park'
 import { wantsTitle } from '@shared/short-text'
 import { create } from 'zustand'
 import { allowsEdits, resolvePermissionMode, type PermissionMode } from '@shared/permission-mode'
@@ -107,12 +109,16 @@ export interface Chat {
   secrets?: string[]
   archived?: ArchiveMark
   unseen?: boolean
+  failed?: boolean
 }
 
-export const chatStatus = (chat: Pick<Chat, 'busy' | 'unseen'>): 'working' | 'done' | 'idle' =>
-  chat.busy ? 'working' : chat.unseen ? 'done' : 'idle'
+export const chatStatus = (chat: Pick<Chat, 'busy' | 'unseen' | 'failed'>): 'working' | 'failed' | 'done' | 'idle' =>
+  chat.busy ? 'working' : !chat.unseen ? 'idle' : chat.failed ? 'failed' : 'done'
 
-export const isUnseen = (chat: Chat): boolean => !chat.archived && chatStatus(chat) === 'done'
+export const isUnseen = (chat: Chat): boolean => !chat.archived && !chat.busy && Boolean(chat.unseen)
+
+export const waitingChats = (chats: Chat[], parks: SessionParks, now = Date.now()): Chat[] =>
+  chats.filter((chat) => isUnseen(chat) && !isAway(parks[chat.id], now))
 
 export interface ChatStats {
   model?: string
@@ -664,6 +670,7 @@ on('chat:event', ({ chatId, event }) => {
         ...c,
         busy: false,
         unseen: !c.dock && !queued,
+        failed: event.failed === true,
         queue,
         sessionId: event.sessionId || c.sessionId,
         stats,

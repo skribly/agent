@@ -1048,7 +1048,8 @@ kbd {
 .status-dot.waiting {
   background: var(--warn);
 }
-.status-dot.exited {
+.status-dot.exited,
+.status-dot.failed {
   background: var(--danger);
 }
 .status-dot.starting {
@@ -4361,7 +4362,8 @@ html.sk-a11y-font body {
   min-width: 0;
   flex-shrink: 1;
 }
-.state.s-exited {
+.state.s-exited,
+.state.s-failed {
   color: var(--danger);
   font-weight: 600;
 }
