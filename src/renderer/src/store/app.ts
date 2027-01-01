@@ -44,6 +44,7 @@ export type ViewId =
   | 'help'
   | 'worktrees'
   | 'resources'
+  | 'work'
   | 'plan'
   | 'documents'
   | 'extend'

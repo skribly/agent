@@ -172,7 +172,8 @@ ignored, `extensions-refused` refuses the team folder and `extensions-empty` sho
 `board-error` give the usage board no records or a read error; `worktrees-empty`, `worktrees-error` and
 `worktrees-slow` show the Worktrees view with no tree, with a read error and while it loads; `resources-empty`,
 `resources-error`, `resources-low` and `resources-windows` show the Resources view with no pane, a failed read, short
-free memory and no processor numbers; `plan-empty`, `plan-error`,
+free memory and no processor numbers; `work-empty`, `work-error` and `work-large` show the Agent work view with no
+session, a failed read and a day too large to read whole; `plan-empty`, `plan-error`,
 `docs-empty` and `docs-error` give the Plan and Documents views no files or a failed read.
 
 `scripts/recordings.mjs` uses the same demo server (`scripts/demo.mjs`, HMR off so edits in `src/` don't reload the

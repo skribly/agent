@@ -67,6 +67,7 @@ import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } f
 import { getHistoryConsent } from './services/history-consent'
 import { codexRoots } from './services/usage'
 import { historyList, historyResume, historySearch, historyTranscript } from './services/session-history'
+import { workDay, workSession } from './services/agent-work'
 import { docsGenerate } from './services/docs'
 import * as files from './services/files'
 import * as git from './services/git'
@@ -1017,6 +1018,8 @@ const handlers: Api = {
   historySearch: async (filter) => historySearch(filter),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
+  workDay: async (day) => workDay(day),
+  workSession: async (agent, id) => workSession(agent, id),
   browserPick,
   shotSave: async (projectId, dataUrl) => {
     if (typeof dataUrl !== 'string') throw new Error('Niepoprawne dane obrazu.')

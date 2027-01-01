@@ -23,6 +23,7 @@ This is the full documentation for Skribly Agent, a desktop IDE built around AI 
 | [Session history](how-to/session-history.md)           | One list of the past sessions of your agents, search and filter, and how a session is resumed in its folder.                                          |
 | [Worktrees](how-to/worktrees.md)                       | Every git worktree of every project in one list: state, merge, upstream, the pane in it, and safe removal.                                            |
 | [Agent guard](how-to/agent-guard.md)                   | Ask before dangerous commands and command groups agents may run without asking, which files are written and how they are removed.                     |
+| [Agent work](how-to/agent-work.md)                     | What the agents did on a day, one session on a timeline of messages, files, approvals and commits, and two sessions side by side.                     |
 | [Resources](how-to/resources.md)                       | Memory, processor and ports of every pane's whole process tree beside free memory and swap, a warning when memory is short, and stopping one process. |
 | [Plan](how-to/plan.md)                                 | The Plan view: the Markdown checkboxes of a project's plan files, done and open per file and heading, open items to the Code view or an agent.        |
 | [Documents](how-to/documents.md)                       | The Documents view: README, changelog, `.docs/` and `docs/` as a tree, decision records as a table, safe read-only rendering and search.              |

@@ -93,6 +93,7 @@ const SettingsView = lazy(() => import('./views/Settings'))
 const Help = lazy(() => import('./views/Help'))
 const Worktrees = lazy(() => import('./views/Worktrees'))
 const Resources = lazy(() => import('./views/Resources'))
+const Work = lazy(() => import('./views/Work'))
 const Plan = lazy(() => import('./views/Plan'))
 const Documents = lazy(() => import('./views/Documents'))
 const Extend = lazy(() => import('./views/Extend'))
@@ -113,6 +114,7 @@ const VIEWS: Record<ViewId, React.ComponentType> = {
   help: Help,
   worktrees: Worktrees,
   resources: Resources,
+  work: Work,
   plan: Plan,
   documents: Documents,
   extend: Extend

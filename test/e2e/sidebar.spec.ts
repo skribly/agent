@@ -16,7 +16,7 @@ import { launchApp, settle, type Launched } from './helpers'
 const SECTIONS = ['home', 'content', 'insights', 'settings']
 const VIEW_LINKS: Record<string, string[]> = {
   content: ['agents', 'tasks', 'pipelines', 'skills', 'code', 'worktrees', 'browser', 'plan', 'documents'],
-  insights: ['audits', 'resources', 'docker'],
+  insights: ['work', 'audits', 'resources', 'docker'],
   settings: ['claude', 'themes', 'help', 'settings', 'extend']
 }
 
