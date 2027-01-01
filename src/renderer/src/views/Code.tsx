@@ -201,7 +201,6 @@ export default function Code() {
     [projectId, refresh]
   )
 
-  const openChange = (f: GitFile) => (f.kind === 'untracked' ? openFile(f.path) : openDiff(f.path, f.staged))
   const openMatch = (m: SearchMatch) => openFile(m.file, { line: m.line, col: m.col, len: m.len })
   const revealDir = (dir: string) => {
     setSide('files')
@@ -218,6 +217,11 @@ export default function Code() {
           ?.scrollIntoView({ block: 'center' }),
       50
     )
+  }
+  const openChange = (f: GitFile) => {
+    if (f.path.endsWith('/')) revealDir(f.path.slice(0, -1))
+    else if (f.kind === 'untracked') openFile(f.path)
+    else openDiff(f.path, f.staged)
   }
 
   useEffect(() => {

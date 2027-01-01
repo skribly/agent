@@ -29,6 +29,8 @@ import { useCode } from './store'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 
+const nameOf = (file: string) => file.slice(file.lastIndexOf('/', file.length - 2) + 1)
+
 const LETTER: Record<GitFile['kind'], string> = {
   added: 'A',
   modified: 'M',
@@ -224,11 +226,12 @@ export function ChangesPanel({
       <button type="button" className="git-file-open" onClick={() => onOpen(f)}>
         <span className={`letter k-${f.kind}`}>{LETTER[f.kind]}</span>
         <span className="ellipsis grow">
-          {f.path.split('/').pop()} <span className="muted tiny">{f.path.split('/').slice(0, -1).join('/')}</span>
+          {nameOf(f.path)}{' '}
+          <span className="muted tiny">{f.path.slice(0, -nameOf(f.path).length).replace(/\/$/, '')}</span>
         </span>
       </button>
       <span className="actions">
-        {!f.staged && f.kind !== 'conflict' && (
+        {!f.staged && f.kind !== 'conflict' && !f.path.endsWith('/') && (
           <IconButton
             label={f.kind === 'untracked' ? 'Usuń nowy plik' : 'Odrzuć zmiany'}
             size="sm"
@@ -415,7 +418,7 @@ export function ChangesPanel({
               label="Odrzuć wszystkie zmiany robocze"
               size="sm"
 
-              onPress={() => onDiscard(unstaged.filter((f) => f.kind !== 'conflict'))}
+              onPress={() => onDiscard(unstaged.filter((f) => f.kind !== 'conflict' && !f.path.endsWith('/')))}
             >
               <Undo2 />
             </IconButton>

@@ -57,6 +57,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Files of a repository inside a project.** A folder that is a Git repository of its own showed one entry with no name, and opening it said that the file is gone. The file tree, quick open and the search list its real files now, and its row in the changes has a name and leads to the folder.
 - **Cost on the dashboard without consent.** The cost of today and of this month, and the notices of the budgets, read the session files of an agent before you allowed reading its history. They now read only the agents you allowed, and they are worked out again after midnight. Without any consent the card on Home shows a dash instead of $0.00.
 - `check-standard.mjs` reads a centred logo block at the start of the README in one pass; a block of 160 KB that never closes took about 4 s.
 - `check-build.mjs` keeps the offsets of inline script and style blocks after characters such as `İ`, and finds many closed blocks without reading the whole file again for each one.

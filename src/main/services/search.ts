@@ -15,7 +15,8 @@ import path from 'node:path'
 import type { SearchMatch, SearchOptions } from '@shared/types'
 import { startChild } from '../children'
 import { which } from '../env'
-import { git, isRepo } from './git'
+import { isRepo } from './git'
+import { repoFiles } from './repo-files'
 import { untilSequential } from '../sequential'
 
 const SKIP = [
@@ -241,11 +242,8 @@ export function globFilter(glob?: string): (file: string) => boolean {
 
 async function listFiles(root: string): Promise<string[]> {
   if (await isRepo(root)) {
-    const out = await git(root, ['ls-files', '--cached', '--others', '--exclude-standard', '-z']).catch(() => '')
-    return out
-      .split('\0')
-      .filter((f) => f && !f.split('/').some((p) => SKIP.includes(p)))
-      .slice(0, MAX_FILES)
+    const files = await repoFiles(root, MAX_FILES).catch(() => [])
+    return files.filter((f) => !f.endsWith('/') && !f.split('/').some((p) => SKIP.includes(p)))
   }
   const result: string[] = []
   const walk = async (dir: string, rel: string) => {

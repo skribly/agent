@@ -132,6 +132,7 @@ One module per feature of the main process.
 - `pty.ts`: Manages pseudo terminals used for shells and coding agent sessions.
 - `recent-work.ts`: The Recent work card: the tasks agents worked on during the last working day that had sessions, each with its last session and a recommendation (resume it, or start fresh from the state file when it is large and old).
 - `remote-view.ts`: The remote view: an opt-in HTTP server on the local network that shows the chat threads and terminal panes of this computer in a phone or a browser, and sends a message to a chat thread.
+- `repo-files.ts`: Lists the files of a Git repository for the file tree and for the search: tracked and new ones, without the ignored.
 - `resources.ts`: Reads the memory, processor share and listening ports of the process tree of every pane of the app, and the free memory and swap of the machine, for the Resources view; and stops one process of a pane's tree after a check.
 - `review-guide.ts`: Reads the review guide of a project: `.skribly/review-guide.md` or `.docs/review-guide.md`, or the default checklist when neither file is there.
 - `review-marks.ts`: The reviewed marks of the review page, one set per project folder.
