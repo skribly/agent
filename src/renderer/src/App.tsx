@@ -48,6 +48,7 @@ import { TitleLimits } from './components/PlanLimits'
 import { HandOverNotice } from './components/HandOverNotice'
 import { SessionWarningHost } from './components/SessionWarnings'
 import { InstallHost } from './components/Install'
+import { RemoveProjectButton, RemoveProjectHost } from './components/RemoveProject'
 import { openSettingsSection } from './lib/settings-section'
 import { formatShortcut, inTextField } from './lib/shortcuts'
 import { Spinner } from './components/ui'
@@ -68,6 +69,7 @@ import { NAV } from './nav'
 import { attempt, useApp, type ViewId } from './store/app'
 import { useLayout } from './store/layout'
 import { isPaneVisible, visiblePaneIds } from './lib/visible-panes'
+import { norm } from './lib/session-plan'
 import { nextWaitingSession } from '@shared/next-waiting'
 import { isAway } from '@shared/session-park'
 import { byUrgency } from './components/AgentOverview'
@@ -154,13 +156,18 @@ function ProjectPicker() {
               <div
                 key={p.id}
                 className={`list-item ${p.id === projectId ? 'active' : ''}`}
-                onClick={() => (setProject(p.id), setOpen(false))}
+                onClick={() => {
+                  setProject(p.id)
+                  useLayout.getState().openWorkspace(norm(p.path))
+                  setOpen(false)
+                }}
               >
                 <span className="status-dot" style={{ background: p.color }} />
                 <div className="grow">
                   <div className="ellipsis">{p.name}</div>
                   <div className="meta ellipsis">{p.path}</div>
                 </div>
+                <RemoveProjectButton project={p} onAsk={() => setOpen(false)} />
               </div>
             ))}
             <div className="sep" style={{ margin: '6px 0' }} />
@@ -623,6 +630,7 @@ export function App() {
       <CutTextHint />
       <Toasts />
       <InstallHost />
+      <RemoveProjectHost />
       <HandOverNotice />
       <SessionWarningHost />
       <LanguageBanner />

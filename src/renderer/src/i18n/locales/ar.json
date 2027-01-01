@@ -5167,5 +5167,10 @@
   "Notatka sesji": "ملاحظة على الجلسة",
   "Usuń notatkę": "حذف الملاحظة",
   "Dlaczego coś zostało zrobione, na co sesja czeka…": "لماذا جرى شيء ما، وما الذي تنتظره الجلسة…",
-  "Gotowy": "جاهز"
+  "Gotowy": "جاهز",
+  "Obszary projektu {0}": "مساحات عمل المشروع {0}",
+  "Rozmowa zniknie ze Skribly na stałe. Pliki projektu zostają. Aby tylko schować rozmowę, przenieś ją do archiwum.": "ستختفي المحادثة من Skribly نهائيًا. ملفات المشروع تبقى. لإخفاء المحادثة فقط، انقلها إلى الأرشيف.",
+  "Terminal zostanie zamknięty, a działający w nim program zatrzymany. Pliki projektu zostają.": "سيُغلق الطرفية ويتوقف البرنامج الذي يعمل فيها. ملفات المشروع تبقى.",
+  "Usunąć sesję „{0}”?": "هل تريد حذف الجلسة «{0}»؟",
+  "Usuń sesję: {0}": "حذف الجلسة: {0}"
 }

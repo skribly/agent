@@ -5167,5 +5167,10 @@
   "Notatka sesji": "会话备注",
   "Usuń notatkę": "删除备注",
   "Dlaczego coś zostało zrobione, na co sesja czeka…": "为什么这样做、会话在等什么…",
-  "Gotowy": "就绪"
+  "Gotowy": "就绪",
+  "Obszary projektu {0}": "项目 {0} 的工作区",
+  "Rozmowa zniknie ze Skribly na stałe. Pliki projektu zostają. Aby tylko schować rozmowę, przenieś ją do archiwum.": "该聊天将从 Skribly 中永久消失，项目文件会保留。如果只想隐藏聊天，请将其移到归档。",
+  "Terminal zostanie zamknięty, a działający w nim program zatrzymany. Pliki projektu zostają.": "终端将关闭，其中运行的程序将停止。项目文件会保留。",
+  "Usunąć sesję „{0}”?": "删除会话“{0}”？",
+  "Usuń sesję: {0}": "删除会话：{0}"
 }

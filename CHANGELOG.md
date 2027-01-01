@@ -6,6 +6,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- **Delete a session from the sidebar.** The bin button on a session's row in the Agents view deletes a chat or closes a terminal, after a question. Until now a chat could only be closed in its pane or archived.
+- **Remove a project where you see it.** The project menu in the title bar, the projects on the dashboard and the project rows in the Agents sidebar have a **Remove from list** button, which was only in Settings → Projects → Configure. It removes the entry in Skribly after a question; the folder on the disk, the repository and the sessions stay.
 - **Resize the lists on the left.** The list of the Agents, Tasks and Documents views can be made wider or narrower by dragging its edge or with the arrow keys, like the file tree of the Code view. A double click on the edge brings the usual width back, and each view keeps its own.
 - **Double click on a name.** A double click on a session in the sidebar of the Agents view changes its name in place, and **Rename** is also in the menu of its row. In the Tasks view a double click opens a task in its tracker, and an own task in its text editor.
 - **Archive a session.** A finished chat or agent session can be moved to an archive. It leaves the sidebar, the agent panel, the session history and the `@` list, and takes no messages until it is restored. **Session archive** in the sidebar of the Agents view and in the command palette lists archived sessions with a search; a chat can be read there, and **Restore** brings a session back with its pin, group and label.
@@ -59,6 +61,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Choosing a project opens it.** A click on a project's name in the Agents sidebar, or a choice in the project menu of the title bar, makes the project current and opens its workspace. Before, the name only folded the list and the menu left the old workspace on the screen; the arrow folds the list now.
+- **Train for the project** in the Skills view no longer leaves a terminal called `agent-skills init` among the sessions, which also came back after each restart.
 - **Tabs of the side panel in the Code view.** With a few hundred changed files the last tab dropped alone to a second line. The five tabs stay on one line now, and the buttons next to them move below together when the panel is narrow.
 - **Names of tabs and Watch PR.** A double click on the name of a tab and **Watch PR** in a chat did nothing, because they asked in a window that the app does not have. The name changes in place now, and the number of the pull request is asked in a dialog.
 - **Names of sessions under the pointer.** The buttons of a session row in the Agents sidebar squeezed its name to nothing when the pointer was over the row. The name stays readable now.

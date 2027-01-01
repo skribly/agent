@@ -80,6 +80,8 @@ import { PaneMessages } from '../components/PaneMessages'
 import { AcpAgentSelect, AcpComposer, AcpPaneBody } from '../components/AcpPane'
 import { AttentionInbox } from '../components/AttentionInbox'
 import { LeftCount } from '../components/LeftSessions'
+import { RemoveProjectButton } from '../components/RemoveProject'
+import { Confirm } from '../components/Confirm'
 import { ArchiveButton, SessionArchive } from '../components/SessionArchive'
 import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
@@ -1084,7 +1086,9 @@ export default function Agents() {
     historyOpen,
     attentionCount,
     parks,
-    sessionWindows
+    sessionWindows,
+    projectId,
+    setProject
   } = useApp()
   const terminals = useMemo(() => allTerminals.filter((t) => !t.hidden), [allTerminals])
   const now = useNow()
@@ -1195,10 +1199,12 @@ export default function Agents() {
     return termById.get(id)?.status || (chat ? (chat.busy ? 'working' : 'idle') : undefined)
   }
 
-  const closePane = (id: string) =>
+  const [deleting, setDeleting] = useState<{ id: string; label: string; chat: boolean }>()
+  const closePane = (id: string, confirmed = false) =>
     attempt(async () => {
       const t = termById.get(id)
       if (
+        !confirmed &&
         t &&
         t.kind !== 'shell' &&
         (t.status === 'working' || t.status === 'blocked') &&
@@ -1464,7 +1470,7 @@ export default function Agents() {
   )
   const [chosenLabel, setLabelFilter] = useState('')
   const [renaming, setRenaming] = useState<string>()
-  const sidePane = usePaneWidth('skribly.agents.side', 264, 240, 560)
+  const sidePane = usePaneWidth('skribly.agents.side', 288, 264, 560)
   const labelFilter = activeLabel(parks, chosenLabel)
   const shownRows = labelFilter ? rows.filter((row) => parks[row.id]?.label === labelFilter) : rows
   const order = useSessionOrder(rows, shownRows, now, () => setPeek(undefined))
@@ -1483,8 +1489,7 @@ export default function Agents() {
   const orphans = wsKeys.filter((k) => !roots.some((r) => r.key === k))
   const openWs = (key: string) => {
     hideArchive()
-    layout.setWorkspace(key)
-    if (!layout.tabs.some((t) => t.workspace === key)) layout.addTab(key)
+    layout.openWorkspace(key)
   }
   const attention = terminals.filter((t) => isWaiting(t, parks, now)).length
   const drop = useSessionDrop({ chats: chatById, terminals: termById }, openFromInbox)
@@ -1541,6 +1546,17 @@ export default function Agents() {
       <span className={`state s-${i.status}`}>
         <span className={`status-dot ${i.status}`} /> {STATUS_LABEL[i.status]}
       </span>
+      <IconButton
+        label={tr(`Usuń sesję: ${i.label}`)}
+        size="sm"
+        className="hover-only"
+        onPress={() => {
+          setPeek(undefined)
+          setDeleting({ id: i.id, label: i.label, chat: chatById.has(i.id) })
+        }}
+      >
+        <Trash2 size={13} />
+      </IconButton>
     </div>
   )
 
@@ -1628,21 +1644,38 @@ export default function Agents() {
                 const state = roll(items.flatMap((i) => sessionsIn(i.key).map((s) => s.status)))
                 return (
                   <div key={project.id} className="ws-group">
-                    <div
-                      className="ws-head"
-                      role="presentation"
-                      onClick={() =>
-                        setCollapsed((c) => {
-                          const n = new Set(c)
-                          if (n.has(project.id)) n.delete(project.id)
-                          else n.add(project.id)
-                          return n
-                        })
-                      }
-                    >
-                      {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                      <span className="status-dot" style={{ background: project.color }} />
-                      <strong className="grow ellipsis">{project.name}</strong>
+                    <div className="ws-head">
+                      <button
+                        type="button"
+                        className="ws-fold ws-chevron"
+                        aria-expanded={open}
+                        aria-label={tr(`Obszary projektu ${project.name}`)}
+                        onClick={() =>
+                          setCollapsed((c) => {
+                            const n = new Set(c)
+                            if (n.has(project.id)) n.delete(project.id)
+                            else n.add(project.id)
+                            return n
+                          })
+                        }
+                      >
+                        {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                      </button>
+                      <button
+                        type="button"
+                        className="ws-fold"
+                        aria-current={project.id === projectId || undefined}
+                        title={project.path}
+                        onClick={() => {
+                          setProject(project.id)
+                          openWs(norm(project.path))
+                        }}
+                      >
+                        <span className="status-dot" style={{ background: project.color }} />
+                        <strong className="grow ellipsis" translate="no">
+                          {project.name}
+                        </strong>
+                      </button>
                       {project.archived && <span className="badge">w archiwum</span>}
                       {state && !open && <span className={`status-dot ${state}`} />}
                       <IconButton
@@ -1654,6 +1687,7 @@ export default function Agents() {
                       >
                         <Plus />
                       </IconButton>
+                      <RemoveProjectButton project={project} className="hover-only" />
                     </div>
                     {open && items.map((i) => wsRow(i.key, i.label, i.wt, project))}
                   </div>
@@ -1884,6 +1918,19 @@ export default function Agents() {
           project={newWt}
           onClose={() => setNewWt(null)}
           onDone={(wt) => (void loadWorktrees(), openWs(norm(wt.path)))}
+        />
+      )}
+      {deleting && (
+        <Confirm
+          title={tr(`Usunąć sesję „${deleting.label}”?`)}
+          text={
+            deleting.chat
+              ? 'Rozmowa zniknie ze Skribly na stałe. Pliki projektu zostają. Aby tylko schować rozmowę, przenieś ją do archiwum.'
+              : 'Terminal zostanie zamknięty, a działający w nim program zatrzymany. Pliki projektu zostają.'
+          }
+          action="Usuń"
+          onClose={() => setDeleting(undefined)}
+          onConfirm={() => closePane(deleting.id, true)}
         />
       )}
       {handoff && <Handoff source={handoff} onClose={() => setHandoff(null)} />}

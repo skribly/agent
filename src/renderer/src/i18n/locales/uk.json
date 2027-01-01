@@ -5167,5 +5167,10 @@
   "Notatka sesji": "Нотатка до сесії",
   "Usuń notatkę": "Видалити нотатку",
   "Dlaczego coś zostało zrobione, na co sesja czeka…": "Чому щось зроблено, на що чекає сесія…",
-  "Gotowy": "Готово"
+  "Gotowy": "Готово",
+  "Obszary projektu {0}": "Робочі простори проєкту {0}",
+  "Rozmowa zniknie ze Skribly na stałe. Pliki projektu zostają. Aby tylko schować rozmowę, przenieś ją do archiwum.": "Чат назавжди зникне зі Skribly. Файли проєкту залишаться. Щоб лише сховати чат, перемістіть його до архіву.",
+  "Terminal zostanie zamknięty, a działający w nim program zatrzymany. Pliki projektu zostają.": "Термінал буде закрито, а програму, що в ньому працює, зупинено. Файли проєкту залишаться.",
+  "Usunąć sesję „{0}”?": "Видалити сесію «{0}»?",
+  "Usuń sesję: {0}": "Видалити сесію: {0}"
 }

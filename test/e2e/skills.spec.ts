@@ -3,7 +3,7 @@
  * and the fixture skills repository of test/fixtures/agent-skills (its fake CLI answers like the real one and writes the
  * same `.skribly/` files). The Skills view shows the doctor problem, "Install or update" runs `init` and turns the fitting
  * skills on, a skill that does not fit the stack is enabled and another one disabled with one click each, and "Train for
- * this project" opens the `agent-skills init` pane and an agent pane handed the train-skills skill. axe runs over the panel
+ * this project" runs `init` and opens only an agent pane handed the train-skills skill. axe runs over the panel
  * in legacy mode, because Electron does not let axe-core/playwright open the extra page its default mode needs.
  * Run: npm run build, then npm run test:e2e -- skills
  */
@@ -94,6 +94,6 @@ test('installs, enables, disables and trains the skills of the fixture workspace
         .map((t) => t.title.split(' · ')[0])
         .toSorted()
     )
-    .toEqual(['agent-skills init', 'train-skills'])
+    .toEqual(['train-skills'])
   await expect.poll(() => fs.existsSync(path.join(project, '.agents/skills/train-skills/SKILL.md'))).toBe(true)
 })

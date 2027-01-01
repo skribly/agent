@@ -509,6 +509,7 @@ Shared React components.
 - `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
 - `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
+- `Confirm.tsx`: A question before something is removed: a title, one sentence and a button that stays busy until the action ends.
 - `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.
 - `CostNotice.tsx`: What a message or a pipeline will use, said before it starts.
 - `CostSettings.tsx`: Settings → Koszt: every option of the cost estimate, each with a one-line explanation.
@@ -557,6 +558,7 @@ Shared React components.
 - `QueueEdit.tsx`: Editing a message that waits in the queue of a chat.
 - `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.
 - `RemoteViewSettings.tsx`: The Settings card of the remote view in the "Sesje i sterowanie" section.
+- `RemoveProject.tsx`: Taking a project off the list, from every place that lists projects: the project picker, the dashboard, the Agents sidebar and Settings.
 - `SessionArchive.tsx`: The archive of agent sessions, shown in the Agents view in place of the panes, and the button that opens it.
 - `SessionGroups.tsx`: Named groups of agent sessions in the sidebar of the Agents view, above the projects.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.

@@ -168,6 +168,18 @@ directory.
 
 Removing a project from the list doesn't touch files on disk.
 
+### Choose a project
+
+A click on a project's name in the sidebar of the Agents view, or a choice in the project menu of the title bar, makes
+the project current and opens its workspace with its sessions. The arrow beside the name folds the list. The bin button
+on a session's row deletes a chat or closes a terminal after a question; the project files stay.
+
+### Remove a project from the list
+
+The bin button **Remove from list** is next to each project in the project menu of the title bar, on the dashboard and,
+when you point at a row, in the sidebar of the Agents view. After a question Skribly forgets the project and its
+settings. The folder on the disk, the repository and the sessions stay, and you can add the folder again at any time.
+
 ### Archive a finished project
 
 **Settings → Projects → Configure → Archive** takes a finished project out of the places where you choose one: the

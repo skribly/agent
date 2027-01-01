@@ -5167,5 +5167,10 @@
   "Notatka sesji": "セッションのメモ",
   "Usuń notatkę": "メモを削除",
   "Dlaczego coś zostało zrobione, na co sesja czeka…": "何かをした理由、セッションが待っているもの…",
-  "Gotowy": "準備完了"
+  "Gotowy": "準備完了",
+  "Obszary projektu {0}": "プロジェクト {0} のワークスペース",
+  "Rozmowa zniknie ze Skribly na stałe. Pliki projektu zostają. Aby tylko schować rozmowę, przenieś ją do archiwum.": "このチャットは Skribly から完全に削除されます。プロジェクトのファイルは残ります。隠すだけの場合は、アーカイブに移動してください。",
+  "Terminal zostanie zamknięty, a działający w nim program zatrzymany. Pliki projektu zostają.": "ターミナルを閉じ、実行中のプログラムを停止します。プロジェクトのファイルは残ります。",
+  "Usunąć sesję „{0}”?": "セッション「{0}」を削除しますか?",
+  "Usuń sesję: {0}": "セッションを削除: {0}"
 }
