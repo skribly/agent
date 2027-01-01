@@ -206,6 +206,7 @@ describe('rozpoznanie agenta', () => {
     expect(agentFromBinary('cursor-agent')).toBe('cursor')
     expect(agentFromBinary('/usr/local/bin/qwen')).toBe('qwen')
     expect(agentFromBinary('codex-aarch64-apple-darwin')).toBe('codex')
+    expect(agentFromBinary('C:\\Tools\\Claude.exe')).toBe('claude')
     expect(agentFromBinary('zsh')).toBeUndefined()
     expect(SHELLS.test('-zsh')).toBe(true)
     expect(['/bin/bash', '/usr/bin/zsh', 'bash'].every((name) => SHELLS.test(name))).toBe(true)

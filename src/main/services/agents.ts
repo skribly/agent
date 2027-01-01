@@ -11,7 +11,7 @@ import path from 'node:path'
 import type { PermissionMode } from '@shared/permission-mode'
 import { claudePermissionFlag } from '@shared/permission-mode'
 import type { AgentId, AgentInfo, CustomAgent, SessionKind } from '@shared/types'
-import { run, which } from '../env'
+import { refreshPath, run, which } from '../env'
 import { getSettings } from './settings'
 
 interface AgentSpec {
@@ -343,6 +343,7 @@ let cache: { at: number; list: AgentInfo[] } | undefined
 
 export async function detectAgents(force = false): Promise<AgentInfo[]> {
   if (!force && cache && Date.now() - cache.at < 5 * 60_000) return cache.list
+  if (force) await refreshPath()
   const list = await Promise.all(AGENTS.map(describeAgent))
   cache = { at: Date.now(), list }
   return list

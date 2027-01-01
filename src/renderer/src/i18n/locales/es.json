@@ -1,5 +1,7 @@
 {
+  "{0}: instalator skończył, ale programu nie widać. Szczegóły w oknie instalacji.": "{0}: el instalador terminó, pero no se encuentra el programa. Detalles en la ventana de instalación.",
   "dzień|dni|dni": "{n, plural, one {# día} other {# días}}",
+  "Instalator skończył pracę, ale programu nie ma ani w PATH, ani w znanych folderach. Log jest poniżej.": "El instalador terminó, pero el programa no está en PATH ni en las carpetas conocidas. El registro está abajo.",
   "plik|pliki|plików": "{n, plural, one {# archivo} other {# archivos}}",
   "zapis|zapisy|zapisów": "{n, plural, one {# registro} other {# registros}}",
   "zapisów|zapisów|zapisów": "{n, plural, one {# registro} other {# registros}}",

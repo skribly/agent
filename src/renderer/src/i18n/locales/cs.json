@@ -1,5 +1,7 @@
 {
+  "{0}: instalator skończył, ale programu nie widać. Szczegóły w oknie instalacji.": "{0}: instalátor skončil, ale program se nenašel. Podrobnosti v okně instalace.",
   "dzień|dni|dni": "{n, plural, one {# den} few {# dny} many {# dne} other {# dní}}",
+  "Instalator skończył pracę, ale programu nie ma ani w PATH, ani w znanych folderach. Log jest poniżej.": "Instalátor skončil, ale program není v PATH ani ve známých složkách. Log je níže.",
   "plik|pliki|plików": "{n, plural, one {# soubor} few {# soubory} many {# souboru} other {# souborů}}",
   "zapis|zapisy|zapisów": "{n, plural, one {# záznam} few {# záznamy} many {# záznamu} other {# záznamů}}",
   "zapisów|zapisów|zapisów": "{n, plural, one {# záznam} few {# záznamy} many {# záznamu} other {# záznamů}}",
