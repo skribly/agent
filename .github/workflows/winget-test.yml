@@ -48,9 +48,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'no manifests' }
           "VERSION=$version" >> $env:GITHUB_ENV
           "MANIFEST=$dir" >> $env:GITHUB_ENV
+      - name: The current winget, which knows the current schema
+        run: |
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser
+          Repair-WinGetPackageManager -Latest -Force
+          winget --version
       - name: winget validate
         run: |
-          winget --version
           winget validate --manifest $env:MANIFEST --disable-interactivity
           if ($LASTEXITCODE -ne 0) { throw "winget validate: $LASTEXITCODE" }
       - name: Install for the user
