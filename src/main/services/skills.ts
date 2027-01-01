@@ -29,8 +29,8 @@ import { git } from './git'
 import { guard } from './network'
 import { getProject } from './projects'
 import { readProjectProfile } from './project-rules'
-import { createTerminal, quote } from './pty'
-import { initCommand, initProject, projectSkills, switchSkills, trainPrompt, type SkillsCli } from './skills-cli'
+import { createTerminal } from './pty'
+import { initProject, projectSkills, switchSkills, trainPrompt, type SkillsCli } from './skills-cli'
 import { getSettings } from './settings'
 import { eachSequential } from '../sequential'
 import { parseFrontMatter } from '../../shared/front-matter'
@@ -233,13 +233,7 @@ export async function skillsTrain(opts: { projectId: string; agent: AgentId }): 
   const project = getProject(opts.projectId)
   const cli = agentSkillsCli()
   if (!cli) throw new Error('W repozytorium skilli brakuje polecenia agent-skills. Zsynchronizuj repozytorium.')
-  await createTerminal({
-    kind: 'shell',
-    cwd: project.path,
-    projectId: project.id,
-    title: 'agent-skills init',
-    command: initCommand(cli, project.path).map(quote).join(' ')
-  })
+  await initProject(skillsCli(), project.path)
   return createTerminal({
     kind: opts.agent,
     cwd: project.path,

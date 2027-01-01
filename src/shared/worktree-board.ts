@@ -52,6 +52,19 @@ export interface WorktreeBoard {
   readAt: number
 }
 
+export interface WorktreeConflict {
+  projectId: string
+  paths: [string, string]
+  files: string[]
+}
+
+export interface WorktreeConflicts {
+  pairs: WorktreeConflict[]
+  skipped: number
+  oldGit: boolean
+  failed: boolean
+}
+
 export type WorktreeFilter = 'all' | 'dirty' | 'merged' | 'idle'
 
 export interface TreeStatus {

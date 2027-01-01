@@ -13,13 +13,16 @@ import { Modal, RefInput, focusOnMount } from './ui'
 export function EditLocalText({
   projectId,
   task,
+  open,
+  onOpenChange: setOpen,
   onSaved
 }: {
   projectId: string
   task: Task
+  open: boolean
+  onOpenChange: (open: boolean) => void
   onSaved: (title: string, description: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [loaded, setLoaded] = useState(false)

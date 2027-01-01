@@ -52,6 +52,7 @@ import { parseSecretNames, withSecretNote } from '@shared/chat-secrets'
 import { parseArchiveMark, type ArchiveMark } from '@shared/session-archive'
 import { decideSteer, steerQueueHint } from '@shared/chat-steer'
 import { moveQueued, returnQueued, takeQueuedAt, withQueuedFiles } from '@shared/chat-queue'
+import { toggleBookmark } from '@shared/chat-bookmarks'
 import { FRESH_TEXT, isFresh, sinceFresh, startFresh } from '@shared/chat-fresh'
 
 export interface ChatMessage {
@@ -61,6 +62,7 @@ export interface ChatMessage {
   fresh?: boolean
   shell?: boolean
   change?: boolean
+  bookmark?: boolean
   files?: string[]
 }
 
@@ -153,6 +155,7 @@ interface ChatState {
   replies: Record<string, string>
   replyTo: (chatId: string, index: number) => void
   clearReply: (chatId: string) => void
+  toggleBookmark: (chatId: string, index: number) => void
   projectQuote: { projectId: string; chunk: string } | undefined
   quoteInto: (chatId: string, span: string) => void
   quoteForProject: (projectId: string, chunk: string) => void
@@ -188,9 +191,11 @@ export const useChats = create<ChatState>((set, get) => ({
     delete replies[chatId]
     set({ replies })
   },
+  toggleBookmark: (chatId, index) => update(chatId, (c) => ({ ...c, messages: toggleBookmark(c.messages, index) })),
   load: async () => {
     if (get().loaded) return
     const saved = await api.chatsGet().catch(() => [])
+    if (get().loaded) return
     set({ chats: restoreChats(saved as Chat[]), loaded: true })
   },
   open: (c) => {
@@ -523,6 +528,7 @@ function restoreMessage(m: ChatMessage): ChatMessage | undefined {
     ...(m.fresh === true ? { fresh: true } : {}),
     ...(m.shell === true ? { shell: true } : {}),
     ...(m.change === true ? { change: true } : {}),
+    ...(m.bookmark === true ? { bookmark: true } : {}),
     ...(files.length ? { files } : {})
   }
 }

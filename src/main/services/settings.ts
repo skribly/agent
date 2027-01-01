@@ -15,6 +15,7 @@ import { DEFAULT_QUIET, normalizeQuiet } from '@shared/quiet'
 import { parsePools } from '@shared/concurrency-pools'
 import { queueLimit } from '@shared/start-queue'
 import { DEFAULT_COMPACT_AT, normalizeCompactAt } from '@shared/compact'
+import { DEFAULT_REMIND_DAYS, normalizeRemindDays } from '@shared/session-left'
 import { normalizeSettleDays } from '@shared/session-settle'
 import { normalizeStageModels } from '@shared/task-stages'
 import { isThemeChoice } from '@shared/themes'
@@ -58,6 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
   restoreSessions: true,
   keepSessions: false,
   settleAfterDays: 0,
+  remindAfterDays: DEFAULT_REMIND_DAYS,
   settleMerged: false,
   worktreesDir: '',
   machines: [],
@@ -95,6 +97,7 @@ const normalized = (settings: Settings): Settings => ({
   compactAt: normalizeCompactAt(settings.compactAt),
   autoCompact: settings.autoCompact === true,
   settleAfterDays: normalizeSettleDays(settings.settleAfterDays),
+  remindAfterDays: normalizeRemindDays(settings.remindAfterDays),
   settleMerged: settings.settleMerged === true,
   autoUpdateAgents: settings.autoUpdateAgents === true,
   maskPrivate: settings.maskPrivate === true,

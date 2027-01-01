@@ -116,6 +116,7 @@ export type { GuestShareInfo }
 export type { RemoteInfo }
 import type { ProjectRepo } from './project-repos'
 import type { PipelineAnswer, PipelineQuestion, WaitingPipelineQuestion } from './pipeline-questions'
+import type { HarnessState } from './harness'
 import type { RunSubject } from './run-links'
 export type { RunSubject }
 
@@ -132,6 +133,7 @@ export type { Forge }
 import type { AttentionSnapshot } from './attention'
 import type { VisualDiff } from './visual-diff'
 import type { SessionParkPatch, SessionParks } from './session-park'
+import type { SessionWarnings, WarningKind } from './session-warnings'
 import type { ArchivedTerminal } from './session-archive'
 import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
@@ -147,6 +149,7 @@ import type { Preferences } from './preferences'
 import type { DiffNote } from './diff-notes'
 import type { Approval, ApprovalKind, ApprovalResult } from './approval'
 import type { ReviewData, ReviewScope } from './review'
+import type { ReviewRange, TurnPoint } from './compare-range'
 import type { PermissionMode } from './permission-mode'
 import type { FindingsRead } from './skill-findings'
 import type { PaneMessage, PaneMessageAction } from './pane-message'
@@ -161,6 +164,7 @@ import type { PrMergeMethod, PrReviewKind, PrSavedView, PullRequestDetail, PullR
 import type { ReviewGuide } from './review-guide'
 import type { TourStop } from './review-tour'
 import type { ShortTextModel } from './short-text'
+import type { ChatExport } from './chat-export'
 import type { ChatStash } from './chat-stash'
 import type {
   ArchiveApply,
@@ -175,7 +179,7 @@ import type {
   SourceResult
 } from './transfer'
 import type { AdditionCheck, AdditionInput, AdditionItem, AdditionsImportPreview, AdditionsState } from './additions'
-import type { WorktreeBoard } from './worktree-board'
+import type { WorktreeBoard, WorktreeConflicts } from './worktree-board'
 import type { ForkInfo, ForkPrDraft, ForkPrResult, ForkState } from './agent-fork'
 import type {
   ExtensionProfile,
@@ -222,9 +226,11 @@ import type { TaskTokens } from './task-tokens'
 import type { DraftKind, StageModels, TaskSize, TaskStageId } from './task-stages'
 import type { ResourcesSnapshot, StopRequest } from './resources'
 import type { PlanScan } from './plan'
+import type { WorkDay, WorkDetail } from './agent-work'
 import type { PageMark, PickRequest } from './page-pick'
 import type { DocFile, DocHit, DocsIndex } from './documents'
 import type { PromptContext, PromptSettings, PromptSkill } from './prompt-suggest'
+import type { LocalSkill, LocalSkillText } from './skill-colon-expand'
 import type { ExpandedAttachments } from './attach-folder'
 export type AgentId =
   | 'claude'
@@ -240,6 +246,8 @@ export type AgentId =
   | 'goose'
   | 'crush'
   | 'kimi'
+  | 'grok'
+  | 'antigravity'
 export type SessionKind = AgentId | 'shell' | `custom:${string}`
 
 export interface CustomAgent {
@@ -872,6 +880,7 @@ export interface PipelineRun {
     finishedAt?: string
     withdrawn?: boolean
     answer?: PipelineAnswer
+    usage?: UsageRow[]
   }>
   handoffFile: string
   pipeline?: Pipeline
@@ -898,6 +907,11 @@ export interface UsageExtra {
 export interface UsageRow extends UsageCounts, UsageExtra {
   agent: UsageAgent
   model: string
+}
+
+export interface AttachmentTokens {
+  tokens: number
+  uncounted: number
 }
 
 export interface UsageCost {
@@ -1073,6 +1087,7 @@ export interface UpdateState {
   progress?: number
   message?: string
   releaseUrl?: string
+  command?: string
 }
 
 export interface CursorInfo {
@@ -1135,6 +1150,7 @@ export interface InstallPlan {
   command?: string
   requires?: 'node' | 'python' | 'brew'
   interactive: boolean
+  stays?: boolean
   url?: string
 }
 
@@ -1213,6 +1229,7 @@ export interface Settings extends Preferences {
   restoreSessions: boolean
   keepSessions: boolean
   settleAfterDays: number
+  remindAfterDays: number
   settleMerged: boolean
   worktreesDir: string
   machines: Machine[]
@@ -1239,6 +1256,7 @@ export interface AppInfo {
   arch: string
   dataDir: string
   demo: boolean
+  portable?: boolean
   cdpEndpoint?: string
 }
 
@@ -1280,7 +1298,14 @@ export type ChatEvent =
   | { t: 'text'; text: string }
   | { t: 'tool'; name: string; detail: string; id?: string; subagent?: SubagentCall }
   | { t: 'tool-end'; id: string; failed: boolean }
-  | { t: 'done'; sessionId?: string; cost?: number; tokens?: number; contextWindow?: number }
+  | {
+      t: 'done'
+      sessionId?: string
+      cost?: number
+      tokens?: number
+      contextWindow?: number
+      usage?: UsageRow[]
+    }
   | { t: 'init'; model?: string; sessionId?: string; commands?: string[]; plugins?: number }
   | { t: 'error'; message: string }
 
@@ -1359,11 +1384,16 @@ export interface Api {
   termApprove(id: string, fingerprint: string, kind: ApprovalKind): Promise<ApprovalResult>
   termVisible(ids: string[]): Promise<void>
   attentionList(): Promise<AttentionSnapshot>
+  sessionWarnings(): Promise<SessionWarnings>
+  sessionWarningDismiss(id: string, kind: WarningKind): Promise<void>
+  termInterrupt(id: string): Promise<boolean>
   sessionWindows(): Promise<string[]>
   sessionWindow(id: string, open: boolean): Promise<void>
   sessionParks(): Promise<SessionParks>
   sessionPark(id: string, patch: SessionParkPatch): Promise<SessionParks>
   sessionOrder(ids: string[]): Promise<SessionParks>
+  sessionActivity(ids: string[]): Promise<Record<string, number>>
+  sessionUsed(id: string): Promise<void>
   sessionSettleActions(id: string): Promise<SettleRun>
   archiveList(): Promise<ArchivedTerminal[]>
   archiveAdd(id: string): Promise<ArchivedTerminal[]>
@@ -1378,6 +1408,7 @@ export interface Api {
   layoutSet(layout: unknown): Promise<void>
   chatsGet(): Promise<unknown[]>
   chatsSet(chats: unknown[]): Promise<void>
+  chatExport(chat: ChatExport): Promise<string | null>
   chatStashList(): Promise<ChatStash[]>
   chatStashSave(input: { text: string; files?: string[]; chatId?: string }): Promise<ChatStash>
   chatStashRemove(id: string): Promise<ChatStash[]>
@@ -1426,6 +1457,7 @@ export interface Api {
   windowCaptureSave(id: string): Promise<WindowCaptureSaved>
   imageDataUrl(path: string): Promise<string>
   attachmentPreview(path: string): Promise<AttachmentPreview>
+  attachmentTokens(paths: string[]): Promise<AttachmentTokens>
   attachmentPdfOpen(path: string): Promise<void>
   vcsCloneUrl(opts: { url: string; parentDir: string; branch?: string }): Promise<Project>
   vcsCloneCancel(): Promise<void>
@@ -1526,7 +1558,8 @@ export interface Api {
     file: string,
     staged: boolean
   ): Promise<{ original: string; modified: string; language: string; binary?: boolean; deleted?: boolean }>
-  reviewLoad(projectId: string, scope: ReviewScope): Promise<ReviewData>
+  reviewLoad(projectId: string, scope: ReviewScope, range?: ReviewRange): Promise<ReviewData>
+  reviewTurns(projectId: string): Promise<TurnPoint[]>
   reviewMark(projectId: string, scope: ReviewScope, file: string, fingerprint: string | null): Promise<void>
   skillFindings(projectId: string): Promise<FindingsRead>
   diffNotesList(projectId: string): Promise<DiffNote[]>
@@ -1573,6 +1606,8 @@ export interface Api {
   skillsSwitch(opts: { projectId: string; action: 'enable' | 'disable'; skills: string[] }): Promise<string[]>
   skillsTrain(opts: { projectId: string; agent: AgentId }): Promise<TerminalInfo>
   promptSkills(projectId: string): Promise<PromptSkill[]>
+  localSkills(cwd: string): Promise<LocalSkill[]>
+  localSkillText(cwd: string, name: string): Promise<LocalSkillText>
   promptContext(opts: { projectId?: string; cwd: string }): Promise<PromptContext>
   docsGenerate(opts: { projectId: string; agent: AgentId }): Promise<{ created: string[]; terminal?: TerminalInfo }>
 
@@ -1606,6 +1641,7 @@ export interface Api {
   pipelineWaiting(): Promise<WaitingPipelineQuestion[]>
   pipelineAnswer(opts: { runId: string; stepId: string; choice: string; reason?: string }): Promise<PipelineRun>
   pipelineWithdraw(opts: { runId: string; stepId: string }): Promise<PipelineRun>
+  harnessState(): Promise<HarnessState>
   scheduleList(): Promise<AppSchedule[]>
   scheduleSave(input: unknown): Promise<AppSchedule>
   scheduleRemove(id: string): Promise<AppSchedule[]>
@@ -1678,10 +1714,13 @@ export interface Api {
   historySearch(filter: HistoryFilter): Promise<HistorySearchResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
   historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>
+  workDay(day: string): Promise<WorkDay>
+  workSession(agent: AgentId, id: string): Promise<WorkDetail>
   shotSave(projectId: string | undefined, dataUrl: string): Promise<string>
   browserPick(contentsId: number, request: PickRequest): Promise<PageMark | undefined>
 
   updateCheck(): Promise<UpdateState>
+  updateState(): Promise<UpdateState>
   updateInstall(): Promise<void>
 
   i18nTranslate(lang: string, texts: string[]): Promise<Record<string, string>>
@@ -1819,6 +1858,7 @@ export interface Api {
   activityConfigSet(patch: Partial<ActivityConfig>): Promise<ActivityConfigState>
   pickFolder(title?: string): Promise<string | null>
   worktreeBoard(): Promise<WorktreeBoard>
+  worktreeConflicts(): Promise<WorktreeConflicts>
   worktreeRemoveChecked(opts: { projectId: string; path: string }): Promise<void>
   resourcesRead(): Promise<ResourcesSnapshot>
   resourcesStop(request: StopRequest): Promise<void>
@@ -1842,17 +1882,20 @@ export interface Events {
   'acp:transcript': string
   'term:attention': { id: string; status: 'blocked' | 'done' }
   'attention:update': AttentionSnapshot
+  'session:warnings': SessionWarnings
   'park:update': SessionParks
+  'session:activity': { id: string; at: number }
   'session:windows': string[]
   'chat:event': { chatId: string; event: ChatEvent }
   'pipeline:update': PipelineRun
+  'harness:changed': Record<string, never>
   'update:state': UpdateState
   'notify:click': { terminalId?: string }
   'notify:inbox': Record<string, never>
   'theme:system': { dark: boolean }
   'settings:changed': Settings
   'agent-cli:updated': { id: AgentId; name: string; ok: boolean; version: string }
-  'install:done': { id: string; terminalId: string; ok: boolean; code: number }
+  'install:done': { id: string; terminalId: string; ok: boolean; code: number; missing?: boolean; next?: string }
   'design:download': DesignDownload
   'docker:alert': DockerAlert
   'docker:changed': { containers: DockerContainer[]; problems: number; available: boolean }

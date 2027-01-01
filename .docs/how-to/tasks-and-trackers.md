@@ -140,7 +140,7 @@ way.
 For an agent that does not read `AGENTS.md` on its own, `TASK.md` also gets a section **Zasady projektu (AGENTS.md)**
 with a copy of the project's `AGENTS.md` (up to 12 000 characters, cut with a note), before the extension rules. That is
 Claude Code when `CLAUDE.md` has no `@AGENTS.md` line, Gemini CLI, Aider, Copilot, Qwen, Goose and Crush. Codex,
-Cursor, OpenCode, Amp, Droid and Kimi read the file themselves and get no copy, so no tokens are spent twice. A link or
+Cursor, OpenCode, Amp, Droid, Kimi and Grok Build read the file themselves and get no copy, so no tokens are spent twice. A link or
 a path that leaves the project is never read.
 
 ### Changes in the tracker

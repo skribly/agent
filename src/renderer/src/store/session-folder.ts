@@ -3,15 +3,16 @@
  * for every place in the interface that offers them.
  *
  * A moved chat keeps its messages; the rules are in src/shared/session-folder.ts. A chat of the agent panel stays there
- * and the app switches to its new project; a chat or a terminal in the panes goes to the workspace of its new folder and
- * is shown there. Nothing moves while the agent answers. A folder that belongs to a project of the app takes the
- * session to that project, any other folder leaves the project as it is. A pane is started again by the main process.
+ * and the app switches to its new project; a chat or a terminal in the panes goes to the workspace of its new folder
+ * and is shown there, without the place it had by hand in the old list. Nothing moves while the agent answers. A folder
+ * that belongs to a project of the app takes the session to that project, any other folder leaves the project as it is.
+ * A pane is started again by the main process.
  */
 import { movedChat, projectAt, sameFolder, type FolderFix, type FolderTarget } from '@shared/session-folder'
 import type { TerminalInfo } from '@shared/types'
 import { api } from '../lib/api'
 import { tr } from '../i18n/current'
-import { useApp } from './app'
+import { attempt, useApp } from './app'
 import { useChats, type Chat } from './chats'
 import { useLayout } from './layout'
 
@@ -27,7 +28,10 @@ function idleChat(id: string): Chat {
 export function followPane(id: string): void {
   if (!useLayout.getState().locate(id)) return
   useLayout.getState().remove(id)
-  useApp.getState().set({ focusTerminal: id })
+  const { parks, set } = useApp.getState()
+  if (parks[id]?.order && !parks[id].group)
+    void attempt(async () => set({ parks: await api.sessionPark(id, { order: null }) }))
+  set({ focusTerminal: id })
 }
 
 function relocate(id: string, to: FolderTarget): void {

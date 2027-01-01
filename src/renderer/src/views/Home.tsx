@@ -6,6 +6,7 @@
 import { Bot, Clock, FolderGit2, FolderPlus, GitCommitHorizontal, ListTodo, PlayCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { CostSummary, DashboardData } from '@shared/types'
+import { readsAny } from '@shared/history-consent'
 import { activeProjects } from '@shared/project-archive'
 import { AgentAvatar, Empty } from '../components/ui'
 import { Onboarding } from '../components/Onboarding'
@@ -17,6 +18,7 @@ import { tr } from '../i18n'
 import { useCost } from '../lib/cost'
 import { ActivityCard, TopReposCard, useActivity } from '../components/ActivityCard'
 import { runInstall } from '../components/Install'
+import { RemoveProjectButton } from '../components/RemoveProject'
 import { api } from '../lib/api'
 import { ago, plural } from '../lib/format'
 import { attempt, useApp } from '../store/app'
@@ -29,6 +31,7 @@ export function Home() {
   const activity = useActivity()
   const [vcsAccounts, setVcsAccounts] = useState<number>()
   const cost = useCost('dashboard')
+  const allowed = useApp((s) => readsAny(s.settings?.historyConsent))
   const [costSummary, setCostSummary] = useState<CostSummary>()
   useEffect(() => {
     if (!cost.shown) return
@@ -140,7 +143,7 @@ export function Home() {
           <div className="value">{data?.commitsWeek ?? 0}</div>
           <div className="label">Twoich commitów w 7 dni</div>
         </div>
-        {cost.shown && <CostStatCard tools={cost} summary={costSummary} />}
+        {cost.shown && <CostStatCard tools={cost} summary={allowed ? costSummary : undefined} />}
       </CardGrid>
 
       <RecentWorkCard />
@@ -163,21 +166,23 @@ export function Home() {
           {projects.length ? (
             <div className="list">
               {projects.map((p) => (
-                <button
-                  type="button"
-                  key={p.id}
-                  className="list-item as-button"
-                  onClick={() => (setProject(p.id), setView('code'))}
-                >
-                  <span className="status-dot" style={{ background: p.color }} />
-                  <div className="grow">
-                    <div>{p.name}</div>
-                    <div className="meta ellipsis">{p.path}</div>
-                  </div>
-                  <span className="badge">
-                    {plural(terminals.filter((t) => t.projectId === p.id).length, 'sesja', 'sesje', 'sesji')}
-                  </span>
-                </button>
+                <div key={p.id} className="row" style={{ gap: 2 }}>
+                  <button
+                    type="button"
+                    className="list-item as-button"
+                    onClick={() => (setProject(p.id), setView('code'))}
+                  >
+                    <span className="status-dot" style={{ background: p.color }} />
+                    <div className="grow">
+                      <div>{p.name}</div>
+                      <div className="meta ellipsis">{p.path}</div>
+                    </div>
+                    <span className="badge">
+                      {plural(terminals.filter((t) => t.projectId === p.id).length, 'sesja', 'sesje', 'sesji')}
+                    </span>
+                  </button>
+                  <RemoveProjectButton project={p} />
+                </div>
               ))}
             </div>
           ) : (

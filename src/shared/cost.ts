@@ -18,14 +18,16 @@
  *   stored settings safely. Amounts the user types (budgets, plan prices, the Copilot request price) are in the
  *   chosen currency; requestUsd turns the request price back into USD for rowCost. `limits` switches the subscription
  *   limits in the title bar (shared/plan-limits.ts).
+ *   `largePrompt` is the number of tokens from which the message field warns about a prompt (cost-estimate.ts), 0 is off.
  * - budgetAlerts says which 80% and 100% budget alerts are due, each once per day or month.
  * - parseEcb reads the ECB daily reference rates XML.
  */
 import type { UsageAgent, UsageCounts, UsageCost, UsageExtra } from './types'
+import { LARGE_PROMPT_TOKENS } from './cost-estimate'
 import { PRICES, type ModelPrice, type PriceProvider, type TierPrice } from './prices'
 
-export type CostPlace = 'board' | 'chart' | 'dashboard' | 'toolbar' | 'tray'
-export const COST_PLACES: CostPlace[] = ['board', 'chart', 'dashboard', 'toolbar', 'tray']
+export type CostPlace = 'board' | 'chart' | 'dashboard' | 'toolbar' | 'status' | 'tray'
+export const COST_PLACES: CostPlace[] = ['board', 'chart', 'dashboard', 'toolbar', 'status', 'tray']
 export const COST_AGENTS: UsageAgent[] = ['claude', 'codex', 'copilot']
 export const COMMON_CURRENCIES = ['USD', 'EUR', 'PLN', 'GBP', 'CHF', 'CZK', 'SEK', 'NOK', 'DKK', 'JPY', 'CAD', 'AUD']
 export const MAX_DECIMALS = 4
@@ -77,6 +79,7 @@ export interface CostSettings {
   tiny: boolean
   plans: Record<UsageAgent, CostPlan>
   limits: boolean
+  largePrompt: number
   copilotRequest: number
   budgets: {
     total: CostBudget
@@ -92,7 +95,7 @@ const noPlan = (): CostPlan => ({ on: false, plan: '', monthly: 0 })
 
 export const DEFAULT_COST: CostSettings = {
   show: true,
-  places: { board: true, chart: true, dashboard: true, toolbar: true, tray: true },
+  places: { board: true, chart: true, dashboard: true, toolbar: true, status: true, tray: true },
   currency: 'USD',
   rate: 1,
   ecb: false,
@@ -100,6 +103,7 @@ export const DEFAULT_COST: CostSettings = {
   tiny: true,
   plans: { claude: noPlan(), codex: noPlan(), copilot: noPlan() },
   limits: true,
+  largePrompt: LARGE_PROMPT_TOKENS,
   copilotRequest: 0,
   budgets: {
     total: noBudget(),
@@ -192,6 +196,7 @@ export function normalizeCost(value: unknown): CostSettings {
     tiny: raw.tiny !== false,
     plans: { claude: plan(plans.claude), codex: plan(plans.codex), copilot: plan(plans.copilot) },
     limits: raw.limits !== false,
+    largePrompt: Math.round(amount(raw.largePrompt, DEFAULT_COST.largePrompt)),
     copilotRequest: amount(raw.copilotRequest),
     budgets: {
       total: budget(budgets.total),

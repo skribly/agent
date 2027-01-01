@@ -5,7 +5,8 @@
  */
 
 .docs-split {
-  grid-template-columns: 280px minmax(0, 1fr);
+  position: relative;
+  grid-template-columns: min(var(--pane-width), 60%) minmax(0, 1fr);
   height: 100%;
 }
 .docs-side {
@@ -280,9 +281,6 @@
 }
 
 @media (max-width: 1100px) {
-  .docs-split {
-    grid-template-columns: 230px minmax(0, 1fr);
-  }
   .docs-page {
     padding: 14px 18px 32px;
   }

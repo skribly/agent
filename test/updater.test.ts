@@ -5,7 +5,9 @@
  * or from the newest tag of the releases Atom feed (beta) without an Authorization header, a token saved for the
  * former private feed is deleted, the feed equals the publish block of electron-builder.yml and the release table of
  * scripts/release.mjs, electron-builder writes latest*.yml for prereleases too, and the macOS install script removes
- * its own download folder and nothing else.
+ * its own download folder and nothing else. The portable build of Windows downloads and installs nothing: it names the
+ * new version with the command of Scoop, or with the page of the release when Scoop does not keep the copy. A failed
+ * check is an error, a failed download names the version and its page, and a downloaded version stays ready.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -20,7 +22,13 @@ const h = vi.hoisted(() => ({
   netFetch: vi.fn<(id: string, url: string, init?: RequestInit) => Promise<Response>>(),
   spawn: vi.fn<(...args: unknown[]) => { unref: () => void }>(() => ({ unref: () => undefined })),
   secrets: new Map<string, string>(),
-  updater: { allowPrerelease: false } as { allowPrerelease: boolean },
+  updater: { allowPrerelease: false } as {
+    allowPrerelease: boolean
+    autoDownload?: boolean
+    autoInstallOnAppQuit?: boolean
+  },
+  heard: new Map<string, (info: { version: string } | Error) => void>(),
+  emitted: vi.fn<(name: string, payload: Record<string, unknown>) => void>(),
   settings: { autoUpdate: false, updateChannel: 'stable' } as { autoUpdate: boolean; updateChannel: string }
 }))
 
@@ -32,7 +40,7 @@ vi.mock('electron-updater', () => ({
   default: {
     autoUpdater: Object.assign(h.updater, {
       setFeedURL: h.setFeedURL,
-      on: () => undefined,
+      on: (name: string, listener: (info: { version: string } | Error) => void) => void h.heard.set(name, listener),
       checkForUpdates: async () => undefined
     })
   }
@@ -42,7 +50,7 @@ vi.mock('node:child_process', async (importOriginal) => ({
   spawn: h.spawn
 }))
 vi.mock('../src/main/env', () => ({ run: vi.fn<(...args: unknown[]) => unknown>() }))
-vi.mock('../src/main/bus', () => ({ emit: () => undefined }))
+vi.mock('../src/main/bus', () => ({ emit: h.emitted }))
 vi.mock('../src/main/store', () => ({
   hasSecret: (key: string) => h.secrets.has(key),
   setSecret: async (key: string, value: string | undefined) => {
@@ -68,8 +76,13 @@ beforeEach(() => {
   h.secrets.clear()
   h.updater.allowPrerelease = false
   h.settings.updateChannel = 'stable'
+  h.heard.clear()
+  h.emitted.mockClear()
 })
-afterEach(() => Object.defineProperty(process, 'platform', platform))
+afterEach(() => {
+  vi.unstubAllEnvs()
+  Object.defineProperty(process, 'platform', platform)
+})
 
 const headersOf = (init?: RequestInit): Record<string, string> => Object.fromEntries(new Headers(init?.headers))
 
@@ -167,6 +180,80 @@ describe('the update feed', () => {
     expect(publish).toEqual({ ...PUBLIC_FEED })
     const release = await import('../scripts/release.mjs')
     expect(release.RELEASE_HOME).toBe(`${PUBLIC_FEED.owner}/${PUBLIC_FEED.repo}`)
+  })
+})
+
+async function hears(version: string, file: string | undefined, as: NodeJS.Platform = 'win32') {
+  vi.stubEnv('PORTABLE_EXECUTABLE_FILE', file)
+  const updater = await loadUpdater(as)
+  await updater.initUpdater()
+  h.heard.get('update-available')?.({ version })
+  return { updater, said: h.emitted.mock.calls.at(-1)?.[1] }
+}
+
+describe('the portable build of Windows', () => {
+  const SCOOP = 'C:\\Users\\ada\\scoop\\apps\\skribly-agent\\current\\Skribly-Agent.exe'
+  const RELEASE = 'https://github.com/skribly/agent/releases/tag'
+
+  it('says that a new version is out and leaves the download to Scoop', async () => {
+    const { updater, said } = await hears('1.4.0', SCOOP)
+    expect(h.updater.autoDownload).toBe(false)
+    expect(h.updater.autoInstallOnAppQuit).toBe(false)
+    expect(updater.isPortable()).toBe(true)
+    expect(said).toMatchObject({
+      status: 'manual',
+      version: '1.4.0',
+      command: 'scoop update skribly-agent',
+      releaseUrl: `${RELEASE}/v1.4.0`
+    })
+  })
+
+  it.each([
+    ['a file outside Scoop', '1.4.0', 'D:\\tools\\Skribly-Portable-1.3.0-x64.exe'],
+    ['a prerelease, which Scoop does not have', '1.5.0-beta.0', SCOOP]
+  ])('leads to the page of the release for %s', async (_name, version, file) => {
+    const { said } = await hears(version, file)
+    expect(said).toMatchObject({ status: 'manual', version, releaseUrl: `${RELEASE}/v${version}` })
+    expect(said).not.toHaveProperty('command')
+  })
+
+  it.each([
+    ['win32', undefined],
+    ['linux', SCOOP]
+  ] as const)('leaves the installed app of %s as it was', async (as, file) => {
+    const { updater, said } = await hears('1.4.0', file, as)
+    expect(h.updater.autoDownload).toBe(true)
+    expect(h.updater.autoInstallOnAppQuit).toBe(true)
+    expect(updater.isPortable()).toBe(false)
+    expect(said).toEqual({ status: 'downloading', version: '1.4.0', progress: 0 })
+  })
+})
+
+describe('an update that fails on Windows', () => {
+  it('says so when the check failed and no new version is known', async () => {
+    const updater = await loadUpdater('win32')
+    await updater.initUpdater()
+    h.heard.get('error')?.(new Error('net::ERR_INTERNET_DISCONNECTED'))
+    expect(updater.updateState()).toEqual({ status: 'error', message: 'net::ERR_INTERNET_DISCONNECTED' })
+  })
+
+  it('leads to the page of the release when only the download failed', async () => {
+    const { updater } = await hears('1.4.0', undefined)
+    h.heard.get('error')?.(new Error('not signed by the application owner'))
+    expect(updater.updateState()).toMatchObject({
+      status: 'manual',
+      version: '1.4.0',
+      releaseUrl: 'https://github.com/skribly/agent/releases/tag/v1.4.0'
+    })
+    expect(h.emitted.mock.calls.at(-1)?.[1]).toEqual(updater.updateState())
+  })
+
+  it('keeps a downloaded version ready when a later check fails', async () => {
+    const { updater } = await hears('1.4.0', undefined)
+    h.heard.get('update-downloaded')?.({ version: '1.4.0' })
+    h.heard.get('checking-for-update')?.({ version: '' })
+    h.heard.get('error')?.(new Error('offline'))
+    expect(updater.updateState()).toEqual({ status: 'ready', version: '1.4.0' })
   })
 })
 

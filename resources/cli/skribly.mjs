@@ -252,7 +252,7 @@ Usage: skribly <command> [args] [--flags]      (output: JSON; --text prints plai
                                              pull request changed) as notifications/skribly/event
 
 Targets: pane id (or ≥4-char prefix), agent name, or "current" (this pane, via SKRIBLY_TERMINAL).
-Agents: claude, codex, cursor, gemini, opencode, copilot, aider, amp, droid, qwen, goose, crush, kimi, custom:<id>.
+Agents: claude, codex, cursor, gemini, opencode, copilot, aider, amp, droid, qwen, goose, crush, kimi, grok, antigravity, custom:<id>.
 Timeouts are in seconds. Exit codes: 0 ok, 1 error, 2 usage/connection, 3 visual changes, 124 timeout.`
 
 const str = (description) => ({ type: 'string', description })
@@ -317,7 +317,7 @@ const TOOLS = [
     props: {
       name: str('Short name, [a-z][a-z0-9_-]{0,31}, e.g. "reviewer".'),
       kind: str(
-        'Agent: claude, codex, cursor, gemini, opencode, copilot, aider, amp, droid, qwen, goose, crush, kimi or custom:<id>.'
+        'Agent: claude, codex, cursor, gemini, opencode, copilot, aider, amp, droid, qwen, goose, crush, kimi, grok, antigravity or custom:<id>.'
       ),
       project: str("Project name/id/path (default: the caller pane's project)."),
       cwd: str('Working directory (alternative to project).'),

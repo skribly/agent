@@ -14,6 +14,12 @@
  * - A registration says only what its module knows, so the copy is asked too: before the replacement psql lists every
  *   table outside the system schemas, and one that is neither registered nor named in `noPersonalData` of the manifest
  *   ("schema.table", or "schema.*" for a whole schema) refuses the run and is printed. Somebody has read each table once.
+ *   The columns of a registered table are asked the same way: one that has no kind and is not reviewed by name
+ *   ("schema.table.column") refuses the run too, so a column added after the registration cannot stay unseen. Only uuid
+ *   columns pass by themselves; a date, a flag or an enum may say something about a person, so somebody reads it once.
+ *   Names come back as JSON, so a name with a dot or a new line in it is never taken for another one.
+ * - A foreign table refuses the run, because an UPDATE of it would change another server. Every materialized view is
+ *   emptied in the same transaction (WITH NO DATA), because it keeps a copy of the old rows; refresh the ones you need.
  * - The database URL must point at this machine (postgres:// or postgresql:// on localhost, 127.0.0.1, ::1 or a Unix
  *   socket); anything else, a production URL among them, is refused before any command runs. The password goes to psql
  *   and pg_restore in PGPASSWORD, never in their arguments. Only the query parameters host (one socket folder or local
@@ -35,6 +41,9 @@
  *   `person-<12 hex>@example.invalid`, `name` `Person <6 hex>`, `phone` `+00 <9 digits>`, `ip` an address of
  *   192.0.2.0/24 (TEST-NET-1, an `inet` value; a text column takes it as `192.0.2.<n>/32`), `text` `Redacted <8 hex>`, and
  *   `null` sets null.
+ * - An UPDATE leaves the old row version in the table file and old values in the planner's statistics, so a last psql step,
+ *   outside the transaction, runs VACUUM (FULL, ANALYZE) on every changed table and VACUUM (FULL) on the
+ *   statistics catalogues, which the replacement has emptied; without it the run counts as failed.
  * - When a command fails after the first one has started, the run says that the database still holds real personal data
  *   and has to be dropped or anonymised again; it never ends quietly in that state.
  * - --dry-run prints the commands and the SQL and runs nothing.
@@ -59,14 +68,15 @@ const HELP = `anonymise-db.mjs: restore a dump into a local Postgres and replace
 Usage: node .tools/anonymise-db.mjs --manifest <file> --database <url> [--dump <file>] [--dry-run]
 
   --manifest f   the dataSubject registrations as JSON (JSON.stringify(deps.dataSubjects.list())), or
-                 {"subjects": [...], "noPersonalData": ["schema.table", "schema.*"]}
+                 {"subjects": [...], "noPersonalData": ["schema.table", "schema.*", "schema.table.column"]}
   --database u   a postgres:// URL on this machine; any other host is refused
   --dump f       an archive of pg_dump -Fc, -Fd or -Ft to restore first; a plain .sql is refused
   --dry-run      print the commands and the SQL; run nothing
   --help         print this text
 
 Kinds of a column: ${PERSONAL_DATA_KINDS.join(', ')}. A registered table without columns refuses the run,
-and so does a table of the copy that is neither registered nor under noPersonalData.
+and so does a table of the copy, or a column of a registered table, that is neither registered nor under
+noPersonalData (uuid columns pass by themselves), and a foreign table. Materialized views are left empty.
 Exit code 0 when done, 1 on a refusal or a failed command, 2 on a usage error.
 `
 
@@ -114,24 +124,68 @@ export function readManifest(value) {
   return tables
 }
 
-const REVIEWED = /^[a-z_][a-z0-9_]*\.([a-z_][a-z0-9_]*|\*)$/
+const REVIEWED = /^[a-z_][a-z0-9_]*\.([a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?|\*)$/
 
 export function readReviewed(value) {
   const names = value?.noPersonalData ?? []
   if (!Array.isArray(names) || !names.every((name) => typeof name === 'string' && REVIEWED.test(name))) {
-    throw new Refusal('noPersonalData is not a list of "schema.table" or "schema.*"')
+    throw new Refusal('noPersonalData is not a list of "schema.table", "schema.*" or "schema.table.column"')
   }
   return new Set(names)
 }
 
-export const TABLES_SQL = `SELECT n.nspname || '.' || c.relname
+const OWN_TABLES = `n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'`
+
+export const TABLES_SQL = `SELECT json_build_array(c.relkind, n.nspname, c.relname)
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE c.relkind IN ('r', 'p', 'm', 'f') AND n.nspname NOT LIKE 'pg\\_%' AND n.nspname <> 'information_schema'
-ORDER BY 1;
+WHERE c.relkind IN ('r', 'p', 'm', 'f') AND ${OWN_TABLES}
+ORDER BY n.nspname, c.relname;
 `
 
-export function undecided(names, tables, reviewed) {
-  return names.filter((name) => !tables.has(name) && !reviewed.has(name) && !reviewed.has(`${name.split('.')[0]}.*`))
+export const COLUMNS_SQL = `SELECT json_build_array(n.nspname, c.relname, a.attname)
+FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ('r', 'p', 'm') AND ${OWN_TABLES}
+AND a.attnum > 0 AND NOT a.attisdropped AND a.atttypid <> 'uuid'::regtype
+ORDER BY n.nspname, c.relname, a.attnum;
+`
+
+const rowsOf = (printed) =>
+  printed
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line))
+
+export function undecided(printed, tables, reviewed) {
+  const rows = rowsOf(printed)
+  const foreign = rows.filter(([kind]) => kind === 'f').map(([, schema, relation]) => `${schema}.${relation}`)
+  if (foreign.length > 0) {
+    throw new Refusal(`foreign tables, whose change would reach another server; drop them first: ${foreign.join(', ')}`)
+  }
+  return rows
+    .filter(([, schema, relation]) => {
+      const name = `${schema}.${relation}`
+      if (tables.has(name)) return false
+      return !(IDENTIFIER.test(relation) && reviewed.has(name)) && !reviewed.has(`${schema}.*`)
+    })
+    .map(([, schema, relation]) => `${schema}.${relation}`)
+}
+
+export function undecidedColumns(printed, tables, reviewed) {
+  return rowsOf(printed)
+    .filter(([schema, relation, column]) => {
+      const columns = tables.get(`${schema}.${relation}`)
+      if (columns === undefined || columns.has(column)) return false
+      return !(IDENTIFIER.test(column) && reviewed.has(`${schema}.${relation}.${column}`))
+    })
+    .map((row) => row.join('.'))
+}
+
+export function rewriteSql(tables) {
+  return [...tables.keys()]
+    .toSorted((a, b) => a.localeCompare(b))
+    .map((name) => `VACUUM (FULL, ANALYZE) "${name.replace('.', '"."')}";\n`)
+    .concat('VACUUM (FULL) pg_catalog.pg_statistic;\n', 'VACUUM (FULL) pg_catalog.pg_statistic_ext_data;\n')
+    .join('')
 }
 
 function replacement(column, kind) {
@@ -152,6 +206,12 @@ function replacement(column, kind) {
   }
 }
 
+const EMPTY_VIEWS_SQL = `DO $$ DECLARE view text; BEGIN
+FOR view IN SELECT format('%I.%I', schemaname, matviewname) FROM pg_matviews LOOP
+EXECUTE 'REFRESH MATERIALIZED VIEW ' || view || ' WITH NO DATA'; END LOOP; END $$;
+DELETE FROM pg_statistic;
+DELETE FROM pg_statistic_ext_data;`
+
 export function anonymiseSql(tables, salt = randomBytes(32).toString('hex')) {
   if (!/^([0-9a-f]{64}|<random per run>)$/.test(salt)) throw new Refusal('the salt must be 64 hex characters')
   const lines = [
@@ -165,6 +225,7 @@ export function anonymiseSql(tables, salt = randomBytes(32).toString('hex')) {
       .map(([column, kind]) => `"${column}" = ${replacement(`"${column}"`, kind)}`)
     lines.push(`UPDATE "${schema}"."${relation}" SET ${sets.join(', ')};`)
   }
+  lines.push(EMPTY_VIEWS_SQL)
   return `${lines.join('\n')}\n`
 }
 
@@ -283,25 +344,28 @@ export function main(argv, out = stdout, err = stderr) {
       }
       steps.push(['pg_restore', ['--clean', '--if-exists', '--no-owner', '--no-acl', '-d', target.href, dump]])
     }
+    const list = ['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', target.href]
     steps.push(
-      ['psql', ['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-d', target.href], TABLES_SQL, 'list'],
-      ['psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--single-transaction', '-d', target.href], sql]
+      ['psql', list, TABLES_SQL, undecided],
+      ['psql', list, COLUMNS_SQL, undecidedColumns],
+      ['psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '--single-transaction', '-d', target.href], sql],
+      ['psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', target.href], rewriteSql(tables)]
     )
-    for (const [command, args, input, kind] of steps) {
+    for (const [command, args, input, openOf] of steps) {
       const shown = args.map((arg) => (arg === target.href ? redacted(target) : arg)).join(' ')
       out(`${options.dryRun ? 'would run' : 'run'}: ${command} ${shown}`)
       loaded ||= !options.dryRun
       if (options.dryRun) continue
-      const printed = run(command, args, input, password, { capture: kind === 'list' })
-      if (kind !== 'list') continue
-      const open = undecided(printed.split('\n').filter(Boolean), tables, reviewed)
+      const printed = run(command, args, input, password, { capture: openOf !== undefined })
+      if (openOf === undefined) continue
+      const open = openOf(printed, tables, reviewed)
       if (open.length > 0) {
         throw new Refusal(
           `neither registered nor under noPersonalData, so nobody decided about them: ${open.join(', ')}`
         )
       }
     }
-    if (options.dryRun) out(`${TABLES_SQL}${shownSql.trimEnd()}`)
+    if (options.dryRun) out(`${TABLES_SQL}${COLUMNS_SQL}${shownSql}${rewriteSql(tables).trimEnd()}`)
     const columns = [...tables.values()].reduce((sum, table) => sum + table.size, 0)
     out(`anonymise-db: ${tables.size} tables, ${columns} columns${options.dryRun ? ' (dry run)' : ' replaced'}`)
     return 0

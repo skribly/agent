@@ -1,7 +1,7 @@
 /*
  * The archive of agent sessions, shown in the Agents view in place of the panes, and the button that opens it.
  *
- * It lists the archived chats and terminal sessions, newest first, with a search by title, agent, folder and project.
+ * It lists the archived chats and terminal sessions, newest first, with a search by title, agent, folder, project and note.
  * Restoring a session opens it where it belongs. An archived chat can be read here; it has no message field, because an
  * archived session takes no messages. A terminal session has no text of its own to show: its conversation is in the
  * history of its agent. Escape goes from a chat back to the list and from the list back to the panes.
@@ -16,6 +16,8 @@ import { attempt, useApp } from '../store/app'
 import { openSession, removeArchived, useArchive } from '../store/archive'
 import { useChats, type Chat } from '../store/chats'
 import { ChatThread } from './AgentChat'
+import { ChatBookmarks } from './ChatBookmarks'
+import { ChatExport } from './ChatExport'
 import { Confirm } from './code/Confirm'
 import { AgentAvatar, Empty, RefInput } from './ui'
 
@@ -54,6 +56,8 @@ function Reader({ chat, onBack, onRestore }: { chat: Chat; onBack: () => void; o
         <span className="muted small inbox-hint">
           Ta rozmowa jest w archiwum i nie przyjmuje wiadomości. Przywróć ją, żeby pisać dalej.
         </span>
+        <ChatBookmarks chat={chat} />
+        <ChatExport chat={chat} />
         <Button size="sm" onPress={onRestore}>
           <ArchiveRestore /> Przywróć
         </Button>
@@ -147,6 +151,11 @@ export function SessionArchive() {
                           {projects.find((p) => p.id === row.projectId)?.name || folderOf(row.cwd)}
                         </span>
                       </span>
+                      {row.note && (
+                        <span className="inbox-line ellipsis" translate="no" title={row.note}>
+                          {row.note}
+                        </span>
+                      )}
                     </span>
                     <time className="tiny muted" dateTime={iso} title={fullStamp(new Date(row.at))}>
                       {ago(iso)}

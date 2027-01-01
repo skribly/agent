@@ -2,6 +2,7 @@
  * Tests the chat service of the main process: the events of a call reach the renderer, and a call that was stopped or
  * replaced by a newer message for the same chat says nothing more, so the error and the end its killed process reports
  * cannot close the next turn. A file over the attachment limit that a message names gets its folder like an attached one.
+ * A turn that ended on its own is reported once with whether it failed; a stopped or replaced one is not.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +11,8 @@ type Run = {
   onEvent: (event: { t: string; message?: string }) => void
   signal: AbortSignal
   addDirs?: string[]
-  finish: () => void
+  finish: (result?: { text: string; code: number }) => void
+  fail: (error: Error) => void
 }
 const runs: Run[] = []
 const emitted: { chatId: string; event: { t: string } }[] = []
@@ -24,12 +26,18 @@ vi.mock('../src/main/services/attach-folder', () => ({
 }))
 vi.mock('../src/main/services/headless', () => ({
   runHeadless: (opts: Pick<Run, 'onEvent' | 'signal' | 'addDirs'>) =>
-    new Promise<void>((resolve) =>
-      runs.push({ onEvent: opts.onEvent, signal: opts.signal, addDirs: opts.addDirs, finish: resolve })
+    new Promise((resolve, reject) =>
+      runs.push({
+        onEvent: opts.onEvent,
+        signal: opts.signal,
+        addDirs: opts.addDirs,
+        finish: (result = { text: 'ok', code: 0 }) => resolve(result),
+        fail: reject
+      })
     )
 }))
 
-const { chatSend, chatStop } = await import('../src/main/services/chat')
+const { chatSend, chatStop, onChatTurn, runningChatIds } = await import('../src/main/services/chat')
 
 const send = (text: string) =>
   chatSend({ chatId: 'c', agent: 'claude', cwd: '/x', text, allowEdits: false }) as Promise<void>
@@ -82,5 +90,33 @@ describe('chat service', () => {
     runs[1].finish()
     await Promise.all([first, second])
     expect(emitted).toEqual([])
+  })
+
+  it('reports a turn that ended, with whether it failed, and names the chats that run', async () => {
+    const turns: Array<[string, boolean]> = []
+    const off = onChatTurn((id, failed) => turns.push([id, failed]))
+    const end = async (settle: (run: Run) => void): Promise<void> => {
+      const turn = send('go')
+      expect(runningChatIds()).toEqual(['c'])
+      settle(runs[runs.length - 1])
+      await turn
+      expect(runningChatIds()).toEqual([])
+    }
+    await end((run) => run.finish())
+    await end((run) => run.finish({ text: 'partly done', code: 1 }))
+    await end((run) => run.finish({ text: ' ', code: 1 }))
+    await end((run) => run.fail(new Error('no such folder')))
+    expect(turns).toEqual([
+      ['c', false],
+      ['c', false],
+      ['c', true],
+      ['c', true]
+    ])
+    const stopped = send('stop me')
+    chatStop('c')
+    runs[runs.length - 1].finish()
+    await stopped
+    expect(turns).toHaveLength(4)
+    off()
   })
 })

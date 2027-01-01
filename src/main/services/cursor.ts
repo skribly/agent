@@ -13,15 +13,13 @@ import path from 'node:path'
 import type { CursorInfo, CursorRule, CursorRuleInput } from '@shared/types'
 import { run, which, windowsCommand } from '../env'
 import { dataDir } from '../store'
+import { agentSpec, installCommandOf } from './agents'
 import { inside, replaceFile } from './contained'
 import { getSettings, setSettings } from './settings'
 import { getProject } from './projects'
 import { editorCli } from './themes'
 
-export const CURSOR_AGENT_INSTALL =
-  process.platform === 'win32'
-    ? 'irm https://cursor.com/install?win32=true | iex'
-    : 'curl https://cursor.com/install -fsS | bash'
+const cursorInstall = (): string => installCommandOf(agentSpec('cursor'))
 
 const localAppData = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local')
 
@@ -55,7 +53,7 @@ export async function cursorInfo(): Promise<CursorInfo> {
     cli,
     agent,
     agentVersion,
-    installCommand: CURSOR_AGENT_INSTALL,
+    installCommand: cursorInstall(),
     isEditor: getSettings().editor === 'cursor'
   }
 }

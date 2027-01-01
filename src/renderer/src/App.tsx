@@ -15,7 +15,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
-  CircleDot,
+  CircleAlert,
   Cloud,
   Contrast,
   Download,
@@ -34,20 +34,27 @@ import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'rea
 import { AgentDock, dockWidth } from './components/AgentDock'
 import { AppSidebar } from './components/AppSidebar'
 import { AttentionAnnouncer } from './components/AttentionInbox'
+import { LeftSessionsAlarm } from './components/LeftSessions'
 import { SessionParkAlarms } from './components/SessionParkAlarms'
 import { LabelManager } from './components/Labels'
 import { CloneRepo } from './components/CloneRepo'
+import { StopAgents } from './components/StopAgents'
 import { Logo } from './components/Logo'
 import { Palette } from './components/Palette'
+import { CutTextHint } from './components/CutTextHint'
 import { Toasts } from './components/Toasts'
 import { Tour } from './components/Tour'
 import { HelpMenu, ThemeToggle, THEME_MODES, useThemeMode } from './components/TitleActions'
 import { TitleLimits } from './components/PlanLimits'
 import { HandOverNotice } from './components/HandOverNotice'
+import { SessionWarningHost } from './components/SessionWarnings'
 import { InstallHost } from './components/Install'
+import { RemoveProjectButton, RemoveProjectHost } from './components/RemoveProject'
+import { openSettingsSection } from './lib/settings-section'
 import { formatShortcut, inTextField } from './lib/shortcuts'
 import { Spinner } from './components/ui'
 import { DockerStatus } from './components/DockerStatus'
+import { HarnessStatusBar } from './components/HarnessStatusBar'
 import { api, isDemo, isMac, on, platform } from './lib/api'
 import { openDeepLink } from './lib/deep-link-open'
 import {
@@ -63,6 +70,7 @@ import { NAV } from './nav'
 import { attempt, useApp, type ViewId } from './store/app'
 import { useLayout } from './store/layout'
 import { isPaneVisible, visiblePaneIds } from './lib/visible-panes'
+import { norm } from './lib/session-plan'
 import { nextWaitingSession } from '@shared/next-waiting'
 import { isAway } from '@shared/session-park'
 import { byUrgency } from './components/AgentOverview'
@@ -89,6 +97,7 @@ const SettingsView = lazy(() => import('./views/Settings'))
 const Help = lazy(() => import('./views/Help'))
 const Worktrees = lazy(() => import('./views/Worktrees'))
 const Resources = lazy(() => import('./views/Resources'))
+const Work = lazy(() => import('./views/Work'))
 const Plan = lazy(() => import('./views/Plan'))
 const Documents = lazy(() => import('./views/Documents'))
 const Extend = lazy(() => import('./views/Extend'))
@@ -109,6 +118,7 @@ const VIEWS: Record<ViewId, React.ComponentType> = {
   help: Help,
   worktrees: Worktrees,
   resources: Resources,
+  work: Work,
   plan: Plan,
   documents: Documents,
   extend: Extend
@@ -147,13 +157,18 @@ function ProjectPicker() {
               <div
                 key={p.id}
                 className={`list-item ${p.id === projectId ? 'active' : ''}`}
-                onClick={() => (setProject(p.id), setOpen(false))}
+                onClick={() => {
+                  setProject(p.id)
+                  useLayout.getState().openWorkspace(norm(p.path))
+                  setOpen(false)
+                }}
               >
                 <span className="status-dot" style={{ background: p.color }} />
                 <div className="grow">
                   <div className="ellipsis">{p.name}</div>
                   <div className="meta ellipsis">{p.path}</div>
                 </div>
+                <RemoveProjectButton project={p} onAsk={() => setOpen(false)} />
               </div>
             ))}
             <div className="sep" style={{ margin: '6px 0' }} />
@@ -183,7 +198,7 @@ function ProjectPicker() {
 }
 
 function StatusBar() {
-  const { terminals, update, info, projectId } = useApp()
+  const { update, info, projectId } = useApp()
   const themeMode = useThemeMode()
   const releaseUrl = update.releaseUrl
   const [loaded, setLoaded] = useState({ id: projectId, name: '' })
@@ -203,8 +218,6 @@ function StatusBar() {
       clearInterval(t)
     }
   }, [projectId])
-  const working = terminals.filter((t) => t.kind !== 'shell' && t.status === 'working').length
-  const waiting = terminals.filter((t) => !t.hidden && (t.status === 'blocked' || t.status === 'done')).length
   return (
     <div className="statusbar" data-tour="statusbar">
       {branch && (
@@ -212,9 +225,7 @@ function StatusBar() {
           <GitBranch size={13} /> {branch}
         </span>
       )}
-      <span className="item">
-        <CircleDot size={13} color={working ? 'var(--ok)' : undefined} /> {working} pracuje · {waiting} czeka
-      </span>
+      <HarnessStatusBar />
       {info?.cdpEndpoint && (
         <span className="item" title="Agenci mogą sterować przeglądarką podglądu przez Chrome DevTools Protocol">
           <Cloud size={13} /> CDP {info.cdpEndpoint.replace('http://', '')}
@@ -233,13 +244,28 @@ function StatusBar() {
         </span>
       )}
       {update.status === 'manual' && releaseUrl && (
-        <span
+        <button
+          type="button"
           className="item clickable"
           style={{ color: 'var(--accent)' }}
-          onClick={() => void api.openExternal(releaseUrl)}
+          onClick={() =>
+            update.command
+              ? openSettingsSection('updates', useApp.getState().setView)
+              : void api.openExternal(releaseUrl)
+          }
         >
           <Download size={13} /> Nowa wersja do pobrania
-        </span>
+        </button>
+      )}
+      {update.status === 'error' && (
+        <button
+          type="button"
+          className="item clickable"
+          title={update.message}
+          onClick={() => openSettingsSection('updates', useApp.getState().setView)}
+        >
+          <CircleAlert size={13} /> Nie sprawdzono aktualizacji
+        </button>
       )}
       <button
         className="status-pill"
@@ -312,8 +338,19 @@ const toggleDock = () => {
 
 export function App() {
   const state = useApp()
-  const { view, settings, set, dockOpen, cloneOpen, labelsOpen, viewBack, viewForward, goViewBack, goViewForward } =
-    state
+  const {
+    view,
+    settings,
+    set,
+    dockOpen,
+    cloneOpen,
+    stopAgentsOpen,
+    labelsOpen,
+    viewBack,
+    viewForward,
+    goViewBack,
+    goViewForward
+  } = state
   const [drag, setDrag] = useState<{ base: number; width: number }>()
   const savedDock = settings?.panels.dockWidth ?? dockWidth()
   const dockSize = drag && drag.base === savedDock ? drag.width : savedDock
@@ -325,11 +362,12 @@ export function App() {
   useEffect(() => {
     const before = useApp.getState().view
     void (async () => {
-      const [info, loaded] = await Promise.all([api.appInfo(), api.settingsGet()])
+      const [info, loaded, update] = await Promise.all([api.appInfo(), api.settingsGet(), api.updateState()])
       const moved = useApp.getState().view !== before
       const first = startView(loaded.startupView, lastView(), (id) => id in VIEWS) as ViewId
       const opened = moved ? useApp.getState().view : first
       set({ info, settings: loaded, view: opened })
+      if (useApp.getState().update.status === 'idle') set({ update })
       const legacyWidth = legacyDockWidth(localStorage.getItem(LEGACY_DOCK_WIDTH_KEY), loaded.panels.dockWidth)
       localStorage.removeItem(LEGACY_DOCK_WIDTH_KEY)
       if (legacyWidth !== undefined)
@@ -597,15 +635,20 @@ export function App() {
         </div>
       </AppLayout>
       {cloneOpen && <CloneRepo onClose={() => set({ cloneOpen: false })} />}
+      {stopAgentsOpen && <StopAgents />}
       {labelsOpen && <LabelManager onClose={() => set({ labelsOpen: false })} />}
       {state.paletteOpen && <Palette />}
       <Tour />
+      <CutTextHint />
       <Toasts />
       <InstallHost />
+      <RemoveProjectHost />
       <HandOverNotice />
+      <SessionWarningHost />
       <LanguageBanner />
       <AttentionAnnouncer />
       <SessionParkAlarms />
+      <LeftSessionsAlarm />
     </>
   )
 }

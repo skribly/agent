@@ -441,6 +441,24 @@ export class UsageIndex {
     return out
   }
 
+  async sessionRows(
+    options: UsageScanOptions = {},
+    [from, to]: readonly [number, number] = [0, Infinity]
+  ): Promise<Map<string, UsageRow[]>> {
+    await this.read(options)
+    const out = new Map<string, UsageRow[]>()
+    for (const e of this.entries()) {
+      if (e.ts < from || e.ts >= to) continue
+      const key = `${e.agent}\u0000${e.session}`
+      const rows = out.get(key) ?? []
+      if (!rows.length) out.set(key, rows)
+      let row = rows.find((r) => r.model === e.model)
+      if (!row) rows.push((row = { agent: e.agent, model: e.model, ...emptyCounts() }))
+      addUsage(row, priced(e, options.prices ?? PRICES))
+    }
+    return out
+  }
+
   private async read(options: UsageScanOptions): Promise<{ keys: string[]; timeZone: string; sources: UsageSource[] }> {
     const now = options.now ?? Date.now()
     const timeZone = zoneName(options.timeZone)
@@ -630,6 +648,18 @@ export function usageSessionTotals(scan?: UsageScanOptions): Promise<Map<string,
 
 export function usageSessionDetails(scan?: UsageScanOptions): Promise<Map<string, SessionDetail>> {
   const run = historyQueue.then(() => historyIndex.sessionDetails(scan))
+  historyQueue = run.catch(() => undefined)
+  clearTimeout(historyIdle)
+  historyIdle = setTimeout(() => historyIndex.release(), BOARD_IDLE_MS)
+  historyIdle.unref()
+  return run
+}
+
+export function usageSessionRows(
+  scan?: UsageScanOptions,
+  range?: readonly [number, number]
+): Promise<Map<string, UsageRow[]>> {
+  const run = historyQueue.then(() => historyIndex.sessionRows(scan, range))
   historyQueue = run.catch(() => undefined)
   clearTimeout(historyIdle)
   historyIdle = setTimeout(() => historyIndex.release(), BOARD_IDLE_MS)

@@ -16,6 +16,7 @@ import {
   Folder,
   GitBranch,
   GitCommitHorizontal,
+  GitCompareArrows,
   GitPullRequest,
   History,
   RefreshCw,
@@ -32,6 +33,7 @@ import { PullRequestsPanel } from '../components/code/PullRequestsPanel'
 import { Confirm, type ConfirmSpec } from '../components/code/Confirm'
 import { EditorArea, saveFileTab } from '../components/code/EditorArea'
 import { FileTree, type TreeMenuItem } from '../components/code/FileTree'
+import { commitPoint, NOW } from '@shared/compare-range'
 import { absolutePath } from '@shared/file-paths'
 import { flattenTree } from '../components/code/fuzzy'
 import { disposeModel, getEditor } from '../components/code/models'
@@ -39,6 +41,7 @@ import { QuickOpen } from '../components/code/QuickOpen'
 import { SearchPanel } from '../components/code/SearchPanel'
 import { useNotes } from '../components/code/notes'
 import { diffTabId, useCode } from '../components/code/store'
+import { SideResizer, usePaneWidth } from '../components/SideResizer'
 import { Empty } from '../components/ui'
 import { Segmented } from '@skribly/ui/navigation'
 import { api, isDemo, isMac } from '../lib/api'
@@ -102,18 +105,7 @@ export default function Code() {
     return () => clearInterval(timer)
   }, [refresh])
 
-  const [sideWidth, setSideWidth] = useState(() => {
-    try {
-      return Math.min(720, Math.max(240, Number(localStorage.getItem('skribly.code.side')) || 340))
-    } catch {
-      return 340
-    }
-  })
-  useEffect(() => {
-    try {
-      localStorage.setItem('skribly.code.side', String(sideWidth))
-    } catch {}
-  }, [sideWidth])
+  const sidePane = usePaneWidth('skribly.code.side', 340, 240, 720)
   const files = useMemo(() => flattenTree(tree), [tree])
   const activeTab = tabs.find((t) => t.id === active)
 
@@ -199,7 +191,6 @@ export default function Code() {
     [projectId, refresh]
   )
 
-  const openChange = (f: GitFile) => (f.kind === 'untracked' ? openFile(f.path) : openDiff(f.path, f.staged))
   const openMatch = (m: SearchMatch) => openFile(m.file, { line: m.line, col: m.col, len: m.len })
   const revealDir = (dir: string) => {
     setSide('files')
@@ -216,6 +207,11 @@ export default function Code() {
           ?.scrollIntoView({ block: 'center' }),
       50
     )
+  }
+  const openChange = (f: GitFile) => {
+    if (f.path.endsWith('/')) revealDir(f.path.slice(0, -1))
+    else if (f.kind === 'untracked') openFile(f.path)
+    else openDiff(f.path, f.staged)
   }
 
   useEffect(() => {
@@ -285,33 +281,11 @@ export default function Code() {
       return n
     })
 
-  const startResize = (e: React.MouseEvent) => {
-    e.preventDefault()
-    const startX = e.clientX
-    const start = sideWidth
-    const move = (ev: MouseEvent) => setSideWidth(Math.min(720, Math.max(240, start + ev.clientX - startX)))
-    const up = () => {
-      window.removeEventListener('mousemove', move)
-      window.removeEventListener('mouseup', up)
-      document.body.classList.remove('resizing')
-    }
-    document.body.classList.add('resizing')
-    window.addEventListener('mousemove', move)
-    window.addEventListener('mouseup', up)
-  }
-
   return (
     <div className="view flush">
-      <div className="split code-split" style={{ '--code-side': `${sideWidth}px` } as React.CSSProperties}>
+      <div className="split code-split" style={{ '--pane-width': `${sidePane.width}px` } as React.CSSProperties}>
         <div className="pane side" style={{ display: 'flex', flexDirection: 'column', position: 'relative' }}>
-          <div
-            className="side-resizer"
-            role="presentation"
-            title="Przeciągnij, żeby zmienić szerokość (dwuklik przywraca)"
-            onMouseDown={startResize}
-            onDoubleClick={() => setSideWidth(320)}
-          />
-          <div className="pane-head" style={{ gap: 6, padding: '8px 10px' }}>
+          <div className="pane-head code-side-head">
             <Segmented<Side>
               label="Panel boczny"
               size="sm"
@@ -326,6 +300,7 @@ export default function Code() {
                   value: 'changes',
                   label: (
                     <span title="Zmiany i commit">
+                      <span className="sr-only">Zmiany i commit</span>
                       <GitCommitHorizontal /> {status?.files.length || ''}
                     </span>
                   )
@@ -334,6 +309,7 @@ export default function Code() {
                   value: 'files',
                   label: (
                     <span title="Pliki">
+                      <span className="sr-only">Pliki</span>
                       <Folder />
                     </span>
                   )
@@ -342,6 +318,7 @@ export default function Code() {
                   value: 'search',
                   label: (
                     <span title={`Szukaj w plikach (${formatShortcut('mod+shift+f')})`}>
+                      <span className="sr-only">{`Szukaj w plikach (${formatShortcut('mod+shift+f')})`}</span>
                       <Search />
                     </span>
                   )
@@ -350,6 +327,7 @@ export default function Code() {
                   value: 'history',
                   label: (
                     <span title="Historia">
+                      <span className="sr-only">Historia</span>
                       <History />
                     </span>
                   )
@@ -358,36 +336,38 @@ export default function Code() {
                   value: 'pulls',
                   label: (
                     <span title="Pull requesty">
+                      <span className="sr-only">Pull requesty</span>
                       <GitPullRequest />
                     </span>
                   )
                 }
               ]}
             />
-            <span className="grow" />
-            <IconButton
-              label={`Szybkie otwieranie (${formatShortcut('mod+p')})`}
-              size="sm"
-
-              onPress={() => setQuick(true)}
-            >
-              <FileSearch />
-            </IconButton>
-            <Tooltip content="Terminal (⌃`)">
-              <ToggleButton
-                variant="ghost"
+            <span className="code-side-actions">
+              <IconButton
+                label={`Szybkie otwieranie (${formatShortcut('mod+p')})`}
                 size="sm"
-                className="icon-toggle"
-                aria-label="Terminal (⌃`)"
-                isSelected={panelOpen}
-                onChange={(v) => setCode({ panelOpen: v })}
+
+                onPress={() => setQuick(true)}
               >
-                <SquareTerminal />
-              </ToggleButton>
-            </Tooltip>
-            <IconButton label="Odśwież" size="sm" onPress={() => void refresh()}>
-              <RefreshCw />
-            </IconButton>
+                <FileSearch />
+              </IconButton>
+              <Tooltip content="Terminal (⌃`)">
+                <ToggleButton
+                  variant="ghost"
+                  size="sm"
+                  className="icon-toggle"
+                  aria-label="Terminal (⌃`)"
+                  isSelected={panelOpen}
+                  onChange={(v) => setCode({ panelOpen: v })}
+                >
+                  <SquareTerminal />
+                </ToggleButton>
+              </Tooltip>
+              <IconButton label="Odśwież" size="sm" onPress={() => void refresh()}>
+                <RefreshCw />
+              </IconButton>
+            </span>
           </div>
 
           {side === 'files' && (
@@ -466,6 +446,18 @@ export default function Code() {
                   <div className="small muted">
                     Rodzice: {selectedCommit.parents.map((p) => p.slice(0, 8)).join(', ') || '—'}
                   </div>
+                  <div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => {
+                        useCode.getState().reviewIn('range', { from: commitPoint(selectedCommit.hash), to: NOW })
+                        useCode.getState().openReview()
+                      }}
+                    >
+                      <GitCompareArrows /> Porównaj z innym punktem
+                    </Button>
+                  </div>
                   {projectId && <CommitFiles projectId={projectId} hash={selectedCommit.hash} />}
                 </div>
               ) : (
@@ -497,6 +489,7 @@ export default function Code() {
           </div>
           {panelOpen && <BottomPanel project={project} />}
         </div>
+        <SideResizer pane={sidePane} />
       </div>
       {quick && (
         <QuickOpen

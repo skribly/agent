@@ -8,10 +8,13 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
+  claimSession,
   claudeProjectKey,
   findClaudeSession,
   findCodexSession,
-  parseCodexMeta
+  findSession,
+  parseCodexMeta,
+  sessionFile
 } from '../src/main/services/native-sessions'
 
 let home: string
@@ -28,6 +31,13 @@ afterEach(() => {
 
 const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
+
+function write(...parts: string[]): string {
+  const file = path.join(home, ...parts)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, '{}\n')
+  return file
+}
 
 describe('Claude Code', () => {
   it('klucz katalogu jak w ~/.claude/projects', () => {
@@ -46,6 +56,25 @@ describe('Claude Code', () => {
     expect(findClaudeSession('/repo/app', since, new Set([A]))).toBeUndefined()
     expect(findClaudeSession('/repo/app', Date.now() + 60_000, new Set())).toBeUndefined()
     expect(findClaudeSession('/repo/other', since, new Set())).toBeUndefined()
+  })
+
+  it('two terminals started together in one folder keep their own sessions', async () => {
+    const since = Date.now() - 1000
+    const folder = ['.claude', 'projects', claudeProjectKey('/repo/app')]
+    write(...folder, `${A}.jsonl`)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    write(...folder, `${B}.jsonl`)
+    expect(findSession('claude', '/repo/app', since, new Set(), 'first')).toBe(A)
+    expect(findSession('claude', '/repo/app', since, new Set([A]), 'first')).toBe(B)
+    expect(findSession('claude', '/repo/app', since, new Set(), 'last')).toBe(B)
+  })
+
+  it('a chat in the same folder does not give its session to a terminal', () => {
+    const since = Date.now() - 1000
+    write('.claude', 'projects', claudeProjectKey('/repo/app'), `${B}.jsonl`)
+    expect(findSession('claude', '/repo/app', since, new Set())).toBe(B)
+    claimSession(B)
+    expect(findSession('claude', '/repo/app', since, new Set())).toBeUndefined()
   })
 })
 
@@ -80,5 +109,23 @@ describe('Codex', () => {
     )
     expect(findCodexSession(repo, Date.now() - 5000, new Set())).toBe(B)
     expect(findCodexSession(repo, Date.now() - 5000, new Set([B]))).toBeUndefined()
+  })
+})
+
+describe('the file of a known session', () => {
+  it('is found by folder for Claude Code and by day for Codex, also from an older month', () => {
+    const claude = write('.claude', 'projects', claudeProjectKey('/repo/app'), `${A}.jsonl`)
+    write('.codex', 'sessions', '2026', '12', '30', `rollout-x-${A}.jsonl`)
+    const codex = write('.codex', 'sessions', '2026', '09', '02', `rollout-y-${B}.jsonl`)
+    expect(sessionFile('claude', '/repo/app', A)).toBe(claude)
+    expect(sessionFile('codex', '/repo/app', B)).toBe(codex)
+  })
+
+  it('is nothing for another folder, another agent, an unknown session or an id that is no id', () => {
+    write('.claude', 'projects', claudeProjectKey('/repo/app'), `${A}.jsonl`)
+    expect(sessionFile('claude', '/repo/other', A)).toBeUndefined()
+    expect(sessionFile('claude', '/repo/app', '../x')).toBeUndefined()
+    expect(sessionFile('codex', '/repo/app', A)).toBeUndefined()
+    expect(sessionFile('gemini', '/repo/app', A)).toBeUndefined()
   })
 })

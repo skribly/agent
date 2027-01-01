@@ -193,6 +193,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/services/install.ts`, `src/main/services/cli-auto-update.ts`
 
+### Agent sign-in check (`agent-login`)
+
+- **To:** the server of the agent's maker, if its CLI asks it
+- **What:** Asks the agent's CLI whether you are signed in: claude auth status, codex login status or cursor-agent status. The app does not see the token and makes no network call itself.
+- **When:** Once, after an agent is installed from the app.
+- **Why:** To open the sign-in right after the install, but only when it is needed.
+- **Carries a token:** no
+- **Code:** `src/main/services/agent-login.ts`
+
 ### Agent CLI updates (`agent-cli`)
 
 - **To:** registry.npmjs.org
@@ -262,10 +271,19 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **Where:** ~/.claude/projects, ~/.codex/sessions, ~/.copilot/session-state (or the folders named by CLAUDE_CONFIG_DIR, CODEX_HOME, COPILOT_HOME)
 - **Access:** read only
-- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message. The first line is shown only in the history window and goes neither to a command nor to the network. It changes nothing in these files. If you turn on “Load earlier messages” in Settings → Privacy and network (off by default), opening a history session as a chat also reads the end of that one file and shows the last messages in the chat; they never reach the network or the logs. With “Search in messages” on in the history window (off by default), a search also reads the content of the listed files and shows the part of the message with the hit in that window, with keys masked; it stores nothing and sends nothing to the network or the logs.
-- **When:** Only after one-time consent for the agent (Settings → Privacy and network): when you open the token chart, the usage board or the session history and when you resume a session.
+- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message. The first line is shown only in the history window and in the Agent work view and goes neither to a command nor to the network. It changes nothing in these files. If you turn on “Load earlier messages” in Settings → Privacy and network (off by default), opening a history session as a chat also reads the end of that one file and shows the last messages in the chat; they never reach the network or the logs. With “Search in messages” on in the history window (off by default), a search also reads the content of the listed files and shows the part of the message with the hit in that window, with keys masked; it stores nothing and sends nothing to the network or the logs. The Agent work view, when you open it, reads the messages, changed files, approvals, times and the last answer from these files (the files of sub agents too), and the list of commits from git in the folder of the session; it shows them with keys masked, keeps them in memory until the app closes, stores nothing and sends nothing to the network or the logs.
+- **When:** Only after one-time consent for the agent (Settings → Privacy and network): when you open the token chart, the usage board or the session history, when you resume a session, and also after an agent's turn, so that the status bar and the tray show today's use.
 - **Why:** To show usage and the list of past sessions, and to resume them without a database of its own.
-- **Code:** `src/main/services/usage.ts`, `src/main/services/native-sessions.ts`, `src/main/services/session-history.ts`, `src/main/services/history-search.ts`
+- **Code:** `src/main/services/usage.ts`, `src/main/services/native-sessions.ts`, `src/main/services/session-history.ts`, `src/main/services/history-search.ts`, `src/main/services/agent-work.ts`
+
+### Open agent sessions (`open-sessions`)
+
+- **Where:** ~/.claude/projects, ~/.codex/sessions (or the folders from CLAUDE_CONFIG_DIR, CODEX_HOME)
+- **Access:** read only
+- **What:** Reads the new lines in the session file of a Claude Code or Codex session that is working in a terminal right now: the names of the changed files, the commands and whether they went through. It keeps them only in memory, until the next turn of that session, and shows them only in the app window. Nothing goes to the disk, the network or the logs, and the session files are not changed.
+- **When:** Only after you allow reading the history of that agent: a few seconds after its terminal printed something, while the app window is visible, and once after the end of a turn. It does not read sessions on other machines.
+- **Why:** To warn you when two sessions change the same files or an agent keeps repeating a command that fails.
+- **Code:** `src/main/services/session-watch.ts`, `src/main/services/session-tail.ts`
 
 ### Agent configuration (`agent-config`)
 
@@ -275,6 +293,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **When:** When you open plugins and MCP and after you confirm a change.
 - **Why:** To manage the MCP servers of all agents in one place.
 - **Code:** `src/main/services/integrations.ts`, `src/main/services/mcp-health.ts`
+
+### Agent sign-in check (`agent-login-files`)
+
+- **Where:** ~/.grok/auth.json, ~/.gemini/oauth_creds.json
+- **Access:** read only
+- **What:** Only checks whether the sign-in file of Grok Build or Gemini CLI exists. It does not open the file or read what is in it.
+- **When:** Once, after an agent is installed from the app.
+- **Why:** To open the sign-in right after the install, but only when it is needed.
+- **Code:** `src/main/services/agent-login.ts`
 
 ### Your own Skribly server in an agent's configuration (`session-mcp`)
 
@@ -314,12 +341,12 @@ Every network call of the app goes through one small module, `src/main/services/
 
 ### Agent commands and skills (`agent-commands`)
 
-- **Where:** .claude/commands, .claude/skills, .agents/skills, ~/.claude/skills, ~/.codex/prompts, ~/.cursor/commands, ~/.gemini/commands, ~/.config/opencode/command and their counterparts in the project
+- **Where:** .claude/commands, .claude/skills, .agents/skills, ~/.claude/skills, ~/.agents/skills, ~/.codex/skills, ~/.codex/prompts, ~/.cursor/commands, ~/.cursor/skills, ~/.gemini/commands, ~/.gemini/skills, ~/.copilot/skills, ~/.config/opencode and their counterparts in the project
 - **Access:** read only
 - **What:** Reads the agents' commands and skills to show them and to insert them into a pane.
-- **When:** When you open the agent's command suggestions in a pane.
+- **When:** When you open the agent's command suggestions in a pane, and when you type a colon in the message field.
 - **Why:** So that you can see what the agent can do in this project.
-- **Code:** `src/main/services/agent-tools.ts`
+- **Code:** `src/main/services/agent-tools.ts`, `src/main/services/local-skills.ts`
 
 ### Project folders (`project-folders`)
 
@@ -334,10 +361,10 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **Where:** ~/.skribly/worktrees or the folder from Settings
 - **Access:** read and write
-- **What:** Creates and removes separate working copies (git worktree) for tasks and agents. The Worktrees view reads the state of every tree with local git, without the network, and removes only a clean tree that is merged or pushed, after you confirm, without deleting the branch.
+- **What:** Creates and removes separate working copies (git worktree) for tasks and agents. The Worktrees view reads the state of every tree with local git, without the network, and removes only a clean tree that is merged or pushed, after you confirm, without deleting the branch. It also merges on trial the trees that changed the same files and removes the temporary files of the trial at once.
 - **When:** When you start a task in its own worktree, when you open the Worktrees view and when you remove a tree.
 - **Why:** So that agents do not edit the same files at once.
-- **Code:** `src/main/services/worktrees.ts`, `src/main/services/worktree-board.ts`
+- **Code:** `src/main/services/worktrees.ts`, `src/main/services/worktree-board.ts`, `src/main/services/worktree-conflicts.ts`
 
 ### Local API file (`control-file`)
 

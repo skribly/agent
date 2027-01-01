@@ -1,9 +1,9 @@
 /*
  * End-to-end check of picking an element on a page of the built-in browser in the built app, on a page served from this
- * computer and a seeded project with one saved chat, so no agent needs to be installed. A click picks an element without
- * clicking it on the page, the picture is saved in the project and the composer gets the element with its text; a key in
- * that text becomes a reference. A drag picks a region, the arrows and Enter pick without a pointer, also inside an open
- * shadow root, Escape ends the mode, and axe finds nothing in its row.
+ * computer and a seeded project with one saved chat, with a stand-in for the agent, so none needs to be installed. A
+ * click picks an element without clicking it on the page, the picture is saved in the project and the composer gets the
+ * element with its text; a key in that text becomes a reference. A drag picks a region, the arrows and Enter pick
+ * without a pointer, also inside an open shadow root, Escape ends the mode, and axe finds nothing in its row.
  * Run: npm run build, then npm run test:e2e -- browser-pick
  */
 
@@ -15,7 +15,10 @@ import type { AddressInfo } from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { eachSequential } from '../../src/main/sequential'
+import { fakeAgent } from './fake-agent'
 import { goTo, launchApp, type Launched } from './helpers'
+
+test.skip(process.platform === 'win32', 'the stand-in agent is a shell script')
 
 const KEY = 'ghp_' + 'a1B2'.repeat(9)
 const PAGE = `<!doctype html><title>Shop</title><style>body{margin:0}button,p,form,#box{position:absolute;margin:0;left:20px}
@@ -25,6 +28,7 @@ const PAGE = `<!doctype html><title>Shop</title><style>body{margin:0}button,p,fo
 <div id="box" style="top:220px;width:200px;height:60px"></div>
 <script>document.getElementById('box').attachShadow({mode:'open'}).innerHTML='<b>First</b> <i title="Second one">Second</i>'</script>`
 
+const agent = fakeAgent()
 let launched: Launched
 let server: http.Server
 let project = ''
@@ -61,8 +65,9 @@ test.beforeAll(async () => {
   })
   await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready))
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`
-  launched = await launchApp(seed)
+  launched = await launchApp(seed, agent.env)
   const { app, page } = launched
+  await agent.ready(page)
   await goTo(page, 'browser')
   await page.getByRole('textbox', { name: 'Address' }).fill(url)
   await page.getByRole('textbox', { name: 'Address' }).press('Enter')
@@ -72,6 +77,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await launched.close()
   server.close()
+  agent.remove()
   fs.rmSync(project, { recursive: true, force: true })
 })
 
@@ -157,6 +163,7 @@ test('the arrows and Enter pick without a pointer, also in a shadow root, and Es
   await page.mouse.move(0, 0)
   await startPicking(page)
   const steps: [string, string][] = [
+    ['ArrowDown', 'button · Buy now'],
     ['ArrowUp', 'body'],
     ['ArrowDown', 'button · Buy now'],
     ['ArrowRight', 'form'],

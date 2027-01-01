@@ -41,7 +41,12 @@ export interface SearchLimits {
 
 const rawWords = (term: string): string[] => term.split(' ').map((w) => JSON.stringify(w).slice(1, -1))
 
-async function* linesOf(file: string, start: number, lineBytes: number, signal?: AbortSignal): AsyncGenerator<string> {
+export async function* linesOf(
+  file: string,
+  start: number,
+  lineBytes: number,
+  signal?: AbortSignal
+): AsyncGenerator<string> {
   let parts: Buffer[] = []
   let size = 0
   let skip = start > 0

@@ -1,13 +1,14 @@
 /*
  * Pipelines that resume: a failed step pauses the run, a run left running by a closed app is paused on the next start,
- * and resuming goes on from the stage that did not finish without running the done steps again. The agents, the store
+ * and resuming goes on from the stage that did not finish without running the done steps again. What each step used is
+ * kept with the run, the failed try included. The agents, the store
  * and the project are stand-ins; the handoff file is real.
  */
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Pipeline, PipelineRun } from '../src/shared/types'
+import type { ChatEvent, Pipeline, PipelineRun } from '../src/shared/types'
 
 const state = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
@@ -27,9 +28,11 @@ vi.mock('../src/main/legacy', () => ({ PROJECT_DIR: '.skribly' }))
 vi.mock('../src/main/services/git', () => ({ excludeLocally: async () => undefined }))
 vi.mock('../src/main/services/projects', () => ({ getProject: (id: string) => ({ id, path: state.dir }) }))
 vi.mock('../src/main/services/headless', () => ({
-  runHeadless: async ({ prompt }: { prompt: string }) => {
+  runHeadless: async ({ prompt, onEvent }: { prompt: string; onEvent?: (event: ChatEvent) => void }) => {
     const role = /Jesteś w roli: (\w+)/.exec(prompt)?.[1] ?? '?'
     state.calls.push(role)
+    const usage = { agent: 'claude' as const, model: 'm', input: 1, output: 10, cacheWrite: 100, cacheRead: 1000 }
+    onEvent?.({ t: 'done', usage: [usage] })
     return state.fail.has(role) ? { code: 1, text: '' } : { code: 0, text: `wynik ${role}` }
   }
 }))
@@ -84,6 +87,7 @@ describe('pipeline resume', () => {
     expect(state.calls.toSorted()).toEqual(['review', 'tests'])
     const handoff = fs.readFileSync(run.handoffFile, 'utf8')
     expect(handoff).toContain('wynik build')
+    expect(runOf(run.id).steps.map((s) => s.usage?.[0].output)).toEqual([10, 10, 20, 10])
     expect(handoff.match(/## Etap 1/g)).toHaveLength(1)
   })
 

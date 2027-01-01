@@ -43,6 +43,7 @@ import {
   ArchiveRestore,
   ArrowDown,
   ArrowUp,
+  Bookmark,
   BookMarked,
   BookmarkPlus,
   Clock,
@@ -122,17 +123,19 @@ import {
   TaskListStat,
   useToolbox
 } from './AgentToolbar'
-import { AGENT_NAMES } from './ui'
+import { AGENT_NAMES, Modal, RefInput, focusOnMount } from './ui'
 import { PromptLibrary, usePromptSuggest } from './PromptSuggest'
 import { HtmlMessagePreview } from './HtmlPreview'
 import { PermissionModePicker } from './PermissionModePicker'
 import { useCost } from '../lib/cost'
+import { PromptCostNotice } from './CostNotice'
 import { pastedFiles } from '../lib/pasted-files'
 import { copyTable, type TableFormat } from '../lib/table-copy'
 import { markdownTables, type MarkdownTable } from '@shared/markdown-table'
 import { Button, IconButton, ToggleButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
 import { ApprovalBar } from './ApprovalBar'
+import { SessionWarningBar } from './SessionWarnings'
 import { SentFiles } from './AttachmentPreview'
 import { AnswerText } from './Formula'
 import { ShipSession } from './ShipSession'
@@ -249,7 +252,7 @@ const MessageRow = memo(function MessageRow({
       {m.text}
     </div>
   ) : (
-    <div className={`bubble ${m.role}`}>
+    <div className={`bubble ${m.role}${m.bookmark ? ' marked' : ''}`} data-message={i}>
       {m.role === 'agent' && m.text ? (
         <AnswerText text={m.text} />
       ) : (
@@ -297,6 +300,16 @@ const MessageRow = memo(function MessageRow({
               <Reply size={13} aria-hidden />
               Odpowiedz
             </Button>
+          ) : null}
+          {replyable ? (
+            <ToggleButton
+              size="sm"
+              isSelected={m.bookmark === true}
+              onChange={() => useChats.getState().toggleBookmark(chatId, i)}
+            >
+              <Bookmark size={13} aria-hidden />
+              Zakładka
+            </ToggleButton>
           ) : null}
           {replyable ? <AddToMain chatId={chatId} text={m.text} /> : null}
         </div>
@@ -410,7 +423,7 @@ export function ChatThread({ chat }: { chat: Chat }) {
   }
 
   return (
-    <section className="chat" aria-label="Rozmowa" tabIndex={0}>
+    <section className="chat" data-chat={chat.id} aria-label="Rozmowa" tabIndex={0}>
       <ChatFind end={end} />
       {log.length ? (
         <div className="toolbar-row chat-activity">
@@ -531,7 +544,12 @@ export function ChatApproval({ chat }: { chat: Chat }) {
       !t.hidden &&
       t.agentSession === chat.sessionId
   )
-  return pane ? <ApprovalBar t={pane} /> : null
+  return (
+    <>
+      <SessionWarningBar id={chat.id} />
+      {pane && <ApprovalBar t={pane} />}
+    </>
+  )
 }
 
 function ScratchAttach({ chat }: { chat: Chat }) {
@@ -581,22 +599,49 @@ function ChatPrWatch({ chat }: { chat: Chat }) {
       }),
     [chat.id]
   )
+  const [ref, setRef] = useState<string>()
   const start = () =>
     attempt(async () => {
       if (!projectId) throw new Error('Wybierz projekt.')
-      const ref = window.prompt('Numer albo odnośnik pull requesta')
-      if (!ref || !ref.trim()) return
-      const watch = await api.prWatchStart({ projectId, ref, chatId: chat.id })
+      if (!ref?.trim()) return
+      const watch = await api.prWatchStart({ projectId, ref: ref.trim(), chatId: chat.id })
+      setRef(undefined)
       setWatches(await api.prWatchList(chat.id))
       useApp.getState().toast('ok', `Śledzę PR #${watch.number}.`)
     })
   return (
     <>
       <Tooltip content="Śledź pull request">
-        <IconButton label="Śledź PR" tooltip={false} size="sm" onPress={() => void start()}>
+        <IconButton label="Śledź PR" tooltip={false} size="sm" onPress={() => setRef('')}>
           <GitPullRequest size={13} />
         </IconButton>
       </Tooltip>
+      {ref !== undefined && (
+        <Modal
+          title="Śledź pull request"
+          onClose={() => setRef(undefined)}
+          footer={
+            <>
+              <Button variant="outline" onPress={() => setRef(undefined)}>
+                Anuluj
+              </Button>
+              <Button isDisabled={!ref.trim()} onPress={() => void start()}>
+                Śledź PR
+              </Button>
+            </>
+          }
+        >
+          <label className="field">
+            <span>Numer albo odnośnik pull requesta</span>
+            <RefInput
+              ref={focusOnMount}
+              value={ref}
+              onChange={(e) => setRef(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && void start()}
+            />
+          </label>
+        </Modal>
+      )}
       {watches.map((watch) => (
         <Button
           key={watch.id}
@@ -1113,6 +1158,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </span>
         )}
       </div>
+      <PromptCostNotice chat={chat} text={shellCommand(text) ? '' : text} files={files} />
       {shownIdea && (
         <div className="toolbar-row chat-idea" style={{ padding: '0 2px' }}>
           <span className="small muted">Propozycja:</span>
@@ -1140,12 +1186,13 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         className="sk-textarea"
         value={text}
         rows={2}
-        placeholder={`Wiadomość do ${AGENT_NAMES[chat.agent]}… (/ polecenia, Shift+Enter nowa linia)`}
+        placeholder={`Wiadomość do ${AGENT_NAMES[chat.agent]}… (/ polecenia, : treść skilla, Shift+Enter nowa linia)`}
         {...suggest.inputProps}
         onChange={(e) => {
           const { inputType } = e.nativeEvent as InputEvent
           typed.current = typedText(text ? (typed.current ?? '') : '', text, e.target.value, inputType)
           setText(e.target.value)
+          suggest.track(e.target)
           setHistoryAt(null)
         }}
         onPaste={paste}

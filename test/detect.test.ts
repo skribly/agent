@@ -206,6 +206,7 @@ describe('rozpoznanie agenta', () => {
     expect(agentFromBinary('cursor-agent')).toBe('cursor')
     expect(agentFromBinary('/usr/local/bin/qwen')).toBe('qwen')
     expect(agentFromBinary('codex-aarch64-apple-darwin')).toBe('codex')
+    expect(agentFromBinary('C:\\Tools\\Claude.exe')).toBe('claude')
     expect(agentFromBinary('zsh')).toBeUndefined()
     expect(SHELLS.test('-zsh')).toBe(true)
     expect(['/bin/bash', '/usr/bin/zsh', 'bash'].every((name) => SHELLS.test(name))).toBe(true)
@@ -219,6 +220,8 @@ describe('rozpoznanie agenta', () => {
     expect(agentFromArgs('node /opt/homebrew/lib/node_modules/@google/gemini-cli/dist/index.js')).toBe('gemini')
     expect(agentFromArgs('/Users/you/.local/share/claude/versions/2.0.30')).toBe('claude')
     expect(agentFromArgs('python3 /Users/you/.local/bin/aider --model x')).toBe('aider')
+    expect(agentFromArgs('/Users/you/.grok/bin/grok --resume x')).toBe('grok')
+    expect(agentFromArgs('C:\\Users\\you\\AppData\\Local\\agy\\bin\\agy.exe')).toBe('antigravity')
     expect(agentFromArgs('node /srv/app/server.js')).toBeUndefined()
   })
 

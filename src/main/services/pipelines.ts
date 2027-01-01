@@ -8,21 +8,27 @@
  * concurrency pool so only a few of that kind of work run at once and the rest wait in order. A run may carry tags and
  * a subject (a task, a pull request or a session) so it can be found from them. The run folder is made and handoff.md
  * written, read and appended through contained.ts without following a symbolic link, so a link planted in `.skribly/runs`
- * of a cloned repository never sends the handoff outside the project or feeds an outside file to the next agent.
+ * of a cloned repository never sends the handoff outside the project or feeds an outside file to the next agent. The
+ * steps of a stage share the project folder, so each is given to the watch over sessions (session-watch.ts), which warns
+ * when two of them change one file.
  *
- * A run is saved on every step change with the result of each finished step and a copy of its pipeline. A failed step
+ * A run is saved on every step change with the result of each finished step and a copy of its pipeline, and with the tokens
+ * each step used, which the estimate before the next run is made of (shared/cost-estimate.ts). A failed step
  * pauses the run, and a run that was still running when the app closed is paused on the next start
  * (recoverPipelineRuns). Resuming goes on from the first stage that was not handed off: done steps keep their result,
- * the others run again. A stage is appended to handoff.md only when all of its steps are done.
+ * the others run again. A stage is appended to handoff.md only when all of its steps are done. Every change of a run is
+ * also handed to the listeners of onPipelineRun inside the main process.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { parseSubject, parseTags, subjectLabel, type RunSubject } from '@shared/run-links'
 import type { Pipeline, PipelineRun } from '@shared/types'
+import { addRows } from '@shared/cost-estimate'
 import { formatAnswer, parseAnswer, parseQuestion, type WaitingPipelineQuestion } from '@shared/pipeline-questions'
 import os from 'node:os'
 import { normalizePipeline, pruneLayout, upsertPipeline } from '@shared/pipeline-layout'
+import { pipelineWorkId } from '@shared/pipeline-writers'
 import { emit } from '../bus'
 import { PROJECT_DIR } from '../legacy'
 import { readJson, writeJson } from '../store'
@@ -262,7 +268,18 @@ export function pipelineRuns(): PipelineRun[] {
   return [...unsaved, ...stored.map((r) => runs.get(r.id) ?? r)].slice(0, 30)
 }
 
+const runListeners = new Set<(run: PipelineRun) => void>()
+
+export function onPipelineRun(listener: (run: PipelineRun) => void): () => void {
+  runListeners.add(listener)
+  return () => runListeners.delete(listener)
+}
+
+export const runningPipelineIds = (): string[] =>
+  [...runs.values()].filter((run) => run.status === 'running').map((run) => run.id)
+
 function persist(run: PipelineRun, save = true) {
+  runListeners.forEach((listener) => listener(run))
   emit('pipeline:update', JSON.parse(JSON.stringify(run)))
   if (save) writeJson('runs', [run, ...saved().filter((r) => r.id !== run.id)].slice(0, 30))
   if (save && run.status !== 'running' && !controllers.has(run.id)) runs.delete(run.id)
@@ -381,10 +398,13 @@ function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }
                 prompt,
                 allowEdits: step.allowEdits,
                 signal: controller.signal,
+                watchId: pipelineWorkId(run.id, step.id),
+                watchTitle: `${step.role} (${pipeline.name})`,
                 onEvent: (event) => {
                   if (event.t === 'text') state.output += event.text
                   if (event.t === 'tool') state.output += `\n▸ ${event.name}: ${event.detail}\n`
                   if (event.t === 'error') state.output += `\n⚠ ${event.message}\n`
+                  if (event.t === 'done' && event.usage) state.usage = addRows(state.usage ?? [], event.usage)
                   persist(run, false)
                 }
               })

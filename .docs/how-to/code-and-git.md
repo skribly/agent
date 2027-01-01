@@ -102,7 +102,8 @@ so they survive a restart. A project that is a session's worktree has its own li
 file of the project, so you can go through a whole task without opening files one by one. The switch at the top picks the
 scope: **Uncommitted** (the working tree and the index against `HEAD`, new files included) or **Into the merge request**
 (everything since the merge base with the project's base branch, from the project's settings, falling back to `main` or
-`master`, plus the uncommitted changes).
+`master`, plus the uncommitted changes), **Last turn** (what changed in the folder since an agent last started working)
+or **Between two points** ([below](#compare-two-commits-or-two-turns)).
 
 | Step             | How                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -112,6 +113,24 @@ scope: **Uncommitted** (the working tree and the index against `HEAD`, new files
 | Send or copy     | **Send to the agent…** opens the same dialog as the single diff: the running session of the current task comes first, then the one in this project's folder. With no session running, pick **New session** of an installed agent and the notes become its first prompt. **Copy to the clipboard** is always there, and **Copy notes** on the page copies without the dialog. |
 
 The notes are the same ones the single-file diff writes, so both views show one list.
+
+## Compare two commits or two turns
+
+Choose **Between two points** on the review page. **From** and **To** each take one of three things:
+
+| Point                    | What it is                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Now**                  | the folder as it is, with the uncommitted changes and new files                                                                                  |
+| **Before the turn at …** | the folder as it was when an agent started a turn, in a terminal or in a chat. Two of them in a row show what the first of the two turns changed |
+| a commit                 | one of the 300 newest commits of all branches, by its subject, short hash and time                                                               |
+
+It starts with the commit before the newest one and **Now**. The button between the lists swaps them. When **From** is the
+later point, additions show as deletions and a line under the lists says so. In the **History** panel, **Compare with
+another point** on a chosen commit opens the page with that commit in **From**.
+
+The start of a turn is kept as a git tree in the repository's own object store, without a commit, a branch or a change
+to the index. The app remembers the 30 newest turns of a folder until it is closed; ignored files are not part of them.
+Reviewed marks belong to the range on the page, so another range starts without them.
 
 ## See what a commit changed
 
