@@ -105,26 +105,33 @@ computer, and how to remove all of it, is in [Install footprint](../reference/in
 
 Skribly looks for agents in `PATH` and in common install locations. It also finds Claude Code when it's installed only
 as a VS Code, Cursor, Windsurf or VSCodium extension, in `~/.claude/local`, in `~/.local/bin` or (on macOS) bundled
-with the Claude app. You can install missing ones with the commands in **Settings → Agents**, where each command can
-be copied with one click.
+with the Claude app. A missing one is installed by clicking it on the dashboard or with its button in **Settings → Agents**; nothing has to
+be typed. Skribly first installs what the installer needs (Node.js or Python; on macOS Homebrew asks for a click) and
+then opens the sign-in of Claude Code, Codex, Cursor, Gemini, Grok Build or Antigravity, unless you are signed in
+already. Gemini CLI and Antigravity sign in on their own screen: finish there and click **Done**.
 
-| Agent         | Command        | Installation                                                                                 |
-| ------------- | -------------- | -------------------------------------------------------------------------------------------- |
-| Claude Code   | `claude`       | `npm install -g @anthropic-ai/claude-code`                                                   |
-| Codex CLI     | `codex`        | `npm install -g @openai/codex`                                                               |
-| Cursor Agent  | `cursor-agent` | `curl https://cursor.com/install -fsS \| bash`                                               |
-| Gemini CLI    | `gemini`       | `npm install -g @google/gemini-cli`                                                          |
-| OpenCode      | `opencode`     | `npm install -g opencode-ai`                                                                 |
-| Copilot CLI   | `copilot`      | `npm install -g @github/copilot`                                                             |
-| Aider         | `aider`        | `python -m pip install aider-install && aider-install`                                       |
-| Amp           | `amp`          | `npm install -g @ampcode/cli`                                                                |
-| Factory Droid | `droid`        | `curl -fsSL https://app.factory.ai/cli \| sh`                                                |
-| Qwen Code     | `qwen`         | `npm install -g @qwen-code/qwen-code`                                                        |
-| Goose         | `goose`        | `curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh \| bash` |
-| Crush         | `crush`        | `brew install charmbracelet/tap/crush`                                                       |
-| Kimi CLI      | `kimi`         | `npm install -g @moonshot-ai/kimi-code` (terminal only, no chat mode or pipelines)           |
+| Agent           | Command        | Installation                                                                                                                      |
+| --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code     | `claude`       | `npm install -g @anthropic-ai/claude-code`                                                                                        |
+| Codex CLI       | `codex`        | `npm install -g @openai/codex`                                                                                                    |
+| Cursor Agent    | `cursor-agent` | `curl https://cursor.com/install -fsS \| bash`                                                                                    |
+| Gemini CLI      | `gemini`       | `npm install -g @google/gemini-cli`                                                                                               |
+| OpenCode        | `opencode`     | `npm install -g opencode-ai`                                                                                                      |
+| Copilot CLI     | `copilot`      | `npm install -g @github/copilot`                                                                                                  |
+| Aider           | `aider`        | `python -m pip install aider-install && aider-install`                                                                            |
+| Amp             | `amp`          | `npm install -g @ampcode/cli`                                                                                                     |
+| Factory Droid   | `droid`        | `curl -fsSL https://app.factory.ai/cli \| sh`                                                                                     |
+| Qwen Code       | `qwen`         | `npm install -g @qwen-code/qwen-code`                                                                                             |
+| Goose           | `goose`        | `curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh \| bash`                                      |
+| Crush           | `crush`        | `brew install charmbracelet/tap/crush`                                                                                            |
+| Kimi CLI        | `kimi`         | `npm install -g @moonshot-ai/kimi-code` (terminal only, no chat mode or pipelines)                                                |
+| Grok Build      | `grok`         | `curl -fsSL https://x.ai/cli/unified/install.sh \| bash` (Windows: `irm https://x.ai/cli/unified/install.ps1 \| iex`)             |
+| Antigravity CLI | `agy`          | `curl -fsSL https://antigravity.google/cli/install.sh \| bash` (Windows: `irm https://antigravity.google/cli/install.ps1 \| iex`) |
 
-After installing a new agent, click **Settings → Agents → Detect again** (the list is cached for 5 minutes).
+Grok Build is the successor of the Cursor CLI. It signs in with its own account, so keep **Cursor Agent** to work on a
+Cursor plan.
+
+After installing a new agent yourself, click **Settings → Agents → Detect again** (the list is cached for 5 minutes).
 
 ## First launch and the tour
 

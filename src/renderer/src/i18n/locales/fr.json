@@ -5172,5 +5172,13 @@
   "Rozmowa zniknie ze Skribly na stałe. Pliki projektu zostają. Aby tylko schować rozmowę, przenieś ją do archiwum.": "La conversation disparaîtra définitivement de Skribly. Les fichiers du projet restent. Pour seulement la masquer, déplacez-la dans les archives.",
   "Terminal zostanie zamknięty, a działający w nim program zatrzymany. Pliki projektu zostają.": "Le terminal sera fermé et le programme qui s'y exécute arrêté. Les fichiers du projet restent.",
   "Usunąć sesję „{0}”?": "Supprimer la session « {0} » ?",
-  "Usuń sesję: {0}": "Supprimer la session : {0}"
+  "Usuń sesję: {0}": "Supprimer la session : {0}",
+  "Najpierw instaluję {0}, potem samo ruszy: {1}.": "J’installe d’abord {0}, puis {1} démarre tout seul.",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Demande au CLI de l’agent si tu es connecté : claude auth status, codex login status ou cursor-agent status. L’application ne voit pas le jeton et ne se connecte pas elle-même au réseau.",
+  "Raz, po instalacji agenta z aplikacji.": "Une fois, après l’installation d’un agent depuis l’application.",
+  "serwer producenta agenta, jeśli jego CLI go pyta": "le serveur de l’éditeur de l’agent, si son CLI l’interroge",
+  "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Vérifie seulement si le fichier de connexion de Grok Build ou de Gemini CLI existe. Il n’est ni ouvert ni lu.",
+  "Sprawdzenie logowania agenta": "Vérification de la connexion de l’agent",
+  "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Connecte-toi dans le terminal ci-dessous (un navigateur s’ouvre en général), puis clique sur « Terminé ».",
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Pour ouvrir la connexion juste après l’installation, mais seulement si elle est nécessaire."
 }

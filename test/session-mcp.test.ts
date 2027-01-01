@@ -94,7 +94,7 @@ describe('sessionMcp', () => {
   })
 
   it('gives other agents nothing and never asks for write tools', () => {
-    for (const agent of ['cursor', 'gemini', 'aider', 'droid', 'crush', 'kimi', 'custom:mine'])
+    for (const agent of ['cursor', 'gemini', 'aider', 'droid', 'crush', 'kimi', 'grok', 'antigravity', 'custom:mine'])
       expect(sessionMcp(agent, server)).toEqual(NO_SESSION_MCP)
     const all = ['claude', 'codex', 'copilot', 'qwen', 'amp', 'goose', 'opencode'].map((a) => sessionMcp(a, server))
     expect(JSON.stringify([all, sessionMcpFiles('x'), acpSessionMcp('x')])).not.toContain('allow-writes')

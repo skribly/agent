@@ -235,6 +235,8 @@ const AGENT_IDS: AgentId[] = [
   'goose',
   'crush',
   'kimi',
+  'grok',
+  'antigravity',
   'aider'
 ]
 

@@ -6,6 +6,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- **Install and sign in with one click.** Clicking an agent that is missing installs it, installs Node.js or Python first when the installer needs it, and then opens the sign-in of the agent, unless you are signed in already. Nothing has to be typed in a terminal. Claude Code no longer needs Node.js: without npm it is installed with its own installer ([Getting started](.docs/how-to/getting-started.md)).
+- **Grok Build and Antigravity CLI.** Both are built-in agents now, with install, sign-in, sessions, pipelines and resume. Grok Build is the successor of the Cursor CLI; Cursor Agent stays, for work on a Cursor plan.
 - **Delete a session from the sidebar.** The bin button on a session's row in the Agents view deletes a chat or closes a terminal, after a question. Until now a chat could only be closed in its pane or archived.
 - **Remove a project where you see it.** The project menu in the title bar, the projects on the dashboard and the project rows in the Agents sidebar have a **Remove from list** button, which was only in Settings → Projects → Configure. It removes the entry in Skribly after a question; the folder on the disk, the repository and the sessions stay.
 - **Resize the lists on the left.** The list of the Agents, Tasks and Documents views can be made wider or narrower by dragging its edge or with the arrow keys, like the file tree of the Code view. A double click on the edge brings the usual width back, and each view keeps its own.
@@ -61,6 +63,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Stop an install.** **Stop and close** in the install dialog now ends the installer; before, it kept running unseen.
 - **Choosing a project opens it.** A click on a project's name in the Agents sidebar, or a choice in the project menu of the title bar, makes the project current and opens its workspace. Before, the name only folded the list and the menu left the old workspace on the screen; the arrow folds the list now.
 - **Train for the project** in the Skills view no longer leaves a terminal called `agent-skills init` among the sessions, which also came back after each restart.
 - **Tabs of the side panel in the Code view.** With a few hundred changed files the last tab dropped alone to a second line. The five tabs stay on one line now, and the buttons next to them move below together when the panel is narrow.

@@ -27,6 +27,8 @@ const AGENT_LABEL: Record<string, string> = {
   goose: 'Goose',
   crush: 'Crush',
   kimi: 'Kimi CLI',
+  grok: 'Grok Build',
+  antigravity: 'Antigravity CLI',
   shell: 'Terminal'
 }
 

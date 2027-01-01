@@ -91,7 +91,7 @@ npm run dev
     <td width="50%" valign="top">
       <h3>Agents like a multiplexer</h3>
       <ul>
-        <li><b>13 agents</b>: Claude Code, Codex CLI, Cursor Agent, Gemini CLI, OpenCode, Copilot CLI, Aider, Amp, Factory Droid, Qwen Code, Goose, Crush and Kimi CLI, detected automatically (also Claude Code installed only with the VS Code extension), plus your own commands.</li>
+        <li><b>15 agents</b>: Claude Code, Codex CLI, Cursor Agent, Gemini CLI, OpenCode, Copilot CLI, Aider, Amp, Factory Droid, Qwen Code, Goose, Crush, Kimi CLI, Grok Build and Antigravity CLI, detected automatically (also Claude Code installed only with the VS Code extension), plus your own commands.</li>
         <li><b>Workspaces → tabs → splits</b>, herdr/tmux style: a workspace is a repository or one of its worktrees; drag, zoom and move between panes with the <code>Ctrl+B</code> prefix.</li>
         <li><b>Live states</b>: <i>working</i>, <i>waiting for a decision</i>, <i>done</i>, <i>ready</i>, with a "Why this state?" explanation and system notifications.</li>
         <li>Worktree per agent, SSH machines, resume after restart (<code>claude --resume</code>, <code>codex resume</code>), broadcast to selected panes, hand-off through <code>STATE.md</code>, and a chat mode.</li>

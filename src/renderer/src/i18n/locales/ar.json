@@ -5172,5 +5172,13 @@
   "Rozmowa zniknie ze Skribly na stałe. Pliki projektu zostają. Aby tylko schować rozmowę, przenieś ją do archiwum.": "ستختفي المحادثة من Skribly نهائيًا. ملفات المشروع تبقى. لإخفاء المحادثة فقط، انقلها إلى الأرشيف.",
   "Terminal zostanie zamknięty, a działający w nim program zatrzymany. Pliki projektu zostają.": "سيُغلق الطرفية ويتوقف البرنامج الذي يعمل فيها. ملفات المشروع تبقى.",
   "Usunąć sesję „{0}”?": "هل تريد حذف الجلسة «{0}»؟",
-  "Usuń sesję: {0}": "حذف الجلسة: {0}"
+  "Usuń sesję: {0}": "حذف الجلسة: {0}",
+  "Najpierw instaluję {0}, potem samo ruszy: {1}.": "يتم تثبيت {0} أولاً، ثم يبدأ {1} تلقائيًا.",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "يسأل أداة CLI الخاصة بالوكيل عمّا إذا كنت مسجّل الدخول: claude auth status أو codex login status أو cursor-agent status. لا يرى التطبيق الرمز ولا يتصل بالشبكة بنفسه.",
+  "Raz, po instalacji agenta z aplikacji.": "مرة واحدة، بعد تثبيت وكيل من التطبيق.",
+  "serwer producenta agenta, jeśli jego CLI go pyta": "خادم الشركة المنتجة للوكيل، إذا سألته أداة CLI الخاصة به",
+  "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "يتحقق فقط من وجود ملف تسجيل الدخول الخاص بـ Grok Build أو Gemini CLI. لا يفتحه ولا يقرأ محتواه.",
+  "Sprawdzenie logowania agenta": "التحقق من تسجيل دخول الوكيل",
+  "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "سجّل الدخول في الطرفية أدناه (يُفتح المتصفح عادةً)، ثم انقر «تم».",
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "لفتح تسجيل الدخول مباشرة بعد التثبيت، ولكن عند الحاجة فقط."
 }

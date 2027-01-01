@@ -3,7 +3,7 @@
  * ones whose sign-in the app can open; with one found and none started yet it offers the sign-in of those that are
  * installed; after the first start it offers nothing. The app cannot tell whether an agent is signed in.
  */
-export const LOGIN_AGENTS: readonly string[] = ['claude', 'codex', 'cursor', 'gemini']
+export const LOGIN_AGENTS: readonly string[] = ['claude', 'codex', 'cursor', 'gemini', 'grok', 'antigravity']
 
 export interface AgentOffer {
   id: string

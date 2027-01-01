@@ -40,6 +40,7 @@ One module per feature of the main process.
 - `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): deeper changes than a plugin can make, done in the Agent's own source.
 - `agent-guard.ts`: The IO of the agent guard: it writes Skribly's rules into the configuration of other agents and takes exactly those rules out again.
 - `agent-hooks.ts`: The IO of agent state from hooks (shared/agent-hooks.ts holds the events, the payload and the settings edit).
+- `agent-login.ts`: The sign-in of the agents: the command that opens it and a check whether the person is signed in already, so an install can go straight on to the sign-in and skip it when it is not needed.
 - `agent-policy.ts`: Reads the managed policy files and answers with the effective caps for a project folder.
 - `agent-tools.ts`: Implements tools and command handling for running and tracking coding agent sessions.
 - `agent-work.ts`: Reads what the agents did for the Agent work view: every session of one local day, and one whole session.

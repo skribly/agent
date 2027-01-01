@@ -336,7 +336,9 @@ const BINARIES: Array<[RegExp, AgentId]> = [
   [/^(qwen|qwen-code)$/, 'qwen'],
   [/^goose$/, 'goose'],
   [/^crush$/, 'crush'],
-  [/^(kimi|kimi-code)$/, 'kimi']
+  [/^(kimi|kimi-code)$/, 'kimi'],
+  [/^grok$/, 'grok'],
+  [/^agy$/, 'antigravity']
 ]
 
 export const INTERPRETERS = /^(node|nodejs|bun|deno|python[\d.]*|Python|uv|npx|pnpm|ruby|\d+\.\d+\.\d+.*)$/
@@ -365,6 +367,8 @@ export function agentFromArgs(args: string | undefined): AgentId | undefined {
   if (/[\\/]droid(\s|$)/.test(args)) return 'droid'
   if (/[\\/]goose(\s|$)/.test(args)) return 'goose'
   if (/[\\/]cursor-agent(\s|$)/.test(args)) return 'cursor'
+  if (/[\\/]grok(\.exe)?(\s|$)/.test(args)) return 'grok'
+  if (/[\\/]agy(\.exe)?(\s|$)/.test(args)) return 'antigravity'
   return undefined
 }
 

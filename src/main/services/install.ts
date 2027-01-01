@@ -7,7 +7,9 @@
  * page was served without fetching the registry again; the renderer sends the id and the command its confirmation
  * showed, and the install is refused unless that command is the one the main process resolves.
  * When the command ends, PATH is read again, because the installer may have added a folder to it. An agent that still
- * cannot be found then counts as not installed, whatever the exit code says.
+ * cannot be found then counts as not installed, whatever the exit code says. After an install that worked, the end event
+ * names the sign-in of the agent as the next step, unless the person is signed in already. Claude Code is installed with
+ * its own installer when there is no npm, so it needs nothing else.
  */
 import os from 'node:os'
 import type { AgentId, InstallPlan, InstallStart } from '@shared/types'
@@ -15,21 +17,36 @@ import { updateCommandOf } from '@shared/cli-update'
 import { emit } from '../bus'
 import { refreshPath, which } from '../env'
 import { acpListedAgent } from './acp/registry'
-import { AGENTS, resolveAgent } from './agents'
+import { AGENT_LOGIN, signedIn } from './agent-login'
+import { AGENTS, installCommandOf, resolveAgent } from './agents'
 import { clearCliUpdateCache } from './cli-update'
 import { guard } from './network'
-import { createTerminal, outputMark, outputSince, writeTerminal } from './pty'
+import { createTerminal, outputMark, outputSince, quote, writeTerminal } from './pty'
 
 type Prereq = NonNullable<InstallPlan['requires']>
 
 const mac = process.platform === 'darwin'
 const win = process.platform === 'win32'
 
-const LOGIN: Partial<Record<string, { name: string; command: string; requires?: string }>> = {
-  'login:claude': { name: 'Logowanie do Claude Code', command: 'claude', requires: 'claude' },
-  'login:codex': { name: 'Logowanie do Codexa', command: 'codex login', requires: 'codex' },
-  'login:cursor': { name: 'Logowanie do Cursor Agent', command: 'cursor-agent login', requires: 'cursor-agent' },
-  'login:gemini': { name: 'Logowanie do Gemini CLI', command: 'gemini', requires: 'gemini' },
+interface Login {
+  name: string
+  command: string
+  requires?: string
+  stays?: boolean
+}
+
+const agentLogins = Object.fromEntries(
+  AGENTS.flatMap((a) => {
+    const login = AGENT_LOGIN[a.id]
+    if (!login) return []
+    return [
+      [`login:${a.id}`, { name: `Logowanie: ${a.name}`, command: login.command, requires: a.id, stays: login.stays }]
+    ]
+  })
+)
+
+const LOGIN: Record<string, Login> = {
+  ...agentLogins,
   'login:gh': {
     name: 'Logowanie do GitHuba (gh)',
     command: 'gh auth login --web --git-protocol https --hostname github.com',
@@ -37,6 +54,8 @@ const LOGIN: Partial<Record<string, { name: string; command: string; requires?: 
   },
   'login:glab': { name: 'Logowanie do GitLaba (glab)', command: 'glab auth login', requires: 'glab' }
 }
+
+const CLAUDE_NATIVE = win ? 'irm https://claude.ai/install.ps1 | iex' : 'curl -fsSL https://claude.ai/install.sh | bash'
 
 const BREW_INSTALL = '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
 
@@ -58,7 +77,8 @@ const loginOf = (id: string) => (Object.hasOwn(LOGIN, id) ? LOGIN[id] : undefine
 export function installPlan(id: string): InstallPlan {
   if (typeof id !== 'string') throw new Error('Nieznane narzędzie.')
   const login = loginOf(id)
-  if (login) return { id, name: login.name, command: login.command, interactive: true }
+  if (login)
+    return { id, name: login.name, command: login.command, interactive: true, ...(login.stays ? { stays: true } : {}) }
   if (id.startsWith('update:')) {
     const agent = AGENTS.find((a) => a.id === (id.slice(7) as AgentId))
     if (!agent) throw new Error(`Nie wiem, jak zaktualizować „${id.slice(7)}”.`)
@@ -74,8 +94,8 @@ export function installPlan(id: string): InstallPlan {
   }
   const agent = AGENTS.find((a) => a.id === (id as AgentId))
   if (agent) {
-    let command = agent.install
-    if (win && agent.id === 'cursor') command = 'irm "https://cursor.com/install?win32=true" | iex'
+    let command = installCommandOf(agent)
+    if (agent.id === 'claude' && !present('node')) command = CLAUDE_NATIVE
     else if (win && /\|\s*(ba)?sh\b/.test(command)) return { id, name: agent.name, url: agent.docs, interactive: false }
     if (win) command = command.replace(/^(.+?) && (.+)$/, '$1; if ($?) { $2 }')
     if (/^python\b/.test(command) && !which('python') && which('python3'))
@@ -229,6 +249,11 @@ export function acpInstallPlan(id: string, confirmed?: string): InstallPlan {
   }
 }
 
+const byPath = (command: string, agent: (typeof AGENTS)[number]): string => {
+  const program = quote(resolveAgent(agent.id) ?? agent.command)
+  return `${win ? '& ' : ''}${program}${command.slice(agent.command.length)}`
+}
+
 export async function installTool(id: string, confirmed?: string): Promise<InstallStart> {
   if (typeof id !== 'string') throw new Error('Nieznane narzędzie.')
   const plan = id.startsWith(ACP_INSTALL_PREFIX) ? acpInstallPlan(id, confirmed) : installPlan(id)
@@ -236,13 +261,15 @@ export async function installTool(id: string, confirmed?: string): Promise<Insta
   guard('tool-install')
   if (plan.requires && !present(plan.requires)) return { kind: 'needs', plan, prerequisite: plan.requires }
   const login = loginOf(id)
-  if (login?.requires && !which(login.requires))
-    return { kind: 'needs', plan, prerequisite: login.requires.replace('cursor-agent', 'cursor') }
+  const needed = login?.requires
+  const agent = AGENTS.find((a) => a.id === needed)
+  if (needed && !(agent ? resolveAgent(agent.id) : which(needed))) return { kind: 'needs', plan, prerequisite: needed }
+  const command = agent && !which(agent.command) ? byPath(plan.command, agent) : plan.command
   const term = await createTerminal({ kind: 'shell', cwd: os.homedir(), title: plan.name, hidden: true })
   const tail = win ? `; echo "${MARK}$([int](-not $?))__"` : `; echo "${MARK}$?__"`
   setTimeout(() => {
     try {
-      writeTerminal(term.id, `${plan.command}${tail}\r`)
+      writeTerminal(term.id, `${command}${tail}\r`)
     } catch {}
   }, 600)
   watch(id, term.id)
@@ -254,7 +281,9 @@ async function finish(id: string, terminalId: string, code: number): Promise<voi
   if (id.startsWith('update:') && code === 0) clearCliUpdateCache()
   const agent = AGENTS.find((a) => a.id === id)
   const missing = code === 0 && agent !== undefined && !resolveAgent(agent.id)
-  emit('install:done', { id, terminalId, ok: code === 0 && !missing, code, ...(missing ? { missing } : {}) })
+  const ok = (code === 0 || loginOf(id)?.stays === true) && !missing
+  const next = ok && agent && loginOf(`login:${id}`) && !(await signedIn(agent.id)) ? `login:${id}` : undefined
+  emit('install:done', { id, terminalId, ok, code, ...(missing ? { missing } : {}), ...(next ? { next } : {}) })
 }
 
 function watch(id: string, terminalId: string): void {

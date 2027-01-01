@@ -38,7 +38,9 @@ const ALL_AGENTS: AgentId[] = [
   'qwen',
   'goose',
   'crush',
-  'kimi'
+  'kimi',
+  'grok',
+  'antigravity'
 ]
 let dir: string
 let claudeDir: string
@@ -300,7 +302,7 @@ describe('what can be measured for each agent', () => {
     expect(coverage.map((c) => c.agent)).toEqual(ALL_AGENTS)
     const status = (id: string) => must(coverage.find((c) => c.agent === id))
     expect(status('claude')).toMatchObject({ status: 'measured', files: 1, records: 1 })
-    for (const id of ['cursor', 'gemini', 'opencode', 'aider', 'amp', 'droid', 'qwen', 'goose', 'crush', 'kimi'])
+    for (const id of ALL_AGENTS.filter((a) => !['claude', 'codex', 'copilot'].includes(a)))
       expect(status(id)).toEqual({ agent: id, status: 'no-data', files: 0, records: 0, folders: [] })
     expect(new Set(data.rows.map((r) => r.agent))).toEqual(new Set(['claude']))
   })

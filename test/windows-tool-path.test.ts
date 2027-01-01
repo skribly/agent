@@ -1,16 +1,18 @@
 /*
  * Tests how the app finds a program right after its installer ran: the folders the installers use, the PATH built from
- * them without repeats, the end of an install whose program is still missing, and the PowerShell options of a panel
+ * them without repeats, the end of an install (the sign-in comes next, or the program is still missing), and the PowerShell options of a panel
  * that starts a tool.
  */
 import path from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as EnvModule from '../src/main/env'
+import type * as LoginModule from '../src/main/services/agent-login'
 import type * as PtyModule from '../src/main/services/pty'
 
 const h = vi.hoisted(() => ({
   emit: vi.fn<(...args: unknown[]) => void>(),
   refreshPath: vi.fn<() => Promise<void>>(async () => undefined),
+  signedIn: vi.fn<() => Promise<boolean>>(async () => true),
   found: undefined as string | undefined
 }))
 
@@ -27,6 +29,11 @@ vi.mock('../src/main/services/pty', async (original) => ({
   outputMark: () => 0,
   outputSince: () => '__SKRIBLY_INSTALL_0__',
   writeTerminal: () => undefined
+}))
+
+vi.mock('../src/main/services/agent-login', async (original) => ({
+  ...(await original<typeof LoginModule>()),
+  signedIn: h.signedIn
 }))
 
 const { toolFolders, withFolders } = await import('../src/main/env')
@@ -70,6 +77,11 @@ describe('the end of an install', () => {
 
   it('reads PATH again and reports the agent it found', async () => {
     expect(await end('/x/gemini')).toEqual({ id: 'gemini', terminalId: 't1', ok: true, code: 0 })
+  })
+
+  it('goes on to the sign-in when the person is not signed in', async () => {
+    h.signedIn.mockResolvedValueOnce(false)
+    expect(await end('/x/gemini')).toMatchObject({ ok: true, next: 'login:gemini' })
   })
 
   it('does not call an install done when the program is still missing', async () => {

@@ -231,6 +231,16 @@ export const NETWORK_CALLS = [
     token: false
   },
   {
+    id: 'agent-login',
+    title: 'Sprawdzenie logowania agenta',
+    files: ['src/main/services/agent-login.ts'],
+    hosts: 'serwer producenta agenta, jeśli jego CLI go pyta',
+    what: 'Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.',
+    when: 'Raz, po instalacji agenta z aplikacji.',
+    why: 'Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.',
+    token: false
+  },
+  {
     id: 'agent-cli',
     title: 'Aktualizacje CLI agentów',
     files: ['src/main/services/cli-update.ts'],
@@ -404,6 +414,16 @@ export const FOLDER_USES = [
     what: 'Czyta konfigurację agentów (serwery MCP, wtyczki). Zmienia ją tylko po Twoim potwierdzeniu: przy włączaniu i wyłączaniu serwera MCP, przy dodaniu serwera z zakładki Rozszerzenia i przy kopiowaniu jednego wpisu do innego agenta, który najpierw odkłada kopię pliku obok.',
     when: 'Gdy otwierasz wtyczki i MCP oraz po potwierdzeniu zmiany.',
     why: 'Żeby zarządzać serwerami MCP wszystkich agentów w jednym miejscu.'
+  },
+  {
+    id: 'agent-login-files',
+    title: 'Sprawdzenie logowania agenta',
+    paths: '~/.grok/auth.json, ~/.gemini/oauth_creds.json',
+    access: 'read',
+    files: ['src/main/services/agent-login.ts'],
+    what: 'Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.',
+    when: 'Raz, po instalacji agenta z aplikacji.',
+    why: 'Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.'
   },
   {
     id: 'session-mcp',

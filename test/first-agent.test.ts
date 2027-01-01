@@ -19,7 +19,7 @@ const agents = (...installed: string[]) =>
 
 describe('agentOffers', () => {
   it('offers to install while no agent is found', () => {
-    expect(agentOffers(agents(), false).map((o) => o.tool)).toEqual(['claude', 'codex', 'cursor', 'gemini'])
+    expect(agentOffers(agents(), false).map((o) => o.tool)).toEqual([...LOGIN_AGENTS])
     expect(agentOffers(agents(), true).every((o) => !o.login)).toBe(true)
   })
 
@@ -36,7 +36,7 @@ describe('agentOffers', () => {
 
   it('offers only what the app has a command for', () => {
     const all = [...agentOffers(agents(), false), ...agentOffers(agents(...LOGIN_AGENTS), false)]
-    expect(all).toHaveLength(8)
+    expect(all).toHaveLength(2 * LOGIN_AGENTS.length)
     for (const offer of all) expect(installPlan(offer.tool).command).toBeTruthy()
   })
 })

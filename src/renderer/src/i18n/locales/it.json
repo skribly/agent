@@ -5172,5 +5172,13 @@
   "Rozmowa zniknie ze Skribly na stałe. Pliki projektu zostają. Aby tylko schować rozmowę, przenieś ją do archiwum.": "La chat sparirà da Skribly per sempre. I file del progetto restano. Per nasconderla soltanto, spostala nell'archivio.",
   "Terminal zostanie zamknięty, a działający w nim program zatrzymany. Pliki projektu zostają.": "Il terminale verrà chiuso e il programma in esecuzione fermato. I file del progetto restano.",
   "Usunąć sesję „{0}”?": "Eliminare la sessione «{0}»?",
-  "Usuń sesję: {0}": "Elimina sessione: {0}"
+  "Usuń sesję: {0}": "Elimina sessione: {0}",
+  "Najpierw instaluję {0}, potem samo ruszy: {1}.": "Prima installo {0}, poi {1} parte da solo.",
+  "Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.": "Chiede alla CLI dell’agente se hai effettuato l’accesso: claude auth status, codex login status o cursor-agent status. L’app non vede il token e non si collega da sola alla rete.",
+  "Raz, po instalacji agenta z aplikacji.": "Una volta, dopo l’installazione di un agente dall’app.",
+  "serwer producenta agenta, jeśli jego CLI go pyta": "il server del produttore dell’agente, se la sua CLI lo interroga",
+  "Sprawdza tylko, czy plik logowania Grok Build albo Gemini CLI istnieje. Nie otwiera go i nie czyta jego treści.": "Controlla solo se esiste il file di accesso di Grok Build o Gemini CLI. Non lo apre e non ne legge il contenuto.",
+  "Sprawdzenie logowania agenta": "Controllo dell’accesso dell’agente",
+  "Zaloguj się w terminalu poniżej (zwykle otwiera się przeglądarka), a potem kliknij „Gotowe”.": "Accedi nel terminale qui sotto (di solito si apre il browser), poi fai clic su «Fatto».",
+  "Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.": "Per aprire l’accesso subito dopo l’installazione, ma solo quando serve."
 }
