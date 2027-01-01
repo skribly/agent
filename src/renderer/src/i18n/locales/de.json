@@ -5164,5 +5164,10 @@
   "Notatka sesji": "Notiz zur Sitzung",
   "Usuń notatkę": "Notiz löschen",
   "Dlaczego coś zostało zrobione, na co sesja czeka…": "Warum etwas gemacht wurde, worauf die Sitzung wartet…",
-  "Gotowy": "Bereit"
+  "Gotowy": "Bereit",
+  "Obszary projektu {0}": "Arbeitsbereiche des Projekts {0}",
+  "Rozmowa zniknie ze Skribly na stałe. Pliki projektu zostają. Aby tylko schować rozmowę, przenieś ją do archiwum.": "Der Chat verschwindet endgültig aus Skribly. Die Projektdateien bleiben. Um den Chat nur auszublenden, verschiebe ihn ins Archiv.",
+  "Terminal zostanie zamknięty, a działający w nim program zatrzymany. Pliki projektu zostają.": "Das Terminal wird geschlossen und das darin laufende Programm beendet. Die Projektdateien bleiben.",
+  "Usunąć sesję „{0}”?": "Sitzung „{0}“ löschen?",
+  "Usuń sesję: {0}": "Sitzung löschen: {0}"
 }

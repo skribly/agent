@@ -6,6 +6,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
+- **Delete a session from the sidebar.** The bin button on a session's row in the Agents view deletes a chat or closes a terminal, after a question. Until now a chat could only be closed in its pane or archived.
 - **Remove a project where you see it.** The project menu in the title bar, the projects on the dashboard and the project rows in the Agents sidebar have a **Remove from list** button, which was only in Settings → Projects → Configure. It removes the entry in Skribly after a question; the folder on the disk, the repository and the sessions stay.
 - **Archive a session.** A finished chat or agent session can be moved to an archive. It leaves the sidebar, the agent panel, the session history and the `@` list, and takes no messages until it is restored. **Session archive** in the sidebar of the Agents view and in the command palette lists archived sessions with a search; a chat can be read there, and **Restore** brings a session back with its pin, group and label.
 - **Undo a session action.** After a session or a group is unpinned, settled or snoozed, or a session is archived, the message in the corner offers **Undo** for ten seconds.
@@ -58,6 +59,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Fixed
 
+- **Choosing a project opens it.** A click on a project's name in the Agents sidebar, or a choice in the project menu of the title bar, makes the project current and opens its workspace. Before, the name only folded the list and the menu left the old workspace on the screen; the arrow folds the list now.
+- **Train for the project** in the Skills view no longer leaves a terminal called `agent-skills init` among the sessions, which also came back after each restart.
 - **Cost on the dashboard without consent.** The cost of today and of this month, and the notices of the budgets, read the session files of an agent before you allowed reading its history. They now read only the agents you allowed, and they are worked out again after midnight. Without any consent the card on Home shows a dash instead of $0.00.
 - `check-standard.mjs` reads a centred logo block at the start of the README in one pass; a block of 160 KB that never closes took about 4 s.
 - `check-build.mjs` keeps the offsets of inline script and style blocks after characters such as `İ`, and finds many closed blocks without reading the whole file again for each one.

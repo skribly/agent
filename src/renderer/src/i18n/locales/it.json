@@ -5164,5 +5164,10 @@
   "Notatka sesji": "Nota sulla sessione",
   "Usuń notatkę": "Elimina la nota",
   "Dlaczego coś zostało zrobione, na co sesja czeka…": "Perché qualcosa è stato fatto, che cosa aspetta la sessione…",
-  "Gotowy": "Pronto"
+  "Gotowy": "Pronto",
+  "Obszary projektu {0}": "Aree di lavoro del progetto {0}",
+  "Rozmowa zniknie ze Skribly na stałe. Pliki projektu zostają. Aby tylko schować rozmowę, przenieś ją do archiwum.": "La chat sparirà da Skribly per sempre. I file del progetto restano. Per nasconderla soltanto, spostala nell'archivio.",
+  "Terminal zostanie zamknięty, a działający w nim program zatrzymany. Pliki projektu zostają.": "Il terminale verrà chiuso e il programma in esecuzione fermato. I file del progetto restano.",
+  "Usunąć sesję „{0}”?": "Eliminare la sessione «{0}»?",
+  "Usuń sesję: {0}": "Elimina sessione: {0}"
 }

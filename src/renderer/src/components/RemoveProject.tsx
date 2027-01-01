@@ -2,7 +2,7 @@
  * Taking a project off the list, from every place that lists projects: the project picker, the dashboard, the Agents
  * sidebar and Settings. Each one shows RemoveProjectButton or calls askRemoveProject; the question is asked by one
  * dialog, RemoveProjectHost, mounted once in App, so closing a menu does not close it. Only the entry in Skribly goes
- * away: the folder, the repository and the sessions stay. When the current project is removed, the app switches to the
+ * away: the folder, the repository and the sessions stay, and its empty tabs in the Agents view close. When the current project is removed, the app switches to the
  * first active one.
  */
 import { Trash2 } from 'lucide-react'
@@ -12,6 +12,8 @@ import { IconButton } from '@skribly/ui/actions'
 import { tr } from '../i18n/current'
 import { api } from '../lib/api'
 import { attempt, useApp } from '../store/app'
+import { leaves, useLayout } from '../store/layout'
+import { norm } from '../lib/session-plan'
 import { Confirm } from './Confirm'
 
 const useRemoval = create<{ project?: Project }>(() => ({}))
@@ -24,6 +26,9 @@ async function removeProject(project: Project): Promise<void> {
   await useApp.getState().refreshProjects()
   const { projectId, setProject } = useApp.getState()
   if (projectId !== before) setProject(projectId)
+  const { tabs, closeTab } = useLayout.getState()
+  const empty = tabs.filter((tab) => tab.workspace === norm(project.path) && !leaves(tab.root).length)
+  for (const tab of empty) closeTab(tab.id)
 }
 
 export function RemoveProjectButton({

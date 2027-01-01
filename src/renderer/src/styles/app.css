@@ -2227,6 +2227,14 @@ kbd {
   text-align: start;
   cursor: pointer;
 }
+.ws-chevron {
+  flex: none;
+}
+.ws-fold:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
 .ws-head .hover-only:focus-within,
 .ag-row:focus-within .hover-only,
 .ag-row:hover .hover-only,

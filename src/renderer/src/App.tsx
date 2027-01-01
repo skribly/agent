@@ -68,6 +68,7 @@ import { NAV } from './nav'
 import { attempt, useApp, type ViewId } from './store/app'
 import { useLayout } from './store/layout'
 import { isPaneVisible, visiblePaneIds } from './lib/visible-panes'
+import { norm } from './lib/session-plan'
 import { nextWaitingSession } from '@shared/next-waiting'
 import { isAway } from '@shared/session-park'
 import { byUrgency } from './components/AgentOverview'
@@ -154,7 +155,11 @@ function ProjectPicker() {
               <div
                 key={p.id}
                 className={`list-item ${p.id === projectId ? 'active' : ''}`}
-                onClick={() => (setProject(p.id), setOpen(false))}
+                onClick={() => {
+                  setProject(p.id)
+                  useLayout.getState().openWorkspace(norm(p.path))
+                  setOpen(false)
+                }}
               >
                 <span className="status-dot" style={{ background: p.color }} />
                 <div className="grow">

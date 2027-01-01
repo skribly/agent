@@ -1,8 +1,10 @@
 /*
  * End-to-end check of taking a project off the list in the built app, from the three places that show projects: the
  * project menu in the title bar, the dashboard and the Agents sidebar. Each press asks first; cancelling keeps the
- * project. Removing the current project switches to another one, and the folders with their files stay on the disk.
- * axe finds nothing in the question. Run: npm run build, then npm run test:e2e -- project-remove
+ * project. Removing the current project switches to another one, its chats move under Other directories, and the
+ * folders with their files stay on the disk. Choosing a project in the sidebar or in the project menu opens its
+ * workspace, and a session is deleted from its row, also after a question. axe finds nothing in the question.
+ * Run: npm run build, then npm run test:e2e -- project-remove
  */
 
 import { AxeBuilder } from '@axe-core/playwright'
@@ -28,6 +30,18 @@ const seed = (dir: string): void => {
     return { id: `p${i}`, name, path: folder, color: '#2563eb', addedAt: '2026-12-01T10:00:00Z', config: {} }
   })
   fs.writeFileSync(path.join(dir, 'projects.json'), JSON.stringify(projects))
+  const chat = (id: string, title: string) => ({
+    id,
+    title,
+    agent: 'claude',
+    cwd: path.join(root, 'tools'),
+    projectId: 'p3',
+    allowEdits: false,
+    busy: false,
+    messages: [{ role: 'user', text: title }],
+    dock: false
+  })
+  fs.writeFileSync(path.join(dir, 'chats.json'), JSON.stringify([chat('c1', 'Old chat'), chat('c2', 'Kept chat')]))
 }
 
 const saved = () =>
@@ -47,6 +61,37 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await launched.close()
   fs.rmSync(root, { recursive: true, force: true })
+})
+
+test('a project can be chosen in the Agents sidebar and in the project menu', async () => {
+  const { page } = launched
+  await goTo(page, 'agents')
+  const group = (name: string) => page.locator('.ws-group').filter({ hasText: name })
+  await group('tools').getByRole('button', { name: 'tools', exact: true }).click()
+  await expect(picker(page).getByRole('button')).toHaveText('tools')
+  await expect(group('tools').locator('.ws-row.active')).toHaveCount(1)
+
+  await picker(page).getByRole('button').click()
+  await picker(page).locator('.list-item').filter({ hasText: 'shop' }).click()
+  await expect(picker(page).getByRole('button')).toHaveText('shop')
+  await expect(group('shop').locator('.ws-row.active')).toHaveCount(1)
+  await expect(group('tools').locator('.ws-row.active')).toHaveCount(0)
+})
+
+test('a session is deleted from its row after a question', async () => {
+  const { page } = launched
+  const row = (title: string) => page.locator('.ag-row').filter({ hasText: title })
+  const press = async () => {
+    await row('Old chat').hover()
+    await row('Old chat').getByRole('button', { name: 'Delete session: Old chat', exact: true }).click()
+  }
+  await press()
+  await answer(page, 'Cancel')
+  await expect(row('Old chat')).toHaveCount(1)
+  await press()
+  await answer(page, 'Delete')
+  await expect(row('Old chat')).toHaveCount(0)
+  await expect(row('Kept chat')).toHaveCount(1)
 })
 
 test('the project menu asks, and the current project gives way to another one', async () => {
@@ -74,11 +119,13 @@ test('the dashboard and the Agents sidebar remove a project, and every folder st
   await expect(page.locator('main').getByText(path.join(root, 'docs'))).toHaveCount(0)
 
   await goTo(page, 'agents')
-  const group = page.locator('.ws-group').filter({ hasText: 'tools' })
+  const group = page.locator('.ws-group').filter({ has: page.getByRole('button', { name: 'tools', exact: true }) })
   await group.locator('.ws-head').hover()
   await group.getByRole('button', removeButton('tools')).click()
   await answer(page, 'Remove from list')
   await expect(group).toHaveCount(0)
+  await expect(page.locator('.ws-group').filter({ hasText: 'shop' })).toHaveCount(0)
+  await expect(page.locator('.ws-group').filter({ hasText: 'Other directories' })).toContainText('Kept chat')
   await expect(picker(page).getByRole('button')).toHaveText('site')
   expect(saved()).toEqual(['site'])
   for (const name of NAMES) expect(fs.readFileSync(path.join(root, name, 'keep.txt'), 'utf8')).toBe(name)

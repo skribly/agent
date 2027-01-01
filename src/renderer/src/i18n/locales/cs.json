@@ -5164,5 +5164,10 @@
   "Notatka sesji": "Poznámka k relaci",
   "Usuń notatkę": "Smazat poznámku",
   "Dlaczego coś zostało zrobione, na co sesja czeka…": "Proč se něco udělalo, na co relace čeká…",
-  "Gotowy": "Připraveno"
+  "Gotowy": "Připraveno",
+  "Obszary projektu {0}": "Pracovní prostory projektu {0}",
+  "Rozmowa zniknie ze Skribly na stałe. Pliki projektu zostają. Aby tylko schować rozmowę, przenieś ją do archiwum.": "Konverzace ze Skribly natrvalo zmizí. Soubory projektu zůstanou. Chcete-li ji jen skrýt, přesuňte ji do archivu.",
+  "Terminal zostanie zamknięty, a działający w nim program zatrzymany. Pliki projektu zostają.": "Terminál se zavře a program, který v něm běží, se zastaví. Soubory projektu zůstanou.",
+  "Usunąć sesję „{0}”?": "Smazat relaci „{0}“?",
+  "Usuń sesję: {0}": "Smazat relaci: {0}"
 }
