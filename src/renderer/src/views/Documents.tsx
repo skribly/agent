@@ -41,6 +41,7 @@ import {
 import type { Project } from '@shared/types'
 import { AgentHandoff } from '../components/AgentHandoff'
 import { useCode } from '../components/code/store'
+import { SideResizer, usePaneWidth } from '../components/SideResizer'
 import { Empty, Spinner } from '../components/ui'
 import { api } from '../lib/api'
 import { DocMarkdown, type DocContext } from '../lib/doc-render'
@@ -322,6 +323,7 @@ function DocsBody({ project }: { project: Project }) {
   const projectId = project.id
   const [index, setIndex] = useState<Load<DocsIndex>>({ status: 'loading' })
   const [picked, setPicked] = useState<Selection>()
+  const sidePane = usePaneWidth('skribly.documents.side', 280, 200, 600)
   const [doc, setDoc] = useState<{ path: string; load: Load<DocFile> }>()
   const [open, setOpen] = useState<Set<string>>(() => new Set(['.docs', 'docs']))
   const [query, setQuery] = useState('')
@@ -507,7 +509,7 @@ function DocsBody({ project }: { project: Project }) {
 
   return (
     <div className="view flush docs-view">
-      <div className="split docs-split">
+      <div className="split docs-split" style={{ '--pane-width': `${sidePane.width}px` } as React.CSSProperties}>
         <aside className="pane side docs-side" aria-label="Dokumentacja projektu">
           <div className="docs-side-head">
             <h1 className="docs-h1">Dokumenty</h1>
@@ -673,6 +675,7 @@ function DocsBody({ project }: { project: Project }) {
             </>
           )}
         </section>
+        <SideResizer pane={sidePane} />
       </div>
       {handoff && (
         <AgentHandoff

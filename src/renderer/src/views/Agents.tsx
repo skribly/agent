@@ -34,6 +34,7 @@ import {
   Minimize2,
   PanelLeftClose,
   PanelLeftOpen,
+  Pencil,
   Plus,
   RefreshCw,
   Rows2,
@@ -70,6 +71,8 @@ import { SessionLabelBadge, SessionLabelFilter, SessionLabelMenu } from '../comp
 import { canMarkUnread, isUnread, releaseUnread, setUnread } from '../lib/unread'
 import { activeLabel, isAway, isSettled, sortByParkThen } from '@shared/session-park'
 import { byHand } from '@shared/session-order'
+import { NameInput } from '../components/NameInput'
+import { SideResizer, usePaneWidth } from '../components/SideResizer'
 import { OrderItems, useSessionOrder } from '../components/SessionOrder'
 import { ApprovalBar } from '../components/ApprovalBar'
 import { SessionWarningBar, SessionWarningMark } from '../components/SessionWarnings'
@@ -825,7 +828,6 @@ function TermPane({
   const machines = useApp((s) => s.settings?.machines)
   const [renaming, setRenaming] = useState(false)
   const [showChanges, setShowChanges] = useState(false)
-  const [title, setTitle] = useState(t.title)
   const focused = tab.focused === t.id
   const kind = kindOf(t)
 
@@ -849,22 +851,16 @@ function TermPane({
         </Checkbox>
         <AgentAvatar id={kind} />
         {renaming ? (
-          <RefInput
-            style={{ height: 24, width: 200 }}
-            value={title}
-            ref={focusOnMount}
-            onChange={(e) => setTitle(e.target.value)}
-            onBlur={() => setRenaming(false)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter')
-                void attempt(async () => (await api.termRename(t.id, title.trim() || t.title), setRenaming(false)))
-              if (e.key === 'Escape') setRenaming(false)
-            }}
+          <NameInput
+            value={t.title}
+            label="Nazwa sesji"
+            onSave={(name) => void attempt(() => api.termRename(t.id, name))}
+            onClose={() => setRenaming(false)}
           />
         ) : (
           <span
             className="title ellipsis"
-            onDoubleClick={() => (setTitle(t.title), setRenaming(true))}
+            onDoubleClick={() => setRenaming(true)}
             title="Kliknij dwukrotnie, żeby zmienić nazwę"
           >
             {t.title}
@@ -1446,6 +1442,7 @@ export default function Agents() {
       ...terminals.map((t) => ({
         id: t.id,
         label: t.name ? `@${t.name}` : t.title,
+        title: t.title,
         kind: kindOf(t),
         status: t.status,
         ws: of(t.cwd)
@@ -1455,6 +1452,7 @@ export default function Agents() {
         .map((c) => ({
           id: c.id,
           label: c.title,
+          title: c.title,
           kind: c.agent as SessionKind,
           status: (c.busy ? 'working' : 'idle') as TerminalStatus,
           ws: of(c.cwd)
@@ -1465,6 +1463,8 @@ export default function Agents() {
     byHand(parks)
   )
   const [chosenLabel, setLabelFilter] = useState('')
+  const [renaming, setRenaming] = useState<string>()
+  const sidePane = usePaneWidth('skribly.agents.side', 264, 240, 560)
   const labelFilter = activeLabel(parks, chosenLabel)
   const shownRows = labelFilter ? rows.filter((row) => parks[row.id]?.label === labelFilter) : rows
   const order = useSessionOrder(rows, shownRows, now, () => setPeek(undefined))
@@ -1504,16 +1504,38 @@ export default function Agents() {
       onMouseLeave={() => setPeek(undefined)}
     >
       <AgentAvatar id={i.kind} size={16} />
-      <span className="grow ellipsis" title={place}>
-        {i.label}
-      </span>
+      {renaming === i.id ? (
+        <span className="grow">
+          <NameInput
+            value={i.title}
+            label="Nazwa sesji"
+            onSave={(name) =>
+              termById.has(i.id)
+                ? void attempt(() => api.termRename(i.id, name))
+                : useChats.getState().patch(i.id, { title: name, titled: true })
+            }
+            onClose={() => setRenaming(undefined)}
+          />
+        </span>
+      ) : (
+        <span className="grow ellipsis" title={place} onDoubleClick={() => (setPeek(undefined), setRenaming(i.id))}>
+          {i.label}
+        </span>
+      )}
       <SessionLabelBadge id={i.id} />
       <SessionNoteMark id={i.id} />
       <SessionWarningMark id={i.id} />
       <SnoozeBadge id={i.id} />
       <SessionLabelMenu id={i.id} onMove={() => setPeek(undefined)} />
       <SessionGroupMenu id={i.id} onMove={() => setPeek(undefined)}>
-        {(close) => <OrderItems id={i.id} order={order} close={close} />}
+        {(close) => (
+          <>
+            <button type="button" className="tb-item" onClick={() => (close(), setTimeout(() => setRenaming(i.id)))}>
+              <Pencil size={13} /> Zmień nazwę
+            </button>
+            <OrderItems id={i.id} order={order} close={close} />
+          </>
+        )}
       </SessionGroupMenu>
       <SessionParkControls id={i.id} />
       <span className={`state s-${i.status}`}>
@@ -1567,7 +1589,12 @@ export default function Agents() {
 
   return (
     <div className="view flush">
-      <div className="split" style={{ gridTemplateColumns: side ? '264px 1fr' : '1fr' }}>
+      <div
+        className={`split ${side ? 'list-split' : ''}`}
+        style={
+          side ? ({ '--pane-width': `${sidePane.width}px` } as React.CSSProperties) : { gridTemplateColumns: '1fr' }
+        }
+      >
         {side && (
           <div className="pane side ws-side">
             <div className="pane-head">
@@ -1674,13 +1701,20 @@ export default function Agents() {
                     className={`tab ${t.id === tab?.id ? 'active' : ''}`}
                     role="presentation"
                     onClick={() => openTab(t)}
-                    onDoubleClick={() => {
-                      const v = window.prompt('Nazwa karty', t.title)
-                      if (v?.trim()) layout.renameTab(t.id, v.trim())
-                    }}
+                    onDoubleClick={() => setRenaming(t.id)}
                   >
                     {state && <span className={`status-dot ${state}`} />}
-                    <span className="tiny muted">{i + 1}</span> {t.title}
+                    <span className="tiny muted">{i + 1}</span>{' '}
+                    {renaming === t.id ? (
+                      <NameInput
+                        value={t.title}
+                        label="Nazwa karty"
+                        onSave={(name) => layout.renameTab(t.id, name)}
+                        onClose={() => setRenaming(undefined)}
+                      />
+                    ) : (
+                      <span title="Kliknij dwukrotnie, żeby zmienić nazwę">{t.title}</span>
+                    )}
                     <span className="tiny muted">{leaves(t.root).length || ''}</span>
                     <button
                       className="x"
@@ -1835,6 +1869,7 @@ export default function Agents() {
             </Empty>
           )}
         </div>
+        {side && <SideResizer pane={sidePane} />}
       </div>
       {creating && (
         <NewSession

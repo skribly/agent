@@ -41,6 +41,7 @@ import { QuickOpen } from '../components/code/QuickOpen'
 import { SearchPanel } from '../components/code/SearchPanel'
 import { useNotes } from '../components/code/notes'
 import { diffTabId, useCode } from '../components/code/store'
+import { SideResizer, usePaneWidth } from '../components/SideResizer'
 import { Empty } from '../components/ui'
 import { Segmented } from '@skribly/ui/navigation'
 import { api, isDemo, isMac } from '../lib/api'
@@ -104,18 +105,7 @@ export default function Code() {
     return () => clearInterval(timer)
   }, [refresh])
 
-  const [sideWidth, setSideWidth] = useState(() => {
-    try {
-      return Math.min(720, Math.max(240, Number(localStorage.getItem('skribly.code.side')) || 340))
-    } catch {
-      return 340
-    }
-  })
-  useEffect(() => {
-    try {
-      localStorage.setItem('skribly.code.side', String(sideWidth))
-    } catch {}
-  }, [sideWidth])
+  const sidePane = usePaneWidth('skribly.code.side', 340, 240, 720)
   const files = useMemo(() => flattenTree(tree), [tree])
   const activeTab = tabs.find((t) => t.id === active)
 
@@ -287,32 +277,10 @@ export default function Code() {
       return n
     })
 
-  const startResize = (e: React.MouseEvent) => {
-    e.preventDefault()
-    const startX = e.clientX
-    const start = sideWidth
-    const move = (ev: MouseEvent) => setSideWidth(Math.min(720, Math.max(240, start + ev.clientX - startX)))
-    const up = () => {
-      window.removeEventListener('mousemove', move)
-      window.removeEventListener('mouseup', up)
-      document.body.classList.remove('resizing')
-    }
-    document.body.classList.add('resizing')
-    window.addEventListener('mousemove', move)
-    window.addEventListener('mouseup', up)
-  }
-
   return (
     <div className="view flush">
-      <div className="split code-split" style={{ '--code-side': `${sideWidth}px` } as React.CSSProperties}>
+      <div className="split code-split" style={{ '--pane-width': `${sidePane.width}px` } as React.CSSProperties}>
         <div className="pane side" style={{ display: 'flex', flexDirection: 'column', position: 'relative' }}>
-          <div
-            className="side-resizer"
-            role="presentation"
-            title="Przeciągnij, żeby zmienić szerokość (dwuklik przywraca)"
-            onMouseDown={startResize}
-            onDoubleClick={() => setSideWidth(320)}
-          />
           <div className="pane-head" style={{ gap: 6, padding: '8px 10px' }}>
             <Segmented<Side>
               label="Panel boczny"
@@ -511,6 +479,7 @@ export default function Code() {
           </div>
           {panelOpen && <BottomPanel project={project} />}
         </div>
+        <SideResizer pane={sidePane} />
       </div>
       {quick && (
         <QuickOpen
