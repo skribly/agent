@@ -196,7 +196,7 @@ Every network call of the app goes through one small module, `src/main/services/
 ### Agent sign-in check (`agent-login`)
 
 - **To:** the server of the agent's maker, if its CLI asks it
-- **What:** Asks the agent's CLI whether you are signed in: claude auth status, codex login status or cursor-agent status. The app does not see the token and makes no network call itself.
+- **What:** Asks the agent's CLI whether you are signed in: claude auth status, codex login status, cursor-agent status or agy login --status. The app does not see the token and makes no network call itself.
 - **When:** Once, after an agent is installed from the app.
 - **Why:** To open the sign-in right after the install, but only when it is needed.
 - **Carries a token:** no
@@ -464,6 +464,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **When:** Only when you run a plugin's tests or agree to run its code during a build.
 - **Why:** So the plugin's code cannot see your home folder and leaves no files outside its own folder.
 - **Code:** `resources/hooks/plugin-sandbox.mjs`, `src/main/services/plugin-git.ts`
+
+### Empty folder for short texts (`text-only-run`)
+
+- **Where:** a new system temporary folder (skribly-text-…)
+- **Access:** read and write
+- **What:** When Antigravity writes a short text for you, such as a commit message, it runs in a new empty folder, which is removed right after the answer.
+- **When:** When you ask Antigravity for a commit message, a pull request description, a tour of the changes or a suggestion for the next message.
+- **Why:** So that Antigravity cannot change project files while it does this, because it has no mode that only answers.
+- **Code:** `src/main/services/headless.ts`
 
 ### Pane start folder (`pane-start`)
 

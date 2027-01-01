@@ -21,8 +21,10 @@ if (args[0] === '-p') {
   fs.appendFileSync(${JSON.stringify(calls)}, JSON.stringify(args) + '\\n')
   const readToolCall = { args: { path: 'C:/work/' + 'folder/'.repeat(40) } }
   console.log(JSON.stringify({ type: 'tool_call', subtype: 'started', tool_call: { readToolCall } }))
-  console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'It works.' }] } }))
-  console.log(JSON.stringify({ type: 'result', session_id: 'talk-1' }))
+  setTimeout(() => {
+    console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'It works.' }] } }))
+    console.log(JSON.stringify({ type: 'result', session_id: 'talk-1' }))
+  }, 300)
 } else console.log('2026.11.30')
 `
 
@@ -106,7 +108,7 @@ test('a message with several lines reaches Cursor and makes no second chat', asy
     expect(await settled()).toEqual(['chat-cursor'])
     await composer.fill(PROMPT)
     await composer.press('Enter')
-    await expect(dock.locator('.bubble.agent')).toContainText('It works.')
+    await expect(dock.locator('.bubble.agent').last()).toContainText('It works.')
     expect(await settled()).toEqual([])
     const wider = await dock.locator('.chat').evaluate((el) => el.scrollWidth - el.clientWidth)
     expect(wider).toBe(0)

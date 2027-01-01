@@ -121,7 +121,7 @@ export function filterRows(rows: WorktreeRow[], filter: WorktreeFilter, query: s
   const q = query.trim().toLowerCase()
   return rows.filter((r) => {
     if (filter === 'dirty' && !(r.changes === null || r.changes > 0)) return false
-    if (filter === 'merged' && !r.merged) return false
+    if (filter === 'merged' && !(r.merged && !r.changes)) return false
     if (filter === 'idle' && r.panes.length) return false
     if (!q) return true
     return [r.path, r.branch, r.projectName, r.commit?.subject || '', ...r.panes.map((p) => p.title)].some((s) =>

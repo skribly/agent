@@ -201,7 +201,7 @@ import { removeTaskDraft, saveTaskDraft, taskDrafts } from './services/task-draf
 import { dismissRecentWork, recentWork, rememberWhere, restoreRecentWork } from './services/recent-work'
 import { setTaskLabels, taskLabels } from './services/task-labels'
 import { opencodeProvider } from './services/opencode-provider'
-import { terminalChanges, terminalDiff } from './services/pane-changes'
+import { folderChanges, terminalChanges, terminalDiff } from './services/pane-changes'
 import { syncMergedTasks } from './services/task-merged'
 import { taskLifecycle } from './services/task-lifecycle'
 import {
@@ -328,7 +328,7 @@ import {
 import { normalizeGuardSettings, type AgentGuardDraft } from '@shared/agent-guard'
 import { guardDraftAllowed } from '@shared/settings-experimental'
 import os from 'node:os'
-import { installPlan, installTool } from './services/install'
+import { currentPlan, installTool } from './services/install'
 import { acpRegistryList } from './services/acp/registry'
 import {
   listVcsAccounts,
@@ -790,6 +790,7 @@ const handlers: Api = {
     return repoState(projectId)
   },
   termChanges: async (id) => terminalChanges(id),
+  folderChanges: async (cwd) => folderChanges(cwd),
   termDiff: async (id, file) => terminalDiff(String(id), String(file)),
   gitDiff: async (projectId, file, staged) => git.diff(cwdOf(projectId), file, staged),
   gitCommitFiles: async (projectId, hash) => commitFiles(cwdOf(projectId), hash),
@@ -1190,7 +1191,7 @@ const handlers: Api = {
   dockerAlerts: async () => docker.dockerAlerts(),
   dockerAlertsClear: async () => docker.dockerAlertsClear(),
 
-  installPlan: async (id) => installPlan(id),
+  installPlan: async (id) => currentPlan(id),
   installTool: async (id, confirmed) => installTool(id, typeof confirmed === 'string' ? confirmed : undefined),
 
   vcsAccounts: async () => listVcsAccounts(),

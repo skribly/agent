@@ -8090,6 +8090,11 @@ export const mockApi: Api = {
       (repo?.status.files || []).map((f, i) => `${12 - i}\t${i}\t${f.path}`).join('\n')
     )
   },
+  async folderChanges(cwd) {
+    await tick()
+    const repo = repoOf((projects.find((p) => p.path === cwd) ?? projects[0]).id)
+    return paneChanges(repo.status.branch, repo.status.files, '')
+  },
   async termDiff(id, changed) {
     const { projectId } = getSim(id).info
     if (!projectId) throw new Error('Tego pliku nie ma już wśród zmian.')
@@ -10193,7 +10198,7 @@ function mockInstallPlan(id: string): InstallPlan {
     'login:cursor': 'cursor-agent login',
     'login:gemini': 'gemini',
     'login:grok': 'grok login',
-    'login:antigravity': 'agy',
+    'login:antigravity': 'agy login',
     'login:gh': 'gh auth login --web',
     'login:glab': 'glab auth login'
   }
@@ -10203,7 +10208,7 @@ function mockInstallPlan(id: string): InstallPlan {
       name: `Logowanie: ${AGENTS.find((a) => a.id === id.slice(6))?.name ?? id.slice(6)}`,
       command: login[id],
       interactive: true,
-      ...(id === 'login:gemini' || id === 'login:antigravity' ? { stays: true } : {})
+      ...(id === 'login:gemini' ? { stays: true } : {})
     }
   const agent = AGENTS.find((a) => a.id === id)
   if (agent)

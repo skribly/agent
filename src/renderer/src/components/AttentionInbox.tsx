@@ -8,7 +8,8 @@
  * Rows join the entries with their live sessions and leave out those that are gone or hidden. The waited times are
  * refreshed by a timer that runs only while the window is visible. The live region speaks when the count changes,
  * never on the first load and never with a sound. Sessions that were left for days stand below in a list of their own
- * (LeftSessions.tsx); a question that was seen and left moves there. The arrows go through both lists.
+ * (LeftSessions.tsx); a question that was seen and left moves there. The arrows go through both lists. Chats whose answer
+ * nobody has read have a list of their own, because a chat has no terminal to be marked.
  */
 import { Inbox } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -20,6 +21,7 @@ import { api, on } from '../lib/api'
 import { tr } from '../i18n/current'
 import { ago, dateTime as fullStamp } from '../lib/format'
 import { attempt, useApp } from '../store/app'
+import { isUnseen, useChats } from '../store/chats'
 import { LeftSessions, useLeftSessions } from './LeftSessions'
 import { AgentAvatar, Empty } from './ui'
 import { Button } from '@skribly/ui/actions'
@@ -140,7 +142,9 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
     }
   }, [])
   const waiting = useMemo(() => waitingTasks(local, changes), [local, changes])
-  const unseen = rows.filter((r) => !r.entry.seen).length
+  const chats = useChats((s) => s.chats)
+  const answers = chats.filter(isUnseen)
+  const unseen = rows.filter((r) => !r.entry.seen).length + answers.length
   const seenable = rows.filter((r) => r.entry.reason !== 'blocked')
 
   const lists = () => [list.current, leftList.current]
@@ -249,12 +253,42 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
             )
           })}
         </ul>
-      ) : waiting.length || left.length ? null : (
+      ) : waiting.length || left.length || answers.length ? null : (
         <Empty
           icon={<Inbox />}
           title="Nikt na Ciebie nie czeka"
           text="Gdy agent poprosi o zgodę, zakończy się błędem albo skończy pracę, pojawi się tutaj."
         />
+      )}
+      {answers.length > 0 && (
+        <>
+          <h3 className="inbox-sub">Czaty z nową odpowiedzią ({answers.length})</h3>
+          <ul className="inbox-list" aria-label="Czaty z nową odpowiedzią">
+            {answers.map((c) => (
+              <li key={c.id} className="inbox-item r-done">
+                <button type="button" className="inbox-open" onClick={() => onOpen(c.id)}>
+                  <AgentAvatar id={c.agent} size={20} />
+                  <span className="inbox-main">
+                    <span className="inbox-top">
+                      <strong className="ellipsis" translate="no">
+                        {c.title}
+                      </strong>
+                      <span className="state s-done">
+                        <span className="status-dot done" /> {REASON_LABEL.done}
+                      </span>
+                      <span className="tiny muted ellipsis" translate="no">
+                        {c.cwd.split(/[\\/]/).findLast(Boolean) || ''}
+                      </span>
+                    </span>
+                    <span className="inbox-line" translate="no">
+                      {c.messages.findLast((m) => m.text.trim())?.text.slice(0, 160) || '…'}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <LeftSessions
         left={left}

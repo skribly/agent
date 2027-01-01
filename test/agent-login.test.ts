@@ -1,6 +1,7 @@
 /*
  * Tests of the sign-in of the agents: every agent with a sign-in is a built-in one, a status command or a file tells
- * whether the person is signed in, an agent that cannot be asked counts as not signed in, and the install command of
+ * whether the person is signed in, an agent that cannot be asked counts as not signed in, an older
+ * Antigravity CLI keeps its own screen, and the install command of
  * Windows differs from the one of macOS and Linux where the maker has two.
  */
 import fs from 'node:fs'
@@ -18,7 +19,7 @@ vi.mock('../src/main/env', async (original) => ({
   run: async () => h.result
 }))
 
-const { AGENT_LOGIN, signedIn } = await import('../src/main/services/agent-login')
+const { AGENT_LOGIN, olderLogin, signedIn } = await import('../src/main/services/agent-login')
 const { AGENTS, installCommandOf } = await import('../src/main/services/agents')
 
 const answer = (code: number, stdout = '') => {
@@ -28,12 +29,14 @@ const answer = (code: number, stdout = '') => {
 describe('signedIn', () => {
   afterEach(() => vi.unstubAllEnvs())
 
-  it('asks Claude Code and Codex by the exit code', async () => {
+  it('asks Claude Code, Codex and Antigravity by the exit code', async () => {
     answer(0)
     expect(await signedIn('claude')).toBe(true)
     expect(await signedIn('codex')).toBe(true)
+    expect(await signedIn('antigravity')).toBe(true)
     answer(1)
     expect(await signedIn('claude')).toBe(false)
+    expect(await signedIn('antigravity')).toBe(false)
   })
 
   it('reads the answer of Cursor, which ends with 0 either way', async () => {
@@ -53,7 +56,20 @@ describe('signedIn', () => {
   })
 
   it('opens the sign-in when it cannot be known', async () => {
-    expect(await signedIn('antigravity')).toBe(false)
+    expect(await signedIn('opencode')).toBe(false)
+  })
+})
+
+describe('olderLogin', () => {
+  it('gives the screen of Antigravity CLI from before its sign-in command', async () => {
+    answer(0, '1.5.27')
+    expect(await olderLogin('antigravity')).toBe('agy')
+    answer(0, 'agy 1.5.28')
+    expect(await olderLogin('antigravity')).toBeUndefined()
+    answer(1)
+    expect(await olderLogin('antigravity')).toBeUndefined()
+    answer(0, '0.1.0')
+    expect(await olderLogin('claude')).toBeUndefined()
   })
 })
 

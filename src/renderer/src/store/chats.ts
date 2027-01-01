@@ -25,7 +25,8 @@
  * thread sees only what the person brings from it. With a short-text model set in the settings, a chat gets a title
  * once, after its first answer (src/shared/short-text.ts). The names of the secrets attached to a chat are saved with it,
  * never a value (src/shared/chat-secrets.ts); every message tells the agent which ones it can use. An archived chat keeps
- * its messages and takes no new one, from any part of the app, until it is restored (src/shared/session-archive.ts).
+ * its messages and takes no new one, from any part of the app, until it is restored (src/shared/session-archive.ts). An
+ * answer that ended in a pane nobody looks at is marked unseen, so the chat is shown as done until its pane is opened.
  */
 
 import { parseSide, sideContext, sideNote, sidePrompt, sideTitle, type SideOf } from '@shared/side-chat'
@@ -105,7 +106,13 @@ export interface Chat {
   titled?: boolean
   secrets?: string[]
   archived?: ArchiveMark
+  unseen?: boolean
 }
+
+export const chatStatus = (chat: Pick<Chat, 'busy' | 'unseen'>): 'working' | 'done' | 'idle' =>
+  chat.busy ? 'working' : chat.unseen ? 'done' : 'idle'
+
+export const isUnseen = (chat: Chat): boolean => !chat.archived && chatStatus(chat) === 'done'
 
 export interface ChatStats {
   model?: string
@@ -595,6 +602,8 @@ useChats.subscribe((state, previous) => {
   saveTimer = setTimeout(() => void api.chatsSet(chatsToSave(useChats.getState().chats)).catch(() => undefined), 800)
 })
 
+export const markChatSeen = (id: string): void => update(id, (c) => ({ ...c, unseen: false }))
+
 function update(id: string, fn: (c: Chat) => Chat) {
   useChats.setState({ chats: useChats.getState().chats.map((c) => (c.id === id ? fn(c) : c)) })
 }
@@ -654,6 +663,7 @@ on('chat:event', ({ chatId, event }) => {
       return {
         ...c,
         busy: false,
+        unseen: !c.dock && !queued,
         queue,
         sessionId: event.sessionId || c.sessionId,
         stats,

@@ -57,7 +57,7 @@ describe('availability and flags', () => {
   })
 
   it('asks Antigravity for a short text without the plan mode, which answers with a plan and no text', () => {
-    expect(agentSpec('antigravity').headlessArgs('hi', false)).toEqual(['-p', 'hi'])
+    expect(agentSpec('antigravity').headlessArgs('hi', false)).toEqual(['-p', 'hi', '--output-format', 'stream-json'])
   })
 
   it.each([

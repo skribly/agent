@@ -2260,14 +2260,14 @@ body.resizing .tools-divider {
 .start-fields .choice {
   width: 100%;
 }
-.start-mode > div > button {
-  flex: 1;
+.start-mode > div > * {
+  flex: 1 1 auto;
+  white-space: nowrap;
 }
 .start-extra {
   display: flex;
   flex-direction: column;
   align-self: stretch;
-  grid-row: span 2;
 }
 .start-offer {
   margin-top: auto;
@@ -2275,7 +2275,6 @@ body.resizing .tools-divider {
 }
 .start-several {
   min-height: 26px;
-  grid-column: span 2;
 }
 .start-install {
   min-height: 105px;
@@ -2300,15 +2299,25 @@ body.resizing .tools-divider {
 .several-models {
   gap: 8px;
 }
+.several-agent > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.several-agent > summary::before {
+  content: '▸' / '';
+  color: var(--muted);
+}
+.several-agent[open] > summary::before {
+  content: '▾' / '';
+}
 .several-models fieldset {
   border: 0;
   padding: 0;
   margin: 0;
   min-width: 0;
-}
-.several-models legend {
-  font-weight: 600;
-  padding: 0;
 }
 .several-models-list {
   display: grid;
@@ -2318,19 +2327,9 @@ body.resizing .tools-divider {
   overflow: auto;
   margin: 6px 0;
 }
-.several-models-chosen,
 .session-starts {
   list-style: none;
   margin: 0;
-}
-.several-models-chosen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0;
-}
-.several-models-chosen li {
-  max-width: 100%;
 }
 .session-starts li {
   gap: 8px;
@@ -5259,6 +5258,13 @@ html.sk-a11y-font body {
   flex: 1;
   min-height: 0;
   min-width: 0;
+}
+.chat-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
 }
 .pane-body > .term-host {
   min-width: 0;
