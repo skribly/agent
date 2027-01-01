@@ -16,7 +16,7 @@ export function forkMessages(messages: ForkMessage[], index: number): ForkMessag
 
 export function forkTitle(title: string): string {
   const trimmed = title.trimEnd()
-  const suffix = '(rozwidlenie)'
+  const suffix = '(kopia)'
   const start = trimmed.length - suffix.length
   let rest = title
   if (start > 0 && trimmed.slice(start).toLowerCase() === suffix) {
@@ -24,5 +24,5 @@ export function forkTitle(title: string): string {
     if (before.length < start) rest = before
   }
   const base = rest.trim() || title.trim()
-  return base ? `${base} (rozwidlenie)` : 'Rozwidlenie'
+  return base ? `${base} (kopia)` : 'Kopia'
 }

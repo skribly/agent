@@ -21,6 +21,7 @@ import {
 import { emit } from '../bus'
 import { startChild } from '../children'
 import { run, which } from '../env'
+import { removeTree } from './agent-fork'
 import { getSecret, hasSecret, readJson, setSecret, writeJson } from '../store'
 import { addProject } from './projects'
 import { guard } from './network'
@@ -776,7 +777,7 @@ export async function vcsCloneUrl(opts: { url: string; parentDir: string; branch
   const cancelled = activeClone?.cancelled
   activeClone = undefined
   if (cancelled) {
-    fs.rmSync(target, { recursive: true, force: true })
+    removeTree(target)
     throw new Error('Przerwano klonowanie.')
   }
   if (result.code !== 0) {

@@ -32,7 +32,7 @@
 import { parseSide, sideContext, sideNote, sidePrompt, sideTitle, type SideOf } from '@shared/side-chat'
 import { wantsTitle } from '@shared/short-text'
 import { create } from 'zustand'
-import { allowsEdits, resolvePermissionMode, type PermissionMode } from '@shared/permission-mode'
+import { allowsEdits, resolvePermissionMode, startingMode, type PermissionMode } from '@shared/permission-mode'
 import type { AgentId } from '@shared/types'
 import { agentLabel, handoffPrompt, hasTranscript } from '@shared/session-handoff'
 import { todosFromTool, type AgentTodo } from '@shared/agent-todos'
@@ -207,7 +207,7 @@ export const useChats = create<ChatState>((set, get) => ({
   },
   open: (c) => {
     const id = newChatId(get().chats)
-    const permissionMode = resolvePermissionMode(c)
+    const permissionMode = c.permissionMode ?? (c.allowEdits ? startingMode(c.agent) : 'supervised')
     set({
       chats: [
         ...get().chats,
