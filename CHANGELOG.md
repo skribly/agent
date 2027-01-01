@@ -143,6 +143,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Reopening a closed commit diff.** Ctrl/⌘+Shift+T in the Code view brings a closed commit diff back as the diff of that commit and file. It opened the review of changes instead.
 - **Command palette in other languages.** The palette is searched by the text it shows, so in the English interface **Hide private data while the screen is shared** is found by its English words. Before, only the Polish source text was searched.
 - **Select text in the agent panel.** The text of a chat in the agent panel can be selected with the mouse and copied, as in the Agents view.
+- **Files of a repository inside a project.** A folder that is a Git repository of its own showed one entry with no name, and opening it said that the file is gone. The file tree, quick open and the search list its real files now, and its row in the changes has a name and leads to the folder.
 
 ## [1.3.1] - 2027-01-01
 
