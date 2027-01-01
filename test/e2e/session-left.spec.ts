@@ -177,8 +177,8 @@ test('the setting changes the number of days and never ends the reminder', async
   await expect(inbox(page)).not.toContainText('1')
   const choose = async (option: string): Promise<void> => {
     await goTo(page, 'settings')
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent('skribly:settings-section', { detail: 'control' })))
-    await page.getByLabel('Remind about sessions you left').click()
+    await page.getByRole('button', { name: /^Sessions & control/ }).click()
+    await page.getByRole('button', { name: /Remind about sessions you left/ }).click()
     await page.getByRole('option', { name: option, exact: true }).click()
     await goTo(page, 'agents')
   }
