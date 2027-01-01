@@ -6,7 +6,14 @@ import path from 'node:path'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HeadlessOptions, HeadlessResult } from '../src/main/services/headless'
 import { addedFile } from '../src/shared/review'
-import { diffText, MAX_REMARKS, parseRemarks, pickReviewer, remarksMessage } from '../src/shared/second-review'
+import {
+  diffText,
+  MAX_REMARKS,
+  parseRemarks,
+  pickReviewer,
+  remarksMessage,
+  reviewTask
+} from '../src/shared/second-review'
 
 const runHeadless = vi.hoisted(() => vi.fn<(opts: HeadlessOptions) => Promise<HeadlessResult>>())
 vi.mock('../src/main/services/headless', () => ({ runHeadless }))
@@ -29,6 +36,26 @@ describe('diffText', () => {
   })
 })
 
+describe('the size of the question', () => {
+  it('measures the diff in bytes', () => {
+    const { text, cut } = diffText([addedFile('uk.json', 'ї'.repeat(900))], 1000)
+    expect(cut).toBe(true)
+    expect(new TextEncoder().encode(text).length).toBeLessThan(1100)
+  })
+  it('says that the end of a long file is missing', () => {
+    const { text, cut } = diffText([addedFile('long.ts', 'x\n'.repeat(3500))])
+    expect(cut).toBe(true)
+    expect(text).toContain('the rest of this file is cut')
+  })
+  it('keeps the goal and the newest messages and hides keys', () => {
+    const key = `ghp_${'a1B2'.repeat(9)}`
+    const task = reviewTask(`goal ${key}`, ['old '.repeat(50), 'newer', 'newest'], 120)
+    expect(task).toMatch(/^goal /)
+    expect(task).toMatch(/newer\n\nnewest$/)
+    expect(task).not.toContain(key)
+  })
+})
+
 describe('parseRemarks', () => {
   it('reads the array inside prose and a code block', () => {
     const text =
@@ -45,7 +72,14 @@ describe('parseRemarks', () => {
   })
   it('tells no faults from no answer', () => {
     expect(parseRemarks('[]')).toEqual([])
+    expect(parseRemarks('No faults.\n```json\n[]\n```')).toEqual([])
     expect(parseRemarks('All good!')).toBeUndefined()
+    expect(parseRemarks('The loop never fills items[]')).toBeUndefined()
+  })
+  it('reads the list when prose with brackets follows it', () => {
+    expect(parseRemarks('[{"title":"T","fails":"a ] in text"}]\nSee also [2].')).toEqual([
+      { title: 'T', fails: 'a ] in text' }
+    ])
   })
   it('writes the message for the author', () => {
     expect(remarksMessage('Fix:', [{ title: 'T', fails: 'F', file: 'a.ts', line: 2 }])).toBe(
@@ -112,12 +146,17 @@ describe('secondReview', () => {
     await expect(secondReview(input())).resolves.toMatchObject({ touched: ['new.ts'] })
   })
 
-  it('says what the agent said when it fails, such as a used up limit', async () => {
+  it('says what the agent said when it fails, and still names the files it touched', async () => {
     runHeadless.mockImplementation(async (opts) => {
+      fs.writeFileSync(path.join(repo, 'new.ts'), 'edited again\n')
       opts.onEvent?.({ t: 'error', message: 'You have hit your usage limit' })
       return { text: '', code: 1 }
     })
-    await expect(secondReview(input())).rejects.toThrow('usage limit')
+    await expect(secondReview(input())).resolves.toMatchObject({
+      fault: 'You have hit your usage limit',
+      touched: ['new.ts'],
+      remarks: []
+    })
   })
 
   it('runs once per chat and can be stopped', async () => {
@@ -128,6 +167,6 @@ describe('secondReview', () => {
     await expect(secondReview(input())).rejects.toThrow('już trwa')
     await vi.waitFor(() => expect(runHeadless).toHaveBeenCalled())
     stopSecondReview('c1')
-    await expect(first).rejects.toThrow('przerwana')
+    await expect(first).resolves.toMatchObject({ fault: 'Recenzja przerwana.' })
   })
 })

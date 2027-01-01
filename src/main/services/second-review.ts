@@ -4,7 +4,8 @@
  * right to edit, and returns its remarks. One review per chat runs at a time and can be stopped. The question goes to the
  * agent as an argument and a whole Windows command line holds 32,767 characters, so the diff is cut shorter there; the
  * agent reads the rest in the folder. Not every agent has a read-only mode, so the folder is compared before and after,
- * and the files that changed meanwhile are named.
+ * and the files that changed meanwhile are named, also when the review fails or is stopped: a fault of the agent is part of
+ * the result then.
  */
 import { diffText, MAX_REVIEW_DIFF, parseRemarks, reviewQuestion, type SecondReview } from '@shared/second-review'
 import type { AgentId } from '@shared/types'
@@ -45,15 +46,16 @@ export async function secondReview(input: SecondReviewInput): Promise<SecondRevi
         if (event.t === 'error') fault = event.message
       }
     })
-    if (stop.signal.aborted) throw new Error('Recenzja przerwana.')
-    const remarks = parseRemarks(result.text)
-    if (!remarks && fault && !result.text.trim()) throw new Error(fault)
-    if (!remarks) throw new Error('Agent nie zwrócił listy uwag. Spróbuj jeszcze raz albo wybierz innego.')
     const touched = before ? (await reviewTurnFiles(input.cwd, before)).map((f) => f.path) : []
+    const remarks = stop.signal.aborted ? undefined : parseRemarks(result.text)
+    const reason = stop.signal.aborted
+      ? 'Recenzja przerwana.'
+      : (!result.text.trim() && fault) || 'Agent nie zwrócił listy uwag. Spróbuj jeszcze raz albo wybierz innego.'
     return {
       files: found.files.length,
       cut,
-      remarks,
+      remarks: remarks ?? [],
+      ...(remarks ? {} : { fault: reason }),
       ...(found.base ? { base: found.base } : {}),
       ...(touched.length ? { touched } : {})
     }
