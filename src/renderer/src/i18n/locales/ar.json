@@ -5197,5 +5197,17 @@
   "Agent edytuje pliki bez pytania, a polecenia może odrzucić.": "يعدّل الوكيل الملفات دون سؤال، وقد يرفض الأوامر.",
   "Agent sam ocenia każdą czynność: bezpieczne wykonuje, ryzykowne odrzuca.": "يراجع الوكيل كل إجراء بنفسه: ينفّذ الآمن ويرفض الخطِر.",
   "Uprawnienia według ustawień agenta": "الأذونات حسب إعدادات الوكيل",
-  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "تُحتسب Claude Code وCodex CLI وCopilot CLI. لا يقرأ التطبيق بعد استهلاك Cursor وAntigravity والوكلاء الآخرين."
+  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "تُحتسب Claude Code وCodex CLI وCopilot CLI. لا يقرأ التطبيق بعد استهلاك Cursor وAntigravity والوكلاء الآخرين.",
+  "Modele": "النماذج",
+  "Limity": "الحدود",
+  "Maszyny": "الأجهزة",
+  "API i MCP": "API وMCP",
+  "Ogólne": "عام",
+  "Formaty": "التنسيقات",
+  "Pasek boczny": "الشريط الجانبي",
+  "Panele i czat": "الألواح والمحادثة",
+  "Ochrona": "الحماية",
+  "Połączenia": "الاتصالات",
+  "Git i worktree": "Git وworktree",
+  "Tracker": "المتتبّع"
 }

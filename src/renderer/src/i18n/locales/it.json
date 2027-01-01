@@ -5197,5 +5197,17 @@
   "Agent edytuje pliki bez pytania, a polecenia może odrzucić.": "L'agente modifica i file senza chiedere e può rifiutare i comandi.",
   "Agent sam ocenia każdą czynność: bezpieczne wykonuje, ryzykowne odrzuca.": "L'agente valuta ogni azione: esegue quelle sicure e rifiuta quelle rischiose.",
   "Uprawnienia według ustawień agenta": "Permessi secondo le impostazioni dell'agente",
-  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Sono conteggiati Claude Code, Codex CLI e Copilot CLI. L'app non legge ancora il consumo di Cursor, Antigravity e altri agenti."
+  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Sono conteggiati Claude Code, Codex CLI e Copilot CLI. L'app non legge ancora il consumo di Cursor, Antigravity e altri agenti.",
+  "Modele": "Modelli",
+  "Limity": "Limiti",
+  "Maszyny": "Macchine",
+  "API i MCP": "API e MCP",
+  "Ogólne": "Generale",
+  "Formaty": "Formati",
+  "Pasek boczny": "Barra laterale",
+  "Panele i czat": "Pannelli e chat",
+  "Ochrona": "Protezione",
+  "Połączenia": "Connessioni",
+  "Git i worktree": "Git e worktree",
+  "Tracker": "Tracker"
 }

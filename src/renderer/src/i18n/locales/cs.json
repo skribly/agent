@@ -5197,5 +5197,17 @@
   "Agent edytuje pliki bez pytania, a polecenia może odrzucić.": "Agent upravuje soubory bez ptaní a příkazy může odmítnout.",
   "Agent sam ocenia każdą czynność: bezpieczne wykonuje, ryzykowne odrzuca.": "Agent sám posuzuje každou akci: bezpečné provede, rizikové odmítne.",
   "Uprawnienia według ustawień agenta": "Oprávnění podle nastavení agenta",
-  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Počítají se Claude Code, Codex CLI a Copilot CLI. Spotřebu Cursoru, Antigravity a dalších agentů aplikace zatím nečte."
+  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Počítají se Claude Code, Codex CLI a Copilot CLI. Spotřebu Cursoru, Antigravity a dalších agentů aplikace zatím nečte.",
+  "Modele": "Modely",
+  "Limity": "Limity",
+  "Maszyny": "Stroje",
+  "API i MCP": "API a MCP",
+  "Ogólne": "Obecné",
+  "Formaty": "Formáty",
+  "Pasek boczny": "Boční panel",
+  "Panele i czat": "Panely a chat",
+  "Ochrona": "Ochrana",
+  "Połączenia": "Připojení",
+  "Git i worktree": "Git a worktree",
+  "Tracker": "Tracker"
 }

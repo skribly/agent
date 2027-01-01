@@ -5197,5 +5197,17 @@
   "Agent edytuje pliki bez pytania, a polecenia może odrzucić.": "Агент редагує файли без запиту, а команди може відхилити.",
   "Agent sam ocenia każdą czynność: bezpieczne wykonuje, ryzykowne odrzuca.": "Агент сам оцінює кожну дію: безпечні виконує, ризиковані відхиляє.",
   "Uprawnienia według ustawień agenta": "Дозволи за налаштуваннями агента",
-  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Враховуються Claude Code, Codex CLI і Copilot CLI. Використання Cursor, Antigravity та інших агентів застосунок ще не читає."
+  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Враховуються Claude Code, Codex CLI і Copilot CLI. Використання Cursor, Antigravity та інших агентів застосунок ще не читає.",
+  "Modele": "Моделі",
+  "Limity": "Ліміти",
+  "Maszyny": "Машини",
+  "API i MCP": "API і MCP",
+  "Ogólne": "Загальні",
+  "Formaty": "Формати",
+  "Pasek boczny": "Бічна панель",
+  "Panele i czat": "Панелі й чат",
+  "Ochrona": "Захист",
+  "Połączenia": "З'єднання",
+  "Git i worktree": "Git і worktree",
+  "Tracker": "Трекер"
 }

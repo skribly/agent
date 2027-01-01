@@ -5197,5 +5197,17 @@
   "Agent edytuje pliki bez pytania, a polecenia może odrzucić.": "エージェントは確認なしでファイルを編集し、コマンドは拒否することがあります。",
   "Agent sam ocenia każdą czynność: bezpieczne wykonuje, ryzykowne odrzuca.": "エージェントが各操作を自分で判断し、安全なものは実行し、危険なものは拒否します。",
   "Uprawnienia według ustawień agenta": "権限はエージェント自身の設定に従います",
-  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Claude Code、Codex CLI、Copilot CLI を集計しています。Cursor、Antigravity、その他のエージェントの使用量はまだ読み取りません。"
+  "Liczone są Claude Code, Codex CLI i Copilot CLI. Zużycia Cursora, Antigravity i innych agentów aplikacja jeszcze nie czyta.": "Claude Code、Codex CLI、Copilot CLI を集計しています。Cursor、Antigravity、その他のエージェントの使用量はまだ読み取りません。",
+  "Modele": "モデル",
+  "Limity": "制限",
+  "Maszyny": "マシン",
+  "API i MCP": "API と MCP",
+  "Ogólne": "一般",
+  "Formaty": "形式",
+  "Pasek boczny": "サイドバー",
+  "Panele i czat": "パネルとチャット",
+  "Ochrona": "保護",
+  "Połączenia": "接続",
+  "Git i worktree": "Git と worktree",
+  "Tracker": "トラッカー"
 }

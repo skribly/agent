@@ -14,6 +14,7 @@
 import { ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { formatShortcut } from '../lib/shortcuts'
+import { openSettingsSection } from '../lib/settings-section'
 import { useApp, type ViewId } from '../store/app'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { FocusTrap } from '@skribly/ui/overlays'
@@ -21,6 +22,7 @@ import { FocusTrap } from '@skribly/ui/overlays'
 interface Step {
   view: ViewId
   section?: string
+  tab?: string
   target: string
   title: string
   text: string
@@ -78,6 +80,7 @@ export const TOUR: Step[] = [
   {
     view: 'settings',
     section: 'control',
+    tab: 'api',
     target: 'control-mcp',
     title: 'skribly mcp: agent łączy się ze Skribly',
     text: 'Polecenie skribly mcp to serwer MCP. Dodaj go swojemu agentowi, na przykład: claude mcp add skribly -- skribly mcp. Agent zobaczy projekty, zadania i podsumowanie zmian. Domyślnie nic nie zmienia; narzędzia zapisu włączasz opcją --allow-writes, a każde wywołanie i tak pyta Cię w aplikacji.'
@@ -85,6 +88,7 @@ export const TOUR: Step[] = [
   {
     view: 'settings',
     section: 'privacy',
+    tab: 'protection',
     target: 'privacy-network',
     title: 'Prywatność i przełącznik sieci',
     text: 'Skribly działa lokalnie i nie wymaga konta. Arkusz prywatności wylicza wszystko, z czym aplikacja łączy się sama, a jeden przełącznik wyłącza wszystkie jej połączenia sieciowe.'
@@ -192,13 +196,8 @@ export function Tour() {
     if (!tourOpen) return
     timers.current.forEach(clearTimeout)
     const step = TOUR[index]
-    if (step.section) {
-      try {
-        localStorage.setItem('skribly.settings', step.section)
-      } catch {}
-    }
-    setView(step.view)
-    if (step.section) window.dispatchEvent(new CustomEvent('skribly:settings-section', { detail: step.section }))
+    if (step.section) openSettingsSection(step.section, setView, step.tab)
+    else setView(step.view)
     timers.current = [
       window.setTimeout(() => {
         const el = document.querySelector(

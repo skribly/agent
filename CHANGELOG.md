@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Changed
+
+- **Long Settings sections are split into tabs.** **Agents**, **Sessions & control**, **Editor & notifications**, **Layout and shortcuts**, **Privacy and network** and each project editor in **Projects** now group their controls into tabs and remember the tab you last opened. Settings search opens the right tab; unsaved edits stay when you change the tab.
+
 ## [1.4.1] - 2027-01-01
 
 ### Fixed
