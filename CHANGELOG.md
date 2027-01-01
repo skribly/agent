@@ -4,6 +4,13 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.3.1] - 2027-01-01
+
+### Fixed
+
+- **Skribly Tracker can be connected.** The window of a new tracker said that Skribly Tracker was still on its way and pointed at an address on your own computer. An empty address now means tracker.skribly.pl, and **Open tokens page** opens the tokens of your profile there. An account saved earlier keeps its address.
+- **A spinner that can be seen in a button.** While skills were being installed or downloaded, the spinner had the colour of the button it stood on. In every button it now has the colour of the button's text.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added

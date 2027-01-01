@@ -182,11 +182,10 @@ const KINDS: Record<
     label: 'Skribly Tracker',
     letter: 'ST',
     color: '#0369A1',
-    url: 'http://localhost:8100',
-    urlHint:
-      'Skribly Tracker jest w drodze, a wersja hostowana będzie pod adresem tracker.skribly.pl. Do tego czasu połącz Jira, GitHub, GitLab, Linear albo Redmine.',
+    url: 'https://tracker.skribly.pl',
+    urlHint: 'Zostaw puste, aby połączyć tracker.skribly.pl. Własną instalację Skribly Tracker wpisz pełnym adresem.',
     token: 'Skribly Tracker → Profil → Tokeny API → Utwórz token (odczyt i zapis). Token pokazuje się raz.',
-    tokenUrl: (url) => `${(url || 'http://localhost:8100').replace(/\/+$/, '')}/profile#tokens`
+    tokenUrl: (url) => `${(url || 'https://tracker.skribly.pl').replace(/\/+$/, '')}/profile#tokens`
   },
   jira: {
     label: 'Jira',
