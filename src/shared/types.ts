@@ -1569,6 +1569,7 @@ export interface Api {
 
   gitStatus(projectId: string): Promise<GitStatus>
   termChanges(id: string): Promise<PaneChanges>
+  folderChanges(cwd: string): Promise<PaneChanges>
   termDiff(id: string, file: string): Promise<PaneDiff>
   gitDiff(
     projectId: string,

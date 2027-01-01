@@ -45,6 +45,7 @@ One module per feature of the main process.
 - `agent-tools.ts`: Implements tools and command handling for running and tracking coding agent sessions.
 - `agent-work.ts`: Reads what the agents did for the Agent work view: every session of one local day, and one whole session.
 - `agents.ts`: Manages configured coding agents and their project-specific specifications.
+- `antigravity-stream.ts`: Reads one line of `agy -p … --output-format stream-json` as chat events.
 - `app-schedule.ts`: Schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request appears.
 - `approvals.ts`: The link between the places that answer an approval (the pane's buttons through IPC and the buttons of a system notification) and the sessions that own the screens.
 - `attach-folder.ts`: Turns a mixed list of files and folders into the files that can be attached to a message.
@@ -579,7 +580,7 @@ Shared React components.
 - `SessionStarts.tsx`: The sessions that start behind the New session dialog (store/session-starts.ts): which wait, which start, which work and which did not start and why.
 - `SessionWarnings.tsx`: The warnings about an agent session: another session changes the same files at the same time, or the agent keeps running a command that keeps failing.
 - `SessionWindow.tsx`: One agent session in a window of its own: its terminal or ACP conversation, the approval bar and the toolbar, with the files its folder changed beside it.
-- `SeveralModels.tsx`: The model choice of the New session dialog: the models of the chosen agent as checkboxes, a field for a model the list does not have, and the chosen ones with the git branch each will get.
+- `SeveralModels.tsx`: The models of the agents that get one message together, in the New session dialog.
 - `ShipSession.tsx`: Finishes a session in one confirmed step: commit what changed, push the branch and open a pull or merge request.
 - `SideResizer.tsx`: The handle that changes the width of the list on the left of a view: Agents, Tasks, Documents and Code.
 - `SideResult.tsx`: The way back from a side chat (src/shared/side-chat.ts): a button on a finished answer puts it as a quote into the message field of the main chat and shows that chat, in the agent panel or in its pane, with the caret after the quote.

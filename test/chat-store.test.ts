@@ -4,10 +4,12 @@
  * change keep their marks through a save and a restart, as a sent message keeps the paths of its files.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Chat, useChats as Store } from '../src/renderer/src/store/chats'
+import type { Chat, chatStatus, isUnseen, useChats as Store } from '../src/renderer/src/store/chats'
 
 const sent: { method: string; args: unknown[] }[] = []
 let useChats: typeof Store
+let statusOf: typeof chatStatus
+let waits: typeof isUnseen
 let saved: (chats: Chat[]) => Chat[]
 
 const chat = (patch: Partial<Chat> = {}): Chat =>
@@ -34,6 +36,8 @@ beforeEach(async () => {
   })
   const store = await import('../src/renderer/src/store/chats')
   useChats = store.useChats
+  statusOf = store.chatStatus
+  waits = store.isUnseen
   saved = (chats) => store.restoreChats(JSON.parse(JSON.stringify(store.chatsToSave(chats))))
 })
 
@@ -93,5 +97,15 @@ describe('the files of a sent message', () => {
   it('are left out when a saved list is not a list of paths', () => {
     const odd = chat({ messages: [{ role: 'user', text: 'x', files: 'a' as unknown as string[] }] })
     expect(saved([odd])[0].messages).toEqual([{ role: 'user', text: 'x' }])
+  })
+})
+
+describe('the state of a chat', () => {
+  it('is done while an ended answer is unseen, and an archived chat does not wait', () => {
+    expect(statusOf(chat({ busy: true, unseen: true }))).toBe('working')
+    expect(statusOf(chat({ unseen: true }))).toBe('done')
+    expect(statusOf(chat())).toBe('idle')
+    expect(waits(chat({ unseen: true }))).toBe(true)
+    expect(waits(chat({ unseen: true, archived: { at: 1 } as Chat['archived'] }))).toBe(false)
   })
 })

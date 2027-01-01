@@ -230,7 +230,11 @@ export function agentCommands(agent: AgentId, cwd: string): AgentCommand[] {
   ]
 }
 
-const LISTERS: Partial<Record<AgentId, string[]>> = { cursor: ['models'], opencode: ['models'] }
+const LISTERS: Partial<Record<AgentId, string[]>> = {
+  cursor: ['models'],
+  opencode: ['models'],
+  antigravity: ['models']
+}
 
 export function parseModelList(output: string): AgentModel[] {
   const ids = output

@@ -78,14 +78,14 @@ Closing a tab closes all of its sessions (after a confirmation showing how many 
 
 | Field                             | Meaning                                                                                                                      |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Agent                             | an agent card or **Terminal** (plain shell). Agents that aren't installed show the install command.                          |
+| Agent                             | an agent card or **Terminal** (plain shell). Agents that aren't installed are folded under the cards.                        |
 | Project                           | the directory the session starts in                                                                                          |
 | Working copy                      | **Main**, an existing worktree or **+ New worktree…** (branch field; the worktree is created from the project's base branch) |
 | Machine                           | **This computer** or an SSH machine from settings                                                                            |
 | Name for the CLI and other agents | `[a-z][a-z0-9_-]{0,31}`, e.g. `reviewer`, `impl-1`                                                                           |
 | Mode                              | **Chat** (headless mode, the first choice) or **Terminal** (interactive agent); the last choice is kept                      |
 | Permission mode                   | chat only, see [Permission modes of a chat](#permission-modes-of-a-chat)                                                     |
-| Send to chosen models             | one message for several models, see [below](#send-one-message-to-several-models)                                             |
+| Send the same task to several     | one message for several agents, see [below](#send-one-task-to-several-agents)                                                |
 | First message                     | sent right away; `Enter` starts the session, `Ctrl+Enter` (`⌘↵`) starts it in the background                                 |
 
 ### Permission modes of a chat
@@ -132,13 +132,20 @@ The sessions start one after another and are listed under the message. They do n
 You can close the dialog; the rest still start. A session that did not start says why, and its message is kept until you
 close the app: **Try again** starts it as it was, **Edit** puts it back into the form.
 
-### Send one message to several models
+### Send one task to several agents
 
-Turn on **Send to chosen models** in the Terminal or Chat mode, choose the models of an agent, then pick another agent
-to add its models too. **Default** is the model the agent uses without a choice, and a name the list does not have can be
-typed. **Run sessions** gives each model the same message, a session and a worktree of its own, on the branch you typed
-with the model at the end: `compare/basket-opus`, `compare/basket-sonnet`. A branch that exists already gets a number.
-With one model the branch stays as you typed it. The sessions run on this computer. Every model uses its own tokens.
+Turn on **Send the same task to several agents** in the Terminal or Chat mode and click the cards of the agents, for
+example Claude Code, Cursor and Antigravity. **Run sessions** gives each of them the same message, a session and a
+worktree of its own. Each agent starts with its **Default** model; open its row to choose other models or several of
+them, or to type a name the list does not have.
+
+The branch is named after the first words of the message (`agents/add-a-file`) when you type none, with the agent or the
+model at the end: `agents/add-a-file-cursor`. A branch that exists already gets a number. With one agent and one model
+nothing is added to a typed branch. The sessions run on this computer. Every agent uses the limits of its own account.
+
+A chat that ends while you look at another pane is marked **done** in the sidebar and waits in the inbox under **Chats
+with a new answer** until you open it. **Show the changes beside the pane** in the header of a chat lists the files that
+its agent changed.
 
 ## Keyboard shortcuts
 
@@ -506,7 +513,7 @@ you read until you come back to the end or send a message.
 | Copilot CLI     | `copilot -p …`                                      | `--allow-all-tools`             | (no flag)                |
 | Aider           | `aider --message … --yes-always`                    | (no flag)                       | `--dry-run`              |
 | Grok Build      | `grok -p …`                                         | `--permission-mode acceptEdits` | (no flag)                |
-| Antigravity CLI | `agy -p …`                                          | `--mode accept-edits`           | (no flag)                |
+| Antigravity CLI | `agy -p … --output-format stream-json`              | `--mode accept-edits`           | (no flag)                |
 | OpenCode        | `opencode run …`                                    | (no toggle)                     | (no toggle)              |
 
 Amp, Droid, Qwen Code, Goose and Crush also have a headless mode (the flags are in `src/main/services/agents.ts`).
@@ -524,7 +531,13 @@ The search covers the open chat only; the [session history](session-history.md) 
 The thread follows a running answer while you are at its end. Once you scroll up or step to an earlier match, it stays
 there until you come back to the end or send a message.
 
-Claude, Codex and Cursor report a session ID, so subsequent messages continue it (`--resume`, `exec resume`).
+Claude, Codex, Cursor and Antigravity report a session ID, so subsequent messages continue it (`--resume`,
+`exec resume`, `--conversation`).
+
+Antigravity cannot ask for a consent in a chat, so it skips a step that needs one, and the chat says so. The **Auto**
+permission mode (`--mode auto`) lets it run commands that it finds safe; for the rest use the Terminal mode or its own
+rules in `~/.gemini/antigravity-cli/settings.json`.
+
 The same headless mode powers [pipelines](pipelines.md) and the **Agent** button for commits.
 
 ### Open a chat at your last message
