@@ -370,26 +370,31 @@ export function AgentsSettings() {
                 {agents.map((a) => {
                   const offer = updates[a.id]
                   return (
-                    <div key={a.id} className="card col" style={{ gap: 10 }}>
-                      <div className="row" style={{ gap: 10 }}>
-                        <AgentAvatar id={a.id} size={32} />
-                        <div className="grow" style={{ minWidth: 0 }}>
-                          <div className="row" style={{ gap: 6 }}>
-                            <strong className="ellipsis">{a.name}</strong>
-                            {settings?.defaultAgent === a.id && <span className="badge accent">domyślny</span>}
-                          </div>
-                          <div className="tiny muted ellipsis">
-                            {a.vendor} · <code>{a.command}</code>
+                    <div key={a.id} className="card col agent-card">
+                      <div className="agent-card-head">
+                        <div className="agent-card-id">
+                          <AgentAvatar id={a.id} size={32} />
+                          <div className="agent-card-meta">
+                            <div className="agent-card-title">
+                              <strong>{a.name}</strong>
+                              {settings?.defaultAgent === a.id && <span className="badge accent">domyślny</span>}
+                            </div>
+                            <div className="tiny muted ellipsis">
+                              {a.vendor} · <code>{a.command}</code>
+                            </div>
                           </div>
                         </div>
-                        {a.installed ? (
-                          <span className="badge ok">
-                            <Check /> {a.version || 'zainstalowany'}
-                          </span>
-                        ) : (
-                          <span className="badge warn">nie zainstalowano</span>
-                        )}
-                        {offer && <CliUpdateButton id={a.id} name={a.name} update={offer} />}
+                        <div className="agent-card-status">
+                          {a.installed ? (
+                            <span className="badge ok">
+                              <Check />
+                              <span className="ellipsis">{a.version || 'zainstalowany'}</span>
+                            </span>
+                          ) : (
+                            <span className="badge warn">nie zainstalowano</span>
+                          )}
+                          {offer && <CliUpdateButton id={a.id} name={a.name} update={offer} />}
+                        </div>
                       </div>
                       {a.installed ? (
                         <div className="row" style={{ gap: 6 }}>
@@ -410,15 +415,19 @@ export function AgentsSettings() {
                           <InstallDetails tool={a.id} command={a.install} />
                         </div>
                       )}
-                      <div className="row" style={{ gap: 6, marginTop: 'auto' }}>
+                      <div className="agent-card-foot">
                         <span
                           className="badge"
                           title={a.headless ? 'Ma tryb bez interfejsu' : 'Tylko interaktywny terminal'}
                         >
-                          {a.headless ? 'terminal · czat · potoki' : 'terminal'}
+                          <span className="ellipsis">{a.headless ? 'terminal · czat · potoki' : 'terminal'}</span>
                         </span>
-                        <span className="grow" />
-                        <Button variant="ghost" size="sm" onPress={() => void api.openExternal(a.docs)}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="agent-card-docs"
+                          onPress={() => void api.openExternal(a.docs)}
+                        >
                           <ExternalLink /> Dokumentacja
                         </Button>
                       </div>

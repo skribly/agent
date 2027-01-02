@@ -8,6 +8,11 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Installing and signing in agents without a terminal.** One click on an agent shows the steps, a progress bar and the questions of the installer as buttons. The sign-in opens the browser, with **Open the sign-in page** and **Copy link** beside it, a field for the code some pages show, and the one-time code of GitHub with a copy button. The app notices by itself when you are signed in. The command and its output are under **Technical details**. Updates of the agents' CLIs and the sign-in to GitHub and GitLab use the same window ([Getting started](.docs/how-to/getting-started.md)).
 
+### Fixed
+
+- **Agent cards stay readable in a narrow window.** In **Settings → Agents**, the status badges now wrap to a new line before squeezing the agent's name, and the **Documentation** button wraps onto its own line instead of sticking out of the card.
+- **Resources fits a narrow window.** The tables in **Resources** no longer scroll sideways: below about 850 px of their own width each row stacks its values with their labels.
+
 ## [1.5.0] - 2027-01-02
 
 ### Added

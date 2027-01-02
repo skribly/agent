@@ -39,6 +39,13 @@ import { Tooltip } from '@skribly/ui/overlays'
 const EVERY_MS = 3000
 const MB = 1024 * 1024
 const GB = 1024 * MB
+const TABLE_ROLES = {
+  table: 'table',
+  group: 'rowgroup',
+  row: 'row',
+  column: 'columnheader',
+  cell: 'cell'
+} as const
 
 const fmt = (n: number, digits: number) => {
   try {
@@ -61,6 +68,8 @@ const Mem = ({ value }: { value: number | null }) =>
   value === null ? <NoData /> : <span translate="no">{bytes(value)}</span>
 const Share = ({ value }: { value: number | null }) =>
   value === null ? <NoData /> : <span translate="no">{fmt(value, 1)}%</span>
+const Ports = ({ ports, known }: { ports: number[]; known: boolean }) =>
+  !known ? <NoData /> : <span translate="no">{ports.length ? ports.map((p) => `:${p}`).join(' ') : '—'}</span>
 
 const jump = (id: string) => useApp.getState().set({ view: 'agents', focusTerminal: id })
 
@@ -236,71 +245,104 @@ function Processes({
   onStop: (line: ProcLine) => void
 }) {
   return (
-    <div style={{ padding: '4px 0 10px 32px' }}>
+    <div className="resources-procs">
       <div className="small muted" style={{ margin: '4px 0 6px' }}>
         Największe procesy panelu
       </div>
-      <div style={{ overflowX: 'auto' }}>
-        <table className="table" style={{ tableLayout: 'fixed', minWidth: 720 }}>
-          <thead>
-            <tr>
-              <th style={{ width: 70 }}>PID</th>
-              <th style={{ width: 90 }}>Pamięć</th>
-              <th style={{ width: 90 }}>Procesor</th>
-              <th style={{ width: 80 }}>Porty</th>
-              <th>Polecenie</th>
-              <th style={{ width: 190 }}>
-                <span className="muted">Akcje</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {usage.top.map((p) => (
-              <tr key={p.pid}>
-                <td style={{ fontFamily: 'var(--mono)' }}>{p.pid}</td>
-                <td>
+      <table className="table resources-procs-table" role={TABLE_ROLES.table}>
+        <thead role={TABLE_ROLES.group}>
+          <tr role={TABLE_ROLES.row}>
+            <th scope="col" role={TABLE_ROLES.column} className="res-proc-pid">
+              PID
+            </th>
+            <th scope="col" role={TABLE_ROLES.column} className="res-proc-mem">
+              Pamięć
+            </th>
+            <th scope="col" role={TABLE_ROLES.column} className="res-proc-cpu">
+              Procesor
+            </th>
+            <th scope="col" role={TABLE_ROLES.column} className="res-proc-ports">
+              Porty
+            </th>
+            <th scope="col" role={TABLE_ROLES.column}>
+              Polecenie
+            </th>
+            <th scope="col" role={TABLE_ROLES.column} className="res-proc-actions">
+              <span className="muted">Akcje</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody role={TABLE_ROLES.group}>
+          {usage.top.map((p) => (
+            <tr key={p.pid} role={TABLE_ROLES.row}>
+              <td role={TABLE_ROLES.cell} className="res-mono">
+                <span className="res-label" aria-hidden="true">
+                  PID
+                </span>
+                <span className="res-val">{p.pid}</span>
+              </td>
+              <td role={TABLE_ROLES.cell}>
+                <span className="res-label" aria-hidden="true">
+                  Pamięć
+                </span>
+                <span className="res-val">
                   <Mem value={p.rss} />
-                </td>
-                <td>
+                </span>
+              </td>
+              <td role={TABLE_ROLES.cell}>
+                <span className="res-label" aria-hidden="true">
+                  Procesor
+                </span>
+                <span className="res-val">
                   <Share value={p.cpu} />
-                </td>
-                <td style={{ fontFamily: 'var(--mono)' }}>
-                  {!portsKnown ? <NoData /> : p.ports.length ? p.ports.map((x) => `:${x}`).join(' ') : '—'}
-                </td>
-                <td className="ellipsis" title={p.command} style={{ fontFamily: 'var(--mono)' }}>
+                </span>
+              </td>
+              <td role={TABLE_ROLES.cell} className="res-mono">
+                <span className="res-label" aria-hidden="true">
+                  Porty
+                </span>
+                <span className="res-val">
+                  <Ports ports={p.ports} known={portsKnown} />
+                </span>
+              </td>
+              <td role={TABLE_ROLES.cell} className="res-proc-cmd">
+                <span className="res-label" aria-hidden="true">
+                  Polecenie
+                </span>
+                <span className="res-val ellipsis res-mono" title={p.command}>
                   {p.command}
-                </td>
-                <td>
-                  <span className="row" style={{ gap: 4 }}>
-                    <Tooltip content="Kopiuj linię procesu">
-                      <IconButton
-                        label={`Kopiuj linię procesu ${p.pid}`}
-                        tooltip={false}
-                        size="sm"
-                        onPress={() => void copy(p)}
-                      >
-                        <Copy />
-                      </IconButton>
-                    </Tooltip>
-                    {p.pid === usage.rootPid ? (
-                      <span className="tiny muted">proces panelu</span>
-                    ) : (
-                      <Button
-                        variant="danger"
-                        size="sm"
-                        onPress={() => onStop(p)}
-                        aria-label={`Zatrzymaj proces ${p.pid}`}
-                      >
-                        <Square /> Zatrzymaj…
-                      </Button>
-                    )}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                </span>
+              </td>
+              <td role={TABLE_ROLES.cell} className="res-proc-actions">
+                <span className="row" style={{ gap: 4 }}>
+                  <Tooltip content="Kopiuj linię procesu">
+                    <IconButton
+                      label={`Kopiuj linię procesu ${p.pid}`}
+                      tooltip={false}
+                      size="sm"
+                      onPress={() => void copy(p)}
+                    >
+                      <Copy />
+                    </IconButton>
+                  </Tooltip>
+                  {p.pid === usage.rootPid ? (
+                    <span className="tiny muted">proces panelu</span>
+                  ) : (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onPress={() => onStop(p)}
+                      aria-label={`Zatrzymaj proces ${p.pid}`}
+                    >
+                      <Square /> Zatrzymaj…
+                    </Button>
+                  )}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       {usage.count > usage.top.length && (
         <div className="small muted" style={{ marginTop: 6 }}>
           {`Pokazano ${usage.top.length} z ${usage.count} procesów drzewa.`}
@@ -467,34 +509,43 @@ export default function Resources() {
               </Button>
             </Empty>
           ) : (
-            <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
-              <table className="table" style={{ minWidth: 700 }}>
-                <thead>
-                  <tr>
-                    <th>Panel</th>
-                    <th style={{ width: 110 }}>
+            <div className="card resources-card">
+              <table className="table resources-table" role={TABLE_ROLES.table}>
+                <thead role={TABLE_ROLES.group}>
+                  <tr role={TABLE_ROLES.row}>
+                    <th scope="col" role={TABLE_ROLES.column}>
+                      Panel
+                    </th>
+                    <th scope="col" role={TABLE_ROLES.column} className="res-col-mem">
                       <MemoryStick size={12} aria-hidden="true" /> Pamięć
                     </th>
-                    <th style={{ width: 110 }}>
+                    <th scope="col" role={TABLE_ROLES.column} className="res-col-cpu">
                       <Cpu size={12} aria-hidden="true" /> Procesor
                     </th>
-                    <th style={{ width: 90 }}>Procesy</th>
-                    <th style={{ width: 150 }}>Porty</th>
-                    <th style={{ width: 130 }}>
+                    <th scope="col" role={TABLE_ROLES.column} className="res-col-count">
+                      Procesy
+                    </th>
+                    <th scope="col" role={TABLE_ROLES.column} className="res-col-ports">
+                      Porty
+                    </th>
+                    <th scope="col" role={TABLE_ROLES.column} className="res-col-actions">
                       <span className="muted">Akcje</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody ref={list}>
+                <tbody ref={list} role={TABLE_ROLES.group}>
                   {snap.panes.map((u) => {
                     const expanded = open === u.id
                     const hidden = terminals.find((t) => t.id === u.id)?.hidden
                     return [
-                      <tr key={u.id} className={expanded ? 'selected' : ''}>
-                        <td>
+                      <tr
+                        key={u.id}
+                        role={TABLE_ROLES.row}
+                        className={expanded ? 'resources-row selected' : 'resources-row'}
+                      >
+                        <td role={TABLE_ROLES.cell} className="res-col-pane">
                           <button
-                            className="list-item as-button"
-                            style={{ padding: '2px 4px' }}
+                            className="list-item as-button resources-pane-btn"
                             data-pane-row={u.id}
                             aria-expanded={expanded}
                             aria-controls={`res-${u.id}`}
@@ -503,27 +554,50 @@ export default function Resources() {
                           >
                             {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                             <AgentAvatar id={(u.agent || u.kind) as AgentId} size={18} />
-                            <span className="ellipsis">{u.title}</span>
+                            <span className="ellipsis" title={u.title}>
+                              {u.title}
+                            </span>
                           </button>
                         </td>
-                        <td>
-                          <Mem value={u.rss} />
+                        <td role={TABLE_ROLES.cell}>
+                          <span className="res-label" aria-hidden="true">
+                            Pamięć
+                          </span>
+                          <span className="res-val">
+                            <Mem value={u.rss} />
+                          </span>
                         </td>
-                        <td>
-                          <Share value={u.cpu} />
+                        <td role={TABLE_ROLES.cell}>
+                          <span className="res-label" aria-hidden="true">
+                            Procesor
+                          </span>
+                          <span className="res-val">
+                            <Share value={u.cpu} />
+                          </span>
                         </td>
-                        <td>{u.rootPid === null ? <span className="muted">zakończony</span> : u.count}</td>
-                        <td style={{ fontFamily: 'var(--mono)' }}>
-                          {!snap.portsKnown ? <NoData /> : u.ports.length ? u.ports.map((p) => `:${p}`).join(' ') : '—'}
+                        <td role={TABLE_ROLES.cell}>
+                          <span className="res-label" aria-hidden="true">
+                            Procesy
+                          </span>
+                          <span className="res-val">
+                            {u.rootPid === null ? <span className="muted">zakończony</span> : u.count}
+                          </span>
                         </td>
-                        <td>
+                        <td role={TABLE_ROLES.cell} className="res-mono">
+                          <span className="res-label" aria-hidden="true">
+                            Porty
+                          </span>
+                          <span className="res-val">
+                            <Ports ports={u.ports} known={snap.portsKnown} />
+                          </span>
+                        </td>
+                        <td role={TABLE_ROLES.cell} className="res-col-actions">
                           <Tooltip content={hidden ? 'To panel pomocniczy, bez miejsca w widoku Agenci' : undefined}>
                             <Button
                               variant="outline"
                               size="sm"
                               onPress={() => jump(u.id)}
                               isDisabled={hidden}
-
                               aria-label={`Przejdź do panelu ${u.title}`}
                             >
                               <ArrowRight /> Przejdź
@@ -532,8 +606,13 @@ export default function Resources() {
                         </td>
                       </tr>,
                       expanded && (
-                        <tr key={`${u.id}-top`} id={`res-${u.id}`}>
-                          <td colSpan={6} style={{ padding: 0 }}>
+                        <tr
+                          key={`${u.id}-top`}
+                          id={`res-${u.id}`}
+                          role={TABLE_ROLES.row}
+                          className="resources-detail-row"
+                        >
+                          <td colSpan={6} role={TABLE_ROLES.cell} className="resources-detail-cell">
                             {u.top.length ? (
                               <Processes
                                 usage={u}
@@ -541,9 +620,7 @@ export default function Resources() {
                                 onStop={(line) => setStopping({ usage: u, line })}
                               />
                             ) : (
-                              <p className="small muted" style={{ padding: '8px 32px' }}>
-                                Program tego panelu już nie działa.
-                              </p>
+                              <p className="small muted resources-stopped">Program tego panelu już nie działa.</p>
                             )}
                           </td>
                         </tr>
