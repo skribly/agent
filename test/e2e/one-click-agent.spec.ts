@@ -1,10 +1,11 @@
 /*
- * End-to-end check, on macOS and Linux, that one click installs an agent and opens its sign-in. Nothing is downloaded:
+ * End-to-end check that one click installs an agent and opens its sign-in. Nothing is downloaded:
  * a stand-in `curl` first in PATH prints an installer that writes a small program to ~/.local/bin of a temporary home
  * folder. No terminal shows on the way: the installer of Grok Build asks yes or no with buttons, the sign-in of
  * Antigravity CLI gives its link and takes the pasted code, and Gemini CLI, which comes from a stand-in `npm`, asks with a
  * menu in its own screen, which closes by itself once it is signed in or with Done; stopping an install ends it and
- * leaves the agent missing.
+ * leaves the agent missing. On Windows a stand-in `claude.cmd` signs in through PowerShell: its link is found whole and
+ * the pasted code reaches it.
  * Run: npm run build, then npm run test:e2e -- one-click-agent
  */
 
@@ -138,5 +139,47 @@ test('one click installs an agent and opens its sign-in', async () => {
   } finally {
     await close()
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  }
+})
+
+test('the sign-in on Windows gives its link and takes the pasted code', async () => {
+  test.skip(process.platform !== 'win32', 'The stand-in agent is a batch file.')
+  const folder = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'skribly-login-'))
+  const code = path.join(folder, 'code.txt')
+  const url = `https://claude.ai/oauth/authorize?client_id=${'a'.repeat(200)}`
+  const lines = [
+    '@echo off',
+    'if "%~1"=="--version" goto version',
+    'if "%~2"=="status" exit /b 1',
+    'echo If the browser did not open, visit:',
+    `echo ${url}`,
+    'set /p code=Paste code here if prompted: ',
+    `>"${code}" echo %code%`,
+    'exit /b 0',
+    ':version',
+    'echo 2.0.0'
+  ]
+  fs.writeFileSync(path.join(folder, 'claude.cmd'), `${lines.join('\r\n')}\r\n`)
+  const start = [folder, process.env.PATH ?? ''].join(';')
+  const { page, close } = await launchApp(undefined, { PATH: start, Path: start })
+  const dialog = page.getByRole('dialog')
+  try {
+    await openView(page, 'settings')
+    await page.locator('button[aria-labelledby^="sec-agents-label"]').click()
+    const card = page.locator('.card', { hasText: 'Claude Code' }).last()
+    await card.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async (text) => void (document.title = text)
+    })
+    await dialog.getByRole('button', { name: 'Copy link', exact: true }).click({ timeout: 30_000 })
+    await expect.poll(() => page.title()).toBe(url)
+    await expect(dialog.locator('.xterm')).toHaveCount(0)
+    await dialog.getByLabel('Code from the sign-in page').fill('abc-DEF')
+    await dialog.getByRole('button', { name: 'Send the code', exact: true }).click()
+    await expect.poll(() => fs.existsSync(code) && fs.readFileSync(code, 'utf8').trim()).toBe('abc-DEF')
+    await expect(dialog).toContainText('Signed in.')
+  } finally {
+    await close()
+    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5 })
   }
 })
