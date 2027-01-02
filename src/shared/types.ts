@@ -139,6 +139,8 @@ import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
 import type { WorkRecordMode } from './work-record'
 import type { LimitsRecorderState, PlanLimitsReport, RecorderAction } from './plan-limits'
+import type { BrakeTargetKind, LimitBrakeTarget, LimitHold, LimitHoldWindow } from './limit-brake'
+export type { BrakeTargetKind, LimitBrakeTarget, LimitHold, LimitHoldWindow }
 import type { HistoryConsent } from './history-consent'
 import type { FolderFix } from './session-folder'
 import type { TranscriptMessage } from './history-import'
@@ -587,6 +589,7 @@ export interface QueueItem {
   status: 'waiting' | 'starting' | 'done' | 'failed'
   error?: string
   terminalId?: string
+  hold?: LimitHold
 }
 
 export interface QueueState {
@@ -882,11 +885,13 @@ export interface PipelineRun {
     withdrawn?: boolean
     answer?: PipelineAnswer
     usage?: UsageRow[]
+    hold?: LimitHold
   }>
   handoffFile: string
   pipeline?: Pipeline
   tags?: string[]
   subject?: RunSubject
+  hold?: LimitHold
 }
 
 export type UsageAgent = 'claude' | 'codex' | 'copilot'
@@ -1727,6 +1732,7 @@ export interface Api {
   costRates(force?: boolean): Promise<Settings>
   planLimits(): Promise<PlanLimitsReport>
   limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>
+  limitBrakeLift(target: LimitBrakeTarget): Promise<boolean>
   agentHooks(action: AgentHooksAction, agent?: HookAgent): Promise<AgentHooksState>
   historyList(): Promise<HistoryResult>
   historySearch(filter: HistoryFilter): Promise<HistorySearchResult>

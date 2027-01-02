@@ -167,7 +167,7 @@ import { createResourcesMockApi } from './mock-resources'
 import { createWorkMockApi } from './mock-work'
 import { createPlanMockApi } from './mock-plan'
 import { createGuardMockApi } from './mock-guard'
-import { createDraftsMockApi } from './mock-drafts'
+import { createDraftsMockApi, liftMockQueueItem } from './mock-drafts'
 import { createRecentMockApi } from './mock-recent'
 import { createPoolMockApi } from './mock-pool'
 import { createTokensMockApi } from './mock-tokens'
@@ -8851,6 +8851,25 @@ export const mockApi: Api = {
   async scheduleRemove(id) {
     demoSchedules = demoSchedules.filter((item) => item.id !== id)
     return demoSchedules
+  },
+  async limitBrakeLift(target) {
+    await tick()
+    if (target.kind === 'schedule') {
+      const schedule = demoSchedules.find((s) => s.id === target.id)
+      if (!schedule?.hold) return false
+      delete schedule.hold
+      emitLocal('schedule:list', clone(demoSchedules))
+      return true
+    }
+    if (target.kind === 'pipeline') {
+      const run = liveRuns.get(target.id)
+      if (!run?.hold) return false
+      delete run.hold
+      for (const s of run.steps) if (s.hold) delete s.hold
+      publishRun(run)
+      return true
+    }
+    return liftMockQueueItem(target.id)
   },
 
   async pluginsCatalog(_projectId, force) {
