@@ -3810,6 +3810,7 @@ html.sk-a11y-font body {
   margin-block: -4px;
 }
 .tb-item:focus-visible,
+.tb-more:focus-visible,
 .tb-effort button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
