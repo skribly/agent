@@ -12,6 +12,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Agent cards stay readable in a narrow window.** In **Settings → Agents**, the status badges now wrap to a new line before squeezing the agent's name, and the **Documentation** button wraps onto its own line instead of sticking out of the card.
 - **Resources fits a narrow window.** The tables in **Resources** no longer scroll sideways: below about 850 px of their own width each row stacks its values with their labels.
+- **No leftover Polish in the English interface.** Fixed untranslated and half-translated texts in **Settings → Agents**, **Settings → Editor & notifications**, and **Settings → Sessions & control**; duplicated chats and pipelines now use the copy suffix of the interface language while still recognising copies made in Polish or another language.
 
 ## [1.5.0] - 2027-01-02
 

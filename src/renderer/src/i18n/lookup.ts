@@ -3,16 +3,17 @@
  * label with a shortcut, a count with a noun, or a name with a hint. Such a text is translated part by part, and
  * the values (numbers, shortcuts, proper names) are left as they are.
  *
- * Parts that have no letters, or are proper names and identifiers (no Polish characters), need no
- * translation. Handled shapes: values inside a text (an address in a sentence matches an entry with {0}),
- * template entries with {0}, {1}, a number at the start (3 sesji), shortcuts and counters in parentheses
- * glued on, punctuation at the edges, and texts joined by a separator. A template must have some fixed text,
+ * Parts that have no letters, or are proper names and identifiers (no Polish characters, with every word of a
+ * multi-word name starting with an uppercase letter or symbol), need no translation. Handled shapes: values inside a
+ * text (an address in a sentence matches an entry with {0}), template entries with {0}, {1}, a number at the start
+ * (3 sesji), shortcuts and counters in parentheses glued on, punctuation at the edges (including a leading edge kept
+ * off a sentence that ends with a period), and texts joined by a separator. A template must have some fixed text,
  * since a bare {0} {1} would match everything. Templates are compiled once per dictionary (again when it
  * grows), longest fixed text first. A value that is itself in the dictionary is translated too.
  *
  * lookupStrictIn is the same lookup for the coverage check: a template takes a value only when it is a value (no
  * letters, a proper name, an identifier, a path or a number) or a text of the dictionary, so "Zamknij bez zapisu"
- * is not covered by "Zamknij {0}" (which would show "Close bez zapisu") and needs its own entry.
+ * is not covered by "Zamknij {0}" and "Gdy agent czeka na decyzję" is not covered by "{0} czeka na decyzję".
  */
 
 const POLISH = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/
@@ -20,7 +21,7 @@ const SEPARATOR = /( (?:—|–|·|\||→) |: )/
 
 const isValue = (part: string): boolean =>
   !/\p{L}{2}/u.test(part) ||
-  (!POLISH.test(part) && /^[A-Z0-9@#][\w.\-+@#/ ]{0,40}$/.test(part) && part.split(' ').length <= 3)
+  (!POLISH.test(part) && part.length <= 41 && /^[A-Z0-9@#][\w.\-+@#/]*(?: [A-Z0-9@#][\w.\-+@#/]*){0,2}$/.test(part))
 
 const isIdentifier = (part: string): boolean => !POLISH.test(part) && /^[\w-]*[./\\@:#~\d][\w.\-/\\@:#~]*$/.test(part)
 
@@ -83,6 +84,12 @@ function find(dict: Map<string, string>, key: string, depth: number, strict: boo
   }
   const edges = edgeParts(key)
   if (edges && (edges[0] || edges[2])) {
+    if (edges[0] && edges[2]) {
+      const lead = sub(edges[1] + edges[2])
+      if (lead !== undefined) return edges[0] + lead
+      const trail = sub(edges[0] + edges[1])
+      if (trail !== undefined) return trail + edges[2]
+    }
     const t = sub(edges[1])
     if (t !== undefined) return edges[0] + t + edges[2]
   }
