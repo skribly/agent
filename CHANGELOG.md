@@ -8,6 +8,11 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Long Settings sections are split into tabs.** **Agents**, **Sessions & control**, **Editor & notifications**, **Layout and shortcuts**, **Privacy and network** and each project editor in **Projects** now group their controls into tabs and remember the tab you last opened. Settings search opens the right tab; unsaved edits stay when you change the tab.
 
+### Fixed
+
+- **Agent cards stay readable in a narrow window.** In **Settings → Agents**, the status badges now wrap to a new line before squeezing the agent's name, and the **Documentation** button wraps onto its own line instead of sticking out of the card.
+- **Resources fits a narrow window.** The tables in **Resources** no longer scroll sideways: below about 850 px of their own width each row stacks its values with their labels.
+
 ## [1.4.1] - 2027-01-01
 
 ### Fixed

@@ -4679,6 +4679,64 @@ html.sk-a11y-font body {
 .main[data-lt760] .settings-body {
   padding: 16px 16px 24px;
 }
+.agent-card {
+  gap: 10px;
+}
+.agent-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.agent-card-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.agent-card-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.agent-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.agent-card-title > strong {
+  overflow-wrap: anywhere;
+}
+.agent-card-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.agent-card-status > .badge {
+  max-width: 100%;
+  min-width: 0;
+}
+.agent-card-status > .badge svg {
+  flex: none;
+}
+.agent-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+}
+.agent-card-foot > .badge {
+  max-width: 100%;
+  min-width: 0;
+}
+.agent-card-docs {
+  margin-inline-start: auto;
+}
 .rv-page {
   position: absolute;
   inset: 0;
@@ -5949,5 +6007,206 @@ button.work-file:hover {
     position: static;
     min-height: calc(100vh - 150px);
     max-height: none;
+  }
+}
+
+.resources-card {
+  position: relative;
+  padding: 0;
+  overflow: clip;
+  container: resources-table / inline-size;
+}
+.resources-table {
+  table-layout: fixed;
+}
+.resources-table > thead th.res-col-mem,
+.resources-table > thead th.res-col-cpu {
+  width: 110px;
+}
+.resources-table > thead th.res-col-count {
+  width: 90px;
+}
+.resources-table > thead th.res-col-ports {
+  width: 150px;
+}
+.resources-table > thead th.res-col-actions {
+  width: 130px;
+}
+.resources-pane-btn {
+  padding: 2px 4px;
+}
+.resources-pane-btn > svg {
+  flex: none;
+}
+.resources-pane-btn > .ellipsis {
+  min-width: 0;
+}
+.table .resources-detail-cell {
+  padding: 0;
+}
+.resources-procs {
+  padding-block: 4px 10px;
+  padding-inline: 32px 0;
+}
+.resources-stopped {
+  padding-block: 8px;
+  padding-inline: 32px;
+}
+.resources-procs-table {
+  table-layout: fixed;
+}
+.resources-procs-table > thead th.res-proc-pid {
+  width: 70px;
+}
+.resources-procs-table > thead th.res-proc-mem,
+.resources-procs-table > thead th.res-proc-cpu {
+  width: 90px;
+}
+.resources-procs-table > thead th.res-proc-ports {
+  width: 80px;
+}
+.resources-procs-table > thead th.res-proc-actions {
+  width: 190px;
+}
+.res-label {
+  display: none;
+}
+.res-mono {
+  font-family: var(--mono);
+}
+.res-val {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.res-proc-cmd > .res-val {
+  display: block;
+}
+@container resources-table (max-width: 850px) {
+  .resources-table,
+  .resources-table > tbody,
+  .resources-table > tbody > tr.resources-detail-row,
+  .resources-table > tbody > tr.resources-detail-row > td,
+  .resources-procs-table,
+  .resources-procs-table > tbody {
+    display: block;
+  }
+  .resources-table > thead,
+  .resources-procs-table > thead {
+    position: absolute;
+    top: 0;
+    inset-inline-start: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .resources-table > thead th,
+  .resources-procs-table > thead th {
+    position: static;
+    width: auto;
+  }
+  .resources-table > tbody > tr.resources-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(120px, 1fr);
+    gap: 8px 12px;
+    align-items: start;
+    padding: 10px 12px;
+  }
+  .resources-table > tbody > tr.resources-row:not(:last-child),
+  .resources-table > tbody > tr.resources-detail-row:not(:last-child) {
+    border-bottom: 1px solid var(--border);
+  }
+  .resources-table > tbody > tr.resources-row:hover {
+    background: var(--hover);
+  }
+  .resources-table > tbody > tr.resources-row.selected {
+    background: var(--selection);
+  }
+  .resources-table > tbody > tr > td,
+  .resources-procs-table > tbody > tr > td {
+    padding: 0;
+    border-bottom: 0;
+  }
+  .resources-table > tbody > tr:hover > td,
+  .resources-table > tbody > tr.selected > td,
+  .resources-procs-table > tbody > tr:hover > td {
+    background: transparent;
+  }
+  .resources-table > tbody > tr.resources-row > td.res-col-pane {
+    grid-column: 1 / 4;
+    grid-row: 1;
+    min-width: 0;
+    align-self: center;
+  }
+  .resources-table > tbody > tr.resources-row > td.res-col-actions {
+    grid-column: 4 / 5;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+  }
+  .resources-table > tbody > tr.resources-row > td:not(.res-col-pane, .res-col-actions),
+  .resources-procs-table > tbody > tr > td:not(.res-proc-actions) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .resources-table > tbody > tr.resources-detail-row {
+    background: var(--panel);
+  }
+  .resources-procs {
+    padding: 8px 12px 12px;
+  }
+  .resources-stopped {
+    padding: 8px 12px;
+  }
+  .resources-procs-table > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 8px 6px;
+    border-radius: 6px;
+  }
+  .resources-procs-table > tbody > tr:not(:last-child) {
+    border-bottom: 1px solid var(--border);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .resources-procs-table > tbody > tr:hover {
+    background: var(--hover);
+  }
+  .resources-procs-table > tbody > tr > td.res-proc-cmd,
+  .resources-procs-table > tbody > tr > td.res-proc-actions {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .resources-procs-table .res-proc-actions > .row {
+    flex-wrap: wrap;
+  }
+  .res-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}
+@container resources-table (max-width: 560px) {
+  .resources-table > tbody > tr.resources-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .resources-table > tbody > tr.resources-row > td.res-col-pane {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .resources-table > tbody > tr.resources-row > td.res-col-actions {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-self: start;
+  }
+  .resources-procs-table > tbody > tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
