@@ -67,7 +67,7 @@ This is the full documentation for Skribly Agent, a desktop IDE built around AI 
 
 | Page                                    | What it covers                                                                   |
 | --------------------------------------- | -------------------------------------------------------------------------------- |
-| [Release notes](release-notes/1.4.0.md) | The short notes of 1.4.0 in English and Polish, the opening of its release page. |
+| [Release notes](release-notes/1.4.1.md) | The short notes of 1.4.1 in English and Polish, the opening of its release page. |
 | [TODO](TODO.md)                         | The roadmap of this repository (generated).                                      |
 | [Archive](archive/DONE.md)              | Finished work, dated.                                                            |
 

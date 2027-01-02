@@ -16,7 +16,7 @@ Main process: window, tray, IPC, store and start-up.
 - `index.ts`: Creates and manages the Electron application shell and its main window lifecycle.
 - `ipc.ts`: Registers the Electron IPC handlers that expose the application API to the renderer.
 - `legacy.ts`: Compatibility with the previous product name.
-- `menus.ts`: Template of the application menu (the tray menu is in tray-menu.ts).
+- `menus.ts`: Templates of the application menu and of the right-click menu of text (the tray menu is in tray-menu.ts).
 - `open-target.ts`: Checks a path before the app opens it in an editor or with the system default app (openInEditor).
 - `profile.ts`: Configures the Electron application profile and compatibility paths before startup.
 - `sequential.ts`: This module runs asynchronous work over a list strictly one item after another.
@@ -52,6 +52,7 @@ One module per feature of the main process.
 - `attachment-tokens.ts`: Counts roughly how many tokens the files attached to a message add when the agent reads them, for the estimate above the message field (src/shared/cost-estimate.ts).
 - `attention.ts`: Keeps the attention inbox of the main process: one small mark per agent session that needs the person.
 - `auto-compact.ts`: Compacts a large Claude Code session by itself when Settings → Agents → "Kompaktuj sam" (autoCompact) is on.
+- `browser-devtools.ts`: The developer tools of a page of the built-in browser, shown inside the window next to the page instead of in a window of their own, which on macOS covers a full-screen app.
 - `chat-export.ts`: Saves one chat as a Markdown file in a place the person chooses in the system's save dialog.
 - `chat-secrets.ts`: The secrets a person stores from the chat composer.
 - `chat-shell.ts`: Runs a shell command typed in the chat composer in a terminal of the chat's folder and returns its output.
@@ -356,7 +357,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `parallel-conflicts.ts`: Finds the files that two sessions change at the same time, so the person hears about it before the changes collide.
 - `path-pattern.ts`: Path patterns of a project, as the Plan and Documents views use them: `TODO.md`, `.docs/plan/**\/*.md`.
 - `pem-text.ts`: Finds private keys in PEM in a piece of text, as character ranges.
-- `permission-mode.ts`: The four permission modes of a session: supervised (the person is asked), accept edits, auto with the agent's own review, and full access.
+- `permission-mode.ts`: The four permission modes of a session: supervised (nothing is changed), accept edits, auto with the agent's own review, and full access.
 - `pipeline-dag.ts`: Plans and validates multi-agent pipeline execution DAGs, grouping independent steps into parallel waves, detecting cycles or missing dependencies, and enforcing per-wave concurrency caps.
 - `pipeline-layout.ts`: Pure layout logic for the pipeline canvas ("Potoki"), shared by the main process and the renderer.
 - `pipeline-questions.ts`: Pure helpers for a pipeline step that asks a person a question: described choices, an optional required reason and links, a recorded answer, and a withdrawn question that no longer matters.
@@ -502,6 +503,7 @@ Shared React components.
 - `ApprovalBar.tsx`: The bar under a pane whose agent waits for a decision: the question, the subagent name when the screen names one, the command or file it is about, and a button for each choice the screen offers (yes, yes and do not ask again, no), labelled with the agent's own words.
 - `AttachmentPreview.tsx`: The preview of an attached file, opened from its chip in a draft (AgentToolbar.tsx) or under a sent message: an image, a sound with the system's playback controls, a rendered Markdown file, a CSV or TSV table, highlighted JSON or code, the list of files in a ZIP archive, and a button that opens a PDF in the system's reader.
 - `AttentionInbox.tsx`: The attention inbox of the Agents view and the live region that announces its count.
+- `BrowserDevTools.tsx`: The developer tools of one browser tab, docked beside or below its page, with a divider to drag or move with the arrow keys.
 - `BrowserFind.tsx`: The find bar of a tab in the built-in browser.
 - `BrowserPick.tsx`: The picking mode of a tab in the built-in browser: a clear layer over the page takes the pointer and the keys, so nothing on the page is clicked, and draws a frame around the element under the pointer.
 - `CardGrid.tsx`: This component lays out a collection of cards as a grid, or as the kit's swipe row in a narrow window.
@@ -549,7 +551,7 @@ Shared React components.
 - `PaneChanges.tsx`: The change preview beside an agent pane: the files that the pane's working folder changed, with added and removed lines, opened from the pane header.
 - `PaneMessages.tsx`: The strip under a pane with the messages people wrote to its session on the issue page of Skribly Tracker: who wrote each one, when, and the text, as plain text that is never translated and never drawn as Markdown.
 - `ParallelWriters.tsx`: The note about steps of a pipeline that would change files at the same time in one folder: which steps, in which stage, and a button that puts them one after another.
-- `PermissionModePicker.tsx`: The four permission modes of a session: supervised, accept edits, auto (with the agent's own review) and full access.
+- `PermissionModePicker.tsx`: The permission mode of a session: supervised, accept edits, auto (with the agent's own review) or full access.
 - `PlanLimits.tsx`: Subscription limits in the title bar, and the recorder setting in Settings → Cost.
 - `PolicySettings.tsx`: The managed policy section in Settings: the effective caps for the open project, the files they come from, and a form that writes only the machine file in the app data directory.
 - `PrefRow.tsx`: One row of Settings for a choice of src/shared/preferences.ts: the title and hint, the control and a reset button that writes the default back (disabled while the default is in place).

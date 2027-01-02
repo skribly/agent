@@ -1337,6 +1337,13 @@ export interface WindowCaptureSaved {
 export type WindowCaptureList =
   { status: 'ok'; windows: WindowCapture[] } | { status: 'denied' | 'failed'; message: string }
 
+export interface ToolsPlace {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export interface Api {
   appInfo(): Promise<AppInfo>
   settingsGet(): Promise<Settings>
@@ -1723,6 +1730,8 @@ export interface Api {
   workDay(day: string): Promise<WorkDay>
   workSession(agent: AgentId, id: string): Promise<WorkDetail>
   shotSave(projectId: string | undefined, dataUrl: string): Promise<string>
+  browserDevTools(pageId: number, place: ToolsPlace | undefined): Promise<void>
+  browserDevToolsClose(pageId: number): Promise<void>
   browserPick(contentsId: number, request: PickRequest): Promise<PageMark | undefined>
 
   updateCheck(): Promise<UpdateState>

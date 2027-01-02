@@ -19,6 +19,7 @@ import type { HistoryConsent } from '@shared/history-consent'
 import type { Settings } from '@shared/types'
 import { Button } from '@skribly/ui/actions'
 import { api } from '../lib/api'
+import { tr } from '../i18n'
 import { ago } from '../lib/format'
 import { attempt, useApp } from '../store/app'
 import { Switch } from './ui'
@@ -70,16 +71,19 @@ function HistoryConsentList({ settings }: { settings: Settings }) {
         const name = agents.find((a) => a.id === id)?.name || id
         const value = consent[id]
         return (
-          <Entry key={id} title={name} badges={<span className="badge">{consentLabel(value)}</span>}>
-            <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-              <Button variant={value === true ? 'primary' : 'outline'} size="sm" onPress={() => save(id, true)}>
-                Zezwól
-              </Button>
-              <Button variant={value === false ? 'primary' : 'outline'} size="sm" onPress={() => save(id, false)}>
-                Nie zezwalaj
-              </Button>
-            </div>
-          </Entry>
+          <li key={id} className="card row" style={{ gap: 8, flexWrap: 'wrap', listStyle: 'none' }}>
+            <strong>{name}</strong>
+            <span className="badge">{consentLabel(value)}</span>
+            <span className="grow" />
+            <Button
+              variant={value === true ? 'ghost' : 'outline'}
+              size="sm"
+              aria-label={`${tr(value === true ? 'Cofnij zgodę' : 'Zezwól')}: ${name}`}
+              onPress={() => save(id, value !== true)}
+            >
+              {value === true ? 'Cofnij zgodę' : 'Zezwól'}
+            </Button>
+          </li>
         )
       })}
     </List>

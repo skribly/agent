@@ -60,6 +60,7 @@ import { costSummary, refreshEcbRates } from './services/cost'
 import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
 import { commitDiff, commitFiles } from './services/commit-diff'
+import { browserDevTools, browserDevToolsClose } from './services/browser-devtools'
 import { browserPick } from './services/page-pick'
 import { installRecorder, recorderState, removeRecorder } from './services/plan-limits'
 import { BRAKE_KINDS, type BrakeTargetKind, type LimitBrakeTarget } from '@shared/limit-brake'
@@ -101,6 +102,7 @@ import {
 import { addProject, detectConfig, getProject, listProjects, removeProject, updateProject } from './services/projects'
 import { attentionSnapshot } from './services/attention'
 import { limitResume } from './services/limit-resume'
+import { isSettled } from '@shared/session-park'
 import { listParks, orderSessions, setPark } from './services/session-park'
 import { archiveAdd, archiveList, archiveRemove, archiveRestore, withoutArchived } from './services/session-archive'
 import { sessionActivity, sessionUsed } from './services/session-settle'
@@ -607,7 +609,9 @@ const handlers: Api = {
     if (!opts || typeof opts !== 'object') throw new Error('Brak rozmowy.')
     void startTurn(opts.cwd, new Date(), { agent: opts.agent })
     void chatSend(opts)
-    sessionUsed(String(opts.chatId))
+    const id = String(opts.chatId)
+    if (isSettled(listParks()[id])) setPark(id, { settledAt: null })
+    sessionUsed(id)
   },
   chatSecrets: async () => chatSecrets(),
   chatSecretSave: async (name, value) => chatSecretSave(name, value),
@@ -1029,6 +1033,8 @@ const handlers: Api = {
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
   workDay: async (day) => workDay(day),
   workSession: async (agent, id) => workSession(agent, id),
+  browserDevTools: async (pageId, place) => browserDevTools(pageId, place),
+  browserDevToolsClose: async (pageId) => browserDevToolsClose(pageId),
   browserPick,
   shotSave: async (projectId, dataUrl) => {
     if (typeof dataUrl !== 'string') throw new Error('Niepoprawne dane obrazu.')

@@ -193,6 +193,8 @@ describe('terminalTheme', () => {
       'foreground',
       'cursor',
       'selectionBackground',
+      'selectionForeground',
+      'selectionInactiveBackground',
       ...ANSI,
       ...ANSI.map((n) => `bright${n[0].toUpperCase()}${n.slice(1)}`)
     ]
@@ -227,6 +229,6 @@ describe('terminalTheme', () => {
     expect(t.background).toBe(vars['--bg'])
     expect(t.foreground).toBe(vars['--fg'])
     expect(t.cursor).toBe(vars['--accent'])
-    expect(t.selectionBackground).toBe(mix(vars['--bg'], vars['--accent'], 0.3))
+    expect(t.selectionBackground).toBe(vars['--accent'])
   })
 })

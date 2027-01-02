@@ -1,11 +1,17 @@
 /*
- * The four permission modes of a session: supervised, accept edits, auto (with the agent's own review) and
- * full access. Auto stays in the list but is disabled for every bundled agent today. The same control is used
- * in the chat composer, the new-session dialog and the project settings (the default for new chats).
+ * The permission mode of a session: supervised, accept edits, auto (with the agent's own review) or full access. Only
+ * the modes that the agent has are listed, and an agent without such a switch shows a note instead. The same control is
+ * used in the chat composer, the new-session dialog and the project settings (the default for new chats).
  */
 import { ShieldCheck, Sparkles, SquarePen, Unlock } from 'lucide-react'
 import { modeWithinPolicy } from '@shared/agent-policy'
-import { modeAvailable, resolvePermissionMode, type PermissionMode } from '@shared/permission-mode'
+import {
+  availableModes,
+  fitPermissionMode,
+  followsOwnRules,
+  DEFAULT_PERMISSION_MODE,
+  type PermissionMode
+} from '@shared/permission-mode'
 import { useApp } from '../store/app'
 import { tr } from '../i18n'
 import { formatShortcut } from '../lib/shortcuts'
@@ -21,9 +27,9 @@ export const MODE_LABEL: Record<PermissionMode, string> = {
 }
 
 const MODE_HINT: Record<PermissionMode, string> = {
-  supervised: 'Agent pyta, zanim coś zmieni.',
-  'accept-edits': 'Agent może edytować pliki bez pytania; inne narzędzia nadal pytają.',
-  auto: 'Ten agent nie ma trybu auto z własną recenzją.',
+  supervised: 'Agent czyta i odpowiada, ale niczego nie zmienia.',
+  'accept-edits': 'Agent edytuje pliki bez pytania, a polecenia może odrzucić.',
+  auto: 'Agent sam ocenia każdą czynność: bezpieczne wykonuje, ryzykowne odrzuca.',
   full: 'Agent działa bez pytań o uprawnienia.'
 }
 
@@ -34,7 +40,7 @@ const MODE_ICON: Record<PermissionMode, typeof SquarePen> = {
   full: Unlock
 }
 
-const ALL: PermissionMode[] = ['supervised', 'accept-edits', 'auto', 'full']
+const OwnRules = () => <span className="small muted own-rules">{tr('Uprawnienia według ustawień agenta')}</span>
 
 export function PermissionModePicker({
   value,
@@ -46,8 +52,9 @@ export function PermissionModePicker({
   onChange: (mode: PermissionMode) => void
 }) {
   const maxMode = useApp((s) => s.policy?.effective.maxPermissionMode)
-  const mode = resolvePermissionMode({ permissionMode: value })
+  const mode = fitPermissionMode(value ?? DEFAULT_PERMISSION_MODE, agent)
   const Icon = MODE_ICON[mode]
+  if (followsOwnRules(agent)) return <OwnRules />
   return (
     <DropdownMenu
       placement="bottom start"
@@ -59,8 +66,8 @@ export function PermissionModePicker({
         </Tooltip>
       }
     >
-      {ALL.map((id) => {
-        const ok = modeAvailable(id, agent) && modeWithinPolicy(id, maxMode)
+      {availableModes(agent).map((id) => {
+        const ok = modeWithinPolicy(id, maxMode)
         const ItemIcon = MODE_ICON[id]
         return (
           <MenuItem
@@ -68,11 +75,7 @@ export function PermissionModePicker({
             id={id}
             isDisabled={!ok}
             icon={<ItemIcon size={13} />}
-            description={tr(
-              modeAvailable(id, agent) && !modeWithinPolicy(id, maxMode)
-                ? 'Ten tryb blokuje polityka uprawnień.'
-                : MODE_HINT[id]
-            )}
+            description={tr(ok ? MODE_HINT[id] : 'Ten tryb blokuje polityka uprawnień.')}
             onAction={() => onChange(id)}
           >
             {tr(MODE_LABEL[id])}
@@ -95,17 +98,18 @@ export function PermissionModeSelect({
   id?: string
 }) {
   const maxMode = useApp((s) => s.policy?.effective.maxPermissionMode)
-  const mode = resolvePermissionMode({ permissionMode: value })
+  const mode = fitPermissionMode(value ?? DEFAULT_PERMISSION_MODE, agent)
+  if (followsOwnRules(agent)) return <OwnRules />
   return (
     <Choice
       id={id}
       label={tr('Domyślny tryb uprawnień')}
       value={mode}
       onChange={onChange}
-      options={ALL.map((item) => ({
+      options={availableModes(agent).map((item) => ({
         value: item,
         label: tr(MODE_LABEL[item]),
-        disabled: !modeAvailable(item, agent) || !modeWithinPolicy(item, maxMode)
+        disabled: !modeWithinPolicy(item, maxMode)
       }))}
     />
   )

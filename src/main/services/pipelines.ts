@@ -36,6 +36,7 @@ import { formatAnswer, parseAnswer, parseQuestion, type WaitingPipelineQuestion 
 import os from 'node:os'
 import { normalizePipeline, pruneLayout, upsertPipeline } from '@shared/pipeline-layout'
 import { pipelineWorkId } from '@shared/pipeline-writers'
+import { startingMode } from '@shared/permission-mode'
 import { emit } from '../bus'
 import { PROJECT_DIR } from '../legacy'
 import { readJson, writeJson } from '../store'
@@ -556,6 +557,7 @@ function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }
                 cwd: project.path,
                 prompt,
                 allowEdits: step.allowEdits,
+                permissionMode: step.allowEdits ? startingMode(step.agent) : 'supervised',
                 signal: controller.signal,
                 watchId: pipelineWorkId(run.id, step.id),
                 watchTitle: `${step.role} (${pipeline.name})`,
