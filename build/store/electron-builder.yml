@@ -1,0 +1,13 @@
+extends: electron-builder.yml
+appx:
+  identityName: Skribly.SkriblyAgent
+  applicationId: SkriblyAgent
+  publisher: CN=Skribly Agent Store test
+  publisherDisplayName: Skribly
+  displayName: Skribly Agent
+  backgroundColor: transparent
+  languages: [en-US, pl-PL]
+  minVersion: 10.0.19041.0
+  maxVersionTested: 10.0.26100.0
+  customManifestPath: build/store/appxmanifest.xml
+  artifactName: Skribly-Store-${version}-${arch}.${ext}

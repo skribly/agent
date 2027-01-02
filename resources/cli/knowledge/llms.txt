@@ -1,4 +1,4 @@
-# Skribly Agent 1.4.0
+# Skribly Agent 1.4.1
 
 > The desktop workbench for AI coding agents: how it works and how it is extended, generated from its repository.
 

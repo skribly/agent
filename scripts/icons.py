@@ -2,7 +2,8 @@
 
 The colours come from the @skribly/ui tokens (tool-agent, fg and bg of the light theme) and are not copied here.
 The mark is geometric, so it is drawn straight from rectangles and circles at a scale of 64 to N, with no SVG
-rasteriser. The tray icon is the mark alone without the background. Run: python3 scripts/icons.py
+rasteriser. The tray icon is the mark alone without the background; build/appx holds the tiles of
+the Microsoft Store package. Run: python3 scripts/icons.py
 """
 import json
 import os
@@ -46,6 +47,14 @@ def mark(size: int, background=True) -> Image.Image:
     return img
 
 
+def tile(width: int, height: int) -> Image.Image:
+    img = Image.new('RGBA', (width, height), (0, 0, 0, 0))
+    size = height if height < 100 else round(height * 0.6)
+    logo = mark(size * 4).resize((size, size), Image.LANCZOS)
+    img.paste(logo, ((width - size) // 2, (height - size) // 2))
+    return img
+
+
 def main():
     os.makedirs(BUILD, exist_ok=True)
     big = mark(1024)
@@ -56,6 +65,10 @@ def main():
     for n in (16, 32, 48, 64, 128, 256, 512):
         mark(n).save(os.path.join(icons, f'{n}x{n}.png'))
     big.save(os.path.join(BUILD, 'icon.ico'), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    tiles = os.path.join(BUILD, 'appx')
+    os.makedirs(tiles, exist_ok=True)
+    for name, width, height in (('StoreLogo', 50, 50), ('Square44x44Logo', 44, 44), ('Square150x150Logo', 150, 150), ('Wide310x150Logo', 310, 150)):
+        tile(width, height).save(os.path.join(tiles, f'{name}.png'))
     if shutil.which('iconutil'):
         iconset = os.path.join(BUILD, 'icon.iconset')
         os.makedirs(iconset, exist_ok=True)
