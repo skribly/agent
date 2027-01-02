@@ -12,10 +12,10 @@ import { useState, type ReactNode } from 'react'
 import { IconButton } from '@skribly/ui/actions'
 import { Input } from '@skribly/ui/forms'
 import { groupName, isSettled, sessionGroups } from '@shared/session-park'
-import type { TerminalStatus } from '@shared/types'
 import { attempt, useApp } from '../store/app'
 import { Popover } from './AgentToolbar'
 import { parkSessions, settleSessions } from './SessionParkControls'
+import type { SessionStatus } from './StateChip'
 
 interface Row {
   id: string
@@ -96,7 +96,7 @@ export function SessionGroups<T extends Row>({
   children
 }: {
   rows: readonly T[]
-  stateOf: (rows: readonly T[]) => TerminalStatus | undefined
+  stateOf: (rows: readonly T[]) => SessionStatus | undefined
   children: (row: T) => ReactNode
 }) {
   const parks = useApp((s) => s.parks)

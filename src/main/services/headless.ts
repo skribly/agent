@@ -38,7 +38,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { agentPath, agentSpec } from './agents'
-import { antigravityEvents, isRefusal, REFUSAL_HINT, answerIn, type AntigravityLine } from './antigravity-stream'
+import { antigravityEvents, isRefusal, outcomeOf, REFUSAL_HINT, type AntigravityLine } from './antigravity-stream'
 import { claimSession } from './native-sessions'
 import { listProjects } from './projects'
 import { sessionMcpFor } from './session-mcp'
@@ -337,6 +337,7 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     let pending = ''
     let stderr = ''
     let refused = false
+    let outcome: ReturnType<typeof outcomeOf>
     const timer = setTimeout(() => child.kill(), opts.timeoutMs ?? 30 * 60_000)
     const silence = spec.json
       ? setTimeout(() => opts.onEvent?.({ t: 'error', message: SILENT_HINT }), SILENT_AFTER)
@@ -360,7 +361,8 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
     }
     const read = (line: string) => {
       const events = parseLine(line, hide)
-      const answer = opts.agent === 'antigravity' && !text.trim() ? answerIn(line) : ''
+      if (opts.agent === 'antigravity') outcome = outcomeOf(line) ?? outcome
+      const answer = text.trim() ? '' : (outcome?.answer ?? '')
       handle(answer ? [{ t: 'text', text: hide(answer) }, ...events] : events)
     }
     child.stdout.on('data', (chunk: Buffer) => {
@@ -411,10 +413,12 @@ export async function runHeadless(opts: HeadlessOptions): Promise<HeadlessResult
         return resolve(runHeadless({ ...opts, withoutTrust: true }))
       if (pending.trim()) read(pending)
       if (opts.agent === 'antigravity' && !refused && isRefusal(stderr)) handle([{ t: 'error', message: REFUSAL_HINT }])
-      if (code && !text.trim())
+      if (code && !text.trim() && !outcome?.failed)
         opts.onEvent?.({ t: 'error', message: hide(stderr).trim().slice(-800) || `Agent zakończył się kodem ${code}` })
-      opts.onEvent?.({ ...summary, sessionId })
-      resolve({ text, sessionId, code: code ?? 0 })
+      const failed = !opts.signal?.aborted && (code !== 0 || outcome?.failed)
+      opts.onEvent?.({ ...summary, sessionId, ...(failed ? { failed: true } : {}) })
+      if (outcome?.failed) return resolve({ text: '', sessionId, code: code || 1 })
+      resolve({ text: hide(outcome?.answer ?? '') || text, sessionId, code: code ?? 0 })
     })
   })
 }
