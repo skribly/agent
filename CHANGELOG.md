@@ -44,6 +44,12 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Developer tools stand beside the page.** The tools of the Browser view opened in a window of their own, which covered a full-screen app on macOS. They now open beside or below the page, with a divider to drag; the side and the size are kept ([Browser](.docs/how-to/browser.md#developer-tools)).
 - **A new session starts as a chat.** **New session** opens with **Chat** chosen and remembers the mode you pick after that. An agent on an SSH machine still runs in a terminal.
+- **The chats of Claude Code in the agent panel.** The folder button in the header of the agent panel lists the projects and chats that Claude Code, Codex and Copilot CLI keep on this computer, with their names, and marks a chat that is open in Claude Code right now. Choosing one shows its messages, and the next message goes on in the same session, without a copy. A chat that was opened before opens again with what was said in Claude Code meanwhile. Chats in folders that are not projects of the app open too; before, such a chat did not show in the panel.
+- **Remote chats of Claude Code.** Under **Remote** in the same list, a chat of Claude Code on the web can be added by its link, gets messages from here, opens on claude.ai or is copied to this computer in a terminal. Claude Code gives other programs neither the list of these chats nor their content, so the answers are read on claude.ai. For Cursor, a button opens its own list of chats in a terminal.
+
+### Changed
+
+- **More earlier messages in a chat.** A session opened as a chat shows up to 150 of its last messages instead of 40, also when long tool results stand between them.
 
 ## [1.4.0] - 2027-01-01
 

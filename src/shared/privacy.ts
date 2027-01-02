@@ -135,6 +135,16 @@ export const NETWORK_CALLS = [
     token: false
   },
   {
+    id: 'cloud-chats',
+    title: 'Wiadomość do zdalnego czatu Claude Code',
+    files: ['src/main/services/claude-sessions.ts'],
+    hosts: 'serwery Anthropic, z którymi łączy się polecenie claude',
+    what: 'Uruchamia claude -p --cloud z identyfikatorem czatu, który dodałeś w panelu agenta, i przekazuje mu wpisaną wiadomość. Loguje się samo polecenie claude; aplikacja nie czyta jego tokenu.',
+    when: 'Tylko gdy wyślesz wiadomość do czatu z zakładki Zdalne.',
+    why: 'Żeby napisać do czatu, który działa w chmurze, bez przechodzenia do przeglądarki.',
+    token: false
+  },
+  {
     id: 'skills-sync',
     title: 'Repozytorium skilli',
     files: ['src/main/services/skills.ts'],
@@ -390,7 +400,7 @@ export const FOLDER_USES = [
       'src/main/services/history-search.ts',
       'src/main/services/agent-work.ts'
     ],
-    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości. Pierwsza linia jest widoczna tylko w oknie historii i w widoku Praca agentów i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia. Gdy w Ustawieniach → Prywatność i sieć włączysz „Wczytuj wcześniejsze wiadomości” (domyślnie wyłączone), przy otwarciu sesji z historii jako czat czyta też koniec tego jednego pliku i pokazuje ostatnie wiadomości w czacie; nie trafiają one do sieci ani do logów. Gdy w oknie historii włączysz „Szukaj w wiadomościach” (domyślnie wyłączone), wyszukiwanie czyta też treść plików z listy i pokazuje w tym oknie fragment wiadomości z trafieniem, z zamaskowanymi kluczami; niczego nie zapisuje i nie wysyła do sieci ani do logów. Widok Praca agentów, gdy go otworzysz, czyta z tych plików (także z plików podagentów) wiadomości, zmienione pliki, zgody, czas i ostatnią odpowiedź, a z git w folderze sesji listę commitów; pokazuje je z zamaskowanymi kluczami, trzyma w pamięci do zamknięcia aplikacji, niczego nie zapisuje i nie wysyła do sieci ani do logów.',
+    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości, a dla Claude Code także nazwę sesji z końca pliku. Pierwsza linia jest widoczna tylko w oknie historii, na liście czatów w panelu agenta i w widoku Praca agentów i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia. Gdy w Ustawieniach → Prywatność i sieć włączysz „Wczytuj wcześniejsze wiadomości” (domyślnie wyłączone), przy otwarciu sesji z historii jako czat czyta też koniec tego jednego pliku i pokazuje ostatnie wiadomości w czacie; nie trafiają one do sieci ani do logów. Gdy w oknie historii włączysz „Szukaj w wiadomościach” (domyślnie wyłączone), wyszukiwanie czyta też treść plików z listy i pokazuje w tym oknie fragment wiadomości z trafieniem, z zamaskowanymi kluczami; niczego nie zapisuje i nie wysyła do sieci ani do logów. Widok Praca agentów, gdy go otworzysz, czyta z tych plików (także z plików podagentów) wiadomości, zmienione pliki, zgody, czas i ostatnią odpowiedź, a z git w folderze sesji listę commitów; pokazuje je z zamaskowanymi kluczami, trzyma w pamięci do zamknięcia aplikacji, niczego nie zapisuje i nie wysyła do sieci ani do logów.',
     when: 'Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji, gdy wznawiasz sesję, a także po turze agenta, żeby dolny pasek i zasobnik pokazały zużycie z dzisiaj.',
     why: 'Żeby pokazać zużycie, listę dawnych sesji i wznawiać je bez własnej bazy.'
   },

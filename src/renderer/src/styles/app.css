@@ -3833,7 +3833,8 @@ html.sk-a11y-font body {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
-.tb-item {
+.tb-item,
+.tb-more {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3854,6 +3855,7 @@ html.sk-a11y-font body {
   cursor: default;
 }
 .tb-item:hover,
+.tb-more:hover,
 .tb-item.on {
   background: var(--hover);
 }
@@ -6056,4 +6058,110 @@ button.work-file:hover {
     min-height: calc(100vh - 150px);
     max-height: none;
   }
+}
+.agent-chats {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.agent-chats-head,
+.agent-chats-search {
+  gap: 8px;
+  padding: 8px 10px 0;
+}
+.agent-chats-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
+  overflow: auto;
+}
+.agent-chats-list p {
+  margin: 0;
+  font-size: 12.5px;
+}
+.agent-chats-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.agent-chats-list h3 {
+  margin: 0;
+  font-size: inherit;
+}
+.agent-chats-group,
+.agent-chat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.agent-chats-group {
+  font-weight: 600;
+}
+.agent-chats-group[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.agent-chat {
+  align-items: flex-start;
+  padding-inline-start: 12px;
+}
+.agent-chats-group:hover,
+.agent-chat:hover:not(:disabled) {
+  background: var(--hover);
+}
+.agent-chat:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.agent-chat .grow {
+  min-width: 0;
+}
+.agent-chat-title {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.agent-chat-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.agent-chat-live {
+  color: var(--ok);
+}
+.agent-chats-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 12.5px;
+}
+.cloud-add,
+.cloud-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cloud-chat {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
 }

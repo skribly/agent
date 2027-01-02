@@ -69,6 +69,7 @@ import { HOOK_AGENTS } from '@shared/agent-hooks'
 import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
 import { getHistoryConsent } from './services/history-consent'
 import { codexRoots } from './services/usage'
+import { chatPicker, claudeLive, cloudSend } from './services/claude-sessions'
 import { historyList, historyResume, historySearch, historyTranscript } from './services/session-history'
 import { workDay, workSession } from './services/agent-work'
 import { docsGenerate } from './services/docs'
@@ -1047,6 +1048,9 @@ const handlers: Api = {
   historySearch: async (filter) => historySearch(filter),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
+  claudeLive: async () => claudeLive(),
+  cloudSend: async (id, text) => cloudSend(id, text),
+  chatPicker: async (agent, projectId, id) => chatPicker(agent, projectId, id),
   workDay: async (day) => workDay(day),
   workSession: async (agent, id) => workSession(agent, id),
   browserDevTools: async (pageId, place) => browserDevTools(pageId, place),

@@ -59,6 +59,7 @@ One module per feature of the main process.
 - `chat-shell.ts`: Runs a shell command typed in the chat composer in a terminal of the chat's folder and returns its output.
 - `chat-stash.ts`: Stores half-written chat drafts (text and attachment paths) in the app data folder.
 - `chat.ts`: Maintains chat messages and command state for agent sessions.
+- `claude-sessions.ts`: What the claude command itself offers other programs about its sessions, used by the agent panel.
 - `cli-auto-update.ts`: Updates the CLIs of installed agents by itself when Settings → Agents → "Aktualizuj CLI agentów automatycznie" (autoUpdateAgents, off by default) is on.
 - `cli-shim.ts`: Creates compatibility command line shims for installed Skribly command names.
 - `cli-update.ts`: Asks the public npm registry whether an installed agent's CLI has a newer version, then hands the UI the agent's own update command.
@@ -263,6 +264,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `acp-pane.ts`: Shared shapes of an ACP session shown in a pane: the start request from the registry list, one line of the pane's transcript (the person's prompt, the agent's message, a tool call, the plan or a note), and the transcript answer.
 - `acp-registry.ts`: Shared shape of one agent of the ACP Registry as the ACP Registry page in Settings lists it: the name, version and description, the repository link, the registry's install instructions as read-only text, and the package install command that runs only after the person confirms it (none for a binary distribution).
 - `additions.ts`: Shared model of the Extensions tab ("Rozszerzenia"): the kinds of additions a developer can bring to an agent or to a technology, their scopes, the checks every addition passes before it is stored, and the one-file bundle used by export and import.
+- `agent-chats.ts`: Rules of the list of agents' own chats in the agent panel (AgentChats.tsx): which project a chat belongs to, what it is called, and which messages of its file the open chat does not show yet.
 - `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): the shapes and pure rules shared by the main process, the view and the demo.
 - `agent-guard.ts`: The agent guard: which dangerous commands always ask, which groups of commands an agent may run without asking, and the rule entries these become for each agent (Claude Code, Codex, OpenCode).
 - `agent-handoff.ts`: Builds structured multi-agent handoff packets and completion reports so a coordinator can delegate bounded file scopes, done criteria, and budgets to worker agents without losing context.
@@ -304,6 +306,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `cli-update.ts`: How the app tells that a newer version of an agent's CLI exists, and which command updates it.
 - `clip.ts`: Cuts a text to a number of UTF-16 units without leaving half of a surrogate pair at its end: `slice` can cut an emoji in two, and the lone half is not a valid character (a model API refuses it, a file shows a replacement mark).
 - `closed-tabs.ts`: Pure helper for reopening a closed editor tab of the Code view: the list of closed tabs, newest last, at most MAX_CLOSED_TABS.
+- `cloud-chats.ts`: The chats of Claude Code on the web that the person added to the agent panel: how a link or an id is read, the address of a chat, and the saved list.
 - `command-shape.ts`: The shape of a command and of an agent's question: the only form in which they leave the computer in the work record.
 - `commit-files.ts`: The files one commit changed, for the git history: the shape the interface shows and the parser of `git diff-tree --name-status -z`, where a rename or a copy carries two paths.
 - `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
@@ -496,6 +499,7 @@ Shared React components.
 - `ActivityCard.tsx`: This component displays repository activity as recent charts and contribution heatmaps.
 - `AdditionsPanel.tsx`: Tab "Rozszerzenia" of the Plugins and MCP view: the developer's own prompts, rules, skills, MCP servers and shell commands, per agent or per technology.
 - `AgentChat.tsx`: This component renders agent chat messages and the message composer.
+- `AgentChats.tsx`: The list of the agents' own chats in the agent panel: the projects and chats that Claude Code, Codex and Copilot CLI keep on this computer, and the chats of Claude Code on the web that the person added (CloudChats.tsx).
 - `AgentDock.tsx`: This component provides the docked agent conversation panel.
 - `AgentGuardSettings.tsx`: This component renders the agent guard section in Settings: the main switch (off by default), per agent the groups of commands it may run without asking, the read-only list of commands that always ask, a preview of the exact files and entries that will change, and the removal of everything Skribly added.
 - `AgentHandoff.tsx`: The dialog that hands a plan item or a document to an agent as a task, the same way the Code view sends code: the prompt is shown first and the person edits it, then it goes to a running session of the project (typed into its terminal) or starts a new session of an installed agent in the Agents layout.
@@ -518,6 +522,7 @@ Shared React components.
 - `ChatProjectMenu.tsx`: The menu in the header of a chat that moves it to another project of the app.
 - `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the composer's menu adds a secret by hand or attaches a stored one.
 - `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
+- `CloudChats.tsx`: The remote part of the agent panel's chat list: chats of Claude Code on the web.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
 - `ComposerMenu.tsx`: The one menu of the chat composer for everything that is not needed for every message: each action has its name, the groups say what it works on, and a switch decides if a message steers a running turn.
 - `Confirm.tsx`: A question before something is removed: a title, one sentence and a button that stays busy until the action ends.
@@ -655,6 +660,7 @@ Components of the Code and changes view.
 
 Zustand stores of the renderer.
 
+- `agent-chats.ts`: Opens a session from an agent's own files as a chat of the agent panel, for the panel's list (AgentChats.tsx) and the session history window (SessionHistory.tsx).
 - `app.ts`: This module stores application-wide state such as projects, settings, agents, themes, and updates.
 - `archive.ts`: Archiving and restoring agent sessions, and the Undo of a session action, for every place in the interface that offers them.
 - `chats.ts`: This module stores chat sessions, messages, and their active conversation state.

@@ -112,6 +112,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/services/git.ts`
 
+### Message to a remote Claude Code chat (`cloud-chats`)
+
+- **To:** the Anthropic servers the claude command connects to
+- **What:** Runs claude -p --cloud with the id of a chat you added in the agent panel and passes it the message you typed. The claude command signs in by itself; the app does not read its token.
+- **When:** Only when you send a message to a chat in the Remote tab.
+- **Why:** To write to a chat that runs in the cloud without going to the browser.
+- **Carries a token:** no
+- **Code:** `src/main/services/claude-sessions.ts`
+
 ### Skills repository (`skills-sync`)
 
 - **To:** github.com/skribly/agent-skills or the address from Settings
@@ -271,7 +280,7 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **Where:** ~/.claude/projects, ~/.codex/sessions, ~/.copilot/session-state (or the folders named by CLAUDE_CONFIG_DIR, CODEX_HOME, COPILOT_HOME)
 - **Access:** read only
-- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message. The first line is shown only in the history window and in the Agent work view and goes neither to a command nor to the network. It changes nothing in these files. If you turn on “Load earlier messages” in Settings → Privacy and network (off by default), opening a history session as a chat also reads the end of that one file and shows the last messages in the chat; they never reach the network or the logs. With “Search in messages” on in the history window (off by default), a search also reads the content of the listed files and shows the part of the message with the hit in that window, with keys masked; it stores nothing and sends nothing to the network or the logs. The Agent work view, when you open it, reads the messages, changed files, approvals, times and the last answer from these files (the files of sub agents too), and the list of commits from git in the folder of the session; it shows them with keys masked, keeps them in memory until the app closes, stores nothing and sends nothing to the network or the logs.
+- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message, and for Claude Code also the name of the session from the end of the file. The first line is shown only in the history window, in the chat list of the agent panel and in the Agent work view and goes neither to a command nor to the network. It changes nothing in these files. If you turn on “Load earlier messages” in Settings → Privacy and network (off by default), opening a history session as a chat also reads the end of that one file and shows the last messages in the chat; they never reach the network or the logs. With “Search in messages” on in the history window (off by default), a search also reads the content of the listed files and shows the part of the message with the hit in that window, with keys masked; it stores nothing and sends nothing to the network or the logs. The Agent work view, when you open it, reads the messages, changed files, approvals, times and the last answer from these files (the files of sub agents too), and the list of commits from git in the folder of the session; it shows them with keys masked, keeps them in memory until the app closes, stores nothing and sends nothing to the network or the logs.
 - **When:** Only after one-time consent for the agent (Settings → Privacy and network): when you open the token chart, the usage board or the session history, when you resume a session, and also after an agent's turn, so that the status bar and the tray show today's use.
 - **Why:** To show usage and the list of past sessions, and to resume them without a database of its own.
 - **Code:** `src/main/services/usage.ts`, `src/main/services/native-sessions.ts`, `src/main/services/session-history.ts`, `src/main/services/history-search.ts`, `src/main/services/agent-work.ts`

@@ -1738,6 +1738,9 @@ export interface Api {
   historySearch(filter: HistoryFilter): Promise<HistorySearchResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
   historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>
+  claudeLive(): Promise<ClaudeLive>
+  cloudSend(id: string, text: string): Promise<CloudSendResult>
+  chatPicker(agent: AgentId, projectId: string, id?: string): Promise<TerminalInfo>
   workDay(day: string): Promise<WorkDay>
   workSession(agent: AgentId, id: string): Promise<WorkDetail>
   shotSave(projectId: string | undefined, dataUrl: string): Promise<string>
@@ -2158,8 +2161,17 @@ export interface HistorySession {
   startedAt: number
   endedAt: number
   title: string
+  name?: string
   tokens?: UsageCounts
   resume: boolean
+}
+
+export type ClaudeLiveStatus = 'busy' | 'waiting' | 'idle'
+export type ClaudeLive = Record<string, ClaudeLiveStatus>
+
+export interface CloudSendResult {
+  ok: boolean
+  error?: string
 }
 
 export interface HistoryResult {

@@ -12,7 +12,10 @@
  *   isSessionId. The folder is the one found in the file at listing time and must still be a directory; nothing
  *   the renderer sends but the agent and the id is used.
  * - Token numbers come from the usage reader and cover its window of 14 days only.
- * - historyTranscript reads the tail of one listed session file (TAIL_BYTES), and only while the opt-in setting
+ * - Claude Code writes the name of a session (given by the person or generated) as a line of its own and repeats it near
+ *   the end, so for its files NAME_BYTES of the tail are read for that line only.
+ * - historyTranscript reads the tail of one listed session file (TAIL_BYTES, and further back up to TAIL_MAX_BYTES while it
+ *   holds fewer messages than the chat shows, because tool results can fill a tail), and only while the opt-in setting
  *   historyTranscript is on and the agent's consent is given at the time of the read, so a consent withdrawn after the
  *   list was read still stops it. Its messages go to the renderer for display in a chat;
  *   they are never logged and never sent anywhere.
@@ -50,7 +53,7 @@ import { createTerminal } from './pty'
 import { consentState, historyRootsFor, usageRootsFor, withheldAgents } from '@shared/history-consent'
 import type { HistoryConsent } from '@shared/history-consent'
 import { ensureHistoryConsent, getHistoryConsent } from './history-consent'
-import { parseTranscript, type TranscriptMessage } from '@shared/history-import'
+import { TRANSCRIPT_MAX, parseTranscript, type TranscriptMessage } from '@shared/history-import'
 import { searchFiles, type SearchFile } from './history-search'
 import { withoutArchived } from './session-archive'
 import { getSettings } from './settings'
@@ -60,6 +63,8 @@ export const HEAD_BYTES = 256 * 1024
 export const WINDOW_DAYS = 90
 export const MAX_SESSIONS = 500
 export const TAIL_BYTES = 512 * 1024
+export const TAIL_MAX_BYTES = 8 * 1024 * 1024
+const NAME_BYTES = 64 * 1024
 const MAX_LINES = 600
 const DAY_MS = 86_400_000
 
@@ -228,6 +233,26 @@ export function parseCopilotHead(lines: string[]): Head {
   return head
 }
 
+interface NameLine {
+  type?: unknown
+  customTitle?: unknown
+  aiTitle?: unknown
+}
+
+export function parseClaudeName(lines: string[]): string {
+  let custom = ''
+  let generated = ''
+  for (const line of lines) {
+    if (!line.includes('-title"')) continue
+    try {
+      const o = JSON.parse(line) as NameLine | null
+      if (o?.type === 'custom-title') custom = str(o.customTitle)
+      else if (o?.type === 'ai-title') generated = str(o.aiTitle)
+    } catch {}
+  }
+  return cleanTitle(custom || generated)
+}
+
 const PARSERS: Record<string, (lines: string[]) => Head> = {
   claude: parseClaudeHead,
   codex: parseCodexHead,
@@ -329,7 +354,9 @@ export function listSessions(options: ListOptions = {}): HistoryResult {
     if (seen.has(key)) continue
     seen.add(key)
     options.files?.set(key, f.file)
-    const head = PARSERS[f.agent](readHead(f.file))
+    const lines = readHead(f.file)
+    const head = PARSERS[f.agent](lines)
+    const name = f.agent === 'claude' ? parseClaudeName([...lines, ...readTail(f.file, NAME_BYTES)]) : ''
     const project = projectOf(head.cwd, projects)
     const session: HistorySession = {
       key,
@@ -347,6 +374,7 @@ export function listSessions(options: ListOptions = {}): HistoryResult {
     }
     const tokens = options.tokens?.get(`${f.agent}\u0000${f.usageKey}`)
     if (tokens) session.tokens = tokens
+    if (name) session.name = name
     sessions.push(session)
   }
   const read = new Set<AgentId>(HISTORY_AGENTS)
@@ -427,6 +455,13 @@ export async function historySearch(filter: HistoryFilter): Promise<HistorySearc
   })
 }
 
+export function readMessages(agent: AgentId, file: string, bytes = TAIL_BYTES): TranscriptMessage[] {
+  const messages = parseTranscript(agent, readTail(file, bytes))
+  const whole = bytes >= (stat(file)?.size ?? 0)
+  if (whole || bytes >= TAIL_MAX_BYTES || messages.length >= TRANSCRIPT_MAX) return messages
+  return readMessages(agent, file, Math.min(bytes * 4, TAIL_MAX_BYTES))
+}
+
 export function transcriptOf(
   files: ReadonlyMap<string, string>,
   agent: unknown,
@@ -440,7 +475,7 @@ export function transcriptOf(
     throw new Error('Nie masz zgody na czytanie historii tego agenta. Zmień to w Ustawieniach → Prywatność i sieć.')
   const file = files.get(`${agent}:${id}`)
   if (!file) throw new Error('Tej sesji nie ma już na liście. Odśwież listę.')
-  return parseTranscript(agent, readTail(file))
+  return readMessages(agent, file)
 }
 
 export async function historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]> {
