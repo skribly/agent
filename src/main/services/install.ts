@@ -11,7 +11,8 @@
  * names the sign-in of the agent as the next step, unless the person is signed in already. Claude Code is installed with
  * its own installer when there is no npm, so it needs nothing else.
  * The terminal stays out of sight: watch reads its screen (shared/install-screen.ts) and sends what the app shows instead
- * as install:step, and answerInstall types the person's answer only while the same question is still on the screen. The
+ * as install:step. An answered question comes back only when the program prints it again, as after a wrong password.
+ * answerInstall types the person's answer only while the same question is still on the screen. The
  * terminal is very wide, so a sign-in address is not cut. A sign-in that leaves a file ends once the file appears.
  */
 import os from 'node:os'
@@ -315,7 +316,16 @@ async function finish(id: string, terminalId: string, code: number, stays?: bool
   emit('install:done', { id, terminalId, ok, code, ...(missing ? { missing } : {}), ...(next ? { next } : {}) })
 }
 
-const answered = new Map<string, string>()
+const ASK_AGAIN_MS = 3000
+const answered = new Map<string, { key: string; at: number; screen: string }>()
+
+function stillAnswered(terminalId: string, key: string | undefined, screen: string): boolean {
+  const last = answered.get(terminalId)
+  if (!last) return false
+  if (last.key === key && (last.screen === screen || Date.now() - last.at < ASK_AGAIN_MS)) return true
+  answered.delete(terminalId)
+  return false
+}
 
 function screenOf(terminalId: string): string {
   const text = readTerminal(terminalId, 200)
@@ -328,12 +338,13 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 export async function answerInstall(terminalId: string, key: string, answer: InstallAnswer): Promise<boolean> {
   if (!watched.has(terminalId) || typeof key !== 'string' || !answer || typeof answer !== 'object') return false
   await settleTerminal(terminalId)
-  const keys = installKeys(screenOf(terminalId), key, {
+  const screen = screenOf(terminalId)
+  const keys = installKeys(screen, key, {
     option: Number.isInteger(answer.option) ? answer.option : undefined,
     text: typeof answer.text === 'string' ? answer.text : undefined
   })
   if (!keys) return false
-  answered.set(terminalId, key)
+  answered.set(terminalId, { key, at: Date.now(), screen })
   await eachSequential(keys, async (part) => {
     writeTerminal(terminalId, part)
     await pause(120)
@@ -355,12 +366,10 @@ function watch(id: string, terminalId: string, stays?: boolean): void {
     answered.delete(terminalId)
   }
   const tell = () => {
-    const step: InstallScreen = readInstallScreen(screenOf(terminalId), login)
+    const screen = screenOf(terminalId)
+    const step: InstallScreen = readInstallScreen(screen, login)
     url = step.url ?? url
-    if (answered.has(terminalId)) {
-      if (step.ask?.key === answered.get(terminalId)) delete step.ask
-      else answered.delete(terminalId)
-    }
+    if (stillAnswered(terminalId, step.ask?.key, screen)) delete step.ask
     const next = { ...step, ...(url ? { url } : {}) }
     const packed = JSON.stringify(next)
     if (packed === sent) return

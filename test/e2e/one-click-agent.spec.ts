@@ -1,7 +1,8 @@
 /*
  * End-to-end check that one click installs an agent and opens its sign-in. Nothing is downloaded:
  * a stand-in `curl` first in PATH prints an installer that writes a small program to ~/.local/bin of a temporary home
- * folder. No terminal shows on the way: the installer of Grok Build asks yes or no with buttons, the sign-in of
+ * folder. No terminal shows on the way: the installer of Grok Build asks yes or no with buttons and for a
+ * password, again after a wrong one, the sign-in of
  * Antigravity CLI gives its link and takes the pasted code, and Gemini CLI, which comes from a stand-in `npm`, asks with a
  * menu in its own screen, which closes by itself once it is signed in or with Done; stopping an install ends it and
  * leaves the agent missing. On Windows a stand-in `claude.cmd` signs in through PowerShell: its link is found whole and
@@ -25,6 +26,7 @@ esac
 cat <<EOF
 mkdir -p "$HOME/.local/bin"
 [ $name = grok ] && { printf 'Add grok to PATH? (Y/n) '; read -r answer < /dev/tty; echo "\\$answer" > "$HOME/answer"; }
+[ $name = grok ] && until [ "\\$word" = right ]; do printf 'Password: '; read -rs word < /dev/tty; echo; done
 cp "$HOME/fake/$name.txt" "$HOME/.local/bin/$name"
 EOF
 `
@@ -88,6 +90,12 @@ test('one click installs an agent and opens its sign-in', async () => {
     await expect(dialog.locator('.xterm')).toHaveCount(0)
     await accessible()
     await dialog.getByRole('button', { name: 'Yes', exact: true }).click()
+    const password = dialog.getByLabel('Password of this computer')
+    await password.fill('wrong')
+    await dialog.getByRole('button', { name: 'Next', exact: true }).click()
+    await expect(password).toBeHidden()
+    await password.fill('right', { timeout: 20_000 })
+    await dialog.getByRole('button', { name: 'Next', exact: true }).click()
     await expect.poll(() => fs.existsSync(path.join(home, '.grok', 'auth.json')), { timeout: 20_000 }).toBe(true)
     expect(fs.readFileSync(path.join(home, 'answer'), 'utf8').trim()).toBe('y')
     await expect(dialog).toContainText('Signed in.')
