@@ -33,6 +33,7 @@ function ModelList({ agent, cwd, chosen, onChange }: ListProps) {
   const known = toolbox?.agent === agent && toolbox?.canPickModel ? toolbox.models : []
   const wanted = query.trim().toLowerCase()
   const shown = known.filter((m) => !wanted || `${m.label} ${m.id}`.toLowerCase().includes(wanted))
+  const typed = chosen.filter((c) => c.model && !known.some((m) => m.id === c.model))
   const plain = defaultChoice(agent)
   const choiceOf = (model: string, label = model): ModelChoice => ({ agent, model, label: `${name} · ${label}` })
   const has = (choice: ModelChoice) => chosen.some((c) => sameChoice(c, choice))
@@ -73,6 +74,7 @@ function ModelList({ agent, cwd, chosen, onChange }: ListProps) {
       <div className="several-models-list">
         {!wanted && box(plain, tr('Domyślny'))}
         {shown.map((m) => box(choiceOf(m.id, m.label), m.label, m.hint))}
+        {typed.map((c) => box(c, c.model ?? ''))}
         {loading && !toolbox && <Spinner />}
       </div>
       {toolbox?.canPickModel && (

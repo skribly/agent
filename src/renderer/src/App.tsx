@@ -425,7 +425,12 @@ export function App() {
         if (event.t !== 'done' || isPaneVisible(chatId)) return
         const chat = useChats.getState().chats.find((c) => c.id === chatId)
         if (chat && isUnseen(chat) && useApp.getState().settings?.notifyEvents.toasts !== false)
-          useApp.getState().toast('info', `${chat.title} skończył turę.`)
+          useApp
+            .getState()
+            .toast(
+              chat.failed ? 'error' : 'info',
+              chat.failed ? `${chat.title}: ${tr('zakończył się błędem')}` : `${chat.title} skończył turę.`
+            )
       }),
       on('attention:update', (a) => set({ attention: a.entries, attentionCount: a.count })),
       on('park:update', (parks) => set({ parks })),

@@ -116,13 +116,38 @@ describe('a chat with Antigravity', () => {
     expect((await ask()).text).toBe('Whole answer')
   })
 
+  it('gives the clean answer, without the remarks between the steps', async () => {
+    const remark = step({ state: 'DONE', step_type: 'agent_response', text_delta: 'I check the diff first.' })
+    child.out = [init, remark, command(), result({ response: 'feat: add login' })]
+    expect((await ask()).text).toBe('feat: add login')
+  })
+
+  it('counts a run that the agent reports as failed as a failure, whatever the exit code', async () => {
+    const part = step({ state: 'DONE', step_type: 'agent_response', text_delta: 'I start.' })
+    child.out = [init, part, result({ status: 'ERROR', error: { message: 'quota' } })]
+    const run = await ask()
+    expect(run).toMatchObject({ code: 1, text: '' })
+    expect(run.events).toContainEqual({ t: 'error', message: 'quota' })
+  })
+
+  it('does not take an error of the system for a missing consent', async () => {
+    child.out = [
+      init,
+      command({ type: 'TOOL_ERROR', message: 'open /etc/shadow: permission denied' }),
+      result({ response: 'ok' })
+    ]
+    child.err = 'EACCES: permission denied, open cache'
+    expect((await ask()).events.filter((event) => event.t === 'error')).toEqual([])
+  })
+
   it('says once that a step was skipped for want of a consent', async () => {
     child.out = [
       init,
       command({ type: 'PERMISSION_DENIED', message: 'not approved' }),
       command({ type: 'PERMISSION_DENIED' })
     ]
-    child.err = 'permission denied for command(npm test)'
+    child.err =
+      'a tool required the "command" permission that headless mode cannot prompt for, so it was auto-denied. Add an allow-rule under permissions.allow'
     const skipped = (await ask()).events.filter((event) => event.t === 'error')
     expect(skipped).toEqual([{ t: 'error', message: REFUSAL_HINT }])
 
