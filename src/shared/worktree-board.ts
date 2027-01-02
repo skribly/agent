@@ -1,13 +1,15 @@
 /*
  * The model of the Worktrees view, shared by the main process, the interface and the demo: one row per git worktree
- * of every project in the app, the rules that decide whether a row may be removed, the filters of the view and the
- * parser of `git status --porcelain=v2 --branch -z` that gives the state of one tree in a single call.
+ * of every project in the app, the rules that decide whether a row may be removed, the filters of the view, the pure
+ * helper that merges open chat sessions onto the rows and the parser of `git status --porcelain=v2 --branch -z` that
+ * gives the state of one tree in a single call.
  *
  * Removal is the one dangerous action of the view, so the rules live here once and both sides apply them: the
  * interface to show why the button is off, the main process again right before it runs `git worktree remove`. A row
  * may go only when it is not the main folder, not locked, its folder exists, it has no changed or untracked file, its
- * branch (or detached commit) is merged into the main branch or pushed with nothing left to push, and no pane of the
- * app works in it. An unknown value (a status that could not be read) always refuses. No logic here touches Node.
+ * branch (or detached commit) is merged into the main branch or pushed with nothing left to push, and no pane or open
+ * chat of the app works in it. An unknown value (a status that could not be read) always refuses. No logic here
+ * touches Node.
  */
 
 export interface WorktreePane {
@@ -15,6 +17,15 @@ export interface WorktreePane {
   title: string
   agent?: string
   kind: string
+}
+
+export interface WorktreeChat {
+  id: string
+  agent: string
+  cwd: string
+  title: string
+  busy?: boolean
+  archived?: unknown
 }
 
 export interface WorktreeCommit {
@@ -111,7 +122,10 @@ export function removalBlockers(row: WorktreeRow): string[] {
         ? 'Odłączony HEAD nie jest scalony z gałęzią główną.'
         : 'Gałąź nie jest ani scalona z gałęzią główną, ani wypchnięta bez reszty.'
     )
-  if (row.panes.length) out.push(`W tym folderze pracuje panel: ${row.panes.map((p) => p.title).join(', ')}.`)
+  const terms = row.panes.filter((p) => p.kind !== 'chat')
+  const chats = row.panes.filter((p) => p.kind === 'chat')
+  if (terms.length) out.push(`W tym folderze pracuje panel: ${terms.map((p) => p.title).join(', ')}.`)
+  if (chats.length) out.push(`W tym folderze pracuje czat: ${chats.map((p) => p.title).join(', ')}.`)
   return out
 }
 
@@ -134,15 +148,44 @@ const norm = (p: string): string => {
   const value = p.replace(/\\/g, '/')
   let end = value.length
   while (end > 0 && value[end - 1] === '/') end -= 1
-  return value.slice(0, end)
+  const trimmed = value.slice(0, end)
+  return /^[a-zA-Z]:(?:\/|$)|^\/\//.test(trimmed) ? trimmed.toLowerCase() : trimmed
 }
 
 export function treeOfFolder(trees: readonly string[], folder: string): string | undefined {
   const f = norm(folder)
+  if (!f) return undefined
   let best: string | undefined
+  let bestLength = -1
   for (const t of trees) {
     const n = norm(t)
-    if ((f === n || f.startsWith(n + '/')) && (!best || n.length > norm(best).length)) best = t
+    if (n && (f === n || f.startsWith(n + '/')) && n.length > bestLength) {
+      best = t
+      bestLength = n.length
+    }
   }
   return best
+}
+
+export function withChats(rows: readonly WorktreeRow[], chats: readonly WorktreeChat[]): WorktreeRow[] {
+  const open = chats.filter((c) => !c.archived && c.cwd)
+  if (!open.length || !rows.length) return [...rows]
+  const paths = rows.map((r) => r.path)
+  const owner = new Map<string, WorktreePane[]>()
+  for (const chat of open) {
+    const tree = treeOfFolder(paths, chat.cwd)
+    if (!tree) continue
+    const pane: WorktreePane = { id: chat.id, title: chat.title || chat.agent, agent: chat.agent, kind: 'chat' }
+    const list = owner.get(tree)
+    if (list) list.push(pane)
+    else owner.set(tree, [pane])
+  }
+  if (!owner.size) return [...rows]
+  return rows.map((row) => {
+    const extra = owner.get(row.path)
+    if (!extra?.length) return row
+    const seen = new Set(row.panes.map((p) => p.id))
+    const added = extra.filter((p) => !seen.has(p.id))
+    return added.length ? { ...row, panes: [...row.panes, ...added] } : row
+  })
 }

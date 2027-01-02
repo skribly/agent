@@ -459,7 +459,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `waiting-tasks.ts`: The tasks that wait for the person, for the "Waiting for you" list next to the agent sessions.
 - `win-cmd.ts`: Runs a Windows batch file (`.cmd` or `.bat`, such as the npm shims of `claude`, `codex` or `code`) without handing the arguments to cmd.exe as they are.
 - `work-record.ts`: The work record an agent session sends to Skribly Tracker (core ADR 0072): pure functions, tested without the app.
-- `worktree-board.ts`: The model of the Worktrees view, shared by the main process, the interface and the demo: one row per git worktree of every project in the app, the rules that decide whether a row may be removed, the filters of the view and the parser of `git status --porcelain=v2 --branch -z` that gives the state of one tree in a single call.
+- `worktree-board.ts`: The model of the Worktrees view, shared by the main process, the interface and the demo: one row per git worktree of every project in the app, the rules that decide whether a row may be removed, the filters of the view, the pure helper that merges open chat sessions onto the rows and the parser of `git status --porcelain=v2 --branch -z` that gives the state of one tree in a single call.
 - `worktree-cleanup.ts`: Plans safe cleanup of agent git worktrees, identifying merged or idle worktrees eligible for removal while protecting dirty or active sessions.
 - `worktree-pool.ts`: The pure rules of busy-folder detection and the pool of prepared worktrees.
 - `wsl.ts`: Windows Subsystem for Linux: running a pane's shell and agent inside a WSL distribution instead of in Windows.

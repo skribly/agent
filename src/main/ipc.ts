@@ -49,7 +49,7 @@ import { agentToolbox, terminalStats } from './services/agent-tools'
 import { expandAttachments } from './services/attach-folder'
 import { attachmentPdf, attachmentPreview } from './services/attachment-preview'
 import { attachmentTokens } from './services/attachment-tokens'
-import { chatSend, chatSteer, chatSteerState, chatStop } from './services/chat'
+import { chatSend, chatSteer, chatSteerState, chatStop, listRunningChats } from './services/chat'
 import { chatSecretRemove, chatSecrets, chatSecretSave } from './services/chat-secrets'
 import { exportChat } from './services/chat-export'
 import { chatStashList, chatStashRemove, chatStashSave } from './services/chat-stash'
@@ -346,6 +346,7 @@ import {
   vcsCloneUrl
 } from './services/vcs'
 import { activityConfigSet, activityConfigState, getActivity, invalidateActivity } from './services/activity'
+import type { WorktreeChat } from '@shared/worktree-board'
 import { removeWorktreeChecked, worktreeBoard } from './services/worktree-board'
 import { worktreeConflicts } from './services/worktree-conflicts'
 import { resourcesRead, resourcesStop } from './services/resources'
@@ -1254,10 +1255,18 @@ const handlers: Api = {
     return activityConfigSet(patch)
   },
   pickFolder: async (title) => pickFolder(title),
-  worktreeBoard: async () => worktreeBoard(listProjects(), listTerminals()),
+  worktreeBoard: async () => worktreeBoard(listProjects(), [...listTerminals(), ...listAcpPanes()]),
   worktreeConflicts: async () => worktreeConflicts(listProjects()),
-  worktreeRemoveChecked: async ({ projectId, path: tree }) =>
-    removeWorktreeChecked(getProject(projectId), tree, listTerminals()),
+  worktreeRemoveChecked: async ({ projectId, path: tree, chats }) =>
+    removeWorktreeChecked(
+      getProject(projectId),
+      tree,
+      [...listTerminals(), ...listAcpPanes()],
+      [
+        ...validWorktreeChats(chats),
+        ...listRunningChats().map((c) => ({ id: c.id, agent: c.agent, cwd: c.cwd, title: c.agent }))
+      ]
+    ),
   resourcesRead: async () => resourcesRead(terminalProcesses()),
   resourcesStop: async (request) => resourcesStop(terminalProcesses(), request),
   planScan: async (projectId) => scanPlan(cwdOf(projectId), planPatternsOf(getProject(projectId).config)),
@@ -1381,6 +1390,23 @@ function terminalCreateOpts<T>(opts: T): T {
 }
 
 const isPlainPatch = (patch: unknown): boolean => Boolean(patch) && typeof patch === 'object' && !Array.isArray(patch)
+
+function validWorktreeChats(input: unknown): WorktreeChat[] {
+  if (!Array.isArray(input)) return []
+  const out: WorktreeChat[] = []
+  for (const item of input) {
+    if (!isRecord(item) || typeof item.id !== 'string' || typeof item.cwd !== 'string' || !item.id || !item.cwd)
+      continue
+    out.push({
+      id: item.id,
+      agent: typeof item.agent === 'string' && item.agent ? item.agent : 'chat',
+      cwd: item.cwd,
+      title: typeof item.title === 'string' ? item.title : '',
+      ...(item.archived ? { archived: true } : {})
+    })
+  }
+  return out
+}
 
 function saveAttachment(name: string, base64: string): string {
   if (typeof name !== 'string') throw new Error('Niepoprawna nazwa pliku.')

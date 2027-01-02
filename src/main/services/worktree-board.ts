@@ -4,13 +4,14 @@
  * For each project it lists `git worktree list --porcelain`, then per tree, at most four at once, reads the state in
  * one `git status --porcelain=v2 --branch -z` (changes, upstream, ahead and behind), the last commit, the distance to
  * the project's main branch (`baseBranch` of the project, local or on origin) and whether HEAD is contained in it.
- * Panes of the app are matched to the deepest tree that holds their start folder; panes on another machine and panes
- * whose program ended are not counted. Git always runs through the git service with arguments as an array, so a
- * branch or folder name is never read by a shell.
+ * Terminal and ACP panes of the app are matched to the deepest tree that holds their start folder; panes on another
+ * machine and panes whose program ended are not counted. Git always runs through the git service with arguments as an
+ * array, so a branch or folder name is never read by a shell.
  *
  * Removal reads the list and the tree again, applies the shared rules of src/shared/worktree-board.ts with every
- * pane whose folder is inside the tree, and runs `git worktree remove <path>` without --force on the path that git
- * itself listed. It never deletes a branch and never prunes other entries.
+ * terminal or ACP pane and every open or running chat whose folder is inside the tree, and runs
+ * `git worktree remove <path>` without --force on the path that git itself listed. It never deletes a branch and never
+ * prunes other entries.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -20,6 +21,7 @@ import {
   removalBlockers,
   treeOfFolder,
   type WorktreeBoard,
+  type WorktreeChat,
   type WorktreePane,
   type WorktreeRow
 } from '@shared/worktree-board'
@@ -36,11 +38,7 @@ const real = (p: string): string => {
   }
 }
 
-const inside = (folder: string, tree: string): boolean => {
-  const f = real(folder)
-  const t = real(tree)
-  return f === t || f.startsWith(t.endsWith(path.sep) ? t : t + path.sep)
-}
+const inside = (folder: string, tree: string): boolean => treeOfFolder([real(tree)], real(folder)) !== undefined
 
 const livePanes = (panes: readonly TerminalInfo[]): TerminalInfo[] =>
   panes.filter((p) => p.status !== 'exited' && !p.machine && p.cwd)
@@ -175,7 +173,10 @@ export async function worktreeBoard(
   const owner = new Map<string, WorktreePane[]>()
   for (const t of livePanes(terminals)) {
     const tree = treeOfFolder(reals, real(t.cwd))
-    if (tree) owner.set(tree, [...(owner.get(tree) || []), paneOf(t)])
+    if (!tree) continue
+    const list = owner.get(tree)
+    if (list) list.push(paneOf(t))
+    else owner.set(tree, [paneOf(t)])
   }
   const rows = await pool(unique, (x) => readTree(x.project, x.tree, x.base, owner.get(real(x.tree.path)) || []))
   return { rows, errors, readAt: Date.now() }
@@ -184,13 +185,23 @@ export async function worktreeBoard(
 export async function removeWorktreeChecked(
   project: Project,
   treePath: string,
-  terminals: readonly TerminalInfo[]
+  terminals: readonly TerminalInfo[],
+  chats: readonly WorktreeChat[] = []
 ): Promise<void> {
   const target = (await listTrees(project)).find((w) => real(w.path) === real(treePath))
   if (!target) throw new Error('Tego drzewa nie ma już na liście git worktree.')
-  const panes = livePanes(terminals)
-    .filter((t) => inside(t.cwd, target.path))
-    .map(paneOf)
+  const seen = new Set<string>()
+  const panes: WorktreePane[] = []
+  for (const t of livePanes(terminals)) {
+    if (!inside(t.cwd, target.path) || seen.has(t.id)) continue
+    seen.add(t.id)
+    panes.push(paneOf(t))
+  }
+  for (const c of chats) {
+    if (c.archived || !c.cwd || !inside(c.cwd, target.path) || seen.has(c.id)) continue
+    seen.add(c.id)
+    panes.push({ id: c.id, title: c.title || c.agent, agent: c.agent, kind: 'chat' })
+  }
   const row = await readTree(project, target, await mainRef(project), panes)
   const blockers = removalBlockers(row)
   if (blockers.length) throw new Error(blockers.join(' · '))

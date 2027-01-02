@@ -24,7 +24,13 @@ import { chatSecretEnv } from './chat-secrets'
 import { runHeadless } from './headless'
 import type { SteerReason } from '@shared/chat-steer'
 
-const running = new Map<string, AbortController>()
+interface RunningChat {
+  controller: AbortController
+  agent: AgentId
+  cwd: string
+}
+
+const running = new Map<string, RunningChat>()
 const runningListeners = new Set<() => void>()
 const runningChanged = (): void => runningListeners.forEach((listener) => listener())
 
@@ -35,6 +41,8 @@ export function onChatRunningChange(listener: () => void): () => void {
 
 export const runningChats = (): number => running.size
 export const runningChatIds = (): string[] => [...running.keys()]
+export const listRunningChats = (): Array<{ id: string; agent: AgentId; cwd: string }> =>
+  [...running.entries()].map(([id, entry]) => ({ id, agent: entry.agent, cwd: entry.cwd }))
 
 type TurnListener = (chatId: string, failed: boolean) => void
 const turnListeners = new Set<TurnListener>()
@@ -88,9 +96,9 @@ export async function chatSend(opts: {
   files?: string[]
   secrets?: string[]
 }): Promise<void> {
-  running.get(opts.chatId)?.abort()
+  running.get(opts.chatId)?.controller.abort()
   const controller = new AbortController()
-  running.set(opts.chatId, controller)
+  running.set(opts.chatId, { controller, agent: opts.agent, cwd: opts.cwd })
   runningChanged()
   live.set(opts.chatId, {})
   let env: Record<string, string> | undefined
@@ -126,7 +134,7 @@ export async function chatSend(opts: {
     emit('chat:event', { chatId: opts.chatId, event: { t: 'error', message: hide((error as Error).message) } })
     emit('chat:event', { chatId: opts.chatId, event: { t: 'done', failed: true } })
   } finally {
-    if (running.get(opts.chatId) === controller) {
+    if (running.get(opts.chatId)?.controller === controller) {
       running.delete(opts.chatId)
       live.delete(opts.chatId)
       runningChanged()
@@ -136,7 +144,7 @@ export async function chatSend(opts: {
 }
 
 export function chatStop(chatId: string): void {
-  running.get(chatId)?.abort()
+  running.get(chatId)?.controller.abort()
   running.delete(chatId)
   live.delete(chatId)
   runningChanged()
