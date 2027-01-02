@@ -10,7 +10,8 @@
  * when a later check fails. The rejected download promise electron-updater returns is caught here, so it is not left
  * unhandled in the main process. A window asks for the state when it opens (updateState), because a window opened from
  * the tray has heard no earlier event. Besides the check at the start and every four hours, an app that comes back to
- * the front checks again when the last check is older than half an hour.
+ * the front checks again when the last check is older than half an hour. The Microsoft Store package
+ * (process.windowsStore) never asks the feed: its folder is read-only and the Store updates it.
  */
 import { app } from 'electron'
 import updaterPkg from 'electron-updater'
@@ -49,6 +50,12 @@ const portableFile = process.platform === 'win32' ? process.env.PORTABLE_EXECUTA
 export const isPortable = (): boolean => !!portableFile
 let macBundle: string | undefined
 let macBusy = false
+
+const byStore = (): UpdateState => ({
+  status: 'none',
+  version: app.getVersion(),
+  message: 'Tę kopię aktualizuje Microsoft Store.'
+})
 
 const switchedOff = (): UpdateState => ({ status: 'off', version: app.getVersion() })
 
@@ -111,6 +118,7 @@ function checkByItself(check: () => Promise<void>): void {
 
 export async function initUpdater(): Promise<void> {
   if (hasSecret(FORMER_TOKEN)) await setSecret(FORMER_TOKEN, undefined).catch(() => undefined)
+  if (process.windowsStore) return set(byStore())
   if (useMac) {
     app.on('will-quit', () => {
       if (macBundle && getSettings().autoUpdate) installOnQuit(macBundle, false)
@@ -151,7 +159,8 @@ export async function updateCheck(): Promise<UpdateState> {
     })
     return state
   }
-  if (useMac) await macCheck(true)
+  if (process.windowsStore) set(byStore())
+  else if (useMac) await macCheck(true)
   else await feedCheck(true)
   return state
 }
