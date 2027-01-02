@@ -135,6 +135,16 @@ export const NETWORK_CALLS = [
     token: false
   },
   {
+    id: 'cloud-chats',
+    title: 'Wiadomość do zdalnego czatu Claude Code',
+    files: ['src/main/services/claude-sessions.ts'],
+    hosts: 'serwery Anthropic, z którymi łączy się polecenie claude',
+    what: 'Uruchamia claude -p --cloud z identyfikatorem czatu, który dodałeś w panelu agenta, i przekazuje mu wpisaną wiadomość. Loguje się samo polecenie claude; aplikacja nie czyta jego tokenu.',
+    when: 'Tylko gdy wyślesz wiadomość do czatu z zakładki Zdalne.',
+    why: 'Żeby napisać do czatu, który działa w chmurze, bez przechodzenia do przeglądarki.',
+    token: false
+  },
+  {
     id: 'skills-sync',
     title: 'Repozytorium skilli',
     files: ['src/main/services/skills.ts'],
@@ -235,7 +245,7 @@ export const NETWORK_CALLS = [
     title: 'Sprawdzenie logowania agenta',
     files: ['src/main/services/agent-login.ts'],
     hosts: 'serwer producenta agenta, jeśli jego CLI go pyta',
-    what: 'Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status albo cursor-agent status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.',
+    what: 'Pyta CLI agenta, czy jesteś zalogowany: claude auth status, codex login status, cursor-agent status albo agy login --status. Aplikacja nie widzi tokenu i sama nie łączy się z siecią.',
     when: 'Raz, po instalacji agenta z aplikacji.',
     why: 'Żeby po instalacji od razu otworzyć logowanie, ale tylko wtedy, gdy jest potrzebne.',
     token: false
@@ -390,7 +400,7 @@ export const FOLDER_USES = [
       'src/main/services/history-search.ts',
       'src/main/services/agent-work.ts'
     ],
-    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości. Pierwsza linia jest widoczna tylko w oknie historii i w widoku Praca agentów i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia. Gdy w Ustawieniach → Prywatność i sieć włączysz „Wczytuj wcześniejsze wiadomości” (domyślnie wyłączone), przy otwarciu sesji z historii jako czat czyta też koniec tego jednego pliku i pokazuje ostatnie wiadomości w czacie; nie trafiają one do sieci ani do logów. Gdy w oknie historii włączysz „Szukaj w wiadomościach” (domyślnie wyłączone), wyszukiwanie czyta też treść plików z listy i pokazuje w tym oknie fragment wiadomości z trafieniem, z zamaskowanymi kluczami; niczego nie zapisuje i nie wysyła do sieci ani do logów. Widok Praca agentów, gdy go otworzysz, czyta z tych plików (także z plików podagentów) wiadomości, zmienione pliki, zgody, czas i ostatnią odpowiedź, a z git w folderze sesji listę commitów; pokazuje je z zamaskowanymi kluczami, trzyma w pamięci do zamknięcia aplikacji, niczego nie zapisuje i nie wysyła do sieci ani do logów.',
+    what: 'Czyta pliki sesji agentów, żeby policzyć tokeny, wznowić sesję tego samego agenta i pokazać historię sesji. Do historii czyta tylko początek każdego pliku: identyfikator, czas startu, folder, gałąź i pierwszą linię pierwszej wiadomości, a dla Claude Code także nazwę sesji z końca pliku. Pierwsza linia jest widoczna tylko w oknie historii, na liście czatów w panelu agenta i w widoku Praca agentów i nigdzie nie trafia ani do polecenia, ani do sieci. Niczego w tych plikach nie zmienia. Gdy w Ustawieniach → Prywatność i sieć włączysz „Wczytuj wcześniejsze wiadomości” (domyślnie wyłączone), przy otwarciu sesji z historii jako czat czyta też koniec tego jednego pliku i pokazuje ostatnie wiadomości w czacie; nie trafiają one do sieci ani do logów. Gdy w oknie historii włączysz „Szukaj w wiadomościach” (domyślnie wyłączone), wyszukiwanie czyta też treść plików z listy i pokazuje w tym oknie fragment wiadomości z trafieniem, z zamaskowanymi kluczami; niczego nie zapisuje i nie wysyła do sieci ani do logów. Widok Praca agentów, gdy go otworzysz, czyta z tych plików (także z plików podagentów) wiadomości, zmienione pliki, zgody, czas i ostatnią odpowiedź, a z git w folderze sesji listę commitów; pokazuje je z zamaskowanymi kluczami, trzyma w pamięci do zamknięcia aplikacji, niczego nie zapisuje i nie wysyła do sieci ani do logów.',
     when: 'Dopiero po jednorazowej zgodzie na agenta (Ustawienia → Prywatność i sieć): gdy otwierasz wykres tokenów, tablicę zużycia albo historię sesji, gdy wznawiasz sesję, a także po turze agenta, żeby dolny pasek i zasobnik pokazały zużycie z dzisiaj.',
     why: 'Żeby pokazać zużycie, listę dawnych sesji i wznawiać je bez własnej bazy.'
   },
@@ -464,9 +474,9 @@ export const FOLDER_USES = [
     paths:
       '~/.claude/settings.json i najnowszy plik w ~/.codex/sessions (albo foldery z CLAUDE_CONFIG_DIR, CODEX_HOME)',
     access: 'read-write',
-    files: ['src/main/services/plan-limits.ts', 'src/main/ipc.ts'],
+    files: ['src/main/services/plan-limits.ts', 'src/main/services/limit-brake.ts', 'src/main/ipc.ts'],
     what: 'Tylko gdy sam zainstalujesz rejestrator w Ustawieniach → Koszt i potwierdzisz: ustawia statusLine Claude Code na skrypt w folderze danych aplikacji, najpierw odkłada kopię pliku, a Twoją własną linię statusu zapamiętuje i uruchamia dalej. Skrypt zapisuje w folderze danych tylko procenty i czasy odnowienia limitów 5-godzinnego i tygodniowego. Usunięcie przywraca poprzednią linię statusu. Dla Codex czyta koniec najnowszego pliku sesji, tylko po zgodzie na odczyt jego historii, i niczego tam nie zmienia.',
-    when: 'Instalacja i usunięcie tylko po potwierdzeniu; odczyt przy otwarciu okna i co 3 minuty, gdy okno jest widoczne, jeśli limity w górnym pasku są włączone.',
+    when: 'Instalacja i usunięcie tylko po potwierdzeniu; odczyt przy otwarciu okna i co 3 minuty, gdy okno jest widoczne, jeśli limity w górnym pasku są włączone; także odczyt zapisanych limitów Claude z własnego folderu danych przed automatycznym startem Claude, gdy wstrzymywanie przy niskim limicie jest włączone.',
     why: 'Żeby limity abonamentu Claude i Codex były widoczne w górnym pasku bez przełączania się do terminala.'
   },
   {
@@ -634,6 +644,16 @@ export const FOLDER_USES = [
     why: 'Żeby kod wtyczki nie widział Twojego folderu domowego i nie zostawiał plików poza swoim folderem.'
   },
   {
+    id: 'text-only-run',
+    title: 'Pusty folder dla krótkich tekstów',
+    paths: 'nowy folder tymczasowy systemu (skribly-text-…)',
+    access: 'read-write',
+    files: ['src/main/services/headless.ts'],
+    what: 'Gdy Antigravity pisze dla Ciebie krótki tekst, na przykład opis commita, uruchamia go w nowym pustym folderze, a po odpowiedzi od razu usuwa ten folder.',
+    when: 'Gdy prosisz Antigravity o opis commita, opis pull requesta, przewodnik po zmianach albo propozycję następnej wiadomości.',
+    why: 'Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.'
+  },
+  {
     id: 'pane-start',
     title: 'Folder startowy panelu',
     paths: 'folder projektu albo Twój folder domowy',
@@ -672,7 +692,7 @@ export const UNREACHED_BY_SWITCH = [
   {
     id: 'background-agents',
     title: 'Agenci uruchamiani w tle',
-    text: 'Podpowiedź commita, potoki i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.'
+    text: 'Podpowiedź commita, potoki, recenzja drugiego agenta i zadania z narzędzi MCP uruchamiają tych samych agentów bez panelu. Recenzent dostaje zmiany z folderu rozmowy, bez znalezionych w nich kluczy. Ich ruch sieciowy jest ruchem agenta, nie aplikacji.'
   },
   {
     id: 'mcp-npx',

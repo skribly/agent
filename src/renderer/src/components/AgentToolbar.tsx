@@ -3,7 +3,8 @@
  * It provides command, model, plugin, remote control, and session status controls.
  *
  * One toolbox per agent and folder; refresh asks the agent again, for example after installing a plugin or
- * adding a command file. Popups are anchored to their button and close on Escape or a click outside. Files
+ * adding a command file. Popups are anchored to their button and close on Escape or a click outside;
+ * the button's hint stays away until the pointer or the focus comes back. Files
  * dropped from the system give local paths, or an empty list in the browser demo. A popup button that shows a value
  * (the agent, the model) is named by its purpose and that value, so its visible text is part of its accessible name.
  * ContextStat warns when the session is at or above the compact threshold, or 80% of a known context window.
@@ -14,6 +15,8 @@
  * windows open on the desktop and attaches a snapshot of the chosen one (ADR 0006, step 1). An attached image can be
  * marked with a pen, arrows and boxes before it is sent; the marked copy replaces the original in the list of files.
  * A terminal gets every picked path; the chat composer keeps the files over the size limit out of its attachments.
+ * The model menu shows readable names (src/shared/model-name.ts), keeps the field for another model behind its own row
+ * and sets the effort on a scale of bars.
  * The name on a file's chip opens its preview (AttachmentPreview.tsx).
  */
 import {
@@ -36,6 +39,7 @@ import type { AgentCommand, AgentId, AgentModel, AgentToolbox, ClaudePlugin } fr
 import type { ExpandedAttachments } from '@shared/attach-folder'
 import { annotatedName, isImagePath } from '@shared/image-annotate'
 import { activeProjects } from '@shared/project-archive'
+import { modelName, modelRows, shownModel } from '@shared/model-name'
 import { tr } from '../i18n'
 import { api } from '../lib/api'
 import { AttachmentName } from './AttachmentPreview'
@@ -47,10 +51,9 @@ import { todoProgress, type AgentTodo } from '@shared/agent-todos'
 import { subagentOrder, type SubagentRun } from '@shared/subagents'
 import { ago } from '../lib/format'
 import { attempt, useApp } from '../store/app'
-import { Modal, Spinner, Switch } from './ui'
+import { focusOnMount, Modal, RefInput, Spinner, Switch } from './ui'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Popover as KitPopover, Tooltip } from '@skribly/ui/overlays'
-import { Input } from '@skribly/ui/forms'
 
 export const EFFORT_LABEL: Record<string, string> = {
   low: 'niski',
@@ -105,14 +108,23 @@ export function Popover({
   active?: boolean
 }) {
   const name = shown ? `${tr(label)}: ${shown}` : label
+  const [hint, setHint] = useState(true)
   return (
     <KitPopover
       label={label}
+      onOpenChange={() => setHint(false)}
       placement="top start"
       className="tb-popover"
       trigger={
-        <Tooltip content={label}>
-          <Button variant="ghost" size="sm" className={active ? 'tb-active' : undefined} aria-label={name}>
+        <Tooltip content={label} isDisabled={!hint}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={active ? 'tb-active' : undefined}
+            aria-label={name}
+            onHoverStart={() => setHint(true)}
+            onBlur={() => setHint(true)}
+          >
             {button}
           </Button>
         </Tooltip>
@@ -142,10 +154,12 @@ export function ModelMenu({
   onRefresh: () => void
   loading?: boolean
 }) {
-  const [custom, setCustom] = useState('')
+  const [custom, setCustom] = useState<string>()
   if (!toolbox?.canPickModel) return null
   const chosen = toolbox.models.find((m) => m.id === model)
-  const label = chosen?.label || model || (reported ? short(reported) : 'Domyślny')
+  const label = shownModel(model, chosen?.label, reported) || 'Domyślny'
+  const names = modelRows(toolbox.models)
+  const now = reported && !model ? modelName(reported) : ''
   const pick = (m: AgentModel | undefined, close: () => void) => (onModel(m?.id), close())
   return (
     <Popover
@@ -154,8 +168,9 @@ export function ModelMenu({
       width={270}
       button={
         <>
-          <Cpu size={13} /> <span className="ellipsis">{label}</span>
-          {effort ? <span className="tb-sub">· {EFFORT_LABEL[effort]}</span> : null} <ChevronDown size={12} />
+          <Cpu size={13} aria-hidden /> <span className="ellipsis">{label}</span>
+          {effort ? <span className="tb-sub tb-wide">· {EFFORT_LABEL[effort] ?? effort}</span> : null}{' '}
+          <ChevronDown size={12} aria-hidden />
         </>
       }
     >
@@ -168,54 +183,52 @@ export function ModelMenu({
             </IconButton>
           </div>
           <button type="button" className={`tb-item ${!model ? 'on' : ''}`} onClick={() => pick(undefined, close)}>
-            <span className="grow">Domyślny{reported && !model ? ` (${short(reported)})` : ''}</span>
+            <span className="grow">Domyślny</span>
+            {now && (
+              <span className="tb-sub" translate="no">
+                {now}
+              </span>
+            )}
             {!model && <Check size={13} />}
           </button>
-          {toolbox.models.map((m) => (
+          {toolbox.models.map((m, i) => (
             <button
               type="button"
               key={m.id}
               className={`tb-item ${model === m.id ? 'on' : ''}`}
               onClick={() => pick(m, close)}
             >
-              <span className="grow ellipsis">{m.label}</span>
+              <span className="grow ellipsis" title={m.id}>
+                {names[i]}
+              </span>
               {m.hint && <span className="tb-sub">{m.hint}</span>}
               {model === m.id && <Check size={13} />}
             </button>
           ))}
-          <form
-            className="tb-custom"
-            onSubmit={(e) => (e.preventDefault(), custom.trim() && (onModel(custom.trim()), setCustom(''), close()))}
-          >
-            <Input
-              value={custom}
-              onChange={(e) => setCustom(e.target.value)}
-              placeholder="Inny model, np. pełna nazwa"
-              aria-label="Inny model"
-              spellCheck={false}
-            />
-          </form>
+          {custom === undefined ? (
+            <button type="button" className="tb-item tb-more" onClick={() => setCustom('')}>
+              Inny model…
+            </button>
+          ) : (
+            <form
+              className="tb-custom"
+              onSubmit={(e) => (
+                e.preventDefault(),
+                custom.trim() && (onModel(custom.trim()), setCustom(undefined), close())
+              )}
+            >
+              <RefInput
+                ref={focusOnMount}
+                value={custom}
+                onChange={(e) => setCustom(e.target.value)}
+                placeholder="Inny model, np. pełna nazwa"
+                aria-label="Inny model"
+                spellCheck={false}
+              />
+            </form>
+          )}
           {onEffort && toolbox.efforts.length > 0 && (
-            <>
-              <div className="tb-menu-head">
-                <span className="grow">Wysiłek</span>
-              </div>
-              <div className="tb-efforts">
-                <button type="button" className={!effort ? 'on' : ''} onClick={() => onEffort(undefined)}>
-                  domyślny
-                </button>
-                {toolbox.efforts.map((level) => (
-                  <button
-                    type="button"
-                    key={level}
-                    className={effort === level ? 'on' : ''}
-                    onClick={() => onEffort(level)}
-                  >
-                    {EFFORT_LABEL[level] || level}
-                  </button>
-                ))}
-              </div>
-            </>
+            <EffortScale levels={toolbox.efforts} effort={effort} onEffort={onEffort} />
           )}
         </>
       )}
@@ -223,7 +236,48 @@ export function ModelMenu({
   )
 }
 
-const short = (model: string): string => model.replace(/^claude-/, '').replace(/-\d{8}$/, '')
+function EffortScale({
+  levels,
+  effort,
+  onEffort
+}: {
+  levels: string[]
+  effort?: string
+  onEffort: (level: string | undefined) => void
+}) {
+  const at = effort ? levels.indexOf(effort) : -1
+  return (
+    <div className="tb-effort">
+      <div className="tb-effort-head">
+        <span className="grow">
+          Wysiłek: <strong>{effort ? (EFFORT_LABEL[effort] ?? effort) : 'domyślny'}</strong>
+        </span>
+        {effort && (
+          <button type="button" className="tb-effort-reset" onClick={() => onEffort(undefined)}>
+            Przywróć domyślny
+          </button>
+        )}
+      </div>
+      <div className="tb-effort-scale" role="group" aria-label={tr('Wysiłek')}>
+        {levels.map((level, i) => (
+          <button
+            type="button"
+            key={level}
+            className={i <= at ? 'on' : ''}
+            aria-pressed={effort === level}
+            aria-label={tr(EFFORT_LABEL[level] ?? level)}
+            title={tr(EFFORT_LABEL[level] ?? level)}
+            onClick={() => onEffort(level)}
+          />
+        ))}
+      </div>
+      <div className="tb-effort-ends" aria-hidden="true">
+        <span>szybciej</span>
+        <span>dokładniej</span>
+      </div>
+    </div>
+  )
+}
 
 export function CommandList({
   commands,
@@ -273,6 +327,23 @@ export function PluginsMenu({ projectId, afterChange }: { projectId?: string; af
         <PluginList projectId={projectId} afterChange={afterChange} onManage={() => (close(), setView('claude'))} />
       )}
     </Popover>
+  )
+}
+
+export function PluginsDialog({
+  projectId,
+  afterChange,
+  onClose
+}: {
+  projectId?: string
+  afterChange?: () => void
+  onClose: () => void
+}) {
+  const setView = useApp((s) => s.setView)
+  return (
+    <Modal title="Wtyczki" onClose={onClose}>
+      <PluginList projectId={projectId} afterChange={afterChange} onManage={() => (onClose(), setView('claude'))} />
+    </Modal>
   )
 }
 
@@ -536,6 +607,7 @@ export function SubagentStat({ count, running, list }: { count: number; running?
         {() => <SubagentList list={list} />}
       </Popover>
     )
+  if (!count) return null
   return (
     <span
       className={`tb-stat ${running ? 'live' : ''}`}

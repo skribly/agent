@@ -21,6 +21,7 @@ import {
   Bot,
   ChevronDown,
   ChevronRight,
+  FolderPlus,
   Columns2,
   FileDiff,
   FolderGit2,
@@ -104,6 +105,9 @@ import { useMarkSeen } from '../lib/mark-seen'
 import {
   nextBranch,
   norm,
+  branchFrom,
+  defaultChoice,
+  freeBranch,
   plansOf,
   type ModelChoice,
   type SessionDraft,
@@ -118,7 +122,7 @@ import { markOnboarding } from '../components/Onboarding'
 import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '../components/Install'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
-import { regenerateTitle, useChats, type Chat } from '../store/chats'
+import { chatStatus, isUnseen, markChatSeen, regenerateTitle, useChats, type Chat } from '../store/chats'
 import { useArchive } from '../store/archive'
 import { mayHandOver } from '../store/hand-over'
 import { anyPending, isAgent, openSession, tellFailed, useSessionStarts, type Placement } from '../store/session-starts'
@@ -196,6 +200,7 @@ function NewSession({
   const [busy, setBusy] = useState(false)
   const [several, setSeveral] = useState(false)
   const [choices, setChoices] = useState<ModelChoice[]>([])
+  const [allAgents, setAllAgents] = useState(() => agents.some((a) => a.id === initial && !a.installed))
   const promptField = useRef<HTMLTextAreaElement>(null)
   const proposed = useRef({ branch: '', from: '' })
   const going = useRef(false)
@@ -217,6 +222,31 @@ function NewSession({
 
   const agentKind = isAgent(kind)
   const multi = several && agentKind && mode !== 'acp'
+  const treeName = branch.trim() || branchFrom(prompt)
+  const present = agents.filter((a) => a.installed)
+  const absent = agents.filter((a) => !a.installed)
+  const unfolded = allAgents || !present.length
+  const takePart = (on: boolean) => {
+    setSeveral(on)
+    if (on && !choices.length && info?.installed) setChoices([defaultChoice(info.id)])
+    if (!on && choices.length) setKind(choices[0].agent)
+  }
+  const pick = (id: AgentId | 'shell') => {
+    setKind(id)
+    if (kind.startsWith('custom:')) setMode(machine ? 'terminal' : usualMode())
+    if (!multi || !agents.some((a) => a.id === id && a.installed)) return
+    const agent = id as AgentId
+    setChoices((now) =>
+      now.some((c) => c.agent === agent) ? now.filter((c) => c.agent !== agent) : [...now, defaultChoice(agent)]
+    )
+  }
+  const addProject = () =>
+    attempt(async () => {
+      const added = await api.projectAdd()
+      if (!added) return
+      await useApp.getState().refreshProjects()
+      setProject(added.id)
+    })
   const draftOf = (): SessionDraft => {
     if (!proj) throw new Error('Wybierz projekt.')
     if (mode === 'acp' && !acpAgent) throw new Error('Wybierz agenta')
@@ -227,7 +257,7 @@ function NewSession({
       projectId: proj.id,
       tree:
         multi || where === 'new'
-          ? { branch, base: proj.config.baseBranch }
+          ? { branch: treeName, base: proj.config.baseBranch }
           : wt
             ? { path: wt.path, branch: wt.branch }
             : { path: proj.path },
@@ -244,13 +274,15 @@ function NewSession({
     ? 'Wybierz projekt.'
     : !multi && agentKind && !info?.installed
       ? 'Wybierz zainstalowanego agenta.'
-      : multi && !(choices.length && prompt.trim())
-        ? 'Wybierz modele i wpisz wiadomość.'
-        : (multi || where === 'new') && !branch.trim()
-          ? 'Wpisz nazwę gałęzi nowego worktree.'
-          : !nameOk
-            ? 'Popraw nazwę sesji: małe litery, cyfry, „-” i „_”, zaczyna się od litery, do 32 znaków.'
-            : ''
+      : multi && !choices.length
+        ? 'Wybierz agentów, którzy mają dostać wiadomość.'
+        : multi && !prompt.trim()
+          ? 'Wpisz wiadomość dla agentów.'
+          : (multi || where === 'new') && !treeName
+            ? 'Wpisz nazwę gałęzi nowego worktree.'
+            : !nameOk
+              ? 'Popraw nazwę sesji: małe litery, cyfry, „-” i „_”, zaczyna się od litery, do 32 znaków.'
+              : ''
 
   const start = (behind = false) => {
     if (going.current) return
@@ -268,6 +300,8 @@ function NewSession({
             ...useSessionStarts.getState().starts.flatMap(({ plan }) => plan.tree.branch ?? [])
           ]
         }
+        const { tree } = draft
+        if (!branch.trim() && !('path' in tree)) tree.branch = freeBranch(tree.branch, await branches())
         const plans = multi ? plansOf(draft, choices, await branches()) : [draft]
         if ((mode === 'acp' || kind !== 'shell') && !(await mayHandOver(prompt))) return
         const { add, forget } = useSessionStarts.getState()
@@ -333,6 +367,38 @@ function NewSession({
     return true
   }
 
+  const agentCard = (id: AgentId | 'shell') => {
+    const a = agents.find((x) => x.id === id)
+    const on = multi && a?.installed ? choices.some((c) => c.agent === id) : kind === id
+    return (
+      <button
+        key={id}
+        className={`card hover ${on ? 'active' : ''} ${id === 'shell' || a?.installed ? '' : 'start-off'}`}
+        aria-pressed={on}
+        style={{ padding: 9, textAlign: 'start' }}
+        onClick={() => pick(id)}
+      >
+        <div className="row">
+          <AgentAvatar id={id} />
+          <div className="grow">
+            <div style={{ fontWeight: 600 }} className="ellipsis">
+              {AGENT_NAMES[id]}
+            </div>
+            <div className="tiny muted ellipsis">
+              {id === 'shell'
+                ? 'zwykła powłoka'
+                : a?.installed
+                  ? updates[a.id]
+                    ? `${a.version || tr('zainstalowany')} · ${tr(`dostępna ${updates[a.id]?.latest}`)}`
+                    : a.version || tr('zainstalowany')
+                  : 'brak'}
+            </div>
+          </div>
+        </div>
+      </button>
+    )
+  }
+
   return (
     <Modal
       wide
@@ -340,11 +406,11 @@ function NewSession({
       onClose={onClose}
       footer={
         <>
-          <span className="small muted grow start-hint">
-            {tr(
-              `Enter w polu wiadomości uruchamia, ${formatShortcut('mod+enter')} uruchamia w tle i zostawia okno na następną.`
-            )}{' '}
-            {tr('Agenci w osobnych worktree nie wchodzą sobie w drogę.')}
+          <span className="small muted grow start-hint" aria-live="polite">
+            {missing ||
+              `${tr(
+                `Enter w polu wiadomości uruchamia, ${formatShortcut('mod+enter')} uruchamia w tle i zostawia okno na następną.`
+              )} ${tr('Agenci w osobnych worktree nie wchodzą sobie w drogę.')}`}
           </span>
           <Button variant="outline" onPress={onClose}>
             Anuluj
@@ -359,37 +425,24 @@ function NewSession({
       }
     >
       <div className="start-dialog">
+        {!proj && (
+          <div className="card flat small row wrap">
+            <span className="grow">Agent pracuje w folderze projektu. Dodaj folder z kodem, żeby zacząć.</span>
+            <Button size="sm" onPress={() => void addProject()}>
+              <FolderPlus /> Dodaj projekt
+            </Button>
+          </div>
+        )}
+        <Checkbox
+          className="start-several"
+          isSelected={multi}
+          isDisabled={!agentKind || mode === 'acp'}
+          onChange={takePart}
+        >
+          Wyślij to samo zadanie do kilku agentów
+        </Checkbox>
         <div className="start-agents">
-          {[...agents.map((a) => a.id), 'shell' as const].map((id) => {
-            const a = agents.find((x) => x.id === id)
-            return (
-              <button
-                key={id}
-                className={`card hover ${kind === id ? 'active' : ''} ${id === 'shell' || a?.installed ? '' : 'start-off'}`}
-                aria-pressed={kind === id}
-                style={{ padding: 9, textAlign: 'start' }}
-                onClick={() => (setKind(id), kind.startsWith('custom:') && setMode(machine ? 'terminal' : usualMode()))}
-              >
-                <div className="row">
-                  <AgentAvatar id={id} />
-                  <div className="grow">
-                    <div style={{ fontWeight: 600 }} className="ellipsis">
-                      {AGENT_NAMES[id]}
-                    </div>
-                    <div className="tiny muted ellipsis">
-                      {id === 'shell'
-                        ? 'zwykła powłoka'
-                        : a?.installed
-                          ? updates[a.id]
-                            ? `${a.version || tr('zainstalowany')} · ${tr(`dostępna ${updates[a.id]?.latest}`)}`
-                            : a.version || tr('zainstalowany')
-                          : 'brak'}
-                    </div>
-                  </div>
-                </div>
-              </button>
-            )
-          })}
+          {[...present.map((a) => a.id), 'shell' as const].map(agentCard)}
           {(settings?.customAgents || []).map((c) => {
             const id = `custom:${c.id}` as const
             return (
@@ -412,7 +465,16 @@ function NewSession({
               </button>
             )
           })}
+          {unfolded && absent.map((a) => agentCard(a.id))}
         </div>
+        {present.length > 0 && absent.length > 0 && (
+          <div>
+            <Button variant="ghost" size="sm" aria-expanded={unfolded} onPress={() => setAllAgents((v) => !v)}>
+              {unfolded ? <ChevronDown /> : <ChevronRight />}{' '}
+              {unfolded ? 'Ukryj niezainstalowanych agentów' : `Pokaż niezainstalowanych agentów: ${absent.length}`}
+            </Button>
+          </div>
+        )}
         <div className="start-fields">
           <Select
             label="Projekt"
@@ -424,9 +486,9 @@ function NewSession({
             label="Kopia robocza"
             items={
               multi
-                ? [{ id: 'new', label: 'Nowy worktree dla każdego modelu' }]
+                ? [{ id: 'new', label: 'Nowy worktree dla każdego agenta' }]
                 : [
-                    { id: 'main', label: `Główna (${proj?.path.split(/[\\/]/).pop()})` },
+                    { id: 'main', label: proj ? `Główna (${proj.path.split(/[\\/]/).pop()})` : 'Główna' },
                     ...wts.map((w) => ({ id: norm(w.path), label: `⑂ ${w.branch}` })),
                     { id: 'new', label: '+ Nowy worktree…' }
                   ]
@@ -452,8 +514,8 @@ function NewSession({
             <RefInput
               value={branch}
               onChange={(e) => setBranch(e.target.value)}
-              placeholder="np. feature/WEB-142-ulubione"
-              ref={focusOnMount}
+              placeholder={treeName || 'np. feature/WEB-142-ulubione'}
+              ref={multi ? undefined : focusOnMount}
             />
           </label>
         )}
@@ -515,27 +577,18 @@ function NewSession({
               </div>
             )}
           </div>
-          <Checkbox
-            className={`start-several ${kind === 'shell' ? 'start-hidden' : ''}`}
-            isSelected={multi}
-            isDisabled={!agentKind || mode === 'acp'}
-            onChange={setSeveral}
-          >
-            Wyślij do wybranych modeli
-          </Checkbox>
         </div>
         {multi && (
           <SeveralModels
-            agent={info?.installed ? info.id : undefined}
             cwd={proj?.path}
             chosen={choices}
-            branches={branch.trim() && proj ? plansOf(draftOf(), choices, []).map((p) => p.tree.branch ?? '') : []}
+            branches={treeName && proj ? plansOf(draftOf(), choices, []).map((p) => p.tree.branch ?? '') : []}
             onChange={setChoices}
           />
         )}
         {info && !info.installed && !multi ? null : (
           <label className={`field ${kind === 'shell' ? 'start-hidden' : ''}`}>
-            <span>{multi ? 'Pierwsza wiadomość dla każdego modelu' : 'Pierwsza wiadomość (opcjonalnie)'}</span>
+            <span>{multi ? 'Pierwsza wiadomość dla każdego agenta' : 'Pierwsza wiadomość (opcjonalnie)'}</span>
             <textarea
               ref={promptField}
               className="sk-textarea"
@@ -959,7 +1012,7 @@ function TermPane({
         ) : (
           <TerminalView key={t.startedAt} id={t.id} onFocus={() => focus(tab.id, t.id)} />
         )}
-        {showChanges && <PaneChanges t={t} visible={visible} />}
+        {showChanges && <PaneChanges id={t.id} status={t.status} visible={visible} />}
       </div>
       <PaneMessages t={t} />
       <SessionWarningBar id={t.id} />
@@ -970,10 +1023,28 @@ function TermPane({
   )
 }
 
-function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose: () => void }) {
+function ChatPane({
+  chat,
+  tab,
+  visible,
+  onClose
+}: {
+  chat: Chat
+  tab: TabLayout
+  visible: boolean
+  onClose: () => void
+}) {
   const focus = useLayout((s) => s.focus)
   const zoom = useLayout((s) => s.zoom)
   const settings = useApp((s) => s.settings)
+  const [showChanges, setShowChanges] = useState(false)
+  useEffect(() => {
+    if (!visible || !chat.unseen) return
+    const mark = () => document.hasFocus() && markChatSeen(chat.id)
+    mark()
+    window.addEventListener('focus', mark)
+    return () => window.removeEventListener('focus', mark)
+  }, [visible, chat.unseen, chat.id])
   return (
     <div
       className={`agent-pane ${tab.focused === chat.id ? 'focused' : ''} ${chat.busy ? 's-working' : ''}`}
@@ -1005,10 +1076,17 @@ function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose:
           </IconButton>
         ) : null}
         <span className="badge">
-          <MessageSquare /> czat
+          <MessageSquare /> Czat
         </span>
-        <StateChip status={chat.busy ? 'working' : 'idle'} />
+        <StateChip status={chatStatus(chat)} />
         <span className="grow" />
+        <IconButton
+          label={showChanges ? 'Ukryj zmiany obok panelu' : 'Pokaż zmiany obok panelu'}
+          size="sm"
+          onPress={() => setShowChanges((v) => !v)}
+        >
+          <FileDiff />
+        </IconButton>
         <ChatBookmarks chat={chat} />
         <ChatExport chat={chat} />
         <ChatProjectMenu chat={chat} />
@@ -1019,7 +1097,12 @@ function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose:
           <X />
         </IconButton>
       </div>
-      <ChatThread chat={chat} />
+      <div className="pane-body">
+        <div className="chat-main">
+          <ChatThread chat={chat} />
+        </div>
+        {showChanges && <PaneChanges folder={chat.cwd} status={chatStatus(chat)} visible={visible} />}
+      </div>
       <ChatApproval chat={chat} />
       <ChatComposer key={chat.id} chat={chat} />
     </div>
@@ -1203,11 +1286,12 @@ export default function Agents() {
     }
   }, [focusTerminal, layout.loaded, layout.tabs, jump, set])
 
+  const answers = chats.filter(isUnseen).length
   const termById = useMemo(() => new Map(terminals.map((t) => [t.id, t])), [terminals])
   const chatById = useMemo(() => new Map(chats.map((c) => [c.id, c])), [chats])
   const stateOf = (id: string): TerminalStatus | undefined => {
     const chat = chatById.get(id)
-    return termById.get(id)?.status || (chat ? (chat.busy ? 'working' : 'idle') : undefined)
+    return termById.get(id)?.status || (chat && chatStatus(chat))
   }
 
   const [deleting, setDeleting] = useState<{ id: string; label: string; chat: boolean }>()
@@ -1410,7 +1494,7 @@ export default function Agents() {
       const c = chatById.get(p.id)
       return c ? (
         <div className="pane-slot" data-pane={p.id}>
-          <ChatPane chat={c} tab={tab} onClose={() => void closePane(p.id)} />
+          <ChatPane chat={c} tab={tab} visible={visible} onClose={() => void closePane(p.id)} />
         </div>
       ) : null
     }
@@ -1471,7 +1555,7 @@ export default function Agents() {
           label: c.title,
           title: c.title,
           kind: c.agent as SessionKind,
-          status: (c.busy ? 'working' : 'idle') as TerminalStatus,
+          status: chatStatus(c) as TerminalStatus,
           ws: of(c.cwd)
         }))
     ],
@@ -1827,7 +1911,11 @@ export default function Agents() {
                 data-tour="inbox"
               >
                 <Inbox /> <span className="bar-label">Skrzynka</span>
-                {attentionCount > 0 ? <span className="badge warn">{attentionCount}</span> : <LeftCount />}
+                {attentionCount + answers > 0 ? (
+                  <span className="badge warn">{attentionCount + answers}</span>
+                ) : (
+                  <LeftCount />
+                )}
               </ToggleButton>
             </Tooltip>
             <Tooltip placement="bottom" content={`Historia sesji agentów i wznowienie (${PREFIX} h)`}>

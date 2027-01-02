@@ -27,6 +27,10 @@ vi.mock('../src/main/bus', () => ({ emit: () => undefined }))
 vi.mock('../src/main/legacy', () => ({ PROJECT_DIR: '.skribly' }))
 vi.mock('../src/main/services/git', () => ({ excludeLocally: async () => undefined }))
 vi.mock('../src/main/services/projects', () => ({ getProject: (id: string) => ({ id, path: state.dir }) }))
+vi.mock('../src/main/services/limit-brake', () => ({
+  claudeHold: () => undefined,
+  onBrakeTrigger: () => () => undefined
+}))
 vi.mock('../src/main/services/headless', () => ({
   runHeadless: async ({ prompt, onEvent }: { prompt: string; onEvent?: (event: ChatEvent) => void }) => {
     const role = /Jesteś w roli: (\w+)/.exec(prompt)?.[1] ?? '?'

@@ -127,6 +127,10 @@ describe('classify — inni agenci', () => {
     expect(
       classify(screen('Run this command?\n  npm test\n → Run (once) (y)\n   Skip (esc or n)'), 'cursor')?.state
     ).toBe('blocked')
+    expect(
+      classify(screen('Allow creation of this file?\n> 1. Yes, allow creation\n  2. No, deny creation'), 'antigravity')
+        ?.state
+    ).toBe('blocked')
     expect(classify(screen('⬢ Generating\n\n ctrl+c to stop'), 'cursor')?.state).toBe('working')
   })
 })

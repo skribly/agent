@@ -1,7 +1,7 @@
 /*
  * Demo data of the task drafts and the background start queue: WEB-142 comes with an estimate and a merge request
  * draft, saved drafts are kept in memory, and queued starts finish after a short pause, as the app's queue would.
- * It is attached to mockApi in ./mock.
+ * `liftMockQueueItem` lifts a held demo queue item so it starts immediately. It is attached to mockApi in ./mock.
  */
 
 import type { Api, QueueItem, QueueState, TaskDraft } from '@shared/types'
@@ -54,6 +54,19 @@ const state = (): QueueState => ({ limit, items: structuredClone(queue) })
 const publish = () => emitLocal('queue:state', state())
 
 const list = (key: string) => structuredClone(drafts[key] || [])
+
+export function liftMockQueueItem(id: string): boolean {
+  const item = queue.find((i) => i.id === id && i.status === 'waiting' && Boolean(i.hold))
+  if (!item) return false
+  delete item.hold
+  item.status = 'starting'
+  publish()
+  setTimeout(() => {
+    item.status = 'done'
+    publish()
+  }, 1500)
+  return true
+}
 
 export function createDraftsMockApi(): DraftsApi {
   return {

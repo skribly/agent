@@ -73,7 +73,7 @@ export const matchesScope = (s: HistorySession, filter: HistoryFilter): boolean 
   (filter.agent === 'all' || s.agent === filter.agent) && (!filter.project || s.project === filter.project)
 
 export const sessionText = (s: HistorySession, agentName: (id: AgentId) => string): string =>
-  [s.title, s.cwd, s.branch, s.projectName, agentName(s.agent), s.id].filter(Boolean).join(' ')
+  [s.name, s.title, s.cwd, s.branch, s.projectName, agentName(s.agent), s.id].filter(Boolean).join(' ')
 
 export function filterSessions(
   sessions: readonly HistorySession[],

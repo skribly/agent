@@ -10,9 +10,21 @@
  * (src/shared/scratch-chat.ts); the composer can attach it to a project later. Scratch chats stay in the panel's
  * history menu next to the project's own chats, so one started without a project can be attached once a project is
  * open. After a confirmation, the scratch folders no chat uses any more can be removed. An archived chat is not listed
- * here; the archive is in the Agents view.
+ * here; the archive is in the Agents view. The button with the folder opens the list of the agents' own chats
+ * (AgentChats.tsx) in place of the conversation. A chat opened from there in a folder that is no project of the app has no
+ * project and is shown like a scratch chat, with the name of its folder.
  */
-import { Archive, Check, ChevronDown, History, PanelRightClose, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  Check,
+  ChevronDown,
+  FolderSearch,
+  History,
+  PanelRightClose,
+  Plus,
+  RefreshCw,
+  Trash2
+} from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import type { AgentId } from '@shared/types'
 import { DEFAULT_PREFERENCES, DOCK_WIDTH } from '@shared/preferences'
@@ -22,6 +34,7 @@ import { archiveSession } from '../store/archive'
 import { regenerateTitle, useChats, type Chat } from '../store/chats'
 import { ChatApproval, ChatComposer, ChatThread } from './AgentChat'
 import { Popover } from './AgentToolbar'
+import { AgentChats } from './AgentChats'
 import { ChatBookmarks } from './ChatBookmarks'
 import { ChatExport } from './ChatExport'
 import { ChatProjectMenu } from './ChatProjectMenu'
@@ -80,61 +93,83 @@ export function AgentMenu({
   )
 }
 
-function HistoryMenu({ chats, current, onPick }: { chats: Chat[]; current?: string; onPick: (id: string) => void }) {
+const folderName = (cwd: string): string => cwd.split(/[\\/]/).findLast(Boolean) || cwd
+
+function HistoryMenu({
+  chats,
+  current,
+  onPick,
+  onMore
+}: {
+  chats: Chat[]
+  current?: string
+  onPick: (id: string) => void
+  onMore: () => void
+}) {
   const close = useChats((s) => s.close)
   const settings = useApp((s) => s.settings)
   return (
     <Popover label="Rozmowy w tym projekcie" width={280} button={<History size={14} />}>
-      {(hide) =>
-        chats.length ? (
-          <div className="tb-commands">
-            {chats.map((c) => (
-              <div key={c.id} className={`tb-item ${c.id === current ? 'on' : ''}`}>
-                <button type="button" className="tb-row" onClick={() => (onPick(c.id), hide())}>
-                  <AgentAvatar id={c.agent} size={16} />
-                  <span className="grow ellipsis">{c.title}</span>
-                  {c.scratch && <span className="tiny muted">bez projektu</span>}
-                </button>
-                {settings?.shortText && c.messages.some((m) => m.role === 'user') ? (
+      {(hide) => (
+        <>
+          {chats.length ? (
+            <div className="tb-commands">
+              {chats.map((c) => (
+                <div key={c.id} className={`tb-item ${c.id === current ? 'on' : ''}`}>
+                  <button type="button" className="tb-row" onClick={() => (onPick(c.id), hide())}>
+                    <AgentAvatar id={c.agent} size={16} />
+                    <span className="grow ellipsis">{c.title}</span>
+                    {c.scratch && <span className="tiny muted">bez projektu</span>}
+                    {!c.scratch && !c.projectId && (
+                      <span className="tiny muted ellipsis" translate="no" title={c.cwd}>
+                        {folderName(c.cwd)}
+                      </span>
+                    )}
+                  </button>
+                  {settings?.shortText && c.messages.some((m) => m.role === 'user') ? (
+                    <button
+                      type="button"
+                      className="tb-icon"
+                      onClick={() =>
+                        void regenerateTitle(c.id).then((ok) => {
+                          if (!ok) useApp.getState().toast('info', tr('Nie udało się utworzyć tytułu.'))
+                          return undefined
+                        })
+                      }
+                      aria-label={`Utwórz tytuł ponownie: ${c.title}`}
+                      title="Utwórz tytuł ponownie"
+                    >
+                      <RefreshCw size={12} />
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className="tb-icon"
-                    onClick={() =>
-                      void regenerateTitle(c.id).then((ok) => {
-                        if (!ok) useApp.getState().toast('info', tr('Nie udało się utworzyć tytułu.'))
-                        return undefined
-                      })
-                    }
-                    aria-label={`Utwórz tytuł ponownie: ${c.title}`}
-                    title="Utwórz tytuł ponownie"
+                    onClick={() => void attempt(() => archiveSession(c.id))}
+                    aria-label={`Przenieś do archiwum: ${c.title}`}
+                    title="Przenieś do archiwum"
                   >
-                    <RefreshCw size={12} />
+                    <Archive size={12} />
                   </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="tb-icon"
-                  onClick={() => void attempt(() => archiveSession(c.id))}
-                  aria-label={`Przenieś do archiwum: ${c.title}`}
-                  title="Przenieś do archiwum"
-                >
-                  <Archive size={12} />
-                </button>
-                <button
-                  type="button"
-                  className="tb-icon"
-                  onClick={() => close(c.id)}
-                  aria-label={`Usuń rozmowę ${c.title}`}
-                >
-                  <Trash2 size={12} />
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="tb-empty">Nie ma jeszcze rozmów.</div>
-        )
-      }
+                  <button
+                    type="button"
+                    className="tb-icon"
+                    onClick={() => close(c.id)}
+                    aria-label={`Usuń rozmowę ${c.title}`}
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="tb-empty">Nie ma jeszcze rozmów.</div>
+          )}
+          <button type="button" className="tb-more" onClick={() => (hide(), onMore())}>
+            <FolderSearch size={14} /> Czaty Claude Code i innych agentów…
+          </button>
+        </>
+      )}
     </Popover>
   )
 }
@@ -150,9 +185,17 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
     () => (projectId ? chats.filter((c) => c.dock && c.projectId === projectId) : []),
     [chats, projectId]
   )
-  const mine = useMemo(() => [...own, ...chats.filter((c) => c.dock && c.scratch === true)], [chats, own])
+  const mine = useMemo(
+    () => [...own, ...chats.filter((c) => c.dock && (c.scratch === true || !c.projectId))],
+    [chats, own]
+  )
   const [selected, setSelected] = useState<string>()
   const [cleanOpen, setCleanOpen] = useState(false)
+  const [browsing, setBrowsing] = useState(false)
+  const pick = (id: string | undefined) => {
+    setBrowsing(false)
+    setSelected(id)
+  }
   const cleanScratch = () =>
     attempt(async () => {
       const inUse = all.filter((c) => c.scratch).map((c) => c.cwd)
@@ -165,7 +208,7 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
   const firstAgent = agents.find((a) => a.installed)?.id
 
   const focusPending = Boolean(focusId && mine.some((c) => c.id === focusId))
-  if (focusPending && focusId !== selected) setSelected(focusId)
+  if (focusPending && (browsing || focusId !== selected)) pick(focusId)
   useEffect(() => void load(), [load])
   useEffect(() => {
     if (focusPending && focusId === selected) clearFocus()
@@ -192,6 +235,7 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
   }
 
   const start = (agent: AgentId) => {
+    setBrowsing(false)
     if (!project) return void startScratch(agent)
     const id = openChat(agent)
     if (id) setSelected(id)
@@ -264,7 +308,15 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
         {chat && <ChatBookmarks chat={chat} />}
         {chat && <ChatExport chat={chat} />}
         {chat && <ChatProjectMenu chat={chat} />}
-        <HistoryMenu chats={mine} current={chat?.id} onPick={setSelected} />
+        <HistoryMenu chats={mine} current={chat?.id} onPick={pick} onMore={() => setBrowsing(true)} />
+        <IconButton
+          label="Czaty Claude Code i innych agentów"
+          size="sm"
+          aria-pressed={browsing}
+          onPress={() => setBrowsing(!browsing)}
+        >
+          <FolderSearch size={14} />
+        </IconButton>
         <IconButton label="Nowa rozmowa" size="sm" isDisabled={!chat} onPress={() => chat && start(chat.agent)}>
           <Plus size={14} />
         </IconButton>
@@ -272,7 +324,9 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
           <PanelRightClose size={14} />
         </IconButton>
       </div>
-      {!project && !chat ? (
+      {browsing ? (
+        <AgentChats onClose={() => setBrowsing(false)} />
+      ) : !project && !chat ? (
         <Empty
           icon={<Plus />}
           title="Wybierz projekt"
@@ -280,6 +334,9 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
         >
           <Button isDisabled={!firstAgent} onPress={() => void startScratch(firstAgent)}>
             Czat bez projektu
+          </Button>
+          <Button variant="outline" onPress={() => setBrowsing(true)}>
+            Czaty Claude Code i innych agentów
           </Button>
           <Button variant="outline" onPress={() => setCleanOpen(true)}>
             Usuń nieużywane foldery szkiców
