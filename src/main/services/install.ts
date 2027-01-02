@@ -10,18 +10,24 @@
  * cannot be found then counts as not installed, whatever the exit code says. After an install that worked, the end event
  * names the sign-in of the agent as the next step, unless the person is signed in already. Claude Code is installed with
  * its own installer when there is no npm, so it needs nothing else.
+ * The terminal stays out of sight: watch reads its screen (shared/install-screen.ts) and sends what the app shows instead
+ * as install:step. An answered question comes back only when the program prints it again, as after a wrong password.
+ * answerInstall types the person's answer only while the same question is still on the screen. The
+ * terminal is very wide, so a sign-in address is not cut. A sign-in that leaves a file ends once the file appears.
  */
 import os from 'node:os'
 import type { AgentId, InstallPlan, InstallStart } from '@shared/types'
+import { installKeys, readInstallScreen, type InstallAnswer, type InstallScreen } from '@shared/install-screen'
 import { updateCommandOf } from '@shared/cli-update'
 import { emit } from '../bus'
 import { refreshPath, which } from '../env'
 import { acpListedAgent } from './acp/registry'
-import { AGENT_LOGIN, olderLogin, signedIn } from './agent-login'
+import { AGENT_LOGIN, olderLogin, signedIn, signInFile } from './agent-login'
 import { AGENTS, installCommandOf, resolveAgent } from './agents'
+import { eachSequential } from '../sequential'
 import { clearCliUpdateCache } from './cli-update'
 import { guard } from './network'
-import { createTerminal, outputMark, outputSince, quote, writeTerminal } from './pty'
+import { createTerminal, outputMark, outputSince, quote, readTerminal, settleTerminal, writeTerminal } from './pty'
 
 type Prereq = NonNullable<InstallPlan['requires']>
 
@@ -100,7 +106,15 @@ export function installPlan(id: string): InstallPlan {
     if (win) command = command.replace(/^(.+?) && (.+)$/, '$1; if ($?) { $2 }')
     if (/^python\b/.test(command) && !which('python') && which('python3'))
       command = command.replace(/^python\b/, 'python3')
-    return { id, name: agent.name, command, requires: needs(command), interactive: false, url: agent.docs }
+    return {
+      id,
+      name: agent.name,
+      command,
+      requires: needs(command),
+      interactive: false,
+      url: agent.docs,
+      ...(AGENT_LOGIN[agent.id] ? { signIn: true } : {})
+    }
   }
   switch (id) {
     case 'node':
@@ -229,6 +243,8 @@ export function installPlan(id: string): InstallPlan {
 
 const MARK = '__SKRIBLY_INSTALL_'
 const MARK_RE = /__SKRIBLY_INSTALL_(\d+)__/
+const COLS = 600
+const ROWS = 40
 
 export const ACP_INSTALL_PREFIX = 'acp:'
 
@@ -272,7 +288,14 @@ export async function installTool(id: string, confirmed?: string): Promise<Insta
   const agent = AGENTS.find((a) => a.id === needed)
   if (needed && !(agent ? resolveAgent(agent.id) : which(needed))) return { kind: 'needs', plan, prerequisite: needed }
   const command = agent && !which(agent.command) ? byPath(plan.command, agent) : plan.command
-  const term = await createTerminal({ kind: 'shell', cwd: os.homedir(), title: plan.name, hidden: true })
+  const term = await createTerminal({
+    kind: 'shell',
+    cwd: os.homedir(),
+    title: plan.name,
+    hidden: true,
+    cols: COLS,
+    rows: ROWS
+  })
   const tail = win ? `; echo "${MARK}$([int](-not $?))__"` : `; echo "${MARK}$?__"`
   setTimeout(() => {
     try {
@@ -293,7 +316,67 @@ async function finish(id: string, terminalId: string, code: number, stays?: bool
   emit('install:done', { id, terminalId, ok, code, ...(missing ? { missing } : {}), ...(next ? { next } : {}) })
 }
 
+const ASK_AGAIN_MS = 3000
+const answered = new Map<string, { key: string; at: number; screen: string }>()
+
+function stillAnswered(terminalId: string, key: string | undefined, screen: string): boolean {
+  const last = answered.get(terminalId)
+  if (!last) return false
+  if (last.key === key && (last.screen === screen || Date.now() - last.at < ASK_AGAIN_MS)) return true
+  answered.delete(terminalId)
+  return false
+}
+
+function screenOf(terminalId: string): string {
+  const text = readTerminal(terminalId, 200)
+  const typed = text.lastIndexOf(`${MARK}$`)
+  return typed < 0 ? text : text.slice(text.indexOf('\n', typed) + 1 || text.length)
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+export async function answerInstall(terminalId: string, key: string, answer: InstallAnswer): Promise<boolean> {
+  if (!watched.has(terminalId) || typeof key !== 'string' || !answer || typeof answer !== 'object') return false
+  await settleTerminal(terminalId)
+  const screen = screenOf(terminalId)
+  const keys = installKeys(screen, key, {
+    option: Number.isInteger(answer.option) ? answer.option : undefined,
+    text: typeof answer.text === 'string' ? answer.text : undefined
+  })
+  if (!keys) return false
+  answered.set(terminalId, { key, at: Date.now(), screen })
+  await eachSequential(keys, async (part) => {
+    writeTerminal(terminalId, part)
+    await pause(120)
+  })
+  return true
+}
+
+const watched = new Set<string>()
+
 function watch(id: string, terminalId: string, stays?: boolean): void {
+  const login = id.startsWith('login:')
+  const file = stays ? signInFile(id.slice(6) as AgentId) : undefined
+  const waits = file !== undefined && !file()
+  let sent = ''
+  let url: string | undefined
+  const stop = () => {
+    clearInterval(timer)
+    watched.delete(terminalId)
+    answered.delete(terminalId)
+  }
+  const tell = () => {
+    const screen = screenOf(terminalId)
+    const step: InstallScreen = readInstallScreen(screen, login)
+    url = step.url ?? url
+    if (stillAnswered(terminalId, step.ask?.key, screen)) delete step.ask
+    const next = { ...step, ...(url ? { url } : {}) }
+    const packed = JSON.stringify(next)
+    if (packed === sent) return
+    sent = packed
+    emit('install:step', { id, terminalId, step: next })
+  }
+  watched.add(terminalId)
   let mark = 0
   let carry = ''
   const started = Date.now()
@@ -303,17 +386,23 @@ function watch(id: string, terminalId: string, stays?: boolean): void {
       text = carry + outputSince(terminalId, mark)
       mark = outputMark(terminalId)
     } catch {
-      clearInterval(timer)
+      stop()
       emit('install:done', { id, terminalId, ok: false, code: -1 })
       return
     }
     const m = MARK_RE.exec(text)
     if (m) {
-      clearInterval(timer)
+      stop()
       void finish(id, terminalId, Number(m[1]), stays)
       return
     }
+    if (waits && file?.()) {
+      stop()
+      void finish(id, terminalId, 0, stays)
+      return
+    }
+    tell()
     carry = text.slice(-64)
-    if (Date.now() - started > 60 * 60_000) clearInterval(timer)
+    if (Date.now() - started > 60 * 60_000) stop()
   }, 800)
 }
