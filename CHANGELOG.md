@@ -4,6 +4,8 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.5.0] - 2027-01-02
+
 ### Added
 
 - **Review by a second agent.** In a chat, **…** → **Review by a second agent** gives the changes of its folder to another agent, which answers with at most five remarks, each with the way it fails. **Fix** sends the ones you keep back to the author. Another agent than the author, and not Claude when there is a choice, is offered first ([Session tools](.docs/how-to/session-tools.md#let-a-second-agent-review)).
