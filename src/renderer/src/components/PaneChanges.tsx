@@ -7,8 +7,8 @@
 
 import { useEffect, useState } from 'react'
 import type { PaneChanges as Changes } from '@shared/pane-changes'
-import type { TerminalStatus } from '@shared/types'
 import { api } from '../lib/api'
+import type { SessionStatus } from './StateChip'
 
 const KIND: Record<string, string> = {
   added: 'nowy',
@@ -28,7 +28,7 @@ export function PaneChanges({
 }: {
   id?: string
   folder?: string
-  status: TerminalStatus
+  status: SessionStatus
   visible: boolean
   onOpen?: (file: string) => void
 }) {

@@ -131,6 +131,7 @@ describe('classify — inni agenci', () => {
       classify(screen('Allow creation of this file?\n> 1. Yes, allow creation\n  2. No, deny creation'), 'antigravity')
         ?.state
     ).toBe('blocked')
+    expect(classify(screen('The rule looks for "Yes, and always allow" on the screen.'), 'antigravity')).toBeUndefined()
     expect(classify(screen('⬢ Generating\n\n ctrl+c to stop'), 'cursor')?.state).toBe('working')
   })
 })

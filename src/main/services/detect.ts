@@ -284,13 +284,8 @@ export const MANIFESTS: Partial<Record<AgentId, Rule[]>> = {
       id: 'antigravity.approval',
       state: 'blocked',
       n: 30,
-      any: [
-        /accept this file edit\?/i,
-        /allow creation of this file\?/i,
-        /yes, accept this change/i,
-        /yes, allow creation/i,
-        /yes, and always allow\b/i
-      ]
+      all: [/^[\s│]*([❯>]\s*)?\d\.\s*yes, (accept this change|allow creation|and always allow)\b/im],
+      any: [/\?\s*$/m]
     }
   ]
 }

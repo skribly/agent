@@ -124,7 +124,7 @@ export async function chatSend(opts: {
     if (controller.signal.aborted) return
     failed = true
     emit('chat:event', { chatId: opts.chatId, event: { t: 'error', message: hide((error as Error).message) } })
-    emit('chat:event', { chatId: opts.chatId, event: { t: 'done' } })
+    emit('chat:event', { chatId: opts.chatId, event: { t: 'done', failed: true } })
   } finally {
     if (running.get(opts.chatId) === controller) {
       running.delete(opts.chatId)

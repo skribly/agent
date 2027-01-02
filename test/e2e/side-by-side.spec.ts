@@ -3,7 +3,7 @@
  * at the same time. The three agents are shell scripts that write a file, so no account is needed. In the New session
  * dialog the installed agents stand first, a click on a card adds the agent, the dialog says what is still missing, and
  * the branch is named after the message. A chat that ends in a pane nobody looks at is shown as done and waits in the
- * inbox until it is opened; the pane lists the files its agent changed, and the branch does not count as merged.
+ * inbox until it is opened or marked as seen; one that failed says so; the pane lists the files its agent changed, and the branch does not count as merged.
  * SKRIBLY_E2E_SHOTS=<folder> saves screenshots there.
  * Run: npm run build, then npm run test:e2e -- side-by-side
  */
@@ -27,7 +27,11 @@ EOF
 `
 const assistant = JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'File added.' }] } })
 const claudeLike = [assistant, JSON.stringify({ type: 'result', session_id: 's1' })]
-const AGENTS = { claude: claudeLike, 'cursor-agent': claudeLike, agy: ['File added.'] }
+const agyFails = [
+  JSON.stringify({ event: 'init', conversation_id: 'c1' }),
+  JSON.stringify({ event: 'result', result: { status: 'ERROR', error: { message: 'Quota reached' } } })
+]
+const AGENTS = { claude: claudeLike, 'cursor-agent': claudeLike, agy: agyFails }
 
 const shot = async (page: Page, name: string): Promise<void> => {
   const folder = process.env.SKRIBLY_E2E_SHOTS
@@ -93,6 +97,20 @@ test('three agents get one task, and their results are easy to find', async () =
       await card(name).click()
       await expect(card(name)).toHaveAttribute('aria-pressed', 'true')
     })
+    await card('Terminal').click()
+    await card('Cursor Agent').click()
+    await expect(card('Cursor Agent')).toHaveAttribute('aria-pressed', 'true')
+    await expect(run).toHaveText(/3/)
+
+    const claude = dialog.locator('.several-agent', { hasText: 'Claude Code' })
+    await claude.locator('summary').click()
+    await claude.getByRole('textbox', { name: 'Another model' }).fill('claude-typo-9')
+    await claude.getByRole('button', { name: 'Add a model' }).click()
+    await expect(run).toHaveText(/4/)
+    await claude.getByText('claude-typo-9', { exact: true }).click()
+    await expect(run).toHaveText(/3/)
+    await claude.locator('summary').click()
+
     await dialog.getByRole('textbox', { name: /^First message/ }).fill('Add a file, please')
     await expect(dialog.locator('.several-agent')).toHaveText([
       /agents\/add-a-file-claude/,
@@ -105,7 +123,8 @@ test('three agents get one task, and their results are easy to find', async () =
     await run.click()
     await expect(dialog).toBeHidden({ timeout: 20_000 })
     await expect(rows).toHaveCount(3)
-    await expect(rows.filter({ hasText: 'done' })).toHaveCount(2)
+    await expect(rows.filter({ hasText: 'done' })).toHaveCount(1)
+    await expect(rows.filter({ hasText: 'Antigravity' })).toContainText('ended with an error')
     await expect(rows.filter({ hasText: 'Claude Code' })).toContainText('ready')
     await shot(page, 'side-by-side-done')
 
@@ -115,9 +134,14 @@ test('three agents get one task, and their results are easy to find', async () =
     await expect(inbox.getByRole('listitem')).toHaveCount(2)
     await shot(page, 'side-by-side-inbox')
     expect(await axe(page, '.inbox')).toEqual([])
-    await inbox.getByRole('button', { name: /Cursor Agent/ }).click()
+    await expect(inbox.getByRole('listitem').first().locator('.inbox-open')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(inbox.getByRole('listitem').nth(1).locator('.inbox-open')).toBeFocused()
+    await inbox.getByRole('button', { name: /^Mark as seen: Antigravity/ }).click()
+    await expect(inbox.getByRole('listitem')).toHaveCount(1)
+    await inbox.locator('.inbox-open').click()
     await expect(rows.filter({ hasText: 'Cursor Agent' })).toContainText('ready')
-    await expect(rows.filter({ hasText: 'done' })).toHaveCount(1)
+    await expect(rows.filter({ hasText: 'done' })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Show the changes beside the pane' }).click()
     await expect(page.getByRole('complementary', { name: 'Changes in this pane' })).toContainText('cursor-agent.txt')
