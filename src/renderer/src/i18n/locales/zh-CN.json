@@ -5313,5 +5313,9 @@
   "Nasłuchuje tylko na 127.0.0.1 z losowym tokenem zapisanym w {0} (prawa 600). Dzięki niemu agent może uruchomić drugiego agenta, wysłać mu polecenie, poczekać na wynik i go przeczytać.": "仅监听 127.0.0.1，将随机令牌保存在 {0}（权限 600）。这样一个智能体就能启动第二个智能体、向它发送提示、等待结果并读取。",
   "Dodaje polecenie skribly do PATH (~/.local/bin na macOS i Linuksie, %LOCALAPPDATA%\\Skribly\\bin na Windows).": "将 skribly 命令添加到 PATH（macOS 和 Linux 为 ~/.local/bin，Windows 为 %LOCALAPPDATA%\\Skribly\\bin）。",
   "kopia": "副本",
-  "Kopia": "副本"
+  "Kopia": "副本",
+  "Usunięto katalog z listy.": "已从列表中移除目录。",
+  "Usuń katalog z listy: {0}": "从列表中移除目录：{0}",
+  "Usunąć katalog „{0}” z listy?": "要从列表中移除目录“{0}”吗？",
+  "Zamkną się jego karty i sesje ({0}), a rozmowy znikną ze Skribly na stałe. Pliki w katalogu zostają.": "它的标签页和会话（{0}）会关闭，聊天将从 Skribly 中永久删除。目录中的文件会保留。"
 }

@@ -5313,5 +5313,9 @@
   "Nasłuchuje tylko na 127.0.0.1 z losowym tokenem zapisanym w {0} (prawa 600). Dzięki niemu agent może uruchomić drugiego agenta, wysłać mu polecenie, poczekać na wynik i go przeczytać.": "Écoute uniquement sur 127.0.0.1 avec un token aléatoire stocké dans {0} (permissions 600). Cela permet à un agent de lancer un second agent, de lui envoyer un prompt, d'attendre le résultat et de le lire.",
   "Dodaje polecenie skribly do PATH (~/.local/bin na macOS i Linuksie, %LOCALAPPDATA%\\Skribly\\bin na Windows).": "Ajoute la commande skribly au PATH (~/.local/bin sur macOS et Linux, %LOCALAPPDATA%\\Skribly\\bin sur Windows).",
   "kopia": "copie",
-  "Kopia": "Copie"
+  "Kopia": "Copie",
+  "Usunięto katalog z listy.": "Dossier retiré de la liste.",
+  "Usuń katalog z listy: {0}": "Retirer le dossier de la liste : {0}",
+  "Usunąć katalog „{0}” z listy?": "Retirer le dossier « {0} » de la liste ?",
+  "Zamkną się jego karty i sesje ({0}), a rozmowy znikną ze Skribly na stałe. Pliki w katalogu zostają.": "Ses onglets et sessions ({0}) se ferment, et les conversations sont supprimées définitivement de Skribly. Les fichiers du dossier restent."
 }

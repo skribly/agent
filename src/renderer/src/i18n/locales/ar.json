@@ -5313,5 +5313,9 @@
   "Nasłuchuje tylko na 127.0.0.1 z losowym tokenem zapisanym w {0} (prawa 600). Dzięki niemu agent może uruchomić drugiego agenta, wysłać mu polecenie, poczekać na wynik i go przeczytać.": "يستمع على 127.0.0.1 فقط مع رمز عشوائي محفوظ في {0} (الأذونات 600). بهذا يستطيع وكيل تشغيل وكيل ثانٍ وإرسال أمر إليه وانتظار النتيجة وقراءتها.",
   "Dodaje polecenie skribly do PATH (~/.local/bin na macOS i Linuksie, %LOCALAPPDATA%\\Skribly\\bin na Windows).": "يضيف الأمر skribly إلى PATH (في ~/.local/bin على macOS وLinux، و%LOCALAPPDATA%\\Skribly\\bin على Windows).",
   "kopia": "نسخة",
-  "Kopia": "نسخة"
+  "Kopia": "نسخة",
+  "Usunięto katalog z listy.": "أزيل المجلد من القائمة.",
+  "Usuń katalog z listy: {0}": "إزالة المجلد من القائمة: {0}",
+  "Usunąć katalog „{0}” z listy?": "هل تريد إزالة المجلد «{0}» من القائمة؟",
+  "Zamkną się jego karty i sesje ({0}), a rozmowy znikną ze Skribly na stałe. Pliki w katalogu zostają.": "ستُغلق علامات تبويبه وجلساته ({0})، وتُحذف المحادثات من Skribly نهائيًا. تبقى الملفات في المجلد."
 }

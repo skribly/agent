@@ -1307,6 +1307,21 @@ export default function Agents() {
       layout.remove(id)
       await refreshTerminals()
     })
+  const [forgetting, setForgetting] = useState<{ key: string; count: number }>()
+  const forgetDirectory = (key: string) =>
+    attempt(async () => {
+      const gone = layout.tabs.filter((t) => t.workspace === key)
+      await Promise.all(
+        gone
+          .flatMap((t) => leaves(t.root))
+          .map(async (p) => {
+            if (termById.get(p.id)) await api.termKill(p.id).catch(() => undefined)
+            if (chatById.get(p.id)) closeChat(p.id)
+          })
+      )
+      for (const t of gone) layout.closeTab(t.id)
+      await refreshTerminals()
+    }, 'Usunięto katalog z listy.')
   const closeTab = (t: TabLayout) =>
     attempt(async () => {
       const panes = leaves(t.root)
@@ -1663,6 +1678,22 @@ export default function Agents() {
           <span className="grow ellipsis">{label}</span>
           {state && <span className={`status-dot ${state}`} title={STATUS_LABEL[state]} />}
           {items.length > 0 && <span className="tiny muted">{items.length}</span>}
+          {!project && (
+            <IconButton
+              label={tr(`Usuń katalog z listy: ${key.split('/').slice(-2).join('/')}`)}
+              size="sm"
+              className="hover-only"
+              onPress={() => {
+                const count = layout.tabs
+                  .filter((t) => t.workspace === key)
+                  .reduce((sum, t) => sum + leaves(t.root).length, 0)
+                if (count) setForgetting({ key, count })
+                else void forgetDirectory(key)
+              }}
+            >
+              <Trash2 />
+            </IconButton>
+          )}
           {wt && project && (
             <IconButton
               label="Usuń worktree (gałąź zostaje)"
@@ -2010,6 +2041,17 @@ export default function Agents() {
           project={newWt}
           onClose={() => setNewWt(null)}
           onDone={(wt) => (void loadWorktrees(), openWs(norm(wt.path)))}
+        />
+      )}
+      {forgetting && (
+        <Confirm
+          title={tr(`Usunąć katalog „${forgetting.key.split('/').slice(-2).join('/')}” z listy?`)}
+          text={tr(
+            `Zamkną się jego karty i sesje (${forgetting.count}), a rozmowy znikną ze Skribly na stałe. Pliki w katalogu zostają.`
+          )}
+          action="Usuń z listy"
+          onClose={() => setForgetting(undefined)}
+          onConfirm={() => forgetDirectory(forgetting.key)}
         />
       )}
       {deleting && (

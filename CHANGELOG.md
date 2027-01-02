@@ -4,6 +4,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+
+- **Remove other directories from the list.** Each row under **Other directories** in the Agents view has a bin button. An empty one leaves the list at once; one with sessions asks first. The files in the directory stay ([Getting started](.docs/how-to/getting-started.md)).
+
 ### Changed
 
 - **Installing and signing in agents without a terminal.** One click on an agent shows the steps, a progress bar and the questions of the installer as buttons. The sign-in opens the browser, with **Open the sign-in page** and **Copy link** beside it, a field for the code some pages show, and the one-time code of GitHub with a copy button. The app notices by itself when you are signed in. The command and its output are under **Technical details**. Updates of the agents' CLIs and the sign-in to GitHub and GitLab use the same window ([Getting started](.docs/how-to/getting-started.md)).

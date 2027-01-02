@@ -5313,5 +5313,9 @@
   "Nasłuchuje tylko na 127.0.0.1 z losowym tokenem zapisanym w {0} (prawa 600). Dzięki niemu agent może uruchomić drugiego agenta, wysłać mu polecenie, poczekać na wynik i go przeczytać.": "127.0.0.1 のみで待ち受け、ランダムなトークンを {0} に保存します（パーミッション 600）。これにより、エージェントは 2 つ目のエージェントを起動し、プロンプトを送り、結果を待って読み取れます。",
   "Dodaje polecenie skribly do PATH (~/.local/bin na macOS i Linuksie, %LOCALAPPDATA%\\Skribly\\bin na Windows).": "skribly コマンドを PATH に追加します（macOS と Linux は ~/.local/bin、Windows は %LOCALAPPDATA%\\Skribly\\bin）。",
   "kopia": "コピー",
-  "Kopia": "コピー"
+  "Kopia": "コピー",
+  "Usunięto katalog z listy.": "ディレクトリを一覧から外しました。",
+  "Usuń katalog z listy: {0}": "ディレクトリを一覧から外す: {0}",
+  "Usunąć katalog „{0}” z listy?": "ディレクトリ「{0}」を一覧から外しますか？",
+  "Zamkną się jego karty i sesje ({0}), a rozmowy znikną ze Skribly na stałe. Pliki w katalogu zostają.": "タブとセッション（{0}）が閉じ、チャットは Skribly から完全に削除されます。ディレクトリのファイルは残ります。"
 }

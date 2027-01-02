@@ -194,6 +194,10 @@ The bin button **Remove from list** is next to each project in the project menu 
 when you point at a row, in the sidebar of the Agents view. After a question Skribly forgets the project and its
 settings. The folder on the disk, the repository and the sessions stay, and you can add the folder again at any time.
 
+Sessions whose folder belongs to no project stand under **Other directories** in the same sidebar. The bin button on such a
+row takes the directory off the list. An empty one leaves at once; one with sessions asks first, because its terminals are
+closed and its chats deleted. The files in the directory stay.
+
 ### Archive a finished project
 
 **Settings → Projects → Configure → Archive** takes a finished project out of the places where you choose one: the

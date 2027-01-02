@@ -5313,5 +5313,9 @@
   "Nasłuchuje tylko na 127.0.0.1 z losowym tokenem zapisanym w {0} (prawa 600). Dzięki niemu agent może uruchomić drugiego agenta, wysłać mu polecenie, poczekać na wynik i go przeczytać.": "Naslouchá jen na 127.0.0.1 s náhodným tokenem uloženým v {0} (práva 600). Díky tomu může agent spustit druhého agenta, poslat mu příkaz, počkat na výsledek a přečíst ho.",
   "Dodaje polecenie skribly do PATH (~/.local/bin na macOS i Linuksie, %LOCALAPPDATA%\\Skribly\\bin na Windows).": "Přidá příkaz skribly do PATH (~/.local/bin na macOS a Linuxu, %LOCALAPPDATA%\\Skribly\\bin ve Windows).",
   "kopia": "kopie",
-  "Kopia": "Kopie"
+  "Kopia": "Kopie",
+  "Usunięto katalog z listy.": "Adresář byl odebrán ze seznamu.",
+  "Usuń katalog z listy: {0}": "Odebrat adresář ze seznamu: {0}",
+  "Usunąć katalog „{0}” z listy?": "Odebrat adresář „{0}“ ze seznamu?",
+  "Zamkną się jego karty i sesje ({0}), a rozmowy znikną ze Skribly na stałe. Pliki w katalogu zostają.": "Jeho karty a relace ({0}) se zavřou a konverzace ze Skribly trvale zmizí. Soubory v adresáři zůstanou."
 }
