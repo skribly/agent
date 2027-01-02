@@ -15,7 +15,7 @@ The list at the top, **Show for**, chooses what you are looking at and what a ne
 | Scope                     | Meaning                                                                                                                   |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | All agents / all projects | Applies whatever the agent and whatever the project is. Shown under every other scope too, marked "from a broader scope". |
-| An agent                  | One of the agents the app knows (the same list as the Agents view: the thirteen built in, plus your own commands).        |
+| An agent                  | One of the agents the app knows (the same list as the Agents view: the fifteen built in, plus your own commands).         |
 | A technology              | A technology found in the open project, read from its manifest files (see below), or one an addition already names.       |
 
 ### Technology detection

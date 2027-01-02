@@ -25,13 +25,16 @@
  * thread sees only what the person brings from it. With a short-text model set in the settings, a chat gets a title
  * once, after its first answer (src/shared/short-text.ts). The names of the secrets attached to a chat are saved with it,
  * never a value (src/shared/chat-secrets.ts); every message tells the agent which ones it can use. An archived chat keeps
- * its messages and takes no new one, from any part of the app, until it is restored (src/shared/session-archive.ts).
+ * its messages and takes no new one, from any part of the app, until it is restored (src/shared/session-archive.ts). An
+ * answer that ended in a pane nobody looks at is marked unseen, so the chat is shown as done, or as
+ * failed when its turn ended with an error, until its pane is opened; waitingChats leaves out the snoozed and settled.
  */
 
 import { parseSide, sideContext, sideNote, sidePrompt, sideTitle, type SideOf } from '@shared/side-chat'
+import { isAway, type SessionParks } from '@shared/session-park'
 import { wantsTitle } from '@shared/short-text'
 import { create } from 'zustand'
-import { allowsEdits, resolvePermissionMode, type PermissionMode } from '@shared/permission-mode'
+import { allowsEdits, resolvePermissionMode, startingMode, type PermissionMode } from '@shared/permission-mode'
 import type { AgentId } from '@shared/types'
 import { agentLabel, handoffPrompt, hasTranscript } from '@shared/session-handoff'
 import { todosFromTool, type AgentTodo } from '@shared/agent-todos'
@@ -105,7 +108,17 @@ export interface Chat {
   titled?: boolean
   secrets?: string[]
   archived?: ArchiveMark
+  unseen?: boolean
+  failed?: boolean
 }
+
+export const chatStatus = (chat: Pick<Chat, 'busy' | 'unseen' | 'failed'>): 'working' | 'failed' | 'done' | 'idle' =>
+  chat.busy ? 'working' : !chat.unseen ? 'idle' : chat.failed ? 'failed' : 'done'
+
+export const isUnseen = (chat: Chat): boolean => !chat.archived && !chat.busy && Boolean(chat.unseen)
+
+export const waitingChats = (chats: Chat[], parks: SessionParks, now = Date.now()): Chat[] =>
+  chats.filter((chat) => isUnseen(chat) && !isAway(parks[chat.id], now))
 
 export interface ChatStats {
   model?: string
@@ -200,7 +213,7 @@ export const useChats = create<ChatState>((set, get) => ({
   },
   open: (c) => {
     const id = newChatId(get().chats)
-    const permissionMode = resolvePermissionMode(c)
+    const permissionMode = c.permissionMode ?? (c.allowEdits ? startingMode(c.agent) : 'supervised')
     set({
       chats: [
         ...get().chats,
@@ -475,7 +488,7 @@ export const useChats = create<ChatState>((set, get) => ({
     const forkId = `chat-${Date.now().toString(36)}`
     const next: Chat = Object.assign({}, chat)
     next.id = forkId
-    next.title = forkTitle(chat.title)
+    next.title = forkTitle(chat.title, { copy: tr('kopia'), fallback: chat.title.trim() ? undefined : tr('Kopia') })
     next.messages = messages
     next.sessionId = undefined
     next.busy = false
@@ -595,6 +608,8 @@ useChats.subscribe((state, previous) => {
   saveTimer = setTimeout(() => void api.chatsSet(chatsToSave(useChats.getState().chats)).catch(() => undefined), 800)
 })
 
+export const markChatSeen = (id: string): void => update(id, (c) => ({ ...c, unseen: false }))
+
 function update(id: string, fn: (c: Chat) => Chat) {
   useChats.setState({ chats: useChats.getState().chats.map((c) => (c.id === id ? fn(c) : c)) })
 }
@@ -654,6 +669,8 @@ on('chat:event', ({ chatId, event }) => {
       return {
         ...c,
         busy: false,
+        unseen: !c.dock && !queued,
+        failed: event.failed === true,
         queue,
         sessionId: event.sessionId || c.sessionId,
         stats,

@@ -1,14 +1,14 @@
 /*
  * The change preview beside an agent pane: the files that the pane's working folder changed, with added and removed
  * lines, opened from the pane header. It reads once when it opens and again when the pane's agent changes state (it
- * finishes, asks or starts working), never on a timer, and only while the pane is visible. With onOpen every file is a
- * button.
+ * finishes, asks or starts working), never on a timer, and only while the pane is visible. A terminal pane is read by its
+ * id, a chat by its folder. With onOpen every file is a button.
  */
 
 import { useEffect, useState } from 'react'
 import type { PaneChanges as Changes } from '@shared/pane-changes'
-import type { TerminalInfo } from '@shared/types'
 import { api } from '../lib/api'
+import type { SessionStatus } from './StateChip'
 
 const KIND: Record<string, string> = {
   added: 'nowy',
@@ -20,20 +20,24 @@ const KIND: Record<string, string> = {
 }
 
 export function PaneChanges({
-  t,
+  id,
+  folder,
+  status,
   visible,
   onOpen
 }: {
-  t: TerminalInfo
+  id?: string
+  folder?: string
+  status: SessionStatus
   visible: boolean
   onOpen?: (file: string) => void
 }) {
   const [data, setData] = useState<Changes>()
   const [failed, setFailed] = useState(false)
   useEffect(() => {
-    if (!visible || t.status === 'starting') return
+    if (!visible || status === 'starting') return
     let live = true
-    void api.termChanges(t.id).then(
+    void (id ? api.termChanges(id) : api.folderChanges(folder ?? '')).then(
       (r) => {
         if (live) {
           setData(r)
@@ -49,7 +53,7 @@ export function PaneChanges({
     return () => {
       live = false
     }
-  }, [t.id, t.status, visible])
+  }, [id, folder, status, visible])
   return (
     <aside className="pane-changes" aria-label="Zmiany w tym panelu">
       <div className="pane-changes-head">

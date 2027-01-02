@@ -78,15 +78,43 @@ Closing a tab closes all of its sessions (after a confirmation showing how many 
 
 | Field                             | Meaning                                                                                                                      |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Agent                             | an agent card or **Terminal** (plain shell). Agents that aren't installed show the install command.                          |
+| Agent                             | an agent card or **Terminal** (plain shell). Agents that aren't installed are folded under the cards.                        |
 | Project                           | the directory the session starts in                                                                                          |
 | Working copy                      | **Main**, an existing worktree or **+ New worktree…** (branch field; the worktree is created from the project's base branch) |
 | Machine                           | **This computer** or an SSH machine from settings                                                                            |
 | Name for the CLI and other agents | `[a-z][a-z0-9_-]{0,31}`, e.g. `reviewer`, `impl-1`                                                                           |
-| Mode                              | **Terminal** (interactive agent) or **Chat** (headless mode)                                                                 |
-| can modify files                  | chat only: whether the agent may edit files                                                                                  |
-| Send to chosen models             | one message for several models, see [below](#send-one-message-to-several-models)                                             |
+| Mode                              | **Chat** (headless mode, the first choice) or **Terminal** (interactive agent); the last choice is kept                      |
+| Permission mode                   | chat only, see [Permission modes of a chat](#permission-modes-of-a-chat)                                                     |
+| Send the same task to several     | one message for several agents, see [below](#send-one-task-to-several-agents)                                                |
 | First message                     | sent right away; `Enter` starts the session, `Ctrl+Enter` (`⌘↵`) starts it in the background                                 |
+
+### Permission modes of a chat
+
+A chat runs the agent without a window to ask in, so its mode decides beforehand what the agent may do. The menu lists
+only the modes the agent has.
+
+| Mode             | Claude Code         | Cursor Agent    | Antigravity CLI                  | Codex CLI               | Other agents      |
+| ---------------- | ------------------- | --------------- | -------------------------------- | ----------------------- | ----------------- |
+| **Supervised**   | `default`           | `--mode ask`    | `--mode plan`                    | read-only sandbox       | read-only         |
+| **Accept edits** | `acceptEdits`       | no flag         | `--mode accept-edits`            | workspace-write sandbox | their edit switch |
+| **Auto**         | `auto`              | `--auto-review` | `--mode auto`                    | no                      | no                |
+| **Full access**  | `bypassPermissions` | `--force`       | `--dangerously-skip-permissions` | without a sandbox       | no                |
+
+In **Supervised** the agent changes nothing. In **Accept edits** it edits files, and Cursor and Antigravity refuse every
+command, which they say only in the answer. In **Auto** the agent checks each step itself, runs the safe ones and refuses
+the risky ones. New chats with Cursor and Antigravity start in **Auto**, the others in **Accept edits**, unless the project
+has a default of its own. OpenCode, Amp, Goose, Crush and Kimi have no such switch and follow their own settings.
+
+### Copy and paste in a terminal
+
+| System  | Copy                                                       | Paste                                    |
+| ------- | ---------------------------------------------------------- | ---------------------------------------- |
+| Windows | `Ctrl+C` with selected text, `Ctrl+Shift+C`, `Ctrl+Insert` | `Ctrl+V`, `Ctrl+Shift+V`, `Shift+Insert` |
+| Linux   | `Ctrl+C` with selected text, `Ctrl+Shift+C`, `Ctrl+Insert` | `Ctrl+Shift+V`, `Shift+Insert`           |
+| macOS   | `⌘C`                                                       | `⌘V`                                     |
+
+Copying with `Ctrl+C` clears the selection, so the next `Ctrl+C` stops the program. A right click offers the same on every
+system. When an agent uses the mouse itself, hold `Shift` (`Option` on macOS) while you select.
 
 In terminal mode Skribly opens a login shell (`$SHELL -l`, and on Windows `pwsh` or `powershell.exe`) and types the
 agent command into it with the first message as an argument (Gemini and Copilot get it via `-i`). Agents that don't
@@ -104,13 +132,20 @@ The sessions start one after another and are listed under the message. They do n
 You can close the dialog; the rest still start. A session that did not start says why, and its message is kept until you
 close the app: **Try again** starts it as it was, **Edit** puts it back into the form.
 
-### Send one message to several models
+### Send one task to several agents
 
-Turn on **Send to chosen models** in the Terminal or Chat mode, choose the models of an agent, then pick another agent
-to add its models too. **Default** is the model the agent uses without a choice, and a name the list does not have can be
-typed. **Run sessions** gives each model the same message, a session and a worktree of its own, on the branch you typed
-with the model at the end: `compare/basket-opus`, `compare/basket-sonnet`. A branch that exists already gets a number.
-With one model the branch stays as you typed it. The sessions run on this computer. Every model uses its own tokens.
+Turn on **Send the same task to several agents** in the Terminal or Chat mode and click the cards of the agents, for
+example Claude Code, Cursor and Antigravity. **Run sessions** gives each of them the same message, a session and a
+worktree of its own. Each agent starts with its **Default** model; open its row to choose other models or several of
+them, or to type a name the list does not have.
+
+The branch is named after the first words of the message (`agents/add-a-file`) when you type none, with the agent or the
+model at the end: `agents/add-a-file-cursor`. A branch that exists already gets a number. With one agent and one model
+nothing is added to a typed branch. The sessions run on this computer. Every agent uses the limits of its own account.
+
+A chat that ends while you look at another pane is marked **done** in the sidebar and waits in the inbox under **Chats
+with a new answer** until you open it. **Show the changes beside the pane** in the header of a chat lists the files that
+its agent changed.
 
 ## Keyboard shortcuts
 
@@ -183,7 +218,7 @@ What triggers a state change (`src/main/services/detect.ts`):
   ("manifests") for the _waiting for a decision_ and _working_ states, e.g. for Claude Code the "Do you want to…?"
   question with a "1. Yes" list, the "Enter to confirm · Esc to cancel" menu, an MCP server's input request; for
   Codex the approval dialog and the directory trust question; and similarly for Cursor, Gemini, Qwen, OpenCode,
-  Copilot, Aider, Amp, Droid, Goose, Crush and Kimi. Generic rules catch `(y/n)`, "Press Enter to continue" and a
+  Copilot, Aider, Amp, Droid, Goose, Crush and Kimi. Grok Build and Antigravity CLI have no rules of their own yet. Generic rules catch `(y/n)`, "Press Enter to continue" and a
   password prompt at the cursor. The rules are conservative: a false _waiting for a decision_ is worse than a late one.
 - **Output activity.** When no pattern matches, output within the last 1.5 s means _working_ (minor screen refreshes
   are ignored). After 2.5 s of silence the session ends its turn: _done_ if there was real work and the result hasn't
@@ -347,14 +382,15 @@ the window but may not move to that item.
   `sessions.json`), with the same IDs, names, worktrees and tasks.
 - Agents for which Skribly found a native session ID resume the conversation and get a **resumed** badge:
 
-  | Agent                                       | Resume                                        |
-  | ------------------------------------------- | --------------------------------------------- |
-  | Claude Code, Cursor Agent, Droid, Qwen Code | `--resume <id>`                               |
-  | Codex                                       | `codex resume <id>`                           |
-  | Copilot CLI                                 | `--resume=<id>`                               |
-  | OpenCode, Crush, Kimi CLI                   | `--session <id>`                              |
-  | Goose                                       | `goose session --resume --session-id <id>`    |
-  | custom agent                                | resume arguments from its definition (`{id}`) |
+  | Agent                                                   | Resume                                        |
+  | ------------------------------------------------------- | --------------------------------------------- |
+  | Claude Code, Cursor Agent, Droid, Qwen Code, Grok Build | `--resume <id>`                               |
+  | Codex                                                   | `codex resume <id>`                           |
+  | Copilot CLI                                             | `--resume=<id>`                               |
+  | OpenCode, Crush, Kimi CLI                               | `--session <id>`                              |
+  | Antigravity CLI                                         | `--conversation <id>`                         |
+  | Goose                                                   | `goose session --resume --session-id <id>`    |
+  | custom agent                                            | resume arguments from its definition (`{id}`) |
 
   A new Claude Code session is started with the ID of its conversation (`--session-id`), so two sessions in one folder
   never resume each other's. The ID counts once something was said: an empty conversation cannot be resumed, and its pane
@@ -468,18 +504,24 @@ errors.
 The thread follows a running answer while you are at its end. Scroll up, or jump to an earlier message, and it stays where
 you read until you come back to the end or send a message.
 
-| Agent        | Invocation                                          | "can modify files"              | read-only                |
-| ------------ | --------------------------------------------------- | ------------------------------- | ------------------------ |
-| Claude Code  | `claude -p … --output-format stream-json --verbose` | `--permission-mode acceptEdits` | `--permission-mode plan` |
-| Codex        | `codex exec --json …`                               | `--full-auto`                   | `--sandbox read-only`    |
-| Cursor Agent | `cursor-agent -p … --output-format stream-json`     | `--force`                       | (no flag)                |
-| Gemini CLI   | `gemini -p …`                                       | `--approval-mode auto_edit`     | (no flag)                |
-| Copilot CLI  | `copilot -p …`                                      | `--allow-all-tools`             | (no flag)                |
-| Aider        | `aider --message … --yes-always`                    | (no flag)                       | `--dry-run`              |
-| OpenCode     | `opencode run …`                                    | (no toggle)                     | (no toggle)              |
+| Agent           | Invocation                                          | "can modify files"              | read-only                |
+| --------------- | --------------------------------------------------- | ------------------------------- | ------------------------ |
+| Claude Code     | `claude -p … --output-format stream-json --verbose` | `--permission-mode acceptEdits` | `--permission-mode plan` |
+| Codex           | `codex exec --json …`                               | `--full-auto`                   | `--sandbox read-only`    |
+| Cursor Agent    | `cursor-agent -p … --trust` and JSON output         | `--force`                       | (no flag)                |
+| Gemini CLI      | `gemini -p …`                                       | `--approval-mode auto_edit`     | (no flag)                |
+| Copilot CLI     | `copilot -p …`                                      | `--allow-all-tools`             | (no flag)                |
+| Aider           | `aider --message … --yes-always`                    | (no flag)                       | `--dry-run`              |
+| Grok Build      | `grok -p …`                                         | `--permission-mode acceptEdits` | (no flag)                |
+| Antigravity CLI | `agy -p … --output-format stream-json`              | `--mode accept-edits`           | (no flag)                |
+| OpenCode        | `opencode run …`                                    | (no toggle)                     | (no toggle)              |
 
 Amp, Droid, Qwen Code, Goose and Crush also have a headless mode (the flags are in `src/main/services/agents.ts`).
 Kimi CLI works in the terminal only.
+
+`--trust` answers Cursor's question whether you trust the folder, which a chat cannot show; without it the first message in
+a new folder would wait for ever. Start a chat with Cursor only in a folder you trust. When an agent with JSON output writes
+nothing for a minute, the chat says so, because it may wait for a sign-in that only a terminal shows.
 
 **Find in a chat.** `Ctrl+F` (`⌘F`) with the focus in a chat pane or in the agent panel opens a find bar over the thread.
 It marks every match and counts them; `Enter` and `Shift+Enter` or the arrows go to the next and the previous one, and
@@ -489,7 +531,13 @@ The search covers the open chat only; the [session history](session-history.md) 
 The thread follows a running answer while you are at its end. Once you scroll up or step to an earlier match, it stays
 there until you come back to the end or send a message.
 
-Claude, Codex and Cursor report a session ID, so subsequent messages continue it (`--resume`, `exec resume`).
+Claude, Codex, Cursor and Antigravity report a session ID, so subsequent messages continue it (`--resume`,
+`exec resume`, `--conversation`).
+
+Antigravity cannot ask for a consent in a chat, so it skips a step that needs one, and the chat says so. The **Auto**
+permission mode (`--mode auto`) lets it run commands that it finds safe; for the rest use the Terminal mode or its own
+rules in `~/.gemini/antigravity-cli/settings.json`.
+
 The same headless mode powers [pipelines](pipelines.md) and the **Agent** button for commits.
 
 ### Open a chat at your last message
@@ -510,7 +558,7 @@ and a formula cannot hold a link, an image or a style of its own. Your own messa
 
 ### Side chat
 
-**Side chat** in the composer's **More** menu opens a short chat in the agent panel next to the session, for a question
+**Czat poboczny** in **…** under the message field opens a short chat in the agent panel next to the session, for a question
 that should not mix into the main history. It starts in the supervised permission mode, keeps the last six user and
 agent turns of the main thread (each cut to 1200 characters) as read-only context, and sends that context with its
 first message (with every message for an agent that cannot resume a session). Nothing from the side chat goes into the

@@ -15,20 +15,28 @@
  * A run is saved on every step change with the result of each finished step and a copy of its pipeline, and with the tokens
  * each step used, which the estimate before the next run is made of (shared/cost-estimate.ts). A failed step
  * pauses the run, and a run that was still running when the app closed is paused on the next start
- * (recoverPipelineRuns). Resuming goes on from the first stage that was not handed off: done steps keep their result,
- * the others run again. A stage is appended to handoff.md only when all of its steps are done. Every change of a run is
- * also handed to the listeners of onPipelineRun inside the main process.
+ * (recoverPipelineRuns), including runs whose step was waiting on the limit brake. Resuming goes on from the first
+ * stage that was not handed off: done steps keep their result, the others run again. A stage is appended to handoff.md
+ * only when all of its steps are done. Every change of a run is also handed to the listeners of onPipelineRun inside
+ * the main process.
+ *
+ * Before a Claude step that starts by itself (later stages of a manually started or resumed run, or every Claude step
+ * of a scheduled run), the step waits while the limit brake holds and records the hold on both the step and the run.
+ * The first stage started or resumed by hand starts at once; a run lifted from a schedule skips the brake as a whole.
+ * `liftPipelineRun` lifts the hold for the whole run (later Claude steps of that run do not wait again) and is
+ * forgotten when the run ends, stops or pauses; `pipelineStop` aborts any wait cleanly.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { parseSubject, parseTags, subjectLabel, type RunSubject } from '@shared/run-links'
-import type { Pipeline, PipelineRun } from '@shared/types'
+import type { LimitHold, Pipeline, PipelineRun } from '@shared/types'
 import { addRows } from '@shared/cost-estimate'
 import { formatAnswer, parseAnswer, parseQuestion, type WaitingPipelineQuestion } from '@shared/pipeline-questions'
 import os from 'node:os'
 import { normalizePipeline, pruneLayout, upsertPipeline } from '@shared/pipeline-layout'
 import { pipelineWorkId } from '@shared/pipeline-writers'
+import { startingMode } from '@shared/permission-mode'
 import { emit } from '../bus'
 import { PROJECT_DIR } from '../legacy'
 import { readJson, writeJson } from '../store'
@@ -38,6 +46,7 @@ import { runHeadless } from './headless'
 import { getProject } from './projects'
 import { untilSequential } from '../sequential'
 import { acquirePool, cancelPoolWaiters, releasePool } from './concurrency-pools'
+import { claudeHold, onBrakeTrigger } from './limit-brake'
 
 export const DEFAULT_PIPELINES: Pipeline[] = [
   {
@@ -180,9 +189,120 @@ export function pipelineRemove(id: string): void {
   )
 }
 
+export type BrakeMode = 'manual' | 'scheduled' | 'lifted'
+
+const MAX_TIMEOUT_MS = 2_147_483_647
+
+interface BrakeWaiter {
+  lift: () => void
+}
+
 const runs = new Map<string, PipelineRun>()
 const controllers = new Map<string, AbortController>()
 const waiting = new Map<string, { resolve: (withdrawn: boolean) => void }>()
+const brakeWaiters = new Map<string, Set<BrakeWaiter>>()
+const liftedRuns = new Set<string>()
+
+function syncRunHold(run: PipelineRun): void {
+  let best: LimitHold | undefined
+  for (const step of run.steps) {
+    if (!step.hold) continue
+    if (!best || (step.hold.resetsAt ?? 0) > (best.resetsAt ?? 0)) best = { ...step.hold }
+  }
+  if (best) run.hold = best
+  else delete run.hold
+}
+
+function waitForBrake(
+  run: PipelineRun,
+  state: PipelineRun['steps'][number],
+  initial: LimitHold,
+  signal: AbortSignal
+): Promise<boolean> {
+  if (signal.aborted) return Promise.resolve(false)
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let settled = false
+    let unsub: (() => void) | undefined
+
+    const cleanup = (): void => {
+      if (timer) clearTimeout(timer)
+      timer = undefined
+      unsub?.()
+      unsub = undefined
+      signal.removeEventListener('abort', onAbort)
+      const set = brakeWaiters.get(run.id)
+      if (set) {
+        set.delete(waiter)
+        if (set.size === 0) brakeWaiters.delete(run.id)
+      }
+    }
+
+    const finish = (go: boolean): void => {
+      if (settled) return
+      settled = true
+      cleanup()
+      resolve(go)
+    }
+
+    const arm = (hold: LimitHold): void => {
+      if (timer) clearTimeout(timer)
+      timer = undefined
+      if (hold.resetsAt === undefined) return
+      const delay = Math.max(1, Math.min(MAX_TIMEOUT_MS, hold.resetsAt - Date.now()))
+      timer = setTimeout(() => {
+        timer = undefined
+        recheck()
+      }, delay)
+    }
+
+    const recheck = (): void => {
+      if (settled) return
+      if (signal.aborted) {
+        finish(false)
+        return
+      }
+      const next = claudeHold('claude')
+      if (!next) {
+        finish(true)
+        return
+      }
+      const changed =
+        state.hold?.window !== next.window ||
+        state.hold?.usedPercent !== next.usedPercent ||
+        state.hold?.resetsAt !== next.resetsAt
+      state.hold = { ...next }
+      syncRunHold(run)
+      if (changed) persist(run)
+      arm(next)
+    }
+
+    const onAbort = (): void => finish(false)
+    const waiter: BrakeWaiter = { lift: () => finish(true) }
+
+    const set = brakeWaiters.get(run.id) ?? new Set<BrakeWaiter>()
+    set.add(waiter)
+    brakeWaiters.set(run.id, set)
+
+    state.status = 'waiting'
+    state.hold = { ...initial }
+    syncRunHold(run)
+    persist(run)
+
+    signal.addEventListener('abort', onAbort, { once: true })
+    unsub = onBrakeTrigger(recheck)
+    arm(initial)
+  })
+}
+
+export function liftPipelineRun(runId: string): boolean {
+  const set = brakeWaiters.get(runId)
+  if (!set || set.size === 0) return false
+  liftedRuns.add(runId)
+  const waiters = Array.from(set)
+  for (const waiter of waiters) waiter.lift()
+  return true
+}
 
 function waitKey(runId: string, stepId: string): string {
   return `${runId}:${stepId}`
@@ -207,7 +327,7 @@ export function pipelineWaiting(): WaitingPipelineQuestion[] {
   for (const run of runs.values()) {
     const pipeline = run.pipeline ?? pipelinesList().find((p) => p.id === run.pipelineId)
     for (const step of run.steps) {
-      if (step.status !== 'waiting') continue
+      if (step.status !== 'waiting' || step.hold) continue
       const def = pipeline?.steps.find((s) => s.id === step.stepId)
       const question = parseQuestion({ ...def?.question, prompt: def?.question?.prompt || def?.prompt })
       if (!question) continue
@@ -224,7 +344,8 @@ export function pipelineAnswer(opts: { runId: string; stepId: string; choice: st
   const pipeline = run.pipeline ?? pipelinesList().find((p) => p.id === run.pipelineId)
   const def = pipeline?.steps.find((s) => s.id === opts.stepId)
   const question = parseQuestion({ ...def?.question, prompt: def?.question?.prompt || def?.prompt })
-  if (!state || state.status !== 'waiting' || !question) throw new Error('To pytanie już nie czeka na odpowiedź.')
+  if (!state || state.status !== 'waiting' || state.hold || !question || !waiting.has(waitKey(run.id, state.stepId)))
+    throw new Error('To pytanie już nie czeka na odpowiedź.')
   const answer = parseAnswer(
     {
       choice: opts.choice,
@@ -252,7 +373,8 @@ export function pipelineWithdraw(opts: { runId: string; stepId: string }): Pipel
   const run = runs.get(opts.runId)
   if (!run) throw new Error('Nie ma takiego uruchomienia potoku.')
   const state = run.steps.find((s) => s.stepId === opts.stepId)
-  if (!state || state.status !== 'waiting') throw new Error('To pytanie już nie czeka na odpowiedź.')
+  if (!state || state.status !== 'waiting' || state.hold || !waiting.has(waitKey(run.id, state.stepId)))
+    throw new Error('To pytanie już nie czeka na odpowiedź.')
   state.withdrawn = true
   persist(run)
   releaseWait(run.id, state.stepId, true)
@@ -291,11 +413,16 @@ export function recoverPipelineRuns(now = new Date()): number {
   for (const run of all) {
     if (run.status !== 'running' || runs.has(run.id)) continue
     run.status = 'paused'
-    for (const step of run.steps)
-      if (step.status === 'running') {
+    delete run.hold
+    for (const step of run.steps) {
+      if (step.status === 'running' || step.status === 'waiting') {
         step.status = 'pending'
+        delete step.hold
         step.output += `\n⚠ Przerwane: aplikacja została zamknięta (${now.toISOString()}).\n`
+      } else if (step.hold) {
+        delete step.hold
       }
+    }
     count++
   }
   if (count) writeJson('runs', all)
@@ -317,16 +444,29 @@ function appendHandoff(file: string, text: string): void {
   }
 }
 
-function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }) {
+function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }, brake: BrakeMode = 'manual') {
   const controller = new AbortController()
   controllers.set(run.id, controller)
   const handoffFile = run.handoffFile
   const stages = [...new Set(pipeline.steps.map((s) => s.stage))].toSorted((a, b) => a - b)
+  const freeStage =
+    brake === 'manual'
+      ? stages.find((stage) =>
+          pipeline.steps
+            .filter((s) => s.stage === stage)
+            .some((step) => {
+              const st = run.steps.find((r) => r.stepId === step.id)
+              return !(st?.status === 'done' && st?.handedOff)
+            })
+        )
+      : undefined
   void (async () => {
     const runSlot = `${run.id}:run`
     const gotRun = await acquirePool(pipeline.pool, runSlot, controller.signal)
     if (!gotRun || controller.signal.aborted) {
       for (const s of run.steps) if (s.status === 'pending') s.status = 'skipped'
+      delete run.hold
+      liftedRuns.delete(run.id)
       run.status = 'stopped'
       run.finishedAt = new Date().toISOString()
       controllers.delete(run.id)
@@ -350,6 +490,26 @@ function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }
               ...step.question,
               prompt: step.question?.prompt || step.prompt
             })
+            if (
+              !question &&
+              step.agent === 'claude' &&
+              brake !== 'lifted' &&
+              !liftedRuns.has(run.id) &&
+              stage !== freeStage
+            ) {
+              const hold = claudeHold('claude')
+              if (hold) {
+                const go = await waitForBrake(run, state, hold, controller.signal)
+                delete state.hold
+                syncRunHold(run)
+                if (!go || controller.signal.aborted) {
+                  state.status = 'skipped'
+                  state.finishedAt = new Date().toISOString()
+                  persist(run)
+                  return { step, text: '', ok: true }
+                }
+              }
+            }
             const stepSlot = `${run.id}:${step.id}`
             const pooled = !question && !!step.pool
             if (pooled) {
@@ -397,6 +557,7 @@ function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }
                 cwd: project.path,
                 prompt,
                 allowEdits: step.allowEdits,
+                permissionMode: step.allowEdits ? startingMode(step.agent) : 'supervised',
                 signal: controller.signal,
                 watchId: pipelineWorkId(run.id, step.id),
                 watchTitle: `${step.role} (${pipeline.name})`,
@@ -447,25 +608,32 @@ function execute(run: PipelineRun, pipeline: Pipeline, project: { path: string }
         run.status = controller.signal.aborted ? 'stopped' : 'done'
         run.finishedAt = new Date().toISOString()
       }
+      delete run.hold
       controllers.delete(run.id)
       persist(run)
     } catch {
+      for (const s of run.steps) delete s.hold
+      delete run.hold
       run.status = 'paused'
       controllers.delete(run.id)
       persist(run)
     } finally {
+      liftedRuns.delete(run.id)
       releasePool(pipeline.pool, runSlot)
     }
   })()
 }
 
-export async function pipelineRun(opts: {
-  pipelineId: string
-  projectId: string
-  goal: string
-  tags?: string[]
-  subject?: RunSubject
-}): Promise<PipelineRun> {
+export async function pipelineRun(
+  opts: {
+    pipelineId: string
+    projectId: string
+    goal: string
+    tags?: string[]
+    subject?: RunSubject
+  },
+  brake: BrakeMode = 'manual'
+): Promise<PipelineRun> {
   const pipeline = pipelinesList().find((p) => p.id === opts.pipelineId)
   if (!pipeline) throw new Error('Nie ma takiego potoku.')
   const project = getProject(opts.projectId)
@@ -500,7 +668,7 @@ export async function pipelineRun(opts: {
   if (subject) run.subject = subject
   runs.set(id, run)
   persist(run)
-  execute(run, pipeline, project)
+  execute(run, pipeline, project, brake)
   return JSON.parse(JSON.stringify(run))
 }
 
@@ -512,16 +680,22 @@ export function pipelineResume(runId: string): PipelineRun {
   if (!pipeline) throw new Error('Nie ma takiego potoku.')
   if (!fs.existsSync(run.handoffFile)) throw new Error('Brakuje pliku przekazania tego przebiegu.')
   const project = getProject(run.projectId)
-  for (const step of run.steps) if (step.status !== 'done') step.status = 'pending'
+  liftedRuns.delete(run.id)
+  delete run.hold
+  for (const step of run.steps) {
+    delete step.hold
+    if (step.status !== 'done') step.status = 'pending'
+  }
   run.status = 'running'
   delete run.finishedAt
   runs.set(run.id, run)
   persist(run)
-  execute(run, pipeline, project)
+  execute(run, pipeline, project, 'manual')
   return JSON.parse(JSON.stringify(run))
 }
 
 export function pipelineStop(runId: string): void {
+  liftedRuns.delete(runId)
   controllers.get(runId)?.abort()
   cancelPoolWaiters(runId)
   const run = runs.get(runId)

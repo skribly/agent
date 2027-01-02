@@ -141,6 +141,8 @@ export const AGENT_COLORS: Record<string, string> = {
   goose: '#0EA5E9',
   crush: '#EC4899',
   kimi: '#22C55E',
+  grok: '#94A3B8',
+  antigravity: '#34A853',
   shell: '#667085'
 }
 const AGENT_LETTERS: Record<string, string> = {
@@ -157,6 +159,8 @@ const AGENT_LETTERS: Record<string, string> = {
   goose: 'Go',
   crush: 'Cr',
   kimi: 'K',
+  grok: 'Gr',
+  antigravity: 'Ag',
   shell: '$'
 }
 export const AGENT_NAMES: Record<string, string> = {
@@ -173,6 +177,8 @@ export const AGENT_NAMES: Record<string, string> = {
   goose: 'Goose',
   crush: 'Crush',
   kimi: 'Kimi CLI',
+  grok: 'Grok Build',
+  antigravity: 'Antigravity CLI',
   shell: 'Terminal'
 }
 

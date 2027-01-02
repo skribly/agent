@@ -1,6 +1,6 @@
 /*
  * Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the
- * composer's More menu adds a secret by hand or attaches a stored one. A chip opens a dialog where the person checks the masked value,
+ * composer's menu adds a secret by hand or attaches a stored one. A chip opens a dialog where the person checks the masked value,
  * changes the name, stores it or puts it back into the text. A new value stays in the memory of this window until it is
  * stored; sending or stashing the draft stores it first. A stored value never comes back from the main process, so a
  * stored secret can only be attached, taken off the chat or deleted.
@@ -20,8 +20,8 @@ import { Modal } from './ui'
 
 export interface ChatSecretsTools {
   chips: React.JSX.Element | null
-  dialog: React.JSX.Element | null
   add: () => void
+  dialog: React.JSX.Element | null
   take: ComposerDoor['take']
   deliver: ComposerDoor['deliver']
   keep: () => Promise<void>
@@ -102,7 +102,7 @@ export function useChatSecrets(chat: Chat, setText: Dispatch<SetStateAction<stri
       </ul>
     ) : null
 
-  const secretDialog = dialog ? (
+  const open = dialog ? (
     <SecretDialog
       draft={dialog.draft}
       stored={stored}
@@ -131,7 +131,7 @@ export function useChatSecrets(chat: Chat, setText: Dispatch<SetStateAction<stri
     />
   ) : null
 
-  return { chips, dialog: secretDialog, add: () => setDialog({}), take, deliver, keep }
+  return { chips, add: () => setDialog({}), dialog: open, take, deliver, keep }
 }
 
 interface SecretDialogProps {

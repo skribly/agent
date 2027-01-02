@@ -1,7 +1,8 @@
 /*
  * Tests of the reader behind the Agent work view (services/agent-work.ts) on a made-up home folder and a real git
  * repository: the sessions of one day with their files, commits and tokens, the work of a sub agent, a session of
- * another day, an agent without consent, an archived session, one whole session and wrong input.
+ * another day, an agent without consent, an archived session, one whole session and wrong input. The day is today, or
+ * yesterday in the first ten minutes after midnight, so the made-up session never crosses it.
  */
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -34,9 +35,8 @@ import { localDay } from '@shared/usage'
 const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
 const C = '33333333-3333-4333-8333-333333333333'
-const noon = new Date()
-noon.setHours(0, 0, 0, 0)
-const START = Math.min(noon.getTime() + 60_000, Date.now() - 5 * 60_000)
+const midnight = new Date().setHours(0, 0, 0, 0)
+const START = Date.now() - midnight > 10 * 60_000 ? midnight + 60_000 : midnight - 2 * 3_600_000
 const TODAY = localDay(START)
 const YESTERDAY = localDay(START - 86_400_000)
 const saved = {

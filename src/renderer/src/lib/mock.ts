@@ -30,6 +30,7 @@
  */
 
 import { resetTime } from '@shared/usage-limit'
+import type { InstallScreen } from '@shared/install-screen'
 import type { PaneMessage } from '@shared/pane-message'
 import { fetchJsonWith, googleUrl, isLangCode, normalizeKey, translateTexts } from '@shared/i18n'
 import { guardAnswer, parseApproval } from '@shared/approval'
@@ -167,7 +168,7 @@ import { createResourcesMockApi } from './mock-resources'
 import { createWorkMockApi } from './mock-work'
 import { createPlanMockApi } from './mock-plan'
 import { createGuardMockApi } from './mock-guard'
-import { createDraftsMockApi } from './mock-drafts'
+import { createDraftsMockApi, liftMockQueueItem } from './mock-drafts'
 import { createRecentMockApi } from './mock-recent'
 import { createPoolMockApi } from './mock-pool'
 import { createTokensMockApi } from './mock-tokens'
@@ -671,6 +672,28 @@ const AGENTS: AgentInfo[] = [
     install: 'python -m pip install aider-install && aider-install',
     docs: 'https://aider.chat/docs/',
     color: '#14B8A6',
+    headless: true
+  },
+  {
+    id: 'grok',
+    name: 'Grok Build',
+    vendor: 'xAI',
+    command: 'grok',
+    installed: false,
+    install: 'curl -fsSL https://x.ai/cli/unified/install.sh | bash',
+    docs: 'https://docs.grok.com/build/overview',
+    color: '#94A3B8',
+    headless: true
+  },
+  {
+    id: 'antigravity',
+    name: 'Antigravity CLI',
+    vendor: 'Google',
+    command: 'agy',
+    installed: false,
+    install: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+    docs: 'https://antigravity.google/docs/cli/overview',
+    color: '#34A853',
     headless: true
   }
 ]
@@ -6401,7 +6424,9 @@ function usageBoardDemo(requested: number): UsageBoard {
         'qwen',
         'goose',
         'crush',
-        'kimi'
+        'kimi',
+        'grok',
+        'antigravity'
       ],
       { records, sources }
     )
@@ -7665,6 +7690,23 @@ export const mockApi: Api = {
     demoChats.delete(chatId)
     markDemoDay(chatId, undefined)
   },
+  async secondReview() {
+    await tick()
+    return {
+      files: 3,
+      cut: false,
+      base: 'main',
+      remarks: [
+        {
+          title: 'The list is empty after midnight',
+          file: 'src/stops.ts',
+          line: 42,
+          fails: 'With a departure at 00:05 the filter compares it with the day before, so no row is shown.'
+        }
+      ]
+    }
+  },
+  async secondReviewStop() {},
   async chatNextPrompt() {
     await tick()
     return 'Demo: add a test for this change and run it.'
@@ -8065,6 +8107,11 @@ export const mockApi: Api = {
       repo?.status.files || [],
       (repo?.status.files || []).map((f, i) => `${12 - i}\t${i}\t${f.path}`).join('\n')
     )
+  },
+  async folderChanges(cwd) {
+    await tick()
+    const repo = repoOf((projects.find((p) => p.path === cwd) ?? projects[0]).id)
+    return paneChanges(repo.status.branch, repo.status.files, '')
   },
   async termDiff(id, changed) {
     const { projectId } = getSim(id).info
@@ -8806,6 +8853,25 @@ export const mockApi: Api = {
     demoSchedules = demoSchedules.filter((item) => item.id !== id)
     return demoSchedules
   },
+  async limitBrakeLift(target) {
+    await tick()
+    if (target.kind === 'schedule') {
+      const schedule = demoSchedules.find((s) => s.id === target.id)
+      if (!schedule?.hold) return false
+      delete schedule.hold
+      emitLocal('schedule:list', clone(demoSchedules))
+      return true
+    }
+    if (target.kind === 'pipeline') {
+      const run = liveRuns.get(target.id)
+      if (!run?.hold) return false
+      delete run.hold
+      for (const s of run.steps) if (s.hold) delete s.hold
+      publishRun(run)
+      return true
+    }
+    return liftMockQueueItem(target.id)
+  },
 
   async pluginsCatalog(_projectId, force) {
     await tick(force ? 700 : 150, force ? 1200 : 300)
@@ -9141,6 +9207,23 @@ export const mockApi: Api = {
     return historyMessagesDemo(session)
   },
 
+  async claudeLive() {
+    await tick(60, 140)
+    const open = historyDemo().sessions.find((s) => s.agent === 'claude')
+    return open ? { [open.id]: 'idle' as const } : {}
+  },
+
+  async cloudSend() {
+    await tick(200, 400)
+    return { ok: true }
+  },
+
+  async chatPicker(agent, projectId) {
+    const project = projects.find((p) => p.id === projectId)
+    if (!project) throw new Error('Wybierz najpierw projekt.')
+    return mockApi.termCreate({ kind: agent, cwd: project.path, projectId })
+  },
+
   async usageBoardExport(csv) {
     await tick(40, 80)
     return csv ? `${HOME}/skribly-usage.csv` : null
@@ -9248,6 +9331,8 @@ export const mockApi: Api = {
       recent: recent.toSorted((a, b) => b.date.localeCompare(a.date)).slice(0, 10)
     }
   },
+  async browserDevTools() {},
+  async browserDevToolsClose() {},
   async browserPick() {
     return undefined
   },
@@ -9260,6 +9345,9 @@ export const mockApi: Api = {
   async updateCheck() {
     await tick(400, 800)
     return { status: 'none', version: APP_VERSION, message: 'Masz najnowszą wersję.' }
+  },
+  async updateState() {
+    return { status: 'idle' }
   },
   async updateInstall() {},
 
@@ -9452,7 +9540,9 @@ export const mockApi: Api = {
           'qwen',
           'goose',
           'crush',
-          'kimi'
+          'kimi',
+          'grok',
+          'antigravity'
         ].includes(id) ||
         id.startsWith('custom:')
     )
@@ -10056,17 +10146,43 @@ export const mockApi: Api = {
     const plan = mockInstallPlan(id)
     const term = await mockApi.termCreate({ kind: 'shell', cwd: HOME, title: plan.name, hidden: true })
     setTimeout(() => void mockApi.termWrite(term.id, `${plan.command}\r`), 400)
-    setTimeout(() => {
-      const agent = AGENTS.find((a) => a.id === id)
-      if (agent)
-        Object.assign(agent, {
-          installed: true,
-          version: agent.version || '1.0.0',
-          path: `${HOME}/.local/bin/${agent.command}`
+    const login = id.startsWith('login:')
+    const show = (at: number, step: InstallScreen) =>
+      setTimeout(() => emitLocal('install:step', { id, terminalId: term.id, step }), at)
+    if (login)
+      show(700, {
+        line: 'Waiting for the browser',
+        url: 'https://example.com/oauth/authorize?demo=1',
+        ask: { kind: 'text', question: 'Paste code here if prompted', key: 'text|demo' }
+      })
+    else
+      for (const [i, percent] of [12, 38, 64, 91].entries()) show(600 + i * 600, { line: plan.command ?? '', percent })
+    if (plan.stays) return { kind: 'terminal' as const, plan, terminalId: term.id }
+    setTimeout(
+      () => {
+        const agent = AGENTS.find((a) => a.id === id)
+        if (agent)
+          Object.assign(agent, {
+            installed: true,
+            version: agent.version || '1.0.0',
+            path: `${HOME}/.local/bin/${agent.command}`
+          })
+        const next = mockInstallPlan(`login:${id}`)
+        emitLocal('install:done', {
+          id,
+          terminalId: term.id,
+          ok: true,
+          code: 0,
+          ...(agent && next.interactive ? { next: next.id } : {})
         })
-      emitLocal('install:done', { id, terminalId: term.id, ok: true, code: 0 })
-    }, 3200)
+      },
+      login ? 20_000 : 3200
+    )
     return { kind: 'terminal' as const, plan, terminalId: term.id }
+  },
+  async installAnswer() {
+    await tick()
+    return true
   },
   ...createWorktreesMockApi({
     projects: () => projects,
@@ -10149,14 +10265,23 @@ const mockWatches = new Map<string, PrWatch>()
 const mockSelectedRepo = new Map<string, string>()
 function mockInstallPlan(id: string): InstallPlan {
   const login: Record<string, string> = {
-    'login:claude': 'claude',
+    'login:claude': 'claude auth login',
     'login:codex': 'codex login',
     'login:cursor': 'cursor-agent login',
     'login:gemini': 'gemini',
+    'login:grok': 'grok login',
+    'login:antigravity': 'agy login',
     'login:gh': 'gh auth login --web',
     'login:glab': 'glab auth login'
   }
-  if (login[id]) return { id, name: `Logowanie: ${id.slice(6)}`, command: login[id], interactive: true }
+  if (login[id])
+    return {
+      id,
+      name: `Logowanie: ${AGENTS.find((a) => a.id === id.slice(6))?.name ?? id.slice(6)}`,
+      command: login[id],
+      interactive: true,
+      ...(id === 'login:gemini' ? { stays: true } : {})
+    }
   const agent = AGENTS.find((a) => a.id === id)
   if (agent)
     return {
@@ -10165,7 +10290,8 @@ function mockInstallPlan(id: string): InstallPlan {
       command: agent.install,
       requires: /^npm\b/.test(agent.install) ? 'node' : undefined,
       interactive: false,
-      url: agent.docs
+      url: agent.docs,
+      ...(login[`login:${id}`] ? { signIn: true } : {})
     }
   const other: Record<string, [string, string]> = {
     gh: ['GitHub CLI', 'brew install gh'],

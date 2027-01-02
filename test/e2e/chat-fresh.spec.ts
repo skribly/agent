@@ -10,7 +10,7 @@ import { expect, test, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { composerAction, composerMenu, launchApp, type Launched } from './helpers'
+import { composerMenu, launchApp, type Launched } from './helpers'
 
 let launched: Launched
 let project = ''
@@ -60,11 +60,11 @@ test('a new context keeps the thread above a divider and cannot be repeated', as
   const { page } = launched
   if (!(await dock(page).isVisible())) await page.getByRole('button', { name: 'Agent panel' }).click()
   await dock(page).locator('textarea').waitFor({ state: 'visible' })
-  await composerAction(page, 'New context')
+  const item = async () => (await composerMenu(page)).getByRole('menuitem', { name: 'New context', exact: true })
+  await (await item()).click()
   await expect(dock(page).locator('.chat-fresh')).toHaveCount(1)
   await expect(dock(page).locator('.chat-fresh')).toContainText('New agent context')
   await expect(dock(page).getByText('Fixed the rounding in the list.')).toBeVisible()
-  const item = (await composerMenu(page)).getByRole('menuitem', { name: 'New context', exact: true })
-  await expect(item).toBeDisabled()
+  await expect(await item()).toBeDisabled()
   await page.keyboard.press('Escape')
 })

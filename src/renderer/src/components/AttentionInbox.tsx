@@ -8,7 +8,8 @@
  * Rows join the entries with their live sessions and leave out those that are gone or hidden. The waited times are
  * refreshed by a timer that runs only while the window is visible. The live region speaks when the count changes,
  * never on the first load and never with a sound. Sessions that were left for days stand below in a list of their own
- * (LeftSessions.tsx); a question that was seen and left moves there. The arrows go through both lists.
+ * (LeftSessions.tsx); a question that was seen and left moves there. Chats whose answer
+ * nobody has read have a list of their own, because a chat has no terminal to be marked. The arrows go through all lists.
  */
 import { Inbox } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -20,7 +21,9 @@ import { api, on } from '../lib/api'
 import { tr } from '../i18n/current'
 import { ago, dateTime as fullStamp } from '../lib/format'
 import { attempt, useApp } from '../store/app'
+import { chatStatus, markChatSeen, useChats, waitingChats } from '../store/chats'
 import { LeftSessions, useLeftSessions } from './LeftSessions'
+import { StateChip } from './StateChip'
 import { AgentAvatar, Empty } from './ui'
 import { Button } from '@skribly/ui/actions'
 
@@ -83,7 +86,9 @@ export const announcementFor = (count: number): string =>
   count ? `${tr('Czeka na Ciebie')}: ${count}` : tr('Nikt na Ciebie nie czeka')
 
 export function AttentionAnnouncer() {
-  const count = useApp((s) => s.attentionCount)
+  const parks = useApp((s) => s.parks)
+  const answers = useChats((s) => waitingChats(s.chats, parks).length)
+  const count = useApp((s) => s.attentionCount) + answers
   const ready = useApp((s) => s.ready)
   const previous = useRef<number | undefined>(undefined)
   const [text, setText] = useState('')
@@ -114,6 +119,7 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
   useClock()
   const next = useRef(0)
   const list = useRef<HTMLUListElement>(null)
+  const chatList = useRef<HTMLUListElement>(null)
   const leftList = useRef<HTMLUListElement>(null)
   const left = useLeftSessions()
   const back = useRef<HTMLButtonElement>(null)
@@ -140,10 +146,12 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
     }
   }, [])
   const waiting = useMemo(() => waitingTasks(local, changes), [local, changes])
-  const unseen = rows.filter((r) => !r.entry.seen).length
+  const chats = useChats((s) => s.chats)
+  const answers = waitingChats(chats, parks)
+  const unseen = rows.filter((r) => !r.entry.seen).length + answers.length
   const seenable = rows.filter((r) => r.entry.reason !== 'blocked')
 
-  const lists = () => [list.current, leftList.current]
+  const lists = () => [list.current, chatList.current, leftList.current]
   const buttons = (): HTMLButtonElement[] =>
     lists().flatMap((ul) => Array.from(ul?.querySelectorAll<HTMLButtonElement>('button.inbox-open') ?? []))
   useEffect(() => {
@@ -151,7 +159,7 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
     const all = buttons()
     if (all.length) all[Math.min(next.current, all.length - 1)].focus()
     else back.current?.focus()
-  }, [rows.length, left.length])
+  }, [rows.length, answers.length, left.length])
 
   const key = (e: React.KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey || !e.currentTarget.contains(e.target as Node)) return
@@ -166,6 +174,9 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
     else if (e.key.toLowerCase() === 's' && row && row.entry.reason !== 'blocked') {
       next.current = at
       markSeen([row.entry.id])
+    } else if (e.key.toLowerCase() === 's' && answers[at - rows.length]) {
+      next.current = at
+      markChatSeen(answers[at - rows.length].id)
     } else if (e.key === 'Escape') onClose()
     else return
     e.preventDefault()
@@ -180,11 +191,15 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
         <span className="muted small inbox-hint">
           Strzałki wybierają, Enter albo cyfra otwiera panel, S oznacza jako obejrzane, Esc wraca.
         </span>
-        {seenable.length > 1 && (
+        {seenable.length + answers.length > 1 && (
           <Button
             variant="outline"
             size="sm"
-            onPress={() => ((next.current = 0), markSeen(seenable.map((r) => r.entry.id)))}
+            onPress={() => {
+              next.current = 0
+              markSeen(seenable.map((r) => r.entry.id))
+              answers.forEach((c) => markChatSeen(c.id))
+            }}
           >
             Oznacz wszystko jako obejrzane
           </Button>
@@ -249,18 +264,58 @@ export function AttentionInbox({ onOpen, onClose }: Props) {
             )
           })}
         </ul>
-      ) : waiting.length || left.length ? null : (
+      ) : waiting.length || left.length || answers.length ? null : (
         <Empty
           icon={<Inbox />}
           title="Nikt na Ciebie nie czeka"
           text="Gdy agent poprosi o zgodę, zakończy się błędem albo skończy pracę, pojawi się tutaj."
         />
       )}
+      {answers.length > 0 && (
+        <>
+          <h3 className="inbox-sub">Czaty z nową odpowiedzią ({answers.length})</h3>
+          <ul ref={chatList} className="inbox-list" aria-label="Czaty z nową odpowiedzią">
+            {answers.map((c, i) => (
+              <li key={c.id} className={`inbox-item r-${c.failed ? 'failed' : 'done'}`}>
+                <button type="button" className="inbox-open" onClick={() => onOpen(c.id)}>
+                  <AgentAvatar id={c.agent} size={20} />
+                  <span className="inbox-main">
+                    <span className="inbox-top">
+                      <strong className="ellipsis" translate="no">
+                        {c.title}
+                      </strong>
+                      <StateChip status={chatStatus(c)} />
+                      <span className="tiny muted ellipsis" translate="no">
+                        {c.cwd.split(/[\\/]/).findLast(Boolean) || ''}
+                      </span>
+                    </span>
+                    <span className="inbox-line" translate="no">
+                      {c.messages.findLast((m) => m.text.trim())?.text.slice(0, 160) || '…'}
+                    </span>
+                  </span>
+                </button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="inbox-seen"
+                  onPress={() => {
+                    next.current = rows.length + i
+                    markChatSeen(c.id)
+                  }}
+                  aria-label={`${tr('Oznacz jako obejrzane')}: ${c.title}`}
+                >
+                  Obejrzane
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <LeftSessions
         left={left}
         listRef={leftList}
         onOpen={onOpen}
-        onAct={(index) => (next.current = rows.length + index)}
+        onAct={(index) => (next.current = rows.length + answers.length + index)}
       />
       {waiting.length > 0 && (
         <>

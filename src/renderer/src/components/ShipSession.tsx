@@ -1,11 +1,11 @@
 /*
  * Finishes a session in one confirmed step: commit what changed, push the branch and open a pull or merge request.
- * useShipSession gives the chat composer the action for its More menu and the dialog to render.
+ * The chat composer opens it from its menu; the hook gives the action and the dialog.
  *
  * The dialog first reads the git status, the forge login and a proposed commit message, lists the steps that will
  * run and anything that stops them, and runs nothing until the person confirms. Base branches are refused.
  */
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import type { ForgePrInfo, GitStatus } from '@shared/types'
 import { shipBlockers, shipSteps, type ShipStep } from '@shared/ship-flow'
 import { mrNumber } from '@shared/merge-request'
@@ -27,14 +27,7 @@ const LABEL: Record<ShipStep, string> = {
   pr: 'Pull request albo merge request'
 }
 
-export interface ShipSessionTools {
-  open: () => void
-  ready: boolean
-  loading: boolean
-  dialog: ReactNode
-}
-
-export function useShipSession(own?: string): ShipSessionTools {
+export function useShipSession(own?: string): { ready: boolean; open: () => void; dialog: React.JSX.Element | null } {
   const appProjectId = useApp((s) => s.projectId)
   const projectId = own || appProjectId
   const project = useApp((s) => s.projects.find((p) => p.id === projectId))
@@ -44,7 +37,7 @@ export function useShipSession(own?: string): ShipSessionTools {
   const [loading, setLoading] = useState(false)
 
   const open = () =>
-    attempt(async () => {
+    void attempt(async () => {
       if (!projectId) throw new Error('Wybierz projekt.')
       setLoading(true)
       try {
@@ -96,7 +89,7 @@ export function useShipSession(own?: string): ShipSessionTools {
   const blockers = plan ? shipBlockers({ status: plan.status, base: plan.base, forge: plan.info }) : []
   const noun = plan?.info.forge === 'gitlab' ? 'merge request' : 'pull request'
 
-  const dialog = plan && (
+  const dialog = plan ? (
     <Modal
       title="Wyślij do recenzji"
       onClose={close}
@@ -144,7 +137,7 @@ export function useShipSession(own?: string): ShipSessionTools {
         ))}
       </div>
     </Modal>
-  )
+  ) : null
 
-  return { open: () => void open(), ready: Boolean(projectId) && !loading, loading, dialog }
+  return { ready: Boolean(projectId) && !loading, open, dialog }
 }

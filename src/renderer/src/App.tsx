@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
+  CircleAlert,
   Cloud,
   Contrast,
   Download,
@@ -40,6 +41,7 @@ import { CloneRepo } from './components/CloneRepo'
 import { StopAgents } from './components/StopAgents'
 import { Logo } from './components/Logo'
 import { Palette } from './components/Palette'
+import { CutTextHint } from './components/CutTextHint'
 import { Toasts } from './components/Toasts'
 import { Tour } from './components/Tour'
 import { HelpMenu, ThemeToggle, THEME_MODES, useThemeMode } from './components/TitleActions'
@@ -67,6 +69,7 @@ import { useAppearance } from './lib/appearance'
 import { NAV } from './nav'
 import { attempt, useApp, type ViewId } from './store/app'
 import { useLayout } from './store/layout'
+import { isUnseen, useChats } from './store/chats'
 import { isPaneVisible, visiblePaneIds } from './lib/visible-panes'
 import { norm } from './lib/session-plan'
 import { nextWaitingSession } from '@shared/next-waiting'
@@ -255,6 +258,16 @@ function StatusBar() {
           <Download size={13} /> Nowa wersja do pobrania
         </button>
       )}
+      {update.status === 'error' && (
+        <button
+          type="button"
+          className="item clickable"
+          title={update.message}
+          onClick={() => openSettingsSection('updates', useApp.getState().setView)}
+        >
+          <CircleAlert size={13} /> Nie sprawdzono aktualizacji
+        </button>
+      )}
       <button
         className="status-pill"
         onClick={themeMode.cycle}
@@ -350,11 +363,12 @@ export function App() {
   useEffect(() => {
     const before = useApp.getState().view
     void (async () => {
-      const [info, loaded] = await Promise.all([api.appInfo(), api.settingsGet()])
+      const [info, loaded, update] = await Promise.all([api.appInfo(), api.settingsGet(), api.updateState()])
       const moved = useApp.getState().view !== before
       const first = startView(loaded.startupView, lastView(), (id) => id in VIEWS) as ViewId
       const opened = moved ? useApp.getState().view : first
       set({ info, settings: loaded, view: opened })
+      if (useApp.getState().update.status === 'idle') set({ update })
       const legacyWidth = legacyDockWidth(localStorage.getItem(LEGACY_DOCK_WIDTH_KEY), loaded.panels.dockWidth)
       localStorage.removeItem(LEGACY_DOCK_WIDTH_KEY)
       if (legacyWidth !== undefined)
@@ -405,6 +419,17 @@ export function App() {
             .toast(
               status === 'blocked' ? 'error' : 'info',
               status === 'blocked' ? `${t.title} czeka na Twoją decyzję.` : `${t.title} skończył turę.`
+            )
+      }),
+      on('chat:event', ({ chatId, event }) => {
+        if (event.t !== 'done' || isPaneVisible(chatId)) return
+        const chat = useChats.getState().chats.find((c) => c.id === chatId)
+        if (chat && isUnseen(chat) && useApp.getState().settings?.notifyEvents.toasts !== false)
+          useApp
+            .getState()
+            .toast(
+              chat.failed ? 'error' : 'info',
+              chat.failed ? `${chat.title}: ${tr('zakończył się błędem')}` : `${chat.title} skończył turę.`
             )
       }),
       on('attention:update', (a) => set({ attention: a.entries, attentionCount: a.count })),
@@ -626,6 +651,7 @@ export function App() {
       {labelsOpen && <LabelManager onClose={() => set({ labelsOpen: false })} />}
       {state.paletteOpen && <Palette />}
       <Tour />
+      <CutTextHint />
       <Toasts />
       <InstallHost />
       <RemoveProjectHost />

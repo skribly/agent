@@ -60,12 +60,16 @@ import { costSummary, refreshEcbRates } from './services/cost'
 import { exportNetworkLedger } from './services/ledger-export'
 import { networkLedger } from './services/network'
 import { commitDiff, commitFiles } from './services/commit-diff'
+import { browserDevTools, browserDevToolsClose } from './services/browser-devtools'
 import { browserPick } from './services/page-pick'
-import { installRecorder, readPlanLimits, recorderState, removeRecorder } from './services/plan-limits'
+import { installRecorder, recorderState, removeRecorder } from './services/plan-limits'
+import { BRAKE_KINDS, type BrakeTargetKind, type LimitBrakeTarget } from '@shared/limit-brake'
+import { readAppPlanLimits } from './services/limit-brake'
 import { HOOK_AGENTS } from '@shared/agent-hooks'
 import { hooksState, installAgentHooks, removeAgentHooks, resumeHookEndpoint } from './services/agent-hooks'
 import { getHistoryConsent } from './services/history-consent'
 import { codexRoots } from './services/usage'
+import { chatPicker, claudeLive, cloudSend } from './services/claude-sessions'
 import { historyList, historyResume, historySearch, historyTranscript } from './services/session-history'
 import { workDay, workSession } from './services/agent-work'
 import { docsGenerate } from './services/docs'
@@ -82,8 +86,9 @@ import { runHeadless } from './services/headless'
 import { canSuggest, nextPromptRequest, parseSuggestion } from '@shared/next-prompt'
 import { SCRATCH_DIR, unusedScratch } from '@shared/scratch-chat'
 import { shortTextTitle } from './services/short-text'
-import { scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
+import { liftSchedule, scheduleList, scheduleRemove, scheduleSave } from './services/app-schedule'
 import {
+  liftPipelineRun,
   pipelineAnswer,
   pipelineRemove,
   pipelineRun,
@@ -98,6 +103,7 @@ import {
 import { addProject, detectConfig, getProject, listProjects, removeProject, updateProject } from './services/projects'
 import { attentionSnapshot } from './services/attention'
 import { limitResume } from './services/limit-resume'
+import { isSettled } from '@shared/session-park'
 import { listParks, orderSessions, setPark } from './services/session-park'
 import { archiveAdd, archiveList, archiveRemove, archiveRestore, withoutArchived } from './services/session-archive'
 import { sessionActivity, sessionUsed } from './services/session-settle'
@@ -199,7 +205,7 @@ import { removeTaskDraft, saveTaskDraft, taskDrafts } from './services/task-draf
 import { dismissRecentWork, recentWork, rememberWhere, restoreRecentWork } from './services/recent-work'
 import { setTaskLabels, taskLabels } from './services/task-labels'
 import { opencodeProvider } from './services/opencode-provider'
-import { terminalChanges, terminalDiff } from './services/pane-changes'
+import { folderChanges, terminalChanges, terminalDiff } from './services/pane-changes'
 import { syncMergedTasks } from './services/task-merged'
 import { taskLifecycle } from './services/task-lifecycle'
 import {
@@ -210,7 +216,7 @@ import {
   worktreePoolClean
 } from './services/worktree-pool'
 import { taskTokens } from './services/task-tokens'
-import { addToQueue, clearQueue, queueState } from './services/start-queue'
+import { addToQueue, clearQueue, liftQueueItem, queueState } from './services/start-queue'
 import { harnessState } from './services/harness'
 import { commentWithShots, listE2eShots } from './services/task-e2e-shots'
 import { acceptOwnChange, trackerChangeSeen, trackerChanges, trackerWatchKick } from './services/tracker-watch'
@@ -235,7 +241,7 @@ import {
   tasksMine,
   trackerProjects
 } from './services/trackers'
-import { isPortable, updateCheck, updateInstall } from './services/updater'
+import { isPortable, updateCheck, updateInstall, updateState } from './services/updater'
 import { i18nCache, i18nClear, i18nOnline, i18nTranslate } from './services/i18n'
 import { deleteUserLanguage, exportLanguageFile, saveUserLanguage, userLanguages } from './services/user-languages'
 import { cleanSuggestion, collectCommitContext, commitPrompt } from './services/commit-context'
@@ -302,6 +308,7 @@ import {
 import { prArtifacts } from './services/pr-artifacts'
 import { prViewDelete, prViewSave, prViewSelect, prViews } from './services/pr-views'
 import { reviewGuide } from './services/review-guide'
+import { secondReview, stopSecondReview } from './services/second-review'
 import { parseTour, tourPrompt } from '@shared/review-tour'
 import { prWatchList, prWatchStart, prWatchStop } from './services/pr-watch'
 import { productionErrorDraft, productionErrorRange, productionErrorStart } from './services/production-error'
@@ -326,7 +333,7 @@ import {
 import { normalizeGuardSettings, type AgentGuardDraft } from '@shared/agent-guard'
 import { guardDraftAllowed } from '@shared/settings-experimental'
 import os from 'node:os'
-import { installPlan, installTool } from './services/install'
+import { answerInstall, currentPlan, installTool } from './services/install'
 import { acpRegistryList } from './services/acp/registry'
 import {
   listVcsAccounts,
@@ -604,7 +611,9 @@ const handlers: Api = {
     if (!opts || typeof opts !== 'object') throw new Error('Brak rozmowy.')
     void startTurn(opts.cwd, new Date(), { agent: opts.agent })
     void chatSend(opts)
-    sessionUsed(String(opts.chatId))
+    const id = String(opts.chatId)
+    if (isSettled(listParks()[id])) setPark(id, { settledAt: null })
+    sessionUsed(id)
   },
   chatSecrets: async () => chatSecrets(),
   chatSecretSave: async (name, value) => chatSecretSave(name, value),
@@ -628,6 +637,20 @@ const handlers: Api = {
     if (!suggestion) throw new Error('Agent nie zaproponował wiadomości.')
     return suggestion
   },
+  secondReview: async (opts) => {
+    if (!opts || [opts.chatId, opts.cwd, opts.agent, opts.language].some((v) => typeof v !== 'string' || !v))
+      throw new Error('Brak rozmowy.')
+    const base = opts.projectId ? getProject(opts.projectId).config.baseBranch : undefined
+    return secondReview({
+      chatId: opts.chatId,
+      cwd: opts.cwd,
+      agent: opts.agent,
+      language: opts.language.slice(0, 60),
+      ...(typeof opts.task === 'string' ? { task: opts.task } : {}),
+      ...(base ? { base } : {})
+    })
+  },
+  secondReviewStop: async (chatId) => stopSecondReview(chatId),
   scratchDir: async () => newScratchDir(),
   foldersMissing: async (folders) => missingFolders(folders),
   chatTitle: async (question, answer) =>
@@ -786,6 +809,7 @@ const handlers: Api = {
     return repoState(projectId)
   },
   termChanges: async (id) => terminalChanges(id),
+  folderChanges: async (cwd) => folderChanges(cwd),
   termDiff: async (id, file) => terminalDiff(String(id), String(file)),
   gitDiff: async (projectId, file, staged) => git.diff(cwdOf(projectId), file, staged),
   gitCommitFiles: async (projectId, hash) => commitFiles(cwdOf(projectId), hash),
@@ -835,7 +859,7 @@ const handlers: Api = {
   productionErrorRange: async (projectId, input) => productionErrorRange(projectId, input),
   productionErrorStart: async (projectId, input, agent) => productionErrorStart(projectId, input, agent),
   productionErrorDraft: async (projectId, input) => productionErrorDraft(projectId, input),
-  gitBranches: async (projectId) => git.branches(cwdOf(projectId)),
+  gitBranches: async (projectId, mainRepo) => git.branches(mainRepo ? getProject(projectId).path : cwdOf(projectId)),
   gitCheckout: async (projectId, branch, create) => git.checkout(cwdOf(projectId), branch, create),
   gitCommit: async (projectId, message) => git.commit(cwdOf(projectId), message),
   gitPush: async (projectId) => git.push(cwdOf(projectId)),
@@ -996,13 +1020,19 @@ const handlers: Api = {
   networkLedger: async () => networkLedger(),
   networkLedgerExport: async (format) => exportNetworkLedger(format === 'csv' ? 'csv' : 'json'),
   costRates: async (force) => refreshEcbRates(force === true),
-  planLimits: async () => readPlanLimits(guardEnv(), getHistoryConsent().codex === true ? codexRoots() : []),
+  planLimits: async () => readAppPlanLimits(getHistoryConsent().codex === true ? codexRoots() : []),
   limitsRecorder: async (action) =>
     action === 'install'
       ? installRecorder(guardEnv())
       : action === 'remove'
         ? removeRecorder(guardEnv())
         : recorderState(guardEnv()),
+  limitBrakeLift: async (target) => {
+    const { kind, id } = brakeTarget(target)
+    if (kind === 'queue') return liftQueueItem(id)
+    if (kind === 'schedule') return liftSchedule(id)
+    return liftPipelineRun(id)
+  },
   agentHooks: async (action, agent = 'claude') => {
     if (!(HOOK_AGENTS as readonly string[]).includes(agent)) throw new Error('Nieznany agent.')
     return action === 'install'
@@ -1018,8 +1048,13 @@ const handlers: Api = {
   historySearch: async (filter) => historySearch(filter),
   historyResume: async (agent, id) => historyResume(agent, id),
   historyTranscript: async (agent, id) => historyTranscript(agent, id),
+  claudeLive: async () => claudeLive(),
+  cloudSend: async (id, text) => cloudSend(id, text),
+  chatPicker: async (agent, projectId, id) => chatPicker(agent, projectId, id),
   workDay: async (day) => workDay(day),
   workSession: async (agent, id) => workSession(agent, id),
+  browserDevTools: async (pageId, place) => browserDevTools(pageId, place),
+  browserDevToolsClose: async (pageId) => browserDevToolsClose(pageId),
   browserPick,
   shotSave: async (projectId, dataUrl) => {
     if (typeof dataUrl !== 'string') throw new Error('Niepoprawne dane obrazu.')
@@ -1032,6 +1067,7 @@ const handlers: Api = {
   },
 
   updateCheck: async () => updateCheck(),
+  updateState: async () => updateState(),
   updateInstall: async () => updateInstall(),
   i18nTranslate: async (lang, texts) => i18nTranslate(lang, texts),
   i18nCache: async (lang) => i18nCache(lang),
@@ -1183,8 +1219,9 @@ const handlers: Api = {
   dockerAlerts: async () => docker.dockerAlerts(),
   dockerAlertsClear: async () => docker.dockerAlertsClear(),
 
-  installPlan: async (id) => installPlan(id),
+  installPlan: async (id) => currentPlan(id),
   installTool: async (id, confirmed) => installTool(id, typeof confirmed === 'string' ? confirmed : undefined),
+  installAnswer: async (terminalId, key, answer) => answerInstall(terminalId, key, answer),
 
   vcsAccounts: async () => listVcsAccounts(),
   vcsCliStatus: async () => vcsCliStatus(),
@@ -1294,6 +1331,19 @@ function mcpServerOpts<T>(opts: T): T {
   if (!s || typeof s.name !== 'string' || typeof s.agent !== 'string' || typeof s.file !== 'string')
     throw new Error('Niepoprawny serwer MCP.')
   return opts
+}
+
+function brakeTarget(input: unknown): LimitBrakeTarget {
+  if (
+    !isRecord(input) ||
+    typeof input.kind !== 'string' ||
+    !(BRAKE_KINDS as readonly string[]).includes(input.kind) ||
+    typeof input.id !== 'string' ||
+    !input.id.trim() ||
+    input.id.length > 200
+  )
+    throw new Error('Niepoprawne dane.')
+  return { kind: input.kind as BrakeTargetKind, id: input.id.trim() }
 }
 
 function guardDraft(input: unknown): AgentGuardDraft {

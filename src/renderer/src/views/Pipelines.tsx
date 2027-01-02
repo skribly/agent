@@ -32,12 +32,14 @@ import {
   RotateCcw,
   RotateCw,
   Square,
+  Timer,
   Trash2,
   Workflow,
   XCircle,
   Tag,
   CircleHelp
 } from 'lucide-react'
+import { forkTitle } from '@shared/chat-fork'
 import { parseQuestion, type WaitingPipelineQuestion } from '@shared/pipeline-questions'
 import { groupByLabel, matchesLabel, pipelineItemKey } from '@shared/labels'
 import { pipelineWorkId } from '@shared/pipeline-writers'
@@ -68,7 +70,7 @@ import {
   useProjectLabels
 } from '../components/Labels'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { AgentId, Pipeline, PipelineRun, PipelineStep, StepStatus } from '@shared/types'
+import type { AgentId, LimitHold, Pipeline, PipelineRun, PipelineStep, StepStatus } from '@shared/types'
 import {
   DEFAULT_HEIGHT,
   DEFAULT_WIDTH,
@@ -87,6 +89,7 @@ import {
 import { PipelineCostNotice, RunUsage } from '../components/CostNotice'
 import { AgentAvatar, AGENT_NAMES, Choice, Empty, Markdown, Modal, Spinner } from '../components/ui'
 import { api, on } from '../lib/api'
+import { LimitHoldBar } from '../components/LimitHoldBar'
 import { ParallelWriters } from '../components/ParallelWriters'
 import { SessionWarningBar, SessionWarningMark } from '../components/SessionWarnings'
 import { ago } from '../lib/format'
@@ -101,6 +104,7 @@ const NO_SUBJECT = 'none'
 type StepData = {
   step: PipelineStep
   status?: StepStatus
+  hold?: LimitHold
   workId?: string
   selected: boolean
   onResized?: (id: string, rect: Rect) => void
@@ -115,8 +119,11 @@ const STATUS_ICON: Record<StepStatus, React.ReactNode> = {
   waiting: <CircleHelp size={14} color="var(--accent)" />
 }
 
+const stepStatusIcon = (status: StepStatus, hold?: LimitHold): React.ReactNode =>
+  status === 'waiting' && hold ? <Timer size={14} color="var(--warn)" /> : STATUS_ICON[status]
+
 function StepNode({ data, selected: picked }: NodeProps<Node<StepData>>) {
-  const { step, status, workId, selected } = data
+  const { step, status, hold, workId, selected } = data
   const [open, setOpen] = useState(false)
   return (
     <div
@@ -143,7 +150,7 @@ function StepNode({ data, selected: picked }: NodeProps<Node<StepData>>) {
           </div>
         </div>
         {workId && <SessionWarningMark id={workId} />}
-        {status && STATUS_ICON[status]}
+        {status && stepStatusIcon(status, hold)}
       </div>
       <div className="step-body">{step.prompt}</div>
       <Handle type="source" position={Position.Right} style={{ opacity: 0 }} />
@@ -167,6 +174,9 @@ const FLOW_LABELS = {
 
 const statusOf = (run: PipelineRun | undefined, id: string): StepStatus | undefined =>
   run?.steps.find((r) => r.stepId === id)?.status
+
+const holdOf = (run: PipelineRun | undefined, id: string): LimitHold | undefined =>
+  run?.steps.find((r) => r.stepId === id)?.hold
 
 const workOf = (run: PipelineRun | undefined, id: string): string | undefined => run && pipelineWorkId(run.id, id)
 
@@ -194,6 +204,7 @@ function buildNodes(
       data: {
         step,
         status: statusOf(run, step.id),
+        hold: holdOf(run, step.id),
         workId: workOf(run, step.id),
         selected: selected === step.id,
         onResized
@@ -235,6 +246,8 @@ const AGENT_IDS: AgentId[] = [
   'goose',
   'crush',
   'kimi',
+  'grok',
+  'antigravity',
   'aider'
 ]
 
@@ -612,43 +625,51 @@ function SchedulePanel({ projectId, pipelines }: { projectId?: string; pipelines
           </Button>
         </div>
       ) : null}
-      {list.map((item) => (
-        <div key={item.id} className="row" style={{ gap: 6, alignItems: 'flex-start', marginBottom: 6 }}>
-          <div className="grow">
-            <div className="ellipsis">{item.name || triggerLabel(item)}</div>
-            <div className="meta">{item.name ? triggerLabel(item) : item.action.kind}</div>
-            {item.gate ? (
-              <div className="tiny muted" title={item.gate}>
-                {gateLabel(item)}
+      {list.map((item) => {
+        const title = item.name || triggerLabel(item)
+        return (
+          <div key={item.id} className="col" style={{ gap: 4, marginBottom: 6 }}>
+            <div className="row" style={{ gap: 6, alignItems: 'flex-start' }}>
+              <div className="grow">
+                <div className="ellipsis">{title}</div>
+                <div className="meta">{item.name ? triggerLabel(item) : item.action.kind}</div>
+                {item.gate ? (
+                  <div className="tiny muted" title={item.gate}>
+                    {gateLabel(item)}
+                  </div>
+                ) : null}
               </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onPress={() =>
+                  void attempt(async () => {
+                    await api.scheduleSave(Object.assign({}, item, { enabled: !item.enabled }))
+                    reload()
+                  })
+                }
+              >
+                {item.enabled ? 'Wstrzymaj' : 'Włącz'}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onPress={() =>
+                  void attempt(async () => {
+                    await api.scheduleRemove(item.id)
+                    reload()
+                  })
+                }
+              >
+                Usuń
+              </Button>
+            </div>
+            {item.hold ? (
+              <LimitHoldBar hold={item.hold} target={{ kind: 'schedule', id: item.id }} itemName={title} />
             ) : null}
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onPress={() =>
-              void attempt(async () => {
-                await api.scheduleSave(Object.assign({}, item, { enabled: !item.enabled }))
-                reload()
-              })
-            }
-          >
-            {item.enabled ? 'Wstrzymaj' : 'Włącz'}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onPress={() =>
-              void attempt(async () => {
-                await api.scheduleRemove(item.id)
-                reload()
-              })
-            }
-          >
-            Usuń
-          </Button>
-        </div>
-      ))}
+        )
+      })}
       {!list.length && !open ? <div className="muted small">Brak zaplanowanych uruchomień.</div> : null}
     </div>
   )
@@ -776,7 +797,13 @@ export default function Pipelines() {
     setNodes((prev) =>
       prev.map((n) => ({
         ...n,
-        data: { ...n.data, status: statusOf(shownRun, n.id), workId: workOf(shownRun, n.id), selected: step === n.id }
+        data: {
+          ...n.data,
+          status: statusOf(shownRun, n.id),
+          hold: holdOf(shownRun, n.id),
+          workId: workOf(shownRun, n.id),
+          selected: step === n.id
+        }
       }))
     )
   }, [shownRun, step])
@@ -1024,31 +1051,40 @@ export default function Pipelines() {
           <div style={{ padding: '0 6px 10px' }}>
             {filterRuns(runs, { query: runQuery })
               .slice(0, 12)
-              .map((r) => (
-                <button
-                  type="button"
-                  key={r.id}
-                  aria-labelledby={`run-${r.id}-goal run-${r.id}-meta`}
-                  className={`list-item as-button ${run?.id === r.id ? 'active' : ''}`}
-                  aria-current={run?.id === r.id ? 'true' : undefined}
-                  onClick={() => (setActive(r.pipelineId), setRunId(r.id))}
-                >
-                  <span
-                    className={`status-dot ${r.status === 'running' ? 'working' : r.status === 'failed' ? 'exited' : r.status === 'done' ? '' : 'waiting'}`}
-                    style={r.status === 'done' ? { background: 'var(--ok)' } : undefined}
-                  />
-                  <div className="grow">
-                    <div id={`run-${r.id}-goal`} className="ellipsis">
-                      {r.goal || list.find((p) => p.id === r.pipelineId)?.name}
-                    </div>{' '}
-                    <div id={`run-${r.id}-meta`} className="meta">
-                      {projects.find((p) => p.id === r.projectId)?.name} · {ago(r.startedAt)}
-                      {r.subject ? ` · ${subjectLabel(r.subject)}` : ''}
-                      {r.tags?.length ? ` · ${r.tags.join(', ')}` : ''}
-                    </div>
+              .map((r) => {
+                const title = r.goal || list.find((p) => p.id === r.pipelineId)?.name || r.id
+                return (
+                  <div key={r.id} className="col" style={{ gap: 4 }}>
+                    <button
+                      type="button"
+                      aria-labelledby={`run-${r.id}-goal run-${r.id}-meta`}
+                      className={`list-item as-button ${run?.id === r.id ? 'active' : ''}`}
+                      aria-current={run?.id === r.id ? 'true' : undefined}
+                      onClick={() => (setActive(r.pipelineId), setRunId(r.id))}
+                    >
+                      <span
+                        className={`status-dot ${r.status === 'running' && !r.hold ? 'working' : r.status === 'failed' ? 'exited' : r.status === 'done' ? '' : 'waiting'}`}
+                        style={r.status === 'done' ? { background: 'var(--ok)' } : undefined}
+                      />
+                      <div className="grow">
+                        <div id={`run-${r.id}-goal`} className="ellipsis">
+                          {r.goal || list.find((p) => p.id === r.pipelineId)?.name}
+                        </div>{' '}
+                        <div id={`run-${r.id}-meta`} className="meta">
+                          {projects.find((p) => p.id === r.projectId)?.name} · {ago(r.startedAt)}
+                          {r.subject ? ` · ${subjectLabel(r.subject)}` : ''}
+                          {r.tags?.length ? ` · ${r.tags.join(', ')}` : ''}
+                        </div>
+                      </div>
+                    </button>
+                    {r.hold ? (
+                      <div style={{ padding: '0 6px 4px' }}>
+                        <LimitHoldBar hold={r.hold} target={{ kind: 'pipeline', id: r.id }} itemName={title} />
+                      </div>
+                    ) : null}
                   </div>
-                </button>
-              ))}
+                )
+              })}
             {!runs.length && (
               <div className="muted small" style={{ padding: '0 8px' }}>
                 Jeszcze nic nie uruchomiono.
@@ -1147,7 +1183,10 @@ export default function Pipelines() {
                     setEditing({
                       ...structuredClone(pipeline),
                       id: `p${Date.now().toString(36)}`,
-                      name: `${pipeline.name} (kopia)`
+                      name: forkTitle(pipeline.name, {
+                        copy: tr('kopia'),
+                        fallback: pipeline.name.trim() ? undefined : tr('Kopia')
+                      })
                     })
                   }
                 >
@@ -1233,8 +1272,15 @@ export default function Pipelines() {
                   <>
                     <div className="row">
                       <AgentAvatar id={s.agent} /> <h3 className="grow">{s.role}</h3>{' '}
-                      {stepRun && STATUS_ICON[stepRun.status]}
+                      {stepRun && stepStatusIcon(stepRun.status, stepRun.hold)}
                     </div>
+                    {stepRun?.hold && shownRun ? (
+                      <LimitHoldBar
+                        hold={stepRun.hold}
+                        target={{ kind: 'pipeline', id: shownRun.id }}
+                        itemName={shownRun.goal || pipeline.name}
+                      />
+                    ) : null}
                     {shownRun && <SessionWarningBar id={pipelineWorkId(shownRun.id, s.id)} />}
                     <div className="small muted">
                       Etap {s.stage} · {AGENT_NAMES[s.agent]} · {s.allowEdits ? 'może zmieniać pliki' : 'tylko odczyt'}
@@ -1269,6 +1315,13 @@ export default function Pipelines() {
                 {run.tags?.length ? ` · ${run.tags.join(', ')}` : ''}
               </div>
               <RunUsage run={run} />
+              {run.hold ? (
+                <LimitHoldBar
+                  hold={run.hold}
+                  target={{ kind: 'pipeline', id: run.id }}
+                  itemName={run.goal || list.find((p) => p.id === run.pipelineId)?.name || run.id}
+                />
+              ) : null}
               {run.steps.map((s) => {
                 const def = pipeline?.steps.find((x) => x.id === s.stepId)
                 return (
@@ -1278,7 +1331,7 @@ export default function Pipelines() {
                     className="list-item as-button"
                     onClick={() => setStep(s.stepId)}
                   >
-                    {STATUS_ICON[s.status]} <span className="grow ellipsis">{def?.role || s.stepId}</span>
+                    {stepStatusIcon(s.status, s.hold)} <span className="grow ellipsis">{def?.role || s.stepId}</span>
                     <SessionWarningMark id={pipelineWorkId(run.id, s.stepId)} />
                     {def && <AgentAvatar id={def.agent} size={16} />}
                   </button>

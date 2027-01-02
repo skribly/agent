@@ -91,7 +91,7 @@ npm run dev
     <td width="50%" valign="top">
       <h3>Agents like a multiplexer</h3>
       <ul>
-        <li><b>13 agents</b>: Claude Code, Codex CLI, Cursor Agent, Gemini CLI, OpenCode, Copilot CLI, Aider, Amp, Factory Droid, Qwen Code, Goose, Crush and Kimi CLI, detected automatically (also Claude Code installed only with the VS Code extension), plus your own commands.</li>
+        <li><b>15 agents</b>: Claude Code, Codex CLI, Cursor Agent, Gemini CLI, OpenCode, Copilot CLI, Aider, Amp, Factory Droid, Qwen Code, Goose, Crush, Kimi CLI, Grok Build and Antigravity CLI, detected automatically (also Claude Code installed only with the VS Code extension), plus your own commands.</li>
         <li><b>Workspaces → tabs → splits</b>, herdr/tmux style: a workspace is a repository or one of its worktrees; drag, zoom and move between panes with the <code>Ctrl+B</code> prefix.</li>
         <li><b>Live states</b>: <i>working</i>, <i>waiting for a decision</i>, <i>done</i>, <i>ready</i>, with a "Why this state?" explanation and system notifications.</li>
         <li>Worktree per agent, SSH machines, resume after restart (<code>claude --resume</code>, <code>codex resume</code>), broadcast to selected panes, hand-off through <code>STATE.md</code>, and a chat mode.</li>
@@ -105,6 +105,9 @@ npm run dev
         <li><b>A session in its own window</b> (new in 1.3), with the files it changed and their diffs, session groups across projects, and <code>Ctrl+Tab</code> between the sessions used last.</li>
         <li><b>Pasted keys become chips</b> (new in 1.3): an API key of a known shape that you paste or quote into a chat becomes a chip and reaches the agent as a variable, the app asks before text with such a key goes to an agent from the Code view, your review notes or a plan, and one switch hides private data in the window while you share the screen.</li>
         <li><b>Subscription limits in the title bar</b> (new in 1.3): one button per agent shows the most used limit window of Claude Code and Codex with its reset time, and opens Settings → Cost (<a href=".docs/how-to/usage-cost.md#subscription-limits-in-the-title-bar">Usage and cost</a>).</li>
+        <li><b>Keep sessions in order</b> (new in 1.4): label, group, move, rename, archive or delete a session on its row, and keep a short note on it; an archive with a search keeps finished sessions, and <b>Undo</b> takes a step back (<a href=".docs/how-to/session-tools.md">Session tools</a>).</li>
+        <li><b>Find and keep answers</b> (new in 1.4): bookmark an answer, reply to an earlier one, search the messages of past sessions, and save a conversation as a Markdown file with API keys of a known shape masked.</li>
+        <li><b>More ways to start</b> (new in 1.4): send one message to several models, each in its own worktree, start sessions in the background, run a shell command from the chat with <code>!</code>, and drop files on a session.</li>
         <li><b>Limits you set</b>: named concurrency pools cap how many runs of a kind work at once, and a managed policy file caps permission modes for every project on the machine or in a team.</li>
       </ul>
     </td>
@@ -116,6 +119,7 @@ npm run dev
         <li>Monaco editor with tabs, quick open <code>⌘P</code>, search in files <code>⌘⇧F</code> (ripgrep), side-by-side diffs and a bottom terminal.</li>
         <li>Files changed by an agent reload automatically.</li>
         <li><b>Agent actions on selected code</b> (<code>⌘⇧I</code>): Explain, Fix, Write tests, Review, sent to a running agent or a new session.</li>
+        <li><b>Previews</b> (new in 1.4): images in the Code view, attachments in the chat, Mermaid diagrams in documents, and LaTeX formulas in answers and documents.</li>
         <li>Command palette <code>⌘K</code> for views, projects, actions and agents.</li>
       </ul>
     </td>
@@ -206,6 +210,7 @@ npm run dev
       <ul>
         <li>Preview your app at phone, tablet and laptop sizes, with DevTools and a screenshot for the agent.</li>
         <li>Claude, Codex, Cursor and Gemini tabs in separate profiles.</li>
+        <li><b>Point at the page</b> (new in 1.4): pick an element or a region of a page for the chat, and find text on a page with <code>⌘F</code>.</li>
         <li>Share the browser with agents over the Chrome DevTools Protocol (<code>chrome-devtools-mcp</code>, Playwright MCP).</li>
         <li>Docker view: containers, compose, logs, and alerts when a container crashes or restarts in a loop.</li>
       </ul>

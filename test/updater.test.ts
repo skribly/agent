@@ -6,7 +6,8 @@
  * former private feed is deleted, the feed equals the publish block of electron-builder.yml and the release table of
  * scripts/release.mjs, electron-builder writes latest*.yml for prereleases too, and the macOS install script removes
  * its own download folder and nothing else. The portable build of Windows downloads and installs nothing: it names the
- * new version with the command of Scoop, or with the page of the release when Scoop does not keep the copy.
+ * new version with the command of Scoop, or with the page of the release when Scoop does not keep the copy. A failed
+ * check is an error, a failed download names the version and its page, and a downloaded version stays ready.
  */
 import fs from 'node:fs'
 import os from 'node:os'
@@ -26,7 +27,7 @@ const h = vi.hoisted(() => ({
     autoDownload?: boolean
     autoInstallOnAppQuit?: boolean
   },
-  heard: new Map<string, (info: { version: string }) => void>(),
+  heard: new Map<string, (info: { version: string } | Error) => void>(),
   emitted: vi.fn<(name: string, payload: Record<string, unknown>) => void>(),
   settings: { autoUpdate: false, updateChannel: 'stable' } as { autoUpdate: boolean; updateChannel: string }
 }))
@@ -39,7 +40,7 @@ vi.mock('electron-updater', () => ({
   default: {
     autoUpdater: Object.assign(h.updater, {
       setFeedURL: h.setFeedURL,
-      on: (name: string, listener: (info: { version: string }) => void) => void h.heard.set(name, listener),
+      on: (name: string, listener: (info: { version: string } | Error) => void) => void h.heard.set(name, listener),
       checkForUpdates: async () => undefined
     })
   }
@@ -190,6 +191,22 @@ async function hears(version: string, file: string | undefined, as: NodeJS.Platf
   return { updater, said: h.emitted.mock.calls.at(-1)?.[1] }
 }
 
+describe('the Microsoft Store package', () => {
+  const store = process as { windowsStore?: boolean }
+  afterEach(() => {
+    delete store.windowsStore
+  })
+
+  it('leaves updates to the Store and sets up no feed', async () => {
+    store.windowsStore = true
+    h.setFeedURL.mockClear()
+    const { said } = await hears('1.5.0', undefined)
+    expect(said).toMatchObject({ status: 'none', message: 'Tę kopię aktualizuje Microsoft Store.' })
+    expect(h.setFeedURL).not.toHaveBeenCalled()
+    expect(h.heard.get('update-available')).toBeUndefined()
+  })
+})
+
 describe('the portable build of Windows', () => {
   const SCOOP = 'C:\\Users\\ada\\scoop\\apps\\skribly-agent\\current\\Skribly-Agent.exe'
   const RELEASE = 'https://github.com/skribly/agent/releases/tag'
@@ -225,6 +242,34 @@ describe('the portable build of Windows', () => {
     expect(h.updater.autoInstallOnAppQuit).toBe(true)
     expect(updater.isPortable()).toBe(false)
     expect(said).toEqual({ status: 'downloading', version: '1.4.0', progress: 0 })
+  })
+})
+
+describe('an update that fails on Windows', () => {
+  it('says so when the check failed and no new version is known', async () => {
+    const updater = await loadUpdater('win32')
+    await updater.initUpdater()
+    h.heard.get('error')?.(new Error('net::ERR_INTERNET_DISCONNECTED'))
+    expect(updater.updateState()).toEqual({ status: 'error', message: 'net::ERR_INTERNET_DISCONNECTED' })
+  })
+
+  it('leads to the page of the release when only the download failed', async () => {
+    const { updater } = await hears('1.4.0', undefined)
+    h.heard.get('error')?.(new Error('not signed by the application owner'))
+    expect(updater.updateState()).toMatchObject({
+      status: 'manual',
+      version: '1.4.0',
+      releaseUrl: 'https://github.com/skribly/agent/releases/tag/v1.4.0'
+    })
+    expect(h.emitted.mock.calls.at(-1)?.[1]).toEqual(updater.updateState())
+  })
+
+  it('keeps a downloaded version ready when a later check fails', async () => {
+    const { updater } = await hears('1.4.0', undefined)
+    h.heard.get('update-downloaded')?.({ version: '1.4.0' })
+    h.heard.get('checking-for-update')?.({ version: '' })
+    h.heard.get('error')?.(new Error('offline'))
+    expect(updater.updateState()).toEqual({ status: 'ready', version: '1.4.0' })
   })
 })
 

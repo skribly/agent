@@ -36,6 +36,7 @@ import { isFindKey } from '@shared/browser-find'
 import { browserAddress } from '@shared/browser-search'
 import { quoteMark, type PageMark } from '@shared/page-pick'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
+import { BrowserDevTools, ToolsDivider, useToolsDock } from '../components/BrowserDevTools'
 import { BrowserFind } from '../components/BrowserFind'
 import { ImageAnnotate } from '../components/ImageAnnotate'
 import { Modal } from '../components/ui'
@@ -50,7 +51,7 @@ import { api, isDemo, isMac, on } from '../lib/api'
 import { attempt, useApp } from '../store/app'
 import { webviewOf, type WebviewElement } from '../webview'
 import { Button, IconButton } from '@skribly/ui/actions'
-import { Tooltip } from '@skribly/ui/overlays'
+import { DropdownMenu, MenuItem, Tooltip } from '@skribly/ui/overlays'
 import { Input } from '@skribly/ui/forms'
 
 export type TabKind = 'preview' | 'claude' | 'codex' | 'cursor' | 'gemini'
@@ -181,7 +182,6 @@ export default function Browser() {
   const [activeId, setActiveId] = useState(tabs[0].id)
   const [address, setAddress] = useState(() => (tabs.find((t) => t.id === activeId) || tabs[0])?.url || '')
   const [device, setDevice] = useState<Device>('full')
-  const [menu, setMenu] = useState(false)
   const [share, setShare] = useState(false)
   const [pickTab, setPickTab] = useState('')
   const [picked, setPicked] = useState<{ mark: PageMark; src: string }>()
@@ -189,6 +189,8 @@ export default function Browser() {
   const [shotSrc, setShotSrc] = useState<string | undefined>()
   const [findTab, setFindTab] = useState('')
   const findField = useRef<HTMLInputElement>(null)
+  const [tools, setTools] = useState<string[]>([])
+  const [dock, setDock] = useToolsDock()
   const view = useRef<HTMLDivElement>(null)
   const active = tabs.find((t) => t.id === activeId) || tabs[0]
   const activeUrl = active?.url
@@ -273,7 +275,14 @@ export default function Browser() {
     setTabs((all) => [...all, tab])
     setActiveId(tab.id)
   }
+  const closeTools = (id: string) => setTools((all) => all.filter((tab) => tab !== id))
+  const toggleTools = () => {
+    if (isDemo) return
+    if (tools.includes(active.id)) closeTools(active.id)
+    else setTools([...tools, active.id])
+  }
   const close = (id: string) => {
+    closeTools(id)
     const rest = tabs.filter((t) => t.id !== id)
     if (!rest.length)
       rest.push({
@@ -364,61 +373,37 @@ export default function Browser() {
             </button>
           </div>
         ))}
-        <div style={{ position: 'relative' }}>
-          <IconButton
-            label="Nowa karta"
-            size="sm"
-
-            onPress={() => setMenu(!menu)}
-          >
-            <Plus />
-          </IconButton>
-          {menu && (
-            <>
-              <div
-                role="presentation"
-                style={{ position: 'fixed', inset: 0, zIndex: 40 }}
-                onClick={() => setMenu(false)}
-              />
-              <div
-                className="card"
-                style={{
-                  position: 'absolute',
-                  top: 30,
-                  insetInlineStart: 0,
-                  zIndex: 41,
-                  width: 270,
-                  padding: 6,
-                  boxShadow: 'var(--shadow)'
-                }}
-              >
-                {(Object.keys(PROFILES) as TabKind[]).map((k) => (
-                  <button
-                    type="button"
-                    key={k}
-                    className="list-item as-button"
-                    onClick={() => (setMenu(false), k === 'preview' ? addPreview() : open(PROFILES[k].home, k))}
-                  >
-                    <span
-                      className="agent-avatar"
-                      style={{ width: 20, height: 20, fontSize: 9, background: PROFILES[k].color }}
-                    >
-                      {PROFILES[k].letter}
-                    </span>
-                    <div className="grow">
-                      <div>{k === 'preview' ? 'Podgląd projektu' : `Przeglądarka ${PROFILES[k].label}`}</div>
-                      <div className="meta">
-                        {k === 'preview'
-                          ? project?.config.devUrl || 'localhost'
-                          : `osobny profil · ${new URL(PROFILES[k].home).host}`}
-                      </div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+        <DropdownMenu
+          placement="bottom start"
+          trigger={
+            <IconButton label="Nowa karta" size="sm" tooltipPlacement="bottom">
+              <Plus />
+            </IconButton>
+          }
+        >
+          {(Object.keys(PROFILES) as TabKind[]).map((k) => (
+            <MenuItem
+              key={k}
+              id={k}
+              icon={
+                <span
+                  className="agent-avatar"
+                  style={{ width: 20, height: 20, fontSize: 9, background: PROFILES[k].color }}
+                >
+                  {PROFILES[k].letter}
+                </span>
+              }
+              description={
+                k === 'preview'
+                  ? project?.config.devUrl || 'localhost'
+                  : `osobny profil · ${new URL(PROFILES[k].home).host}`
+              }
+              onAction={() => (k === 'preview' ? addPreview() : open(PROFILES[k].home, k))}
+            >
+              {k === 'preview' ? 'Podgląd projektu' : `Przeglądarka ${PROFILES[k].label}`}
+            </MenuItem>
+          ))}
+        </DropdownMenu>
       </div>
 
       <div className="browser-bar" data-tour="browser-bar">
@@ -450,12 +435,8 @@ export default function Browser() {
           label="Narzędzia deweloperskie"
           size="sm"
 
-          onPress={() => {
-            const el = wv()
-            if (!el) return
-            if (el.isDevToolsOpened()) el.closeDevTools()
-            else el.openDevTools()
-          }}
+          className={tools.includes(active.id) ? 'tb-active' : undefined}
+          onPress={toggleTools}
         >
           <Bug />
         </IconButton>
@@ -494,26 +475,48 @@ export default function Browser() {
         <BrowserFind key={active.id} tabId={active.id} field={findField} onClose={() => setFindTab('')} />
       )}
 
-      <div className="browser-stage">
-        <div className="browser-frame" ref={setFrame} style={{ width, maxWidth: '100%' }}>
-          {isDemo ? (
-            active.kind === 'preview' ? (
-              <iframe src={active.url} title="Podgląd" sandbox="allow-scripts allow-forms allow-popups allow-modals" />
+      <div className={`browser-split ${dock.side}`}>
+        <div className="browser-stage">
+          <div className="browser-frame" ref={setFrame} style={{ width, maxWidth: '100%' }}>
+            {isDemo ? (
+              active.kind === 'preview' ? (
+                <iframe
+                  src={active.url}
+                  title="Podgląd"
+                  sandbox="allow-scripts allow-forms allow-popups allow-modals"
+                />
+              ) : (
+                <div className="empty" style={{ height: '100%', background: 'var(--bg)' }}>
+                  <h3>{PROFILES[active.kind].label} w osobnym profilu</h3>
+                  <p>
+                    W aplikacji desktopowej ta karta ładuje {new URL(PROFILES[active.kind].home).host} z własnymi
+                    ciasteczkami — zalogujesz się raz i sesja zostaje.
+                  </p>
+                </div>
+              )
             ) : (
-              <div className="empty" style={{ height: '100%', background: 'var(--bg)' }}>
-                <h3>{PROFILES[active.kind].label} w osobnym profilu</h3>
-                <p>
-                  W aplikacji desktopowej ta karta ładuje {new URL(PROFILES[active.kind].home).host} z własnymi
-                  ciasteczkami — zalogujesz się raz i sesja zostaje.
-                </p>
-              </div>
-            )
-          ) : (
-            tabs.map((t) => (
-              <TabView key={t.id} tab={t} active={t.id === active.id} onNavigate={(patch) => updateTab(t.id, patch)} />
-            ))
-          )}
+              tabs.map((t) => (
+                <TabView
+                  key={t.id}
+                  tab={t}
+                  active={t.id === active.id}
+                  onNavigate={(patch) => updateTab(t.id, patch)}
+                />
+              ))
+            )}
+          </div>
         </div>
+        {tools.includes(active.id) && <ToolsDivider dock={dock} onChange={setDock} />}
+        {tools.map((id) => (
+          <BrowserDevTools
+            key={id}
+            tabId={id}
+            shown={id === active.id}
+            dock={dock}
+            onDock={setDock}
+            onClose={() => closeTools(id)}
+          />
+        ))}
       </div>
 
       {pickTab === active.id && frame && (

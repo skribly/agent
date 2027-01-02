@@ -2,7 +2,8 @@
 
 Skribly Agent is not signed with a paid certificate: no Apple Developer ID ($99 a year) and no paid Authenticode
 certificate. This page says what that means for people who install it, which routes open the app with no warning
-anyway, and the one free signing route the owner can apply for: SignPath Foundation, for the Windows installers.
+anyway, what every other route costs, and how to apply for the free one that signs: SignPath Foundation, for the
+Windows installers.
 
 ← [Documentation index](../README.md) · [Updates and releases](updates-and-releases.md)
 
@@ -31,14 +32,40 @@ nothing without at least that; a broken one would read "is damaged" instead of "
 
 For a browser download the first-run steps stay in [Getting started](getting-started.md#installation).
 
-## What the owner can get for free
+## Every route, and what it costs
 
-| What                                       | Free?                                                                                                                       | What it changes                                                                                                                                                                                                                 |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SignPath Foundation (Windows Authenticode) | yes, for open-source projects that meet its [terms](https://signpath.org/terms); the owner applies at https://signpath.org/ | the `.exe` installers carry a valid signature by "SignPath Foundation". SmartScreen weighs the reputation of the certificate and the file; a new file can still be warned about for a while, so this helps but promises nothing |
-| Apple Developer ID and notarization        | no: $99 a year. Apple waives the fee only for non-profit organisations, schools and government bodies, not for a person     | would remove the Gatekeeper dialog for browser downloads                                                                                                                                                                        |
-| Microsoft Store (MSIX)                     | individual developer accounts are free; the Store signs the package                                                         | a Store listing; needs an MSIX build and Store review, a larger change than this page                                                                                                                                           |
-| winget                                     | yes                                                                                                                         | `winget install Skribly.Agent`; the manifest is ready in `build/winget/` and is not submitted yet                                                                                                                               |
+Checked against the official pages on 2027-01-01.
+
+| Route                                    | Cost                                                                                | Warning for the person who installs                                                                                                                                 | State                                                                        |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| The one-line installers, Homebrew, Scoop | free                                                                                | none                                                                                                                                                                | published                                                                    |
+| winget                                   | free                                                                                | none: for a package of its reviewed source winget marks the verified installer as trusted ([source][winget-motw])                                                   | manifests written and tested by `winget-test.yml`; submitting is the owner's |
+| Microsoft Store (MSIX)                   | free, also the account of an individual developer ([registration][store])           | none: Microsoft signs the package again ([options][ms-options])                                                                                                     | needs a package that works as MSIX and the owner's account                   |
+| SignPath Foundation, the `.exe` files    | free for an open-source project it accepts ([terms][signpath])                      | fewer, not none: the file shows a verified publisher, and SmartScreen still warns until the certificate or the file has a reputation ([reputation][ms-smartscreen]) | the `sign` job is ready; applying is the owner's                             |
+| Azure Artifact Signing                   | about $9.99 a month; individuals only in the USA and Canada ([options][ms-options]) | as above                                                                                                                                                            | not open to an individual in Poland                                          |
+| A certificate of a public CA (OV)        | $150 to $300 a year                                                                 | as above; an EV certificate ($400 and more) no longer skips SmartScreen                                                                                             | paid, not used                                                               |
+| Apple Developer ID and notarization      | $99 a year; the fee waiver excludes individuals ([waiver][apple-waiver])            | removes "Apple could not verify…" for a browser download. Nothing free does that on macOS                                                                           | paid, not used                                                               |
+
+What follows from the same pages:
+
+- SmartScreen counts the reputation of an unsigned file from zero for every version, so waiting does not help a project
+  that releases often. There is no form to ask for a review; only downloads build it.
+- Smart App Control of Windows 11, where it is on, blocks unknown unsigned programs on every route above except the
+  Store ([overview][sac]). Only a signature or the Store helps there. The `sign` job signs the installers and the
+  portable file, not `Skribly Agent.exe` inside them, so this needs a further step once SignPath accepts the project.
+- Homebrew's own cask repository drops casks that fail Gatekeeper since September 2026 ([Homebrew 6.0.0][brew]), so an
+  unsigned app cannot be there. The project's own tap is not that repository, and a full cask name needs no separate
+  `brew trust` ([tap trust][brew-trust]).
+
+[winget-motw]: https://github.com/microsoft/winget-cli/blob/master/src/AppInstallerCLICore/Workflows/DownloadFlow.cpp
+[store]: https://learn.microsoft.com/windows/apps/publish/whats-new-individual-developer
+[ms-options]: https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options
+[ms-smartscreen]: https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation
+[signpath]: https://signpath.org/terms
+[apple-waiver]: https://developer.apple.com/support/fee-waiver
+[sac]: https://learn.microsoft.com/windows/apps/develop/smart-app-control/overview
+[brew]: https://brew.sh/2026/06/11/homebrew-6.0.0/
+[brew-trust]: https://docs.brew.sh/Tap-Trust
 
 ## SignPath Foundation, step by step
 
@@ -47,7 +74,8 @@ follow the terms. Everything else is ready.
 
 ### Does Skribly Agent qualify?
 
-Checked against the terms on 2026-12-05:
+Checked against the terms on 2027-01-01. SignPath also looks at the reputation of a project once, when it applies; the
+repository is public only since 2026-12-05, so a refusal for now is possible and costs nothing:
 
 | Condition                                                                | Skribly Agent                                                                                                                            |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -56,7 +84,7 @@ Checked against the terms on 2026-12-05:
 | actively maintained, the signed version already released                 | yes; releases come from tags on `main`                                                                                                   |
 | built from source in a verifiable way                                    | the `Release` workflow builds on GitHub-hosted runners from the tag; SignPath verifies the artifact came from that run                   |
 | functionality described on the download page                             | agent.skribly.pl                                                                                                                         |
-| a "Code signing policy" on the home and download pages, with team roles  | to add when applying (text below)                                                                                                        |
+| a "Code signing policy" on the home and download pages, with team roles  | to add when SignPath asks (text below)                                                                                                   |
 | privacy policy; data sent elsewhere is disclosed and can be switched off | the [Privacy sheet](../reference/privacy.md); update checks can be switched off; **No network calls by the app** switches every call off |
 | multi-factor authentication for every team member                        | to confirm for each member of `skribly/agent`                                                                                            |
 | uninstall instructions or automation                                     | the NSIS uninstaller; [Install footprint](../reference/install-footprint.md)                                                             |

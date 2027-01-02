@@ -127,6 +127,11 @@ describe('classify — inni agenci', () => {
     expect(
       classify(screen('Run this command?\n  npm test\n → Run (once) (y)\n   Skip (esc or n)'), 'cursor')?.state
     ).toBe('blocked')
+    expect(
+      classify(screen('Allow creation of this file?\n> 1. Yes, allow creation\n  2. No, deny creation'), 'antigravity')
+        ?.state
+    ).toBe('blocked')
+    expect(classify(screen('The rule looks for "Yes, and always allow" on the screen.'), 'antigravity')).toBeUndefined()
     expect(classify(screen('⬢ Generating\n\n ctrl+c to stop'), 'cursor')?.state).toBe('working')
   })
 })
@@ -220,6 +225,8 @@ describe('rozpoznanie agenta', () => {
     expect(agentFromArgs('node /opt/homebrew/lib/node_modules/@google/gemini-cli/dist/index.js')).toBe('gemini')
     expect(agentFromArgs('/Users/you/.local/share/claude/versions/2.0.30')).toBe('claude')
     expect(agentFromArgs('python3 /Users/you/.local/bin/aider --model x')).toBe('aider')
+    expect(agentFromArgs('/Users/you/.grok/bin/grok --resume x')).toBe('grok')
+    expect(agentFromArgs('C:\\Users\\you\\AppData\\Local\\agy\\bin\\agy.exe')).toBe('antigravity')
     expect(agentFromArgs('node /srv/app/server.js')).toBeUndefined()
   })
 

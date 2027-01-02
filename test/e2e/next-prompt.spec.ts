@@ -10,7 +10,7 @@ import { expect, test, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { composerAction, composerMenu, launchApp, type Launched } from './helpers'
+import { composerMenu, launchApp, type Launched } from './helpers'
 
 let launched: Launched
 let project = ''
@@ -55,17 +55,20 @@ test.afterAll(async () => {
 
 const composer = (page: Page) => page.locator('.dock textarea')
 
-test('the suggestion follows the draft and never sends anything by itself', async () => {
+test('the lightbulb follows the draft and never sends anything by itself', async () => {
   const { page } = launched
   if (!(await page.locator('.dock').isVisible())) await page.getByRole('button', { name: 'Agent panel' }).click()
   await composer(page).waitFor({ state: 'visible' })
-  const name = 'Suggest the next message'
-  await composer(page).fill('A draft')
-  await expect((await composerMenu(page)).getByRole('menuitem', { name })).toBeDisabled()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('menu')).toHaveCount(0)
+  const bulb = async () => (await composerMenu(page)).getByRole('menuitem', { name: 'Suggest the next message' })
+  const close = () => page.keyboard.press('Escape')
   await composer(page).fill('')
-  await composerAction(page, name)
+  await expect(await bulb()).toBeEnabled()
+  await close()
+  await composer(page).fill('A draft')
+  await expect(await bulb()).toBeDisabled()
+  await close()
+  await composer(page).fill('')
+  await (await bulb()).click()
   await expect(page.locator('.dock .chat-idea')).toHaveCount(0)
   await expect(page.locator('.dock').getByText('Fixed the rounding in the list.')).toBeVisible()
   await expect(page.locator('.dock')).toContainText('Fix the stop times')

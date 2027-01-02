@@ -20,6 +20,7 @@ import { useI18n } from '../i18n'
 import { hrefView, NAV, NAV_BOTTOM, SECTIONS, sectionViews, VIEW_ICONS, viewHref } from '../nav'
 import { isDemo, platform } from '../lib/api'
 import { useApp, type ViewId } from '../store/app'
+import { useChats, waitingChats } from '../store/chats'
 import { DEFAULT_PREFERENCES } from '@shared/preferences'
 
 const ALL = [...NAV, ...NAV_BOTTOM]
@@ -62,7 +63,9 @@ export function AppSidebar() {
   useI18n((s) => s.lang)
   const view = useApp((s) => s.view)
   const setView = useApp((s) => s.setView)
-  const waiting = useApp((s) => s.attentionCount)
+  const parks = useApp((s) => s.parks)
+  const answers = useChats((s) => waitingChats(s.chats, parks).length)
+  const waiting = useApp((s) => s.attentionCount) + answers
   const working = useApp((s) => s.terminals.filter((t) => t.kind !== 'shell' && t.status === 'working').length)
   const prefs = useApp((s) => s.settings?.sidebar) ?? DEFAULT_PREFERENCES.sidebar
   const hidden = new Set(prefs.hidden ?? [])

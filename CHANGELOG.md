@@ -6,9 +6,77 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Added
 
-- **Remove other directories from the list.** Each row under **Other directories** in the Agents view has a bin button. An empty one leaves the list at once; one with sessions asks first. The files in the directory stay.
+- **Remove other directories from the list.** Each row under **Other directories** in the Agents view has a bin button. An empty one leaves the list at once; one with sessions asks first. The files in the directory stay ([Getting started](.docs/how-to/getting-started.md)).
+
+### Changed
+
+- **Installing and signing in agents without a terminal.** One click on an agent shows the steps, a progress bar and the questions of the installer as buttons. The sign-in opens the browser, with **Open the sign-in page** and **Copy link** beside it, a field for the code some pages show, and the one-time code of GitHub with a copy button. The app notices by itself when you are signed in. The command and its output are under **Technical details**. Updates of the agents' CLIs and the sign-in to GitHub and GitLab use the same window ([Getting started](.docs/how-to/getting-started.md)).
+
+### Fixed
+
+- **Agent cards stay readable in a narrow window.** In **Settings → Agents**, the status badges now wrap to a new line before squeezing the agent's name, and the **Documentation** button wraps onto its own line instead of sticking out of the card.
+- **Resources fits a narrow window.** The tables in **Resources** no longer scroll sideways: below about 850 px of their own width each row stacks its values with their labels.
+- **No leftover Polish in the English interface.** Fixed untranslated and half-translated texts in **Settings → Agents**, **Settings → Editor & notifications**, and **Settings → Sessions & control**; duplicated chats and pipelines now use the copy suffix of the interface language while still recognising copies made in Polish or another language.
+
+## [1.5.0] - 2027-01-02
+
+### Added
+
+- **Review by a second agent.** In a chat, **…** → **Review by a second agent** gives the changes of its folder to another agent, which answers with at most five remarks, each with the way it fails. **Fix** sends the ones you keep back to the author. Another agent than the author, and not Claude when there is a choice, is offered first ([Session tools](.docs/how-to/session-tools.md#let-a-second-agent-review)).
+- **Pause automatic Claude work when the limit runs low.** Background starts for Claude in the start queue, schedules and scheduled pipelines wait from 80% of the 5-hour limit or 90% of the weekly limit, say why and when the limit resets, and each waiting item can be started anyway. In a pipeline you start yourself, the first stage starts at once and later Claude steps wait; other work you start by hand never waits. Settings → Cost has a switch to turn this off ([Usage cost](.docs/how-to/usage-cost.md)).
+- **The chats of Claude Code in the agent panel.** The folder button in the header of the agent panel lists the projects and chats that Claude Code, Codex and Copilot CLI keep on this computer, with their names, and marks a chat that is open in Claude Code right now. Choosing one shows its messages, and the next message goes on in the same session, without a copy. A chat that was opened before opens again with what was said in Claude Code meanwhile. Chats in folders that are not projects of the app open too; before, such a chat did not show in the panel.
+- **Remote chats of Claude Code.** Under **Remote** in the same list, a chat of Claude Code on the web can be added by its link, gets messages from here, opens on claude.ai or is copied to this computer in a terminal. Claude Code gives other programs neither the list of these chats nor their content, so the answers are read on claude.ai. For Cursor, a button opens its own list of chats in a terminal.
+
+### Changed
+
+- **One tidy row under the message field.** Attach, the model, the permission mode and send stay in sight; the other fifteen controls moved into one menu with names, and nothing wraps in a narrow panel. The goal of a chat is one line with its own menu ([Session tools](.docs/how-to/session-tools.md#the-bar-under-the-message-field)).
+- **A model menu that reads well.** Models have names such as **Opus 5.6** instead of ids, the effort is a scale of five bars, and the field for another model opens only when you ask for it.
+- **Long Settings sections are split into tabs.** **Agents**, **Sessions & control**, **Editor & notifications**, **Layout and shortcuts**, **Privacy and network** and each project editor in **Projects** now group their controls into tabs and remember the tab you last opened. Settings search opens the right tab; unsaved edits stay when you change the tab.
+
+### Fixed
+
+- **The hint of a header button goes away with its list.** It stayed after the list was closed with Escape and covered what was under it.
+- **Several agents on one task are easier to start and follow.** In **New session** the installed agents stand first and the others are folded. **Send the same task to several agents** now works by clicking the cards: each chosen agent gets the message, a session and a worktree of its own, with its default model unless you open its row. The branch is named after the message when you type none, and the window says what is still missing when **Run** is off. A chat that ends in a pane you do not see is marked as done, or as failed when it ended with an error, counted with the sessions that wait for you and listed in the inbox, and a chat pane can show the files its agent changed ([Agents and workspaces](.docs/how-to/workspaces.md#send-one-task-to-several-agents)).
+- **A branch with unsaved work is not called merged.** The **Worktrees** view marked a new branch whose changes are not committed yet as merged into the main branch.
+- **A chat with Antigravity remembers the conversation.** Each message went to Antigravity as a new conversation, so it forgot the earlier ones, and the chat did not show the tools it used. Now a message continues the same conversation, also after a restart, and the chat shows each tool and the answer as it is written. Antigravity cannot ask for a consent in a chat; when it skips a step for that reason the chat says so, and the new **Auto** permission mode lets it run the commands that it finds safe. Its models are in the model list, attached files are open to it, and a session in a terminal shows when Antigravity waits for a decision.
+- **Antigravity writes short texts away from your files.** A commit message, a pull request description or a tour of a pull request written by Antigravity ran in the project folder, where it could also change files. It now runs in an empty folder that is removed afterwards.
+- **Antigravity CLI says whether you are signed in.** Installing it from the app now skips the sign-in when you are signed in already, and otherwise opens `agy login` in the browser, which closes by itself when it is done. A version older than 1.5.28 still signs in on its own screen.
+
+## [1.4.1] - 2027-01-01
+
+### Fixed
+
+- **Cursor answers in a chat on Windows.** A message with more than one line failed there with an error, because it went through a Windows batch file; the app now starts Cursor's own program directly. The first message in a new folder could wait for ever for Cursor's question about trusting the folder; the chat now answers it for the folder you chose. When an agent writes nothing for a minute, the chat says so and what to check.
+- **Rewind and fork are in a menu with plain names.** Both were large buttons under every message and easy to press by mistake, which opened a second chat with the same text. They are now under **…** as **Rewind to this message** and **Open a copy of this chat**, with a line on what each does ([Session tools](.docs/how-to/session-tools.md#rewind-to-a-message)).
+- **Suggestions no longer cover the newest message.** The list of starters above an empty message field shows only in a chat without messages.
+- **A long path no longer makes a chat scroll sideways.** The line of a tool with a long path now breaks inside the pane.
+- **A settled chat that works again loses its mark.** A message to a chat marked **Settled** opens it again, so it no longer stands as settled while the agent works.
+- **Names and icons in the Agents sidebar stay reachable.** The preview of a session opens beside the sidebar, only after the pointer rests on a name, and never while it is on an icon; its text breaks inside it. The icons of a row no longer move when the pointer comes, and the buttons of a narrow pane go to a second line instead of out of the window. A tooltip no longer covers the button above it.
+- **Copy and paste in a terminal.** On Windows and Linux **Ctrl+C** copies selected text and stops the program when nothing is selected; **Ctrl+Shift+C** and **Ctrl+Insert** copy, **Ctrl+Shift+V**, **Shift+Insert** and, on Windows, **Ctrl+V** paste. A right click on a terminal, a text field or selected text offers copy and paste on every system. Text can be selected with **Shift** (**Option** on macOS) while an agent uses the mouse, and what an agent copies itself reaches the clipboard ([Workspaces](.docs/how-to/workspaces.md#copy-and-paste-in-a-terminal)).
+- **Permission modes do what they say.** The menu lists only the modes an agent has. Cursor, Antigravity and Claude Code have **Auto**, where the agent checks each step itself, and Cursor and Antigravity have **Full access**. Until now **Supervised** let Cursor and Antigravity change files, and **Accept edits** let Cursor run every command; now the first changes nothing and the second edits files only. New chats and pipeline steps with these two start in **Auto**; an open chat keeps its mode, so switch a Cursor chat to **Auto** if it should run commands.
+- **Selected text and hovered rows are easy to see.** The selection has the accent colour everywhere, also in a terminal, and the active tab of the Agents, Browser and Code views has a tinted background.
+- **A given consent offers only to withdraw it.** Settings → Privacy and network showed **Allow** next to a consent that was given.
+- **One tooltip on the token chart.** The browser's own tooltip no longer lies over the numbers, and the chart says which agents it counts.
+
+### Changed
+
+- **Developer tools stand beside the page.** The tools of the Browser view opened in a window of their own, which covered a full-screen app on macOS. They now open beside or below the page, with a divider to drag; the side and the size are kept ([Browser](.docs/how-to/browser.md#developer-tools)).
+- **A new session starts as a chat.** **New session** opens with **Chat** chosen and remembers the mode you pick after that. An agent on an SSH machine still runs in a terminal.
+
+### Changed
+
+- **More earlier messages in a chat.** A session opened as a chat shows up to 150 of its last messages instead of 40, also when long tool results stand between them.
+
+## [1.4.0] - 2027-01-01
+
+### Added
+
+- **Install and sign in with one click.** Clicking an agent that is missing installs it, installs Node.js or Python first when the installer needs it, and then opens the sign-in of the agent, unless you are signed in already. Nothing has to be typed in a terminal. Claude Code no longer needs Node.js: without npm it is installed with its own installer ([Getting started](.docs/how-to/getting-started.md)).
+- **Grok Build and Antigravity CLI.** Both are built-in agents now, with install, sign-in, sessions, pipelines and resume. Grok Build is the successor of the Cursor CLI; Cursor Agent stays, for work on a Cursor plan.
 - **Delete a session from the sidebar.** The bin button on a session's row in the Agents view deletes a chat or closes a terminal, after a question. Until now a chat could only be closed in its pane or archived.
 - **Remove a project where you see it.** The project menu in the title bar, the projects on the dashboard and the project rows in the Agents sidebar have a **Remove from list** button, which was only in Settings → Projects → Configure. It removes the entry in Skribly after a question; the folder on the disk, the repository and the sessions stay.
+- **Resize the lists on the left.** The list of the Agents, Tasks and Documents views can be made wider or narrower by dragging its edge or with the arrow keys, like the file tree of the Code view. A double click on the edge brings the usual width back, and each view keeps its own.
+- **Double click on a name.** A double click on a session in the sidebar of the Agents view changes its name in place, and **Rename** is also in the menu of its row. In the Tasks view a double click opens a task in its tracker, and an own task in its text editor.
 - **Archive a session.** A finished chat or agent session can be moved to an archive. It leaves the sidebar, the agent panel, the session history and the `@` list, and takes no messages until it is restored. **Session archive** in the sidebar of the Agents view and in the command palette lists archived sessions with a search; a chat can be read there, and **Restore** brings a session back with its pin, group and label.
 - **Undo a session action.** After a session or a group is unpinned, settled or snoozed, or a session is archived, the message in the corner offers **Undo** for ten seconds.
 - **Chat width on wide panels.** Settings → Layout and shortcuts → **Chat width** lets a chat message take more of a wide panel: **Wide** allows 96% of the width and **Full** 100%, while **Standard** keeps today's 88% and stays the default.
@@ -56,14 +124,21 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ### Changed
 
-- **A quieter message field.** Under the field of a chat there is now one row: attach, model, plugins, permission mode, **More** and send. The sixteen small icons that filled three rows are in the **More** menu, each with its name, and the goal takes one line with a menu of its own.
 - **The Skribly MCP server in every session.** `experimental.sessionMcp` (Settings → Experimental, off at first) now also covers Qwen Code, Amp, OpenCode, Goose and every ACP agent, besides Claude Code, Codex and GitHub Copilot CLI. An agent that already has its own entry for the Skribly server keeps it.
 
 ### Fixed
 
-- **Watch PR and naming a tab.** Both asked through a browser prompt that does nothing in the desktop app. They now open a dialog.
+- **Stop an install.** **Stop and close** in the install dialog now ends the installer; before, it kept running unseen.
 - **Choosing a project opens it.** A click on a project's name in the Agents sidebar, or a choice in the project menu of the title bar, makes the project current and opens its workspace. Before, the name only folded the list and the menu left the old workspace on the screen; the arrow folds the list now.
 - **Train for the project** in the Skills view no longer leaves a terminal called `agent-skills init` among the sessions, which also came back after each restart.
+- **Tabs of the side panel in the Code view.** With a few hundred changed files the last tab dropped alone to a second line. The five tabs stay on one line now, and the buttons next to them move below together when the panel is narrow.
+- **Names of tabs and Watch PR.** A double click on the name of a tab and **Watch PR** in a chat did nothing, because they asked in a window that the app does not have. The name changes in place now, and the number of the pull request is asked in a dialog.
+- **Names of sessions under the pointer.** The buttons of a session row in the Agents sidebar squeezed its name to nothing when the pointer was over the row. The name stays readable now.
+- **New session dialog.** The dialog keeps its size and place when the mode or the agent changes, its fields stand in even columns, and the command of a custom agent stays inside its card. The offer to install an agent stands where the first message would be, and the offer to update one stands next to the fields.
+- **Cut texts.** A name, a path or a command that is cut with an ellipsis shows its whole text in a hint, under the pointer and for the keyboard, in every view.
+- **Scrollbar in the Agents toolbar.** On Windows and Linux a small vertical scrollbar stood next to **New session**. The tab strips of the Agents, Code, Browser and Audits views now scroll sideways only, with a thin bar in the colours of the app.
+- **Hints over the window buttons.** On Windows the hints of the Agents toolbar opened over the minimise, maximise and close buttons. They now open below the toolbar.
+- **New tab menu in the browser.** The menu behind **+** in the Browser view was cut off by the tab strip. It now opens in full and works from the keyboard.
 - **Agents installed on Windows are found at once.** After an install, and after **Detect again**, the app reads the `PATH` of Windows again and looks in the folders that the installers use, so Cursor Agent and the others no longer stay "not installed" until a restart. An installer that ends without leaving the program behind is reported as failed. In Windows PowerShell, a panel that starts an agent may run the agent's local launcher script.
 - **Cost on the dashboard without consent.** The cost of today and of this month, and the notices of the budgets, read the session files of an agent before you allowed reading its history. They now read only the agents you allowed, and they are worked out again after midnight. Without any consent the card on Home shows a dash instead of $0.00.
 - `check-standard.mjs` reads a centred logo block at the start of the README in one pass; a block of 160 KB that never closes took about 4 s.
@@ -71,12 +146,14 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - `check-build.mjs` finds inline script and style blocks in an HTML file in one pass; 16,000 unclosed openers took about 0.7 s.
 - **Requirements.** The getting started guide says the app runs on macOS 13 or later. It said macOS 12; Electron 44 and later need macOS 13.
 - **Issues in the code view.** In Polish and other languages with longer words the button **Open** covered the end of the word "Issues". The three buttons go to a line of their own when they do not fit.
-- **Sessions that share a folder.** Two terminals of Claude Code or Codex started together in one folder swapped their sessions, and a terminal could take the session of a chat or a pipeline step that ran there. After a restart they resumed the other conversation instead of their own.
 - **Sessions that share a folder.** Two terminals of Claude Code or Codex started together in one folder swapped their sessions, and a terminal could take the session of a chat or a pipeline step that ran there. After a restart they resumed the other conversation instead of their own. A new Claude Code session now gets the number of its conversation at the start (`--session-id`), so the app no longer has to guess it; it looks for a new one only after `/clear`, in the terminal where it was typed, also in a session that is hours old. Codex has no such option, so there the app still looks at the files.
 - **Panes side by side.** A pane in a row of panes takes the height of the row again. One with more to show than its neighbours grew past the window and covered the tabs above it.
 - **Session history.** `.docs/how-to/session-history.md` says that text in double quotes in the search is an exact phrase, whose words have to appear together and in order, with any run of spaces between them.
 - **How-to guides: shortcuts and labels.** `.docs/how-to/claude-integration.md` and `.docs/how-to/workspaces.md` no longer give the Plugins & MCP view the shortcut `⌘9`: `⌘9` opens Docker, and Plugins & MCP has no number shortcut. The guides also name buttons and settings as the English interface does: **Save and test**, **Fetch the repository**, **Status**, **Agents can see it**, **Fix with an agent**, **To the running**, **Commit template**, **Ask the agent…**, **Add a note**, **Add a note to the selection**, **All + commit**, **Write this entry** and **Delete**.
 - **Import and export how-to: OpenCode commands.** `.docs/how-to/import-export.md` lists both folders the import reads OpenCode commands from, `~/.config/opencode/command/*.md` and `~/.config/opencode/commands/*.md`. It listed only `command`.
+- **No word about a new version.** The status bar says when a check for updates failed, and when only the download failed it leads to the page of the new version; before, both were said only in the settings. A window opened again from the tray shows the version that waits, and the app checks again when you come back to it after half an hour. This is how Windows could stay silent while a new version was out.
+- **A finished build shown as not built.** In **Deeper changes** a build that had just ended could stay **Not built** until the next action, when git answered late.
+- **Conflicts between worktrees on Windows.** The Worktrees view could not remove its temporary folder on Windows, lost the result and said that git could not compare the trees.
 - **Updates of the portable Windows build.** The portable build, also the one installed with Scoop, downloaded the normal installer when a new version came out and ran it when the app closed, so a second copy of the app appeared beside the old one. It now downloads and installs nothing: the status bar says that a new version is out, and **Settings → Updates** shows `scoop update skribly-agent` for a copy kept by Scoop and the page of the release for any other.
 - The file search query is read in one pass: 100 KB of blanks inside it took about 9 s.
 - **Text at the edge of a terminal.** The text of a terminal keeps a distance from the edges of its panel. The app had such a distance written down in a way the browser cannot read, so the letters touched the frame. The dot beside a line with a note in a diff sits in the middle of its column for the same reason.
@@ -140,6 +217,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 - **Reopening a closed commit diff.** Ctrl/⌘+Shift+T in the Code view brings a closed commit diff back as the diff of that commit and file. It opened the review of changes instead.
 - **Command palette in other languages.** The palette is searched by the text it shows, so in the English interface **Hide private data while the screen is shared** is found by its English words. Before, only the Polish source text was searched.
 - **Select text in the agent panel.** The text of a chat in the agent panel can be selected with the mouse and copied, as in the Agents view.
+- **Files of a repository inside a project.** A folder that is a Git repository of its own showed one entry with no name, and opening it said that the file is gone. The file tree, quick open and the search list its real files now, and its row in the changes has a name and leads to the folder.
 
 ## [1.3.1] - 2027-01-01
 

@@ -21,6 +21,7 @@ import {
   Bot,
   ChevronDown,
   ChevronRight,
+  FolderPlus,
   Columns2,
   FileDiff,
   FolderGit2,
@@ -34,6 +35,7 @@ import {
   Minimize2,
   PanelLeftClose,
   PanelLeftOpen,
+  Pencil,
   Plus,
   RefreshCw,
   Rows2,
@@ -46,21 +48,20 @@ import {
 } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { nextWaiting } from '@shared/approval'
-import { DEFAULT_PERMISSION_MODE, normalizePermissionMode, type PermissionMode } from '@shared/permission-mode'
-import type {
-  AgentId,
-  DetectionExplain,
-  Project,
-  SessionKind,
-  TerminalInfo,
-  TerminalStatus,
-  Worktree
-} from '@shared/types'
+import { fitPermissionMode, startingMode, type PermissionMode } from '@shared/permission-mode'
+import type { AgentId, DetectionExplain, Project, SessionKind, TerminalInfo, Worktree } from '@shared/types'
 import { AgentMenu } from '../components/AgentDock'
 import { ChatApproval, ChatComposer, ChatThread } from '../components/AgentChat'
 import { PermissionModeSelect } from '../components/PermissionModePicker'
 import { HerdrPanel } from '../components/HerdrPanel'
-import { AgentOverview, byParkedUrgency, byUrgency, isWaiting, SessionPeek } from '../components/AgentOverview'
+import {
+  AgentOverview,
+  byParkedUrgency,
+  byUrgency,
+  isWaiting,
+  SessionPeek,
+  useSessionPeek
+} from '../components/AgentOverview'
 import { SessionParkControls, SnoozeBadge, useNow } from '../components/SessionParkControls'
 import { SessionStarts } from '../components/SessionStarts'
 import { SeveralModels } from '../components/SeveralModels'
@@ -70,6 +71,8 @@ import { SessionLabelBadge, SessionLabelFilter, SessionLabelMenu } from '../comp
 import { canMarkUnread, isUnread, releaseUnread, setUnread } from '../lib/unread'
 import { activeLabel, isAway, isSettled, sortByParkThen } from '@shared/session-park'
 import { byHand } from '@shared/session-order'
+import { NameInput } from '../components/NameInput'
+import { SideResizer, usePaneWidth } from '../components/SideResizer'
 import { OrderItems, useSessionOrder } from '../components/SessionOrder'
 import { ApprovalBar } from '../components/ApprovalBar'
 import { SessionWarningBar, SessionWarningMark } from '../components/SessionWarnings'
@@ -79,7 +82,6 @@ import { AttentionInbox } from '../components/AttentionInbox'
 import { LeftCount } from '../components/LeftSessions'
 import { RemoveProjectButton } from '../components/RemoveProject'
 import { Confirm } from '../components/Confirm'
-import { RenameTab } from '../components/RenameTab'
 import { ArchiveButton, SessionArchive } from '../components/SessionArchive'
 import { SessionHistory } from '../components/SessionHistory'
 import { TerminalBar } from '../components/TerminalBar'
@@ -90,11 +92,14 @@ import { ChatBookmarks } from '../components/ChatBookmarks'
 import { ChatExport } from '../components/ChatExport'
 import { ChatProjectMenu } from '../components/ChatProjectMenu'
 import { PaneFolderRepair } from '../components/FolderRepair'
-import { STATUS_LABEL, StateChip } from '../components/StateChip'
+import { STATUS_LABEL, StateChip, type SessionStatus } from '../components/StateChip'
 import { useMarkSeen } from '../lib/mark-seen'
 import {
   nextBranch,
   norm,
+  branchFrom,
+  defaultChoice,
+  freeBranch,
   plansOf,
   type ModelChoice,
   type SessionDraft,
@@ -109,7 +114,7 @@ import { markOnboarding } from '../components/Onboarding'
 import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '../components/Install'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
-import { regenerateTitle, useChats, type Chat } from '../store/chats'
+import { chatStatus, markChatSeen, regenerateTitle, useChats, waitingChats, type Chat } from '../store/chats'
 import { useArchive } from '../store/archive'
 import { mayHandOver } from '../store/hand-over'
 import { anyPending, isAgent, openSession, tellFailed, useSessionStarts, type Placement } from '../store/session-starts'
@@ -124,9 +129,9 @@ const focusOnMount = (el: HTMLElement | null) => {
   el?.focus()
 }
 
-const PRIORITY: TerminalStatus[] = ['blocked', 'done', 'working', 'starting', 'idle', 'exited']
+const PRIORITY: SessionStatus[] = ['blocked', 'failed', 'done', 'working', 'starting', 'idle', 'exited']
 
-const roll = (states: TerminalStatus[]): TerminalStatus | undefined => PRIORITY.find((s) => states.includes(s))
+const roll = (states: SessionStatus[]): SessionStatus | undefined => PRIORITY.find((s) => states.includes(s))
 const kindOf = (t: TerminalInfo): SessionKind => t.agent || t.kind
 
 function useWorkspaces(projects: Project[], worktrees: Record<string, Worktree[]>) {
@@ -145,6 +150,13 @@ function useWorkspaces(projects: Project[], worktrees: Record<string, Worktree[]
   }, [projects, worktrees])
 }
 
+const MODE_KEY = 'skribly.newSession.mode'
+
+const usualMode = (): SessionMode => {
+  const saved = localStorage.getItem(MODE_KEY)
+  return saved === 'terminal' || saved === 'acp' ? saved : 'chat'
+}
+
 function NewSession({
   initial,
   placement,
@@ -160,7 +172,7 @@ function NewSession({
   const updates = useCliUpdates()
   const layout = useLayout()
   const [kind, setKind] = useState<SessionKind>(initial || agents.find((a) => a.installed)?.id || 'shell')
-  const [mode, setMode] = useState<SessionMode>('terminal')
+  const [pickedMode, setMode] = useState<SessionMode>(usualMode)
   const [acpAgent, setAcpAgent] = useState('')
   const placementProject = placement?.ws
     ? projects.find(
@@ -176,12 +188,12 @@ function NewSession({
   const [machine, setMachine] = useState('')
   const [name, setName] = useState('')
   const [prompt, setPrompt] = useState('')
-  const [permissionMode, setPermissionMode] = useState<PermissionMode>(DEFAULT_PERMISSION_MODE)
+  const [pickedPermission, setPermissionMode] = useState<PermissionMode>()
   const [busy, setBusy] = useState(false)
   const [several, setSeveral] = useState(false)
   const [choices, setChoices] = useState<ModelChoice[]>([])
+  const [allAgents, setAllAgents] = useState(() => agents.some((a) => a.id === initial && !a.installed))
   const promptField = useRef<HTMLTextAreaElement>(null)
-  const kept = useRef<PermissionMode>(undefined)
   const proposed = useRef({ branch: '', from: '' })
   const going = useRef(false)
   const open = useRef(true)
@@ -192,17 +204,45 @@ function NewSession({
     }
   }, [])
   const info = agents.find((a) => a.id === kind)
+  const mode = pickedMode === 'chat' && info?.headless === false ? 'terminal' : pickedMode
   const offer = info && info.installed ? updates[info.id] : undefined
   const proj = projects.find((p) => p.id === project)
-  useEffect(() => {
-    setPermissionMode(
-      kept.current ?? normalizePermissionMode(proj?.config.defaultPermissionMode, DEFAULT_PERMISSION_MODE)
-    )
-    kept.current = undefined
-  }, [proj?.id, proj?.config.defaultPermissionMode])
+  const permissionMode = fitPermissionMode(
+    pickedPermission ?? proj?.config.defaultPermissionMode ?? startingMode(kind),
+    kind
+  )
 
   const agentKind = isAgent(kind)
   const multi = several && agentKind && mode !== 'acp'
+  const treeName = branch.trim() || branchFrom(prompt)
+  const present = agents.filter((a) => a.installed)
+  const absent = agents.filter((a) => !a.installed)
+  const unfolded = allAgents || !present.length
+  const takePart = (on: boolean) => {
+    setSeveral(on)
+    if (!on && choices.length) setKind(choices[0].agent)
+    setChoices(on && info?.installed ? [defaultChoice(info.id)] : [])
+  }
+  const pick = (id: AgentId | 'shell') => {
+    setKind(id)
+    if (kind.startsWith('custom:')) setMode(machine ? 'terminal' : usualMode())
+    if (!several || mode === 'acp' || !agents.some((a) => a.id === id && a.installed)) return
+    const agent = id as AgentId
+    setChoices((now) =>
+      !now.some((c) => c.agent === agent)
+        ? [...now, defaultChoice(agent)]
+        : multi
+          ? now.filter((c) => c.agent !== agent)
+          : now
+    )
+  }
+  const addProject = () =>
+    attempt(async () => {
+      const added = await api.projectAdd()
+      if (!added) return
+      await useApp.getState().refreshProjects()
+      setProject(added.id)
+    })
   const draftOf = (): SessionDraft => {
     if (!proj) throw new Error('Wybierz projekt.')
     if (mode === 'acp' && !acpAgent) throw new Error('Wybierz agenta')
@@ -213,7 +253,7 @@ function NewSession({
       projectId: proj.id,
       tree:
         multi || where === 'new'
-          ? { branch, base: proj.config.baseBranch }
+          ? { branch: treeName, base: proj.config.baseBranch }
           : wt
             ? { path: wt.path, branch: wt.branch }
             : { path: proj.path },
@@ -230,13 +270,15 @@ function NewSession({
     ? 'Wybierz projekt.'
     : !multi && agentKind && !info?.installed
       ? 'Wybierz zainstalowanego agenta.'
-      : multi && !(choices.length && prompt.trim())
-        ? 'Wybierz modele i wpisz wiadomość.'
-        : (multi || where === 'new') && !branch.trim()
-          ? 'Wpisz nazwę gałęzi nowego worktree.'
-          : !nameOk
-            ? 'Popraw nazwę sesji: małe litery, cyfry, „-” i „_”, zaczyna się od litery, do 32 znaków.'
-            : ''
+      : multi && !choices.length
+        ? 'Wybierz agentów, którzy mają dostać wiadomość.'
+        : multi && !prompt.trim()
+          ? 'Wpisz wiadomość dla agentów.'
+          : (multi || where === 'new') && !treeName
+            ? 'Wpisz nazwę gałęzi nowego worktree.'
+            : !nameOk
+              ? 'Popraw nazwę sesji: małe litery, cyfry, „-” i „_”, zaczyna się od litery, do 32 znaków.'
+              : ''
 
   const start = (behind = false) => {
     if (going.current) return
@@ -247,13 +289,15 @@ function NewSession({
       try {
         const draft = draftOf()
         const branches = async (): Promise<string[]> => {
-          const { local, remote } = await api.gitBranches(draft.projectId)
+          const { local, remote } = await api.gitBranches(draft.projectId, true)
           return [
             ...local,
             ...remote,
             ...useSessionStarts.getState().starts.flatMap(({ plan }) => plan.tree.branch ?? [])
           ]
         }
+        const { tree } = draft
+        if (!branch.trim() && !('path' in tree)) tree.branch = freeBranch(tree.branch, await branches())
         const plans = multi ? plansOf(draft, choices, await branches()) : [draft]
         if ((mode === 'acp' || kind !== 'shell') && !(await mayHandOver(prompt))) return
         const { add, forget } = useSessionStarts.getState()
@@ -312,12 +356,43 @@ function NewSession({
     setName(plan.name)
     setPrompt(plan.prompt)
     setPermissionMode(plan.permissionMode)
-    if (plan.projectId !== project) kept.current = plan.permissionMode
     setAcpAgent(plan.acpAgent)
     setSeveral(Boolean(plan.choice))
     setChoices(plan.choice ? [plan.choice] : [])
     promptField.current?.focus()
     return true
+  }
+
+  const agentCard = (id: AgentId | 'shell') => {
+    const a = agents.find((x) => x.id === id)
+    const on = multi && a?.installed ? choices.some((c) => c.agent === id) : kind === id
+    return (
+      <button
+        key={id}
+        className={`card hover ${on ? 'active' : ''} ${id === 'shell' || a?.installed ? '' : 'start-off'}`}
+        aria-pressed={on}
+        style={{ padding: 9, textAlign: 'start' }}
+        onClick={() => pick(id)}
+      >
+        <div className="row">
+          <AgentAvatar id={id} />
+          <div className="grow">
+            <div style={{ fontWeight: 600 }} className="ellipsis">
+              {AGENT_NAMES[id]}
+            </div>
+            <div className="tiny muted ellipsis">
+              {id === 'shell'
+                ? 'zwykła powłoka'
+                : a?.installed
+                  ? updates[a.id]
+                    ? `${a.version || tr('zainstalowany')} · ${tr(`dostępna ${updates[a.id]?.latest}`)}`
+                    : a.version || tr('zainstalowany')
+                  : 'brak'}
+            </div>
+          </div>
+        </div>
+      </button>
+    )
   }
 
   return (
@@ -327,11 +402,11 @@ function NewSession({
       onClose={onClose}
       footer={
         <>
-          <span className="small muted grow">
-            {tr(
-              `Enter w polu wiadomości uruchamia, ${formatShortcut('mod+enter')} uruchamia w tle i zostawia okno na następną.`
-            )}{' '}
-            {tr('Agenci w osobnych worktree nie wchodzą sobie w drogę.')}
+          <span className="small muted grow start-hint" aria-live="polite">
+            {missing ||
+              `${tr(
+                `Enter w polu wiadomości uruchamia, ${formatShortcut('mod+enter')} uruchamia w tle i zostawia okno na następną.`
+              )} ${tr('Agenci w osobnych worktree nie wchodzą sobie w drogę.')}`}
           </span>
           <Button variant="outline" onPress={onClose}>
             Anuluj
@@ -345,142 +420,119 @@ function NewSession({
         </>
       }
     >
-      <div className="grid cols-4" style={{ gap: 8 }}>
-        {[...agents.map((a) => a.id), 'shell' as const].map((id) => {
-          const a = agents.find((x) => x.id === id)
-          return (
-            <button
-              key={id}
-              className={`card hover ${kind === id ? 'list-item active' : ''}`}
-              style={{ padding: 9, opacity: id === 'shell' || a?.installed ? 1 : 0.5, textAlign: 'start' }}
-              onClick={() => setKind(id)}
-            >
-              <div className="row">
-                <AgentAvatar id={id} />
-                <div className="grow">
-                  <div style={{ fontWeight: 600 }} className="ellipsis">
-                    {AGENT_NAMES[id]}
-                  </div>
-                  <div className="tiny muted ellipsis">
-                    {id === 'shell'
-                      ? 'zwykła powłoka'
-                      : a?.installed
-                        ? updates[a.id]
-                          ? `${a.version || tr('zainstalowany')} · ${tr(`dostępna ${updates[a.id]?.latest}`)}`
-                          : a.version || tr('zainstalowany')
-                        : 'brak'}
-                  </div>
-                </div>
-              </div>
-            </button>
-          )
-        })}
-        {(settings?.customAgents || []).map((c) => {
-          const id = `custom:${c.id}` as const
-          return (
-            <button
-              key={id}
-              className={`card hover ${kind === id ? 'list-item active' : ''}`}
-              style={{ padding: 9, textAlign: 'start' }}
-              onClick={() => (setKind(id), setMode('terminal'))}
-            >
-              <div className="row">
-                <AgentAvatar id={id} color={c.color} />
-                <div className="grow">
-                  <div style={{ fontWeight: 600 }} className="ellipsis">
-                    {c.name}
-                  </div>
-                  <div className="tiny muted ellipsis">{c.command}</div>
-                </div>
-              </div>
-            </button>
-          )
-        })}
-      </div>
-      {info && !info.installed && (
-        <div className="card flat small">
-          <div className="row wrap" style={{ gap: 8 }}>
-            <span className="grow">{info.name} nie jest jeszcze zainstalowany.</span>
-            <InstallButton tool={info.id} small label={`Zainstaluj ${info.name}`} />
-            <Button variant="ghost" size="sm" onPress={() => void api.openExternal(info.docs)}>
-              Dokumentacja
+      <div className="start-dialog">
+        {!proj && (
+          <div className="card flat small row wrap">
+            <span className="grow">Agent pracuje w folderze projektu. Dodaj folder z kodem, żeby zacząć.</span>
+            <Button size="sm" onPress={() => void addProject()}>
+              <FolderPlus /> Dodaj projekt
             </Button>
           </div>
-          <InstallDetails tool={info.id} command={info.install} />
+        )}
+        <Checkbox
+          className="start-several"
+          isSelected={multi}
+          isDisabled={!agentKind || mode === 'acp'}
+          onChange={takePart}
+        >
+          Wyślij to samo zadanie do kilku agentów
+        </Checkbox>
+        <div className="start-agents">
+          {[...present.map((a) => a.id), 'shell' as const].map(agentCard)}
+          {(settings?.customAgents || []).map((c) => {
+            const id = `custom:${c.id}` as const
+            return (
+              <button
+                key={id}
+                className={`card hover ${kind === id ? 'active' : ''}`}
+                aria-pressed={kind === id}
+                style={{ padding: 9, textAlign: 'start' }}
+                onClick={() => (setKind(id), setMode('terminal'))}
+              >
+                <div className="row">
+                  <AgentAvatar id={id} color={c.color} />
+                  <div className="grow">
+                    <div style={{ fontWeight: 600 }} className="ellipsis">
+                      {c.name}
+                    </div>
+                    <div className="tiny muted ellipsis">{c.command}</div>
+                  </div>
+                </div>
+              </button>
+            )
+          })}
+          {unfolded && absent.map((a) => agentCard(a.id))}
         </div>
-      )}
-      {info && offer ? (
-        <div className="card flat small">
-          <div className="row wrap" style={{ gap: 8 }}>
-            <span className="grow">
-              {tr(`${info.name}: jest nowsza wersja ${offer.latest} (teraz ${offer.current || info.version}).`)}
-            </span>
-            <CliUpdateButton id={info.id} name={info.name} update={offer} />
+        {present.length > 0 && absent.length > 0 && (
+          <div>
+            <Button variant="ghost" size="sm" aria-expanded={unfolded} onPress={() => setAllAgents((v) => !v)}>
+              {unfolded ? <ChevronDown /> : <ChevronRight />}{' '}
+              {unfolded ? 'Ukryj niezainstalowanych agentów' : `Pokaż niezainstalowanych agentów: ${absent.length}`}
+            </Button>
           </div>
+        )}
+        <div className="start-fields">
+          <Select
+            label="Projekt"
+            items={activeProjects(projects, project).map((p) => ({ id: p.id, label: p.name }))}
+            selectedKey={project}
+            onSelectionChange={(k) => (setProject(String(k)), setWhere('main'))}
+          />
+          <Select
+            label="Kopia robocza"
+            items={
+              multi
+                ? [{ id: 'new', label: 'Nowy worktree dla każdego agenta' }]
+                : [
+                    { id: 'main', label: proj ? `Główna (${proj.path.split(/[\\/]/).pop()})` : 'Główna' },
+                    ...wts.map((w) => ({ id: norm(w.path), label: `⑂ ${w.branch}` })),
+                    { id: 'new', label: '+ Nowy worktree…' }
+                  ]
+            }
+            selectedKey={multi ? 'new' : where}
+            isDisabled={multi}
+            onSelectionChange={(k) => setWhere(String(k))}
+          />
+          <Select
+            label="Maszyna"
+            items={[
+              { id: '', label: 'Ten komputer' },
+              ...(settings?.machines || []).map((m) => ({ id: m.id, label: `${m.label} (${m.host})` }))
+            ]}
+            selectedKey={multi ? '' : machine}
+            isDisabled={multi}
+            onSelectionChange={(k) => (setMachine(String(k)), k && setMode('terminal'))}
+          />
         </div>
-      ) : null}
-      <div className="grid cols-3" style={{ gap: 10 }}>
-        <Select
-          label="Projekt"
-          items={activeProjects(projects, project).map((p) => ({ id: p.id, label: p.name }))}
-          selectedKey={project}
-          onSelectionChange={(k) => (setProject(String(k)), setWhere('main'))}
-        />
-        <Select
-          label="Kopia robocza"
-          items={
-            multi
-              ? [{ id: 'new', label: 'Nowy worktree dla każdego modelu' }]
-              : [
-                  { id: 'main', label: `Główna (${proj?.path.split(/[\\/]/).pop()})` },
-                  ...wts.map((w) => ({ id: norm(w.path), label: `⑂ ${w.branch}` })),
-                  { id: 'new', label: '+ Nowy worktree…' }
-                ]
-          }
-          selectedKey={multi ? 'new' : where}
-          isDisabled={multi}
-          onSelectionChange={(k) => setWhere(String(k))}
-        />
-        <Select
-          label="Maszyna"
-          items={[
-            { id: '', label: 'Ten komputer' },
-            ...(settings?.machines || []).map((m) => ({ id: m.id, label: `${m.label} (${m.host})` }))
-          ]}
-          selectedKey={multi ? '' : machine}
-          isDisabled={multi}
-          onSelectionChange={(k) => setMachine(String(k))}
-        />
-      </div>
-      {(multi || where === 'new') && (
-        <label className="field">
-          <span>Gałąź nowego worktree (powstanie z {proj?.config.baseBranch || 'HEAD'})</span>
-          <RefInput
-            value={branch}
-            onChange={(e) => setBranch(e.target.value)}
-            placeholder="np. feature/WEB-142-ulubione"
-            ref={focusOnMount}
-          />
-        </label>
-      )}
-      <div className="row wrap" style={{ alignItems: 'flex-end' }}>
-        <label className="field">
-          <span>Nazwa dla CLI i innych agentów</span>
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value.toLowerCase())}
-            placeholder="np. reviewer"
-            style={{ width: 200, borderColor: nameOk ? undefined : 'var(--danger)' }}
-          />
-        </label>
-        {kind !== 'shell' && (
-          <div className="field">
+        {(multi || where === 'new') && (
+          <label className="field">
+            <span>Gałąź nowego worktree (powstanie z {proj?.config.baseBranch || 'HEAD'})</span>
+            <RefInput
+              value={branch}
+              onChange={(e) => setBranch(e.target.value)}
+              placeholder={treeName || 'np. feature/WEB-142-ulubione'}
+              ref={multi ? undefined : focusOnMount}
+            />
+          </label>
+        )}
+        <div className="start-fields">
+          <label className="field">
+            <span>Nazwa dla CLI i innych agentów</span>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value.toLowerCase())}
+              placeholder="np. reviewer"
+              style={{ borderColor: nameOk ? undefined : 'var(--danger)' }}
+            />
+          </label>
+          <div className="field start-mode">
             <span>Tryb</span>
             <Segmented
               label="Tryb"
               size="sm"
-              value={mode}
-              onChange={setMode}
+              isDisabled={kind === 'shell'}
+              value={kind === 'shell' ? 'terminal' : mode}
+              onChange={(next) => (setMode(next), localStorage.setItem(MODE_KEY, next))}
               options={[
                 {
                   value: 'terminal',
@@ -502,53 +554,66 @@ function NewSession({
               ]}
             />
           </div>
+          <div className="start-extra">
+            {kind !== 'shell' && mode === 'acp' && <AcpAgentSelect value={acpAgent} onChange={setAcpAgent} />}
+            {kind !== 'shell' && mode === 'chat' && (
+              <label className="field" htmlFor="start-permission-mode">
+                <span>Tryb uprawnień</span>
+                <PermissionModeSelect
+                  id="start-permission-mode"
+                  value={permissionMode}
+                  agent={kind}
+                  onChange={setPermissionMode}
+                />
+              </label>
+            )}
+            {info && offer && mode !== 'acp' && (
+              <div className="row start-offer">
+                <CliUpdateButton id={info.id} name={info.name} update={offer} />
+              </div>
+            )}
+          </div>
+        </div>
+        {multi && (
+          <SeveralModels
+            cwd={proj?.path}
+            chosen={choices}
+            branches={treeName && proj ? plansOf(draftOf(), choices, []).map((p) => p.tree.branch ?? '') : []}
+            onChange={setChoices}
+          />
         )}
-        {mode === 'acp' && <AcpAgentSelect value={acpAgent} onChange={setAcpAgent} />}
-        {mode === 'chat' && kind !== 'shell' && (
-          <label className="field" style={{ marginBottom: 6 }} htmlFor="start-permission-mode">
-            <span>Tryb uprawnień</span>
-            <PermissionModeSelect
-              id="start-permission-mode"
-              value={permissionMode}
-              agent={kind}
-              onChange={setPermissionMode}
+        {info && !info.installed && !multi ? null : (
+          <label className={`field ${kind === 'shell' ? 'start-hidden' : ''}`}>
+            <span>{multi ? 'Pierwsza wiadomość dla każdego agenta' : 'Pierwsza wiadomość (opcjonalnie)'}</span>
+            <textarea
+              ref={promptField}
+              className="sk-textarea"
+              rows={3}
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+                e.preventDefault()
+                start(e.metaKey || e.ctrlKey)
+              }}
+              placeholder="np. /task PROJ-142 albo „Przejrzyj moduł płatności i zaproponuj testy”"
             />
           </label>
         )}
-        {agentKind && mode !== 'acp' && (
-          <Checkbox className="several-models-on" isSelected={several} onChange={setSeveral}>
-            Wyślij do wybranych modeli
-          </Checkbox>
+        {info && !info.installed && (
+          <div className="card flat small start-install">
+            <div className="row wrap" style={{ gap: 8 }}>
+              <span className="grow">{info.name} nie jest jeszcze zainstalowany.</span>
+              <InstallButton tool={info.id} small label={`Zainstaluj ${info.name}`} />
+              <Button variant="ghost" size="sm" onPress={() => void api.openExternal(info.docs)}>
+                Dokumentacja
+              </Button>
+            </div>
+            <InstallDetails tool={info.id} command={info.install} />
+          </div>
         )}
+        <SessionStarts onEdit={edit} />
       </div>
-      {multi && (
-        <SeveralModels
-          agent={info?.installed ? info.id : undefined}
-          cwd={proj?.path}
-          chosen={choices}
-          branches={branch.trim() && proj ? plansOf(draftOf(), choices, []).map((p) => p.tree.branch ?? '') : []}
-          onChange={setChoices}
-        />
-      )}
-      {kind !== 'shell' && (
-        <label className="field">
-          <span>{multi ? 'Pierwsza wiadomość dla każdego modelu' : 'Pierwsza wiadomość (opcjonalnie)'}</span>
-          <textarea
-            ref={promptField}
-            className="sk-textarea"
-            rows={3}
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
-              e.preventDefault()
-              start(e.metaKey || e.ctrlKey)
-            }}
-            placeholder="np. /task PROJ-142 albo „Przejrzyj moduł płatności i zaproponuj testy”"
-          />
-        </label>
-      )}
-      <SessionStarts onEdit={edit} />
     </Modal>
   )
 }
@@ -825,7 +890,6 @@ function TermPane({
   const machines = useApp((s) => s.settings?.machines)
   const [renaming, setRenaming] = useState(false)
   const [showChanges, setShowChanges] = useState(false)
-  const [title, setTitle] = useState(t.title)
   const focused = tab.focused === t.id
   const kind = kindOf(t)
 
@@ -849,22 +913,16 @@ function TermPane({
         </Checkbox>
         <AgentAvatar id={kind} />
         {renaming ? (
-          <RefInput
-            style={{ height: 24, width: 200 }}
-            value={title}
-            ref={focusOnMount}
-            onChange={(e) => setTitle(e.target.value)}
-            onBlur={() => setRenaming(false)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter')
-                void attempt(async () => (await api.termRename(t.id, title.trim() || t.title), setRenaming(false)))
-              if (e.key === 'Escape') setRenaming(false)
-            }}
+          <NameInput
+            value={t.title}
+            label="Nazwa sesji"
+            onSave={(name) => void attempt(() => api.termRename(t.id, name))}
+            onClose={() => setRenaming(false)}
           />
         ) : (
           <span
             className="title ellipsis"
-            onDoubleClick={() => (setTitle(t.title), setRenaming(true))}
+            onDoubleClick={() => setRenaming(true)}
             title="Kliknij dwukrotnie, żeby zmienić nazwę"
           >
             {t.title}
@@ -950,7 +1008,7 @@ function TermPane({
         ) : (
           <TerminalView key={t.startedAt} id={t.id} onFocus={() => focus(tab.id, t.id)} />
         )}
-        {showChanges && <PaneChanges t={t} visible={visible} />}
+        {showChanges && <PaneChanges id={t.id} status={t.status} visible={visible} />}
       </div>
       <PaneMessages t={t} />
       <SessionWarningBar id={t.id} />
@@ -961,10 +1019,28 @@ function TermPane({
   )
 }
 
-function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose: () => void }) {
+function ChatPane({
+  chat,
+  tab,
+  visible,
+  onClose
+}: {
+  chat: Chat
+  tab: TabLayout
+  visible: boolean
+  onClose: () => void
+}) {
   const focus = useLayout((s) => s.focus)
   const zoom = useLayout((s) => s.zoom)
   const settings = useApp((s) => s.settings)
+  const [showChanges, setShowChanges] = useState(false)
+  useEffect(() => {
+    if (!visible || !chat.unseen) return
+    const mark = () => document.hasFocus() && markChatSeen(chat.id)
+    mark()
+    window.addEventListener('focus', mark)
+    return () => window.removeEventListener('focus', mark)
+  }, [visible, chat.unseen, chat.id])
   return (
     <div
       className={`agent-pane ${tab.focused === chat.id ? 'focused' : ''} ${chat.busy ? 's-working' : ''}`}
@@ -996,10 +1072,17 @@ function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose:
           </IconButton>
         ) : null}
         <span className="badge">
-          <MessageSquare /> czat
+          <MessageSquare /> Czat
         </span>
-        <StateChip status={chat.busy ? 'working' : 'idle'} />
+        <StateChip status={chatStatus(chat)} />
         <span className="grow" />
+        <IconButton
+          label={showChanges ? 'Ukryj zmiany obok panelu' : 'Pokaż zmiany obok panelu'}
+          size="sm"
+          onPress={() => setShowChanges((v) => !v)}
+        >
+          <FileDiff />
+        </IconButton>
         <ChatBookmarks chat={chat} />
         <ChatExport chat={chat} />
         <ChatProjectMenu chat={chat} />
@@ -1010,7 +1093,12 @@ function ChatPane({ chat, tab, onClose }: { chat: Chat; tab: TabLayout; onClose:
           <X />
         </IconButton>
       </div>
-      <ChatThread chat={chat} />
+      <div className="pane-body">
+        <div className="chat-main">
+          <ChatThread chat={chat} />
+        </div>
+        {showChanges && <PaneChanges folder={chat.cwd} status={chatStatus(chat)} visible={visible} />}
+      </div>
       <ChatApproval chat={chat} />
       <ChatComposer key={chat.id} chat={chat} />
     </div>
@@ -1116,7 +1204,7 @@ export default function Agents() {
     backToInbox.current = false
     inboxButton.current?.focus()
   }, [inboxOpen])
-  const [peek, setPeek] = useState<{ id: string; top: number }>()
+  const { peek, hide: hidePeek, rowProps: peekProps } = useSessionPeek()
   const [selected, setSelected] = useState<string[]>([])
   const [broadcastText, setBroadcastText] = useState('')
   const [side, setSide] = useState(true)
@@ -1194,15 +1282,14 @@ export default function Agents() {
     }
   }, [focusTerminal, layout.loaded, layout.tabs, jump, set])
 
+  const answers = waitingChats(chats, parks, now).length
   const termById = useMemo(() => new Map(terminals.map((t) => [t.id, t])), [terminals])
   const chatById = useMemo(() => new Map(chats.map((c) => [c.id, c])), [chats])
-  const stateOf = (id: string): TerminalStatus | undefined => {
+  const stateOf = (id: string): SessionStatus | undefined => {
     const chat = chatById.get(id)
-    return termById.get(id)?.status || (chat ? (chat.busy ? 'working' : 'idle') : undefined)
+    return termById.get(id)?.status || (chat && chatStatus(chat))
   }
 
-  const [forgetting, setForgetting] = useState<{ key: string; count: number }>()
-  const [renaming, setRenaming] = useState<{ id: string; title: string }>()
   const [deleting, setDeleting] = useState<{ id: string; label: string; chat: boolean }>()
   const closePane = (id: string, confirmed = false) =>
     attempt(async () => {
@@ -1220,6 +1307,7 @@ export default function Agents() {
       layout.remove(id)
       await refreshTerminals()
     })
+  const [forgetting, setForgetting] = useState<{ key: string; count: number }>()
   const forgetDirectory = (key: string) =>
     attempt(async () => {
       const gone = layout.tabs.filter((t) => t.workspace === key)
@@ -1417,7 +1505,7 @@ export default function Agents() {
       const c = chatById.get(p.id)
       return c ? (
         <div className="pane-slot" data-pane={p.id}>
-          <ChatPane chat={c} tab={tab} onClose={() => void closePane(p.id)} />
+          <ChatPane chat={c} tab={tab} visible={visible} onClose={() => void closePane(p.id)} />
         </div>
       ) : null
     }
@@ -1466,6 +1554,7 @@ export default function Agents() {
       ...terminals.map((t) => ({
         id: t.id,
         label: t.name ? `@${t.name}` : t.title,
+        title: t.title,
         kind: kindOf(t),
         status: t.status,
         ws: of(t.cwd)
@@ -1475,8 +1564,9 @@ export default function Agents() {
         .map((c) => ({
           id: c.id,
           label: c.title,
+          title: c.title,
           kind: c.agent as SessionKind,
-          status: (c.busy ? 'working' : 'idle') as TerminalStatus,
+          status: chatStatus(c) as SessionStatus,
           ws: of(c.cwd)
         }))
     ],
@@ -1485,9 +1575,11 @@ export default function Agents() {
     byHand(parks)
   )
   const [chosenLabel, setLabelFilter] = useState('')
+  const [renaming, setRenaming] = useState<string>()
+  const sidePane = usePaneWidth('skribly.agents.side', 288, 264, 560)
   const labelFilter = activeLabel(parks, chosenLabel)
   const shownRows = labelFilter ? rows.filter((row) => parks[row.id]?.label === labelFilter) : rows
-  const order = useSessionOrder(rows, shownRows, now, () => setPeek(undefined))
+  const order = useSessionOrder(rows, shownRows, now, hidePeek)
   const sessionsIn = (key: string) => shownRows.filter((row) => row.ws === key && !parks[row.id]?.group)
   const groups = projects
     .map((p) => ({
@@ -1517,22 +1609,41 @@ export default function Agents() {
       role="presentation"
       {...order.rowProps(i.id)}
       onClick={() => jump(i.id)}
-      onMouseEnter={(e) =>
-        termById.has(i.id) && setPeek({ id: i.id, top: e.currentTarget.getBoundingClientRect().top })
-      }
-      onMouseLeave={() => setPeek(undefined)}
+      {...(termById.has(i.id) && renaming !== i.id ? peekProps(i.id) : {})}
     >
       <AgentAvatar id={i.kind} size={16} />
-      <span className="grow ellipsis" title={place}>
-        {i.label}
-      </span>
+      {renaming === i.id ? (
+        <span className="grow">
+          <NameInput
+            value={i.title}
+            label="Nazwa sesji"
+            onSave={(name) =>
+              termById.has(i.id)
+                ? void attempt(() => api.termRename(i.id, name))
+                : useChats.getState().patch(i.id, { title: name, titled: true })
+            }
+            onClose={() => setRenaming(undefined)}
+          />
+        </span>
+      ) : (
+        <span className="grow ellipsis" title={place} onDoubleClick={() => (hidePeek(), setRenaming(i.id))}>
+          {i.label}
+        </span>
+      )}
       <SessionLabelBadge id={i.id} />
       <SessionNoteMark id={i.id} />
       <SessionWarningMark id={i.id} />
       <SnoozeBadge id={i.id} />
-      <SessionLabelMenu id={i.id} onMove={() => setPeek(undefined)} />
-      <SessionGroupMenu id={i.id} onMove={() => setPeek(undefined)}>
-        {(close) => <OrderItems id={i.id} order={order} close={close} />}
+      <SessionLabelMenu id={i.id} onMove={hidePeek} />
+      <SessionGroupMenu id={i.id} onMove={hidePeek}>
+        {(close) => (
+          <>
+            <button type="button" className="tb-item" onClick={() => (close(), setTimeout(() => setRenaming(i.id)))}>
+              <Pencil size={13} /> Zmień nazwę
+            </button>
+            <OrderItems id={i.id} order={order} close={close} />
+          </>
+        )}
       </SessionGroupMenu>
       <SessionParkControls id={i.id} />
       <span className={`state s-${i.status}`}>
@@ -1543,7 +1654,7 @@ export default function Agents() {
         size="sm"
         className="hover-only"
         onPress={() => {
-          setPeek(undefined)
+          hidePeek()
           setDeleting({ id: i.id, label: i.label, chat: chatById.has(i.id) })
         }}
       >
@@ -1571,6 +1682,7 @@ export default function Agents() {
             <IconButton
               label={tr(`Usuń katalog z listy: ${key.split('/').slice(-2).join('/')}`)}
               size="sm"
+              className="hover-only"
               onPress={() => {
                 const count = layout.tabs
                   .filter((t) => t.workspace === key)
@@ -1612,7 +1724,12 @@ export default function Agents() {
 
   return (
     <div className="view flush">
-      <div className="split" style={{ gridTemplateColumns: side ? '264px 1fr' : '1fr' }}>
+      <div
+        className={`split ${side ? 'list-split' : ''}`}
+        style={
+          side ? ({ '--pane-width': `${sidePane.width}px` } as React.CSSProperties) : { gridTemplateColumns: '1fr' }
+        }
+      >
         {side && (
           <div className="pane side ws-side">
             <div className="pane-head">
@@ -1715,7 +1832,12 @@ export default function Agents() {
         <div className="pane" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div className="tabs agents-bar">
             {!side && (
-              <IconButton label={`Pokaż obszary (${PREFIX} b)`} size="sm" onPress={() => setSide(true)}>
+              <IconButton
+                label={`Pokaż obszary (${PREFIX} b)`}
+                size="sm"
+                tooltipPlacement="bottom"
+                onPress={() => setSide(true)}
+              >
                 <PanelLeftOpen />
               </IconButton>
             )}
@@ -1724,7 +1846,7 @@ export default function Agents() {
                 const state = roll(
                   leaves(t.root)
                     .map((p) => stateOf(p.id))
-                    .filter((s): s is TerminalStatus => Boolean(s))
+                    .filter((s): s is SessionStatus => Boolean(s))
                 )
                 return (
                   <div
@@ -1732,10 +1854,20 @@ export default function Agents() {
                     className={`tab ${t.id === tab?.id ? 'active' : ''}`}
                     role="presentation"
                     onClick={() => openTab(t)}
-                    onDoubleClick={() => setRenaming({ id: t.id, title: t.title })}
+                    onDoubleClick={() => setRenaming(t.id)}
                   >
                     {state && <span className={`status-dot ${state}`} />}
-                    <span className="tiny muted">{i + 1}</span> {t.title}
+                    <span className="tiny muted">{i + 1}</span>{' '}
+                    {renaming === t.id ? (
+                      <NameInput
+                        value={t.title}
+                        label="Nazwa karty"
+                        onSave={(name) => layout.renameTab(t.id, name)}
+                        onClose={() => setRenaming(undefined)}
+                      />
+                    ) : (
+                      <span title="Kliknij dwukrotnie, żeby zmienić nazwę">{t.title}</span>
+                    )}
                     <span className="tiny muted">{leaves(t.root).length || ''}</span>
                     <button
                       className="x"
@@ -1751,6 +1883,7 @@ export default function Agents() {
                 <IconButton
                   label={`Nowa karta (${PREFIX} c)`}
                   size="sm"
+                  tooltipPlacement="bottom"
 
                   onPress={() => layout.addTab(workspace)}
                 >
@@ -1783,7 +1916,7 @@ export default function Agents() {
                 }
                 onKeyDown={(e) => e.key === 'Enter' && void sendBroadcast()}
               />
-              <Tooltip content="Wyślij do zaznaczonych paneli">
+              <Tooltip placement="bottom" content="Wyślij do zaznaczonych paneli">
                 <Button
                   variant="outline"
                   size="sm"
@@ -1795,7 +1928,7 @@ export default function Agents() {
                 </Button>
               </Tooltip>
             </div>
-            <Tooltip content={`Skrzynka: sesje, które czekają na Ciebie (${PREFIX} i)`}>
+            <Tooltip placement="bottom" content={`Skrzynka: sesje, które czekają na Ciebie (${PREFIX} i)`}>
               <ToggleButton
                 ref={inboxButton}
                 variant="ghost"
@@ -1805,10 +1938,14 @@ export default function Agents() {
                 data-tour="inbox"
               >
                 <Inbox /> <span className="bar-label">Skrzynka</span>
-                {attentionCount > 0 ? <span className="badge warn">{attentionCount}</span> : <LeftCount />}
+                {attentionCount + answers > 0 ? (
+                  <span className="badge warn">{attentionCount + answers}</span>
+                ) : (
+                  <LeftCount />
+                )}
               </ToggleButton>
             </Tooltip>
-            <Tooltip content={`Historia sesji agentów i wznowienie (${PREFIX} h)`}>
+            <Tooltip placement="bottom" content={`Historia sesji agentów i wznowienie (${PREFIX} h)`}>
               <Button
                 variant="ghost"
                 size="sm"
@@ -1818,12 +1955,12 @@ export default function Agents() {
                 <History /> <span className="bar-label">Historia</span>
               </Button>
             </Tooltip>
-            <Tooltip content="Obszary i agenci z Herdr">
+            <Tooltip placement="bottom" content="Obszary i agenci z Herdr">
               <ToggleButton variant="ghost" size="sm" isSelected={herdr} onChange={setHerdr} data-tour="herdr">
                 <Server /> <span className="bar-label">Herdr</span>
               </ToggleButton>
             </Tooltip>
-            <Tooltip content={`Podgląd agentów (${PREFIX} o)`}>
+            <Tooltip placement="bottom" content={`Podgląd agentów (${PREFIX} o)`}>
               <IconButton
                 label="Podgląd agentów"
                 tooltip={false}
@@ -1834,7 +1971,12 @@ export default function Agents() {
                 <LayoutGrid />
               </IconButton>
             </Tooltip>
-            <IconButton label={`Skróty (${PREFIX} ?)`} size="sm" onPress={() => setKeys(true)}>
+            <IconButton
+              label={`Skróty (${PREFIX} ?)`}
+              size="sm"
+              tooltipPlacement="bottom"
+              onPress={() => setKeys(true)}
+            >
               <Keyboard />
             </IconButton>
           </div>
@@ -1884,6 +2026,7 @@ export default function Agents() {
             </Empty>
           )}
         </div>
+        {side && <SideResizer pane={sidePane} />}
       </div>
       {creating && (
         <NewSession
@@ -1898,13 +2041,6 @@ export default function Agents() {
           project={newWt}
           onClose={() => setNewWt(null)}
           onDone={(wt) => (void loadWorktrees(), openWs(norm(wt.path)))}
-        />
-      )}
-      {renaming && (
-        <RenameTab
-          title={renaming.title}
-          onClose={() => setRenaming(undefined)}
-          onSave={(title) => layout.renameTab(renaming.id, title)}
         />
       )}
       {forgetting && (
@@ -1933,7 +2069,7 @@ export default function Agents() {
       )}
       {handoff && <Handoff source={handoff} onClose={() => setHandoff(null)} />}
       {explain && <Explain id={explain} onClose={() => setExplain(null)} />}
-      {peek && <SessionPeek id={peek.id} top={peek.top} />}
+      {peek && <SessionPeek {...peek} />}
       {overview && (
         <AgentOverview
           terminals={terminals}

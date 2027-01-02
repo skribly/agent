@@ -10,6 +10,9 @@
  * exeShimTarget reads the program of a shim that only starts one `.exe` with the arguments it got (the shims pnpm,
  * Bun and Scoop write): a shim whose lines are only `@echo off`, `setlocal`, `rem` or `::` and one
  * `"<program>.exe" %*` line. The caller starts that program directly, so a multi-line argument arrives whole there too.
+ * startsCursorScript knows the launcher of the Cursor CLI, a batch file that hands its arguments to PowerShell, and
+ * cursorReleases lists the folders of its `versions` folder, newest first, without a half-finished update. The caller
+ * starts the node.exe of the newest one, as the launcher does.
  * stdinPromptArgs moves a headless prompt out of the arguments for the agents that read it from standard input: Claude
  * Code takes the prompt from stdin when `-p` is last and has no value, and `codex exec` reads stdin when the prompt is
  * `-`. It returns undefined for another agent or when the prompt is not where expected, so the caller keeps the
@@ -60,6 +63,13 @@ export function cmdInvocation(
 const SHIM_SCRIPT = /"%(?:~dp0|dp0%)\\([^"%\r\n]+?\.[cm]?js)"\s+%\*/i
 
 export const npmShimScript = (text: string): string | undefined => SHIM_SCRIPT.exec(text)?.[1]
+
+export const startsCursorScript = (text: string): boolean => /cursor-agent\.ps1/i.test(text)
+
+export const cursorReleases = (names: readonly string[]): string[] =>
+  names
+    .filter((name) => /^\d/.test(name) && !/\.(?:new|previous)$/i.test(name))
+    .toSorted((a, b) => b.localeCompare(a, 'en', { numeric: true }))
 
 const EXE_SHIM = /^(?:@\s*)?"([^"\r\n]+\.exe)"\s+(?:%\*|%1\s+%2\s+%3\s+%4\s+%5\s+%6\s+%7\s+%8\s+%9)$/i
 const SHIM_NOISE = /^(?:@?echo\s+off|@?setlocal(?:\s.*)?|@?endlocal|rem(?:\s.*)?|::.*|@?chcp\s+\d+(?:\s*>\s*nul)?)$/i

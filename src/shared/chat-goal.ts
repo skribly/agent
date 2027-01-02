@@ -18,8 +18,12 @@ export function parseChatGoal(raw: unknown): ChatGoal | undefined {
   return { text, status }
 }
 
+const GOAL_HEAD = 'Current goal (keep working toward this until it is met, paused or cleared):\n'
+
+export const hasGoalHead = (prompt: string): boolean => prompt.startsWith(GOAL_HEAD)
+
 export function withGoal(prompt: string, goal?: ChatGoal): string {
   const parsed = parseChatGoal(goal)
   if (!parsed || parsed.status !== 'active') return prompt
-  return `Current goal (keep working toward this until it is met, paused or cleared):\n${parsed.text}\n\n${prompt}`
+  return `${GOAL_HEAD}${parsed.text}\n\n${prompt}`
 }

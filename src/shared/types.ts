@@ -102,6 +102,7 @@
  * project in the Agents view or opens Settings.
  */
 import type { AttachmentPreview } from './attachment-preview'
+import type { InstallAnswer, InstallScreen } from './install-screen'
 import type { CommitDiff, CommitFiles } from './commit-files'
 import type { AcpPaneStart, AcpRegistryChoice, AcpTranscript } from './acp-pane'
 import type { AcpRegistryEntry } from './acp-registry'
@@ -139,6 +140,8 @@ import type { QuietSettings } from './quiet'
 import type { CostSettings } from './cost'
 import type { WorkRecordMode } from './work-record'
 import type { LimitsRecorderState, PlanLimitsReport, RecorderAction } from './plan-limits'
+import type { BrakeTargetKind, LimitBrakeTarget, LimitHold, LimitHoldWindow } from './limit-brake'
+export type { BrakeTargetKind, LimitBrakeTarget, LimitHold, LimitHoldWindow }
 import type { HistoryConsent } from './history-consent'
 import type { FolderFix } from './session-folder'
 import type { TranscriptMessage } from './history-import'
@@ -162,6 +165,7 @@ import type { AgentCliUpdate } from './cli-update'
 import type { PrArtifact } from './pr-artifacts'
 import type { PrMergeMethod, PrReviewKind, PrSavedView, PullRequestDetail, PullRequestSummary } from './pull-request'
 import type { ReviewGuide } from './review-guide'
+import type { SecondReview } from './second-review'
 import type { TourStop } from './review-tour'
 import type { ShortTextModel } from './short-text'
 import type { ChatExport } from './chat-export'
@@ -246,6 +250,8 @@ export type AgentId =
   | 'goose'
   | 'crush'
   | 'kimi'
+  | 'grok'
+  | 'antigravity'
 export type SessionKind = AgentId | 'shell' | `custom:${string}`
 
 export interface CustomAgent {
@@ -584,6 +590,7 @@ export interface QueueItem {
   status: 'waiting' | 'starting' | 'done' | 'failed'
   error?: string
   terminalId?: string
+  hold?: LimitHold
 }
 
 export interface QueueState {
@@ -879,11 +886,13 @@ export interface PipelineRun {
     withdrawn?: boolean
     answer?: PipelineAnswer
     usage?: UsageRow[]
+    hold?: LimitHold
   }>
   handoffFile: string
   pipeline?: Pipeline
   tags?: string[]
   subject?: RunSubject
+  hold?: LimitHold
 }
 
 export type UsageAgent = 'claude' | 'codex' | 'copilot'
@@ -1148,6 +1157,8 @@ export interface InstallPlan {
   command?: string
   requires?: 'node' | 'python' | 'brew'
   interactive: boolean
+  stays?: boolean
+  signIn?: boolean
   url?: string
 }
 
@@ -1297,6 +1308,7 @@ export type ChatEvent =
   | { t: 'tool-end'; id: string; failed: boolean }
   | {
       t: 'done'
+      failed?: boolean
       sessionId?: string
       cost?: number
       tokens?: number
@@ -1328,6 +1340,13 @@ export interface WindowCaptureSaved {
 
 export type WindowCaptureList =
   { status: 'ok'; windows: WindowCapture[] } | { status: 'denied' | 'failed'; message: string }
+
+export interface ToolsPlace {
+  x: number
+  y: number
+  width: number
+  height: number
+}
 
 export interface Api {
   appInfo(): Promise<AppInfo>
@@ -1466,6 +1485,15 @@ export interface Api {
     messages: { role: string; text: string }[]
     goal?: string
   }): Promise<string>
+  secondReview(opts: {
+    chatId: string
+    cwd: string
+    agent: AgentId
+    projectId?: string
+    task?: string
+    language: string
+  }): Promise<SecondReview>
+  secondReviewStop(chatId: string): Promise<void>
   scratchDir(): Promise<string>
   foldersMissing(folders: string[]): Promise<string[]>
   chatTitle(question: string, answer: string): Promise<string | null>
@@ -1549,6 +1577,7 @@ export interface Api {
 
   gitStatus(projectId: string): Promise<GitStatus>
   termChanges(id: string): Promise<PaneChanges>
+  folderChanges(cwd: string): Promise<PaneChanges>
   termDiff(id: string, file: string): Promise<PaneDiff>
   gitDiff(
     projectId: string,
@@ -1574,7 +1603,7 @@ export interface Api {
     agent: AgentId
   ): Promise<{ terminal: TerminalInfo; range: CommitRange; fingerprint: string }>
   productionErrorDraft(projectId: string, input: unknown): Promise<{ url: string; branch: string }>
-  gitBranches(projectId: string): Promise<{ current: string; local: string[]; remote: string[] }>
+  gitBranches(projectId: string, mainRepo?: boolean): Promise<{ current: string; local: string[]; remote: string[] }>
   gitCheckout(projectId: string, branch: string, create?: boolean): Promise<void>
   gitCommit(projectId: string, message: string): Promise<{ hash: string }>
   gitPush(projectId: string): Promise<string>
@@ -1706,17 +1735,24 @@ export interface Api {
   costRates(force?: boolean): Promise<Settings>
   planLimits(): Promise<PlanLimitsReport>
   limitsRecorder(action: RecorderAction): Promise<LimitsRecorderState>
+  limitBrakeLift(target: LimitBrakeTarget): Promise<boolean>
   agentHooks(action: AgentHooksAction, agent?: HookAgent): Promise<AgentHooksState>
   historyList(): Promise<HistoryResult>
   historySearch(filter: HistoryFilter): Promise<HistorySearchResult>
   historyResume(agent: AgentId, id: string): Promise<TerminalInfo>
   historyTranscript(agent: AgentId, id: string): Promise<TranscriptMessage[]>
+  claudeLive(): Promise<ClaudeLive>
+  cloudSend(id: string, text: string): Promise<CloudSendResult>
+  chatPicker(agent: AgentId, projectId: string, id?: string): Promise<TerminalInfo>
   workDay(day: string): Promise<WorkDay>
   workSession(agent: AgentId, id: string): Promise<WorkDetail>
   shotSave(projectId: string | undefined, dataUrl: string): Promise<string>
+  browserDevTools(pageId: number, place: ToolsPlace | undefined): Promise<void>
+  browserDevToolsClose(pageId: number): Promise<void>
   browserPick(contentsId: number, request: PickRequest): Promise<PageMark | undefined>
 
   updateCheck(): Promise<UpdateState>
+  updateState(): Promise<UpdateState>
   updateInstall(): Promise<void>
 
   i18nTranslate(lang: string, texts: string[]): Promise<Record<string, string>>
@@ -1816,6 +1852,7 @@ export interface Api {
 
   installPlan(id: string): Promise<InstallPlan>
   installTool(id: string, confirmed?: string): Promise<InstallStart>
+  installAnswer(terminalId: string, key: string, answer: InstallAnswer): Promise<boolean>
 
   opencodeProvider(
     action: OpencodeProviderAction,
@@ -1891,7 +1928,8 @@ export interface Events {
   'theme:system': { dark: boolean }
   'settings:changed': Settings
   'agent-cli:updated': { id: AgentId; name: string; ok: boolean; version: string }
-  'install:done': { id: string; terminalId: string; ok: boolean; code: number; missing?: boolean }
+  'install:step': { id: string; terminalId: string; step: InstallScreen }
+  'install:done': { id: string; terminalId: string; ok: boolean; code: number; missing?: boolean; next?: string }
   'design:download': DesignDownload
   'docker:alert': DockerAlert
   'docker:changed': { containers: DockerContainer[]; problems: number; available: boolean }
@@ -2128,8 +2166,17 @@ export interface HistorySession {
   startedAt: number
   endedAt: number
   title: string
+  name?: string
   tokens?: UsageCounts
   resume: boolean
+}
+
+export type ClaudeLiveStatus = 'busy' | 'waiting' | 'idle'
+export type ClaudeLive = Record<string, ClaudeLiveStatus>
+
+export interface CloudSendResult {
+  ok: boolean
+  error?: string
 }
 
 export interface HistoryResult {

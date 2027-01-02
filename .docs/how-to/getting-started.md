@@ -105,26 +105,40 @@ computer, and how to remove all of it, is in [Install footprint](../reference/in
 
 Skribly looks for agents in `PATH` and in common install locations. It also finds Claude Code when it's installed only
 as a VS Code, Cursor, Windsurf or VSCodium extension, in `~/.claude/local`, in `~/.local/bin` or (on macOS) bundled
-with the Claude app. You can install missing ones with the commands in **Settings → Agents**, where each command can
-be copied with one click.
+with the Claude app. A missing one is installed by clicking it on the dashboard or with its button in **Settings → Agents**; nothing has to
+be typed. Skribly first installs what the installer needs (Node.js or Python; on macOS Homebrew asks for a click) and
+then opens the sign-in of Claude Code, Codex, Cursor, Gemini, Grok Build or Antigravity, unless you are signed in
+already.
 
-| Agent         | Command        | Installation                                                                                 |
-| ------------- | -------------- | -------------------------------------------------------------------------------------------- |
-| Claude Code   | `claude`       | `npm install -g @anthropic-ai/claude-code`                                                   |
-| Codex CLI     | `codex`        | `npm install -g @openai/codex`                                                               |
-| Cursor Agent  | `cursor-agent` | `curl https://cursor.com/install -fsS \| bash`                                               |
-| Gemini CLI    | `gemini`       | `npm install -g @google/gemini-cli`                                                          |
-| OpenCode      | `opencode`     | `npm install -g opencode-ai`                                                                 |
-| Copilot CLI   | `copilot`      | `npm install -g @github/copilot`                                                             |
-| Aider         | `aider`        | `python -m pip install aider-install && aider-install`                                       |
-| Amp           | `amp`          | `npm install -g @ampcode/cli`                                                                |
-| Factory Droid | `droid`        | `curl -fsSL https://app.factory.ai/cli \| sh`                                                |
-| Qwen Code     | `qwen`         | `npm install -g @qwen-code/qwen-code`                                                        |
-| Goose         | `goose`        | `curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh \| bash` |
-| Crush         | `crush`        | `brew install charmbracelet/tap/crush`                                                       |
-| Kimi CLI      | `kimi`         | `npm install -g @moonshot-ai/kimi-code` (terminal only, no chat mode or pipelines)           |
+No terminal opens on the way. The window shows the steps and a progress bar, with a percentage when the installer prints
+one. What an installer asks appears as buttons, or as a password field whose content goes straight to the installer and
+is saved nowhere. The sign-in opens your browser; if it does not, **Open the sign-in page** and **Copy link** are
+beside it, and a code that the page shows is pasted into the field below. The window notices by itself when you are
+signed in. Only when Gemini CLI uses an API key, or Antigravity CLI is older than 1.5.28, click **Done** yourself. The
+command and the output of the program are under **Technical details**.
 
-After installing a new agent, click **Settings → Agents → Detect again** (the list is cached for 5 minutes).
+| Agent           | Command        | Installation                                                                                                                      |
+| --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code     | `claude`       | `npm install -g @anthropic-ai/claude-code`                                                                                        |
+| Codex CLI       | `codex`        | `npm install -g @openai/codex`                                                                                                    |
+| Cursor Agent    | `cursor-agent` | `curl https://cursor.com/install -fsS \| bash`                                                                                    |
+| Gemini CLI      | `gemini`       | `npm install -g @google/gemini-cli`                                                                                               |
+| OpenCode        | `opencode`     | `npm install -g opencode-ai`                                                                                                      |
+| Copilot CLI     | `copilot`      | `npm install -g @github/copilot`                                                                                                  |
+| Aider           | `aider`        | `python -m pip install aider-install && aider-install`                                                                            |
+| Amp             | `amp`          | `npm install -g @ampcode/cli`                                                                                                     |
+| Factory Droid   | `droid`        | `curl -fsSL https://app.factory.ai/cli \| sh`                                                                                     |
+| Qwen Code       | `qwen`         | `npm install -g @qwen-code/qwen-code`                                                                                             |
+| Goose           | `goose`        | `curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh \| bash`                                      |
+| Crush           | `crush`        | `brew install charmbracelet/tap/crush`                                                                                            |
+| Kimi CLI        | `kimi`         | `npm install -g @moonshot-ai/kimi-code` (terminal only, no chat mode or pipelines)                                                |
+| Grok Build      | `grok`         | `curl -fsSL https://x.ai/cli/unified/install.sh \| bash` (Windows: `irm https://x.ai/cli/unified/install.ps1 \| iex`)             |
+| Antigravity CLI | `agy`          | `curl -fsSL https://antigravity.google/cli/install.sh \| bash` (Windows: `irm https://antigravity.google/cli/install.ps1 \| iex`) |
+
+Grok Build is the successor of the Cursor CLI. It signs in with its own account, so keep **Cursor Agent** to work on a
+Cursor plan.
+
+After installing a new agent yourself, click **Settings → Agents → Detect again** (the list is cached for 5 minutes).
 
 ## First launch and the tour
 
@@ -179,6 +193,10 @@ on a session's row deletes a chat or closes a terminal after a question; the pro
 The bin button **Remove from list** is next to each project in the project menu of the title bar, on the dashboard and,
 when you point at a row, in the sidebar of the Agents view. After a question Skribly forgets the project and its
 settings. The folder on the disk, the repository and the sessions stay, and you can add the folder again at any time.
+
+Sessions whose folder belongs to no project stand under **Other directories** in the same sidebar. The bin button on such a
+row takes the directory off the list. An empty one leaves at once; one with sessions asks first, because its terminals are
+closed and its chats deleted. The files in the directory stay.
 
 ### Archive a finished project
 

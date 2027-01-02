@@ -293,12 +293,24 @@ describe('i18n — szablony {0} ze słownika', async () => {
 })
 
 describe('i18n — wartości szablonu ze słownika', async () => {
-  const { lookupIn } = await import('../src/renderer/src/i18n/lookup')
+  const { lookupIn, lookupStrictIn } = await import('../src/renderer/src/i18n/lookup')
   it('tłumaczy wartość wstawioną w szablon', () => {
     const dict = new Map([
       ['Auto · {0}', 'Auto · {0}'],
       ['noc', 'night']
     ])
     expect(lookupIn(dict, 'Auto · noc')).toBe('Auto · night')
+  })
+
+  it('nie uznaje wielowyrazowego tekstu z małymi literami za nazwę własną w lookupStrictIn', () => {
+    const dict = new Map([['{0} czeka na decyzję', '{0} is waiting for your decision']])
+    expect(lookupStrictIn(dict, 'Gdy agent czeka na decyzję')).toBeUndefined()
+    expect(lookupStrictIn(dict, 'Claude Code czeka na decyzję')).toBe('Claude Code is waiting for your decision')
+  })
+
+  it('zachowuje kropkę na końcu klucza przy zdejmowaniu znaków z początku', () => {
+    const dict = new Map([['przechodzi do katalogu.', 'changes to the folder.']])
+    expect(lookupIn(dict, ', przechodzi do katalogu.')).toBe(', changes to the folder.')
+    expect(lookupIn(dict, '(przechodzi do katalogu.')).toBe('(changes to the folder.')
   })
 })

@@ -10,7 +10,7 @@ sent until you press `Enter` on your own message; a suggestion only fills the fi
 
 | You type                                | The list shows                                                                                                               |
 | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| nothing (empty field)                   | starters for this folder, then your newest saved prompts                                                                     |
+| nothing (empty field) in a new chat     | starters for this folder, then your newest saved prompts                                                                     |
 | `/` and a word                          | the [agent-skills](skills.md) skills installed in the project with their one-line description, then the agent's own commands |
 | `:` and a name, anywhere in the message | the skills on this computer; taking one puts its **text** into the message (see below)                                       |
 | any other line                          | your saved prompts whose name or text contains every word you typed; the prompts of the open project come first              |
@@ -56,7 +56,7 @@ work. The list fits a narrow window; long descriptions wrap there.
 
 ## Saved prompts
 
-- **Save this prompt** (in the **More** menu under the field) saves what is in the field. Give it a
+- **Save this prompt** (in **…** under the field) saves what is in the field. Give it a
   name, or leave the name empty and the first line is used. **Only in project** keeps it to the open project;
   otherwise it is offered in every project.
 - **Saved prompts** (in the same menu, or Settings → Agents → **Saved prompts**) lists them: insert
@@ -67,11 +67,11 @@ work. The list fits a narrow window; long descriptions wrap there.
 ## Turning it off
 
 Settings → Agents → **Prompt suggestions**. While it is off nothing is fetched for the list, and `/` shows the plain
-list of the agent's commands as before. The saved prompts stay and can still be inserted from the toolbar.
+list of the agent's commands as before. The saved prompts stay and can still be inserted from the menu.
 
 ## Suggest the next message, on request
 
-After an agent answers in a chat, **Suggest the next message** in the composer's **More** menu sends the
+After an agent answers in a chat, **Podpowiedz następną wiadomość** in **…** under the field sends the
 last six user and agent turns, each cut to 1500 characters, and the session goal when there is one, to a one-shot run
 of the same agent (or your default agent with a headless mode) without permission to edit. Its one-line answer shows
 above the empty composer as **Propozycja** with **Wstaw**, which puts it in the field, and a button to dismiss it.

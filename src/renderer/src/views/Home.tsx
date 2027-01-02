@@ -27,6 +27,7 @@ import { Button } from '@skribly/ui/actions'
 export function Home() {
   const { agents, projects: all, terminals, setView, set, refreshProjects, setProject } = useApp()
   const projects = activeProjects(all)
+  const ready = !agents.length || agents.some((a) => a.installed)
   const [data, setData] = useState<DashboardData>()
   const activity = useActivity()
   const [vcsAccounts, setVcsAccounts] = useState<number>()
@@ -65,7 +66,7 @@ export function Home() {
   return (
     <div className="view">
       <div className="hero" style={{ marginBottom: 16 }}>
-        <h1>Dzień dobry. Twoi agenci są gotowi.</h1>
+        <h1>{ready ? 'Dzień dobry. Twoi agenci są gotowi.' : 'Dzień dobry. Zacznij od dodania agenta.'}</h1>
         <p>
           Jedno okno na Claude Code, Codexa, Cursora, Gemini i innych: zadania z trackerów, skille, potoki agentów,
           audyty i commit w stylu projektu — bez kopiowania między terminalami.

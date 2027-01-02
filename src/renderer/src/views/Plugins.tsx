@@ -234,7 +234,7 @@ function PluginsTab({ projectId }: { projectId?: string }) {
                 <strong>{p.title}</strong>
                 <code className="tiny muted">{p.id}</code>
                 {p.version && <span className="tiny muted">v{p.version}</span>}
-                {p.scope && <span className="badge">{SCOPE[p.scope]}</span>}
+                {p.scope && <span className="badge">{SCOPE[p.scope] ?? p.scope}</span>}
               </div>
               <div className="small muted clamp-2">{p.description}</div>
             </div>
@@ -467,7 +467,7 @@ function AddMcp({ projectId, onClose, onDone }: { projectId?: string; onClose: (
         {MCP_PRESETS.map((p) => (
           <button
             key={p.label}
-            className={`card hover ${spec.name === p.spec.name && String(spec.args) === String(p.spec.args) ? 'list-item active' : ''}`}
+            className={`card hover ${spec.name === p.spec.name && String(spec.args) === String(p.spec.args) ? 'active' : ''}`}
             style={{ padding: 8, textAlign: 'start' }}
             onClick={() => pick(p.spec)}
           >

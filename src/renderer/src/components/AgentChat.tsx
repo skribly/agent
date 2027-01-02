@@ -24,9 +24,9 @@
  * shown above the composer. A session can watch a pull request and stops on merge, close, or a quiet streak, only
  * while the app is open. The quiet switch above the thread folds each run of tool lines into one counted row, so only
  * the conversation and the errors stay on screen, and the tool log lists every tool call of the chat with the prompt it
- * answered (src/shared/chat-activity.ts); the switch is remembered on this computer. **Nowy kontekst** in the composer's
- * More menu (ComposerMore.tsx) keeps the thread on screen above a divider and starts a new agent session on the next send. On request, the
- * menu asks a read-only one-shot agent for the next message; the suggestion shows above the empty composer with
+ * answered (src/shared/chat-activity.ts); the switch is remembered on this computer. **Nowy kontekst** in the composer
+ * toolbar keeps the thread on screen above a divider and starts a new agent session on the next send. On request, the
+ * lightbulb asks a read-only one-shot agent for the next message; the suggestion shows above the empty composer with
  * Wstaw and is never sent by itself. A side chat opens in the agent panel with the last turns as read-only context, for
  * a question that should not mix into the main history. The divider of a new context and the opening note of a side
  * chat are the app's own words, not a message, so their text sits in a span the interface translation still reaches
@@ -38,13 +38,42 @@
  * chip and only its name stays in the text (ChatSecrets.tsx, store/composer-door.ts). The up arrow shows prompts already
  * sent in this chat as they were sent. The thread follows its end only while the person is there (lib/chat-scroll.ts).
  */
-import { ArrowDown, ArrowUp, Bookmark, Clock, Pencil, Reply, Send, Square, Trash2, X } from 'lucide-react'
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowDown,
+  ArrowUp,
+  Bookmark,
+  BookMarked,
+  BookmarkPlus,
+  Clock,
+  Ellipsis,
+  GitPullRequest,
+  KeyRound,
+  Lightbulb,
+  MessagesSquare,
+  Pencil,
+  Plug,
+  Reply,
+  Rocket,
+  RotateCcw,
+  ScanSearch,
+  Send,
+  Share2,
+  Smartphone,
+  Square,
+  SquareSlash,
+  SquareTerminal,
+  Target,
+  Trash2,
+  X
+} from 'lucide-react'
 import { withoutFileLines } from '@shared/attachment-preview'
 import { replyLabel } from '@shared/chat-reply'
 import { shellCommand, typedText, withoutShell } from '@shared/chat-shell'
 import { modeWithinPolicy } from '@shared/agent-policy'
 import { quietRows, toolLog, type ActivityRow } from '@shared/chat-activity'
-import { allowsEdits, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
+import { allowsEdits, fitPermissionMode, nextPermissionMode, resolvePermissionMode } from '@shared/permission-mode'
 import { latestChatStash, type ChatStash } from '@shared/chat-stash'
 import { pasteFileName, shouldPasteAsFile, textToBase64 } from '@shared/chat-paste'
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
@@ -68,11 +97,13 @@ import {
   type Mention
 } from '@shared/chat-mentions'
 import type { PullRequestSummary } from '@shared/pull-request'
+import type { PrWatch } from '@shared/pr-watch'
 import { ChatFind } from './ChatFind'
 import { ChatFolderRepair } from './FolderRepair'
 import { GuestProposals, useGuestShare } from './GuestShare'
-import { api } from '../lib/api'
+import { api, on } from '../lib/api'
 import { tr } from '../i18n'
+import { entry as translated } from '../i18n/current'
 import { useFollowEnd } from '../lib/chat-scroll'
 import { fitAbove } from '../lib/fit'
 import { formatShortcut } from '../lib/shortcuts'
@@ -94,16 +125,20 @@ import {
   expandPicked,
   FileChips,
   ModelMenu,
-  PluginsMenu,
+  PluginsDialog,
+  Popover,
   SessionClock,
   SubagentStat,
   TaskListStat,
   useToolbox
 } from './AgentToolbar'
-import { AGENT_NAMES } from './ui'
+import { AGENT_NAMES, Modal, RefInput, focusOnMount } from './ui'
 import { PromptLibrary, usePromptSuggest } from './PromptSuggest'
 import { HtmlMessagePreview } from './HtmlPreview'
 import { PermissionModePicker } from './PermissionModePicker'
+import { ComposerMenu, type ComposerActionGroup } from './ComposerMenu'
+import { GoalBar } from './GoalBar'
+import { SecondReviewDialog } from './SecondReviewDialog'
 import { useCost } from '../lib/cost'
 import { PromptCostNotice } from './CostNotice'
 import { pastedFiles } from '../lib/pasted-files'
@@ -116,9 +151,6 @@ import { SessionWarningBar } from './SessionWarnings'
 import { SentFiles } from './AttachmentPreview'
 import { AnswerText } from './Formula'
 import { useShipSession } from './ShipSession'
-import { ComposerMore } from './ComposerMore'
-import { ChatGoal } from './ChatGoal'
-import { useChatPrWatch } from './ChatPrWatch'
 import { AddToMain } from './SideResult'
 import { useChatSecrets } from './ChatSecrets'
 import { QueueEditBar, useQueueEdit } from './QueueEdit'
@@ -229,7 +261,7 @@ const MessageRow = memo(function MessageRow({
     <div className={`tool-line${m.shell ? ' chat-shell' : ''}`}>▸ {note ? <span>{m.text}</span> : m.text}</div>
   ) : m.role === 'error' ? (
     <div className="tool-line" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>
-      {m.text}
+      {translated(m.text) ?? m.text}
     </div>
   ) : (
     <div className={`bubble ${m.role}${m.bookmark ? ' marked' : ''}`} data-message={i}>
@@ -243,29 +275,6 @@ const MessageRow = memo(function MessageRow({
       {m.role === 'agent' && m.text ? <HtmlMessagePreview text={m.text} /> : null}
       {turn !== undefined && (m.role === 'user' || m.text.trim()) ? (
         <div className="toolbar-row" style={{ marginTop: 8 }}>
-          <Button size="sm" variant="outline" onPress={() => rewind()}>
-            Cofnij do tego miejsca
-          </Button>
-          {restoreHead ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onPress={() => {
-                if (
-                  !window.confirm(
-                    'Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.'
-                  )
-                )
-                  return
-                rewind(true)
-              }}
-            >
-              Cofnij i przywróć pliki
-            </Button>
-          ) : null}
-          <Button size="sm" variant="outline" onPress={() => forkFrom(chatId, i, dock)}>
-            Rozwidl sesję
-          </Button>
           {replyable ? (
             <Button
               size="sm"
@@ -292,6 +301,40 @@ const MessageRow = memo(function MessageRow({
             </ToggleButton>
           ) : null}
           {replyable ? <AddToMain chatId={chatId} text={m.text} /> : null}
+          <Popover label="Więcej działań na wiadomości" width={300} button={<Ellipsis size={14} aria-hidden />}>
+            {(close) => (
+              <div className="col message-actions">
+                <Button variant="ghost" size="sm" onPress={() => (close(), rewind())}>
+                  Cofnij do tego miejsca
+                </Button>
+                <p>Usuwa późniejsze wiadomości z tej rozmowy, a Twoja wraca do pola.</p>
+                {restoreHead ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onPress={() => {
+                        close()
+                        if (
+                          window.confirm(
+                            'Przywrócić pliki w tym folderze do stanu sprzed tej wiadomości? Niezapisane zmiany po tym punkcie zostaną utracone.'
+                          )
+                        )
+                          rewind(true)
+                      }}
+                    >
+                      Cofnij i przywróć pliki
+                    </Button>
+                    <p>Cofa też pliki w folderze do stanu sprzed tej wiadomości.</p>
+                  </>
+                ) : null}
+                <Button variant="ghost" size="sm" onPress={() => (close(), forkFrom(chatId, i, dock))}>
+                  Otwórz kopię czatu
+                </Button>
+                <p>Otwiera drugi czat z rozmową do tego miejsca. Ten zostaje bez zmian.</p>
+              </div>
+            )}
+          </Popover>
         </div>
       ) : null}
     </div>
@@ -558,6 +601,90 @@ function ScratchAttach({ chat }: { chat: Chat }) {
   )
 }
 
+function usePrWatch(chat: Chat): {
+  ask: () => void
+  dialog: React.JSX.Element | null
+  watched: React.JSX.Element | null
+} {
+  const [watches, setWatches] = useState<PrWatch[]>([])
+  const appProjectId = useApp((s) => s.projectId)
+  const projectId = chat.projectId || appProjectId
+  useEffect(() => {
+    void api
+      .prWatchList(chat.id)
+      .then(setWatches)
+      .catch(() => undefined)
+  }, [chat.id])
+  useEffect(
+    () =>
+      on('pr-watch:update', ({ watch }) => {
+        if (watch.chatId !== chat.id) return
+        void api
+          .prWatchList(chat.id)
+          .then(setWatches)
+          .catch(() => undefined)
+      }),
+    [chat.id]
+  )
+  const [ref, setRef] = useState<string>()
+  const start = () =>
+    attempt(async () => {
+      if (!projectId) throw new Error('Wybierz projekt.')
+      if (!ref?.trim()) return
+      const watch = await api.prWatchStart({ projectId, ref: ref.trim(), chatId: chat.id })
+      setRef(undefined)
+      setWatches(await api.prWatchList(chat.id))
+      useApp.getState().toast('ok', `Śledzę PR #${watch.number}.`)
+    })
+  const dialog =
+    ref !== undefined ? (
+      <Modal
+        title="Śledź pull request"
+        onClose={() => setRef(undefined)}
+        footer={
+          <>
+            <Button variant="outline" onPress={() => setRef(undefined)}>
+              Anuluj
+            </Button>
+            <Button isDisabled={!ref.trim()} onPress={() => void start()}>
+              Śledź PR
+            </Button>
+          </>
+        }
+      >
+        <label className="field">
+          <span>Numer albo odnośnik pull requesta</span>
+          <RefInput
+            ref={focusOnMount}
+            value={ref}
+            onChange={(e) => setRef(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && void start()}
+          />
+        </label>
+      </Modal>
+    ) : null
+  const watched = watches.length ? (
+    <div className="toolbar-row">
+      {watches.map((watch) => (
+        <Button
+          key={watch.id}
+          size="sm"
+          variant="outline"
+          onPress={() =>
+            void attempt(async () => {
+              await api.prWatchStop(watch.id)
+              setWatches(await api.prWatchList(chat.id))
+            })
+          }
+        >
+          {`Śledzenie ${watch.number} (${watch.state}) · Zatrzymaj`}
+        </Button>
+      ))}
+    </div>
+  ) : null
+  return { ask: () => setRef(''), dialog, watched }
+}
+
 function ReplyBar({ chatId }: { chatId: string }) {
   const answer = useChats((s) => s.replies[chatId])
   const clearReply = useChats((s) => s.clearReply)
@@ -613,10 +740,13 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   const [stashes, setStashes] = useState<ChatStash[]>([])
   const [stashOpen, setStashOpen] = useState(false)
   const [goalEdit, setGoalEdit] = useState(false)
+  const [goalDraft, setGoalDraft] = useState(chat.goal?.text || '')
+  const [plugins, setPlugins] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
   const secrets = useChatSecrets(chat, setText)
+  const prWatch = usePrWatch(chat)
   const ship = useShipSession(chat.projectId)
   const guest = useGuestShare(chat.id)
-  const watch = useChatPrWatch(chat)
   const hasDraft = Boolean(text.trim() || files.length)
   const agents = useApp((s) => s.agents)
   const defaultAgent = useApp((s) => s.settings?.defaultAgent)
@@ -698,6 +828,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
   }
   const suggest = usePromptSuggest({
     text,
+    started: chat.messages.length > 0,
     setText: (next) => setText(secrets.take(next)),
     agent: chat.agent,
     projectId: chat.projectId,
@@ -719,7 +850,7 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       const target = e.target as Node | null
       if (input.current && target && !input.current.closest('.composer-box')?.contains(target)) return
       e.preventDefault()
-      let next = resolvePermissionMode(chat)
+      let next = fitPermissionMode(resolvePermissionMode(chat), chat.agent)
       const maxMode = useApp.getState().policy?.effective.maxPermissionMode
       for (let i = 0; i < 4; i++) {
         next = nextPermissionMode(next, chat.agent)
@@ -822,7 +953,6 @@ export function ChatComposer({ chat }: { chat: Chat }) {
     if (stashes.length === 1) return applyStash(latest)
     setStashOpen(true)
   }
-  const focusField = () => requestAnimationFrame(() => input.current?.focus())
   const newConversation = () =>
     patch(chat.id, { sessionId: undefined, messages: [], stats: undefined, startedAt: undefined, goal: undefined })
 
@@ -950,6 +1080,134 @@ export function ChatComposer({ chat }: { chat: Chat }) {
       await useApp.getState().refreshTerminals()
       useApp.getState().setView('agents')
     })
+
+  const editGoal = () => {
+    setGoalDraft(chat.goal?.text || '')
+    setGoalEdit(true)
+  }
+  const saveGoal = () => {
+    const value = goalDraft.trim()
+    if (!value) return
+    patch(chat.id, { goal: { text: value, status: 'active' } })
+    setGoalEdit(false)
+  }
+  const openSide = () => {
+    if (!useChats.getState().openSide(chat.id)) return
+    try {
+      localStorage.setItem('skribly.dock.open', '1')
+    } catch {}
+    useApp.getState().set({ dockOpen: true })
+  }
+  const typeCommand = () => {
+    setText('/')
+    requestAnimationFrame(() => input.current?.focus())
+  }
+  const stashKey = formatShortcut('mod+s')
+  const menu: ComposerActionGroup[] = [
+    {
+      label: 'Wiadomość',
+      actions: [
+        { id: 'commands', label: 'Polecenia', icon: <SquareSlash size={14} />, shortcut: '/', run: typeCommand },
+        { id: 'prompts', label: 'Zapisane prompty', icon: <BookMarked size={14} />, run: () => setLibrary('pick') },
+        {
+          id: 'save-prompt',
+          label: 'Zapisz ten prompt',
+          icon: <BookmarkPlus size={14} />,
+          disabled: !text.trim(),
+          run: () => setLibrary('save')
+        },
+        {
+          id: 'suggest',
+          label: 'Podpowiedz następną wiadomość',
+          icon: <Lightbulb size={14} />,
+          disabled: chat.busy || thinking || hasDraft || !canSuggest(withoutShell(chat.messages)),
+          run: () => void suggestNext()
+        },
+        { id: 'secret', label: 'Dodaj sekret', icon: <KeyRound size={14} />, run: secrets.add },
+        hasDraft || !stashes.length
+          ? {
+              id: 'stash',
+              label: 'Schowaj szkic',
+              icon: <Archive size={14} />,
+              shortcut: stashKey,
+              disabled: !hasDraft,
+              run: stashDraft
+            }
+          : {
+              id: 'restore',
+              label: 'Przywróć szkic',
+              icon: <ArchiveRestore size={14} />,
+              shortcut: stashKey,
+              run: restoreStash
+            }
+      ]
+    },
+    {
+      label: 'Rozmowa',
+      actions: [
+        ...(chat.goal ? [] : [{ id: 'goal', label: 'Ustaw cel', icon: <Target size={14} />, run: editGoal }]),
+        {
+          id: 'fresh',
+          label: 'Nowy kontekst',
+          icon: <RotateCcw size={14} />,
+          disabled: chat.busy || !chat.messages.length || chat.messages.at(-1)?.fresh === true,
+          run: () => void freshContext(chat.id)
+        },
+        ...(chat.side
+          ? []
+          : [
+              {
+                id: 'side',
+                label: 'Czat poboczny',
+                icon: <MessagesSquare size={14} />,
+                disabled: !chat.projectId,
+                run: openSide
+              }
+            ]),
+        {
+          id: 'terminal',
+          label: 'Otwórz w terminalu',
+          icon: <SquareTerminal size={14} />,
+          run: () => void openTerminal()
+        },
+        ...(toolbox?.remoteControl
+          ? [
+              {
+                id: 'remote',
+                label: 'Steruj z telefonu (Remote Control)',
+                icon: <Smartphone size={14} />,
+                disabled: remote,
+                run: () => void openRemote()
+              }
+            ]
+          : []),
+        { id: 'guest', label: 'Udostępnij gościowi', icon: <Share2 size={14} />, run: guest.toggle }
+      ]
+    },
+    {
+      label: 'Projekt',
+      actions: [
+        {
+          id: 'review',
+          label: 'Recenzja drugiego agenta',
+          icon: <ScanSearch size={14} />,
+          disabled: chat.busy || !chat.messages.length,
+          run: () => setReviewing(true)
+        },
+        {
+          id: 'ship',
+          label: 'Wyślij do recenzji',
+          icon: <Rocket size={14} />,
+          disabled: chat.busy || !ship.ready,
+          run: ship.open
+        },
+        { id: 'watch', label: 'Śledź PR', icon: <GitPullRequest size={14} />, run: prWatch.ask },
+        ...(toolbox?.plugins
+          ? [{ id: 'plugins', label: 'Wtyczki', icon: <Plug size={14} />, run: () => setPlugins(true) }]
+          : [])
+      ]
+    }
+  ]
 
   return (
     <div
@@ -1081,10 +1339,39 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </IconButton>
         </div>
       )}
+      {prWatch.watched}
+      {guest.panel}
+      {goalEdit ? (
+        <div className="composer-goal">
+          <input
+            className="sk-textarea grow"
+            ref={focusOnMount}
+            value={goalDraft}
+            placeholder="Cel tej sesji"
+            aria-label="Cel tej sesji"
+            onChange={(e) => setGoalDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                saveGoal()
+              }
+              if (e.key === 'Escape') setGoalEdit(false)
+            }}
+          />
+          <Button size="sm" isDisabled={!goalDraft.trim()} onPress={saveGoal}>
+            Zapisz cel
+          </Button>
+          <Button variant="outline" size="sm" onPress={() => setGoalEdit(false)}>
+            Anuluj
+          </Button>
+        </div>
+      ) : (
+        chat.goal && <GoalBar goal={chat.goal} onGoal={(goal) => patch(chat.id, { goal })} onEdit={editGoal} />
+      )}
       <div className="composer-field">
         <textarea
           ref={input}
-          className="sk-textarea"
+          className="sk-textarea composer-text"
           value={text}
           rows={2}
           placeholder={`Wiadomość do ${AGENT_NAMES[chat.agent]}… (/ polecenia, : treść skilla, Shift+Enter nowa linia)`}
@@ -1156,78 +1443,31 @@ export function ChatComposer({ chat }: { chat: Chat }) {
             shiftHeld.current = false
           }}
         />
-        <div className="composer-send-row">
-          <div className="toolbar-row composer-session">
-            <AttachButton
-              onFiles={addFiles}
-              projectId={chat.projectId}
-              onProject={(folder) => setFiles((list) => [...new Set([...list, folder])])}
-            />
-            <ModelMenu
-              toolbox={toolbox}
-              model={chat.model}
-              reported={stats?.model}
-              effort={chat.effort}
-              loading={loading}
-              onRefresh={() => void refresh()}
-              onModel={(model) => useChats.getState().changeModel(chat.id, { model })}
-              onEffort={(effort) => useChats.getState().changeModel(chat.id, { effort })}
-            />
-            {toolbox?.plugins && <PluginsMenu projectId={chat.projectId} afterChange={() => void refresh()} />}
-            <PermissionModePicker
-              value={resolvePermissionMode(chat)}
-              agent={chat.agent}
-              onChange={(permissionMode) => patch(chat.id, { permissionMode, allowEdits: allowsEdits(permissionMode) })}
-            />
-            <ComposerMore
-              chat={chat}
-              busy={ship.loading || thinking || remote}
-              hasText={Boolean(text.trim())}
-              hasDraft={hasDraft}
-              hasStash={stashes.length > 0}
-              canSuggest={!chat.busy && !thinking && !hasDraft && canSuggest(withoutShell(chat.messages))}
-              canShip={!chat.busy && ship.ready}
-              shared={guest.shared}
-              onCommands={() => (setText('/'), focusField())}
-              onLibrary={setLibrary}
-              onStash={stashDraft}
-              onRestore={restoreStash}
-              onSuggest={() => void suggestNext()}
-              onSecret={secrets.add}
-              onGoal={() => setGoalEdit(true)}
-              onFresh={() => void freshContext(chat.id)}
-              onSide={() => {
-                if (!useChats.getState().openSide(chat.id)) return
-                try {
-                  localStorage.setItem('skribly.dock.open', '1')
-                } catch {}
-                useApp.getState().set({ dockOpen: true })
-              }}
-              onTerminal={() => void openTerminal()}
-              onRemote={toolbox?.remoteControl && !remote ? () => void openRemote() : undefined}
-              onShare={guest.toggle}
-              onWatch={watch.ask}
-              onShip={ship.open}
-            />
-          </div>
+        <div className="composer-bar">
+          <AttachButton
+            onFiles={addFiles}
+            projectId={chat.projectId}
+            onProject={(folder) => setFiles((list) => [...new Set([...list, folder])])}
+          />
+          <ComposerMenu groups={menu} steer={chat.steer !== false} onSteer={(steer) => patch(chat.id, { steer })} />
+          <ModelMenu
+            toolbox={toolbox}
+            model={chat.model}
+            reported={stats?.model}
+            effort={chat.effort}
+            loading={loading}
+            onRefresh={() => void refresh()}
+            onModel={(model) => useChats.getState().changeModel(chat.id, { model })}
+            onEffort={(effort) => useChats.getState().changeModel(chat.id, { effort })}
+          />
+          <PermissionModePicker
+            value={resolvePermissionMode(chat)}
+            agent={chat.agent}
+            onChange={(permissionMode) => patch(chat.id, { permissionMode, allowEdits: allowsEdits(permissionMode) })}
+          />
           <div className="composer-send">
-            {compact && (
-              <Tooltip content="Kontekst tej sesji jest duży. Kompaktowanie streszcza rozmowę i zwalnia miejsce (/compact).">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onPress={() => void send(chat.id, '/compact')}
-                  isDisabled={chat.busy}
-                >
-                  Kompaktuj
-                </Button>
-              </Tooltip>
-            )}
             {chat.busy ? (
               <>
-                <Button variant="outline" size="sm" onPress={() => stop(chat.id)}>
-                  <Square /> Stop
-                </Button>
                 <Button
                   size="sm"
                   variant="outline"
@@ -1236,6 +1476,9 @@ export function ChatComposer({ chat }: { chat: Chat }) {
                   onPress={submit}
                 >
                   <Clock />
+                </Button>
+                <Button variant="outline" size="sm" onPress={() => stop(chat.id)}>
+                  <Square /> Stop
                 </Button>
               </>
             ) : (
@@ -1246,9 +1489,6 @@ export function ChatComposer({ chat }: { chat: Chat }) {
           </div>
         </div>
       </div>
-      {watch.list}
-      {guest.panel}
-      <ChatGoal chat={chat} editing={goalEdit} onEditing={setGoalEdit} />
       <div className="stats-row">
         <SessionClock since={chat.startedAt} />
         <SubagentStat
@@ -1258,6 +1498,13 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         />
         <TaskListStat todos={stats?.todos ?? todosFromMessages(chat.messages)} />
         <ContextStat tokens={stats?.tokens} window={stats?.contextWindow} />
+        {compact && (
+          <Tooltip content="Kontekst tej sesji jest duży. Kompaktowanie streszcza rozmowę i zwalnia miejsce (/compact).">
+            <Button variant="outline" size="sm" onPress={() => void send(chat.id, '/compact')} isDisabled={chat.busy}>
+              Kompaktuj
+            </Button>
+          </Tooltip>
+        )}
         {stats?.cost !== undefined && cost.shown && (
           <span className="tb-stat num" title="Koszt sesji podany przez Claude Code (jego własny szacunek, w USD)">
             {cost.money(stats.cost)}
@@ -1265,8 +1512,22 @@ export function ChatComposer({ chat }: { chat: Chat }) {
         )}
       </div>
       {secrets.dialog}
+      {prWatch.dialog}
       {ship.dialog}
-      {watch.dialog}
+      {reviewing && (
+        <SecondReviewDialog
+          chat={chat}
+          onFix={(message) => void send(chat.id, message)}
+          onClose={() => setReviewing(false)}
+        />
+      )}
+      {plugins && (
+        <PluginsDialog
+          projectId={chat.projectId}
+          afterChange={() => void refresh()}
+          onClose={() => setPlugins(false)}
+        />
+      )}
       {library && (
         <PromptLibrary
           projectId={chat.projectId}

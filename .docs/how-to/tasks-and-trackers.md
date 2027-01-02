@@ -140,7 +140,7 @@ way.
 For an agent that does not read `AGENTS.md` on its own, `TASK.md` also gets a section **Zasady projektu (AGENTS.md)**
 with a copy of the project's `AGENTS.md` (up to 12 000 characters, cut with a note), before the extension rules. That is
 Claude Code when `CLAUDE.md` has no `@AGENTS.md` line, Gemini CLI, Aider, Copilot, Qwen, Goose and Crush. Codex,
-Cursor, OpenCode, Amp, Droid and Kimi read the file themselves and get no copy, so no tokens are spent twice. A link or
+Cursor, OpenCode, Amp, Droid, Kimi and Grok Build read the file themselves and get no copy, so no tokens are spent twice. A link or
 a path that leaves the project is never read.
 
 ### Changes in the tracker
@@ -321,7 +321,9 @@ In **Przypisane do mnie** tick several tasks and choose **Pobierz i wyceń**. Ea
 the estimate stage starts for it with the project's default agent and the model suggested for the estimate. The starts
 wait in a background queue and run a few at a time (**Settings → Agents → Started at once in the background**, 1 to 6,
 default 2); the strip above the list shows each job. The sessions appear in the Agents view and the waiting list. The
-queue is in memory only: it is empty after a restart.
+queue is in memory only: it is empty after a restart. When Claude's subscription limit reaches 80% of the 5-hour window
+or 90% of the weekly window, waiting Claude jobs pause in the queue with a **Start anyway** button while other agents
+keep starting (Settings → Cost turns this off).
 
 ## Recent work
 

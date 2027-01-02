@@ -23,7 +23,7 @@ import { ago, dateTime as fullStamp } from '../lib/format'
 import { openSettingsSection } from '../lib/settings-section'
 import { visiblePoll } from '../lib/visible-poll'
 import { attempt, useApp } from '../store/app'
-import { useChats, type Chat } from '../store/chats'
+import { isUnseen, useChats, type Chat } from '../store/chats'
 import { Popover } from './AgentToolbar'
 import { parkSessions, settleSessions, useNow } from './SessionParkControls'
 import { AgentAvatar } from './ui'
@@ -59,7 +59,7 @@ const leftOf = ({ terminals, chats, attention, ...rules }: Known, now: number): 
   leftSessions([...terminals, ...chats.filter(inAgentsView).map(asCandidate)], {
     ...rules,
     now,
-    unseen: new Set(attention.filter((entry) => !entry.seen).map((entry) => entry.id))
+    unseen: new Set([...attention.filter((entry) => !entry.seen), ...chats.filter(isUnseen)].map(({ id }) => id))
   })
 
 export function useLeftSessions(): LeftSession[] {
@@ -177,7 +177,7 @@ export function LeftSessions({ left, listRef, onOpen, onAct }: Props) {
         <h3 id="left-sessions-title" className="grow">
           Zostawione sesje ({left.length})
         </h3>
-        <Button variant="ghost" size="sm" onPress={() => openSettingsSection('control', setView)}>
+        <Button variant="ghost" size="sm" onPress={() => openSettingsSection('control', setView, 'sessions')}>
           Kiedy przypominać
         </Button>
         <p className="muted small">

@@ -11,12 +11,14 @@
  * href of the link (/<view id>) and the id of its section (SECTION_OF, the sections of src/renderer/src/nav.ts), because
  * the labels change with the interface language: the rail's section button and the link in its panel from 900 px up,
  * the menu button, the section row and the link in the drawer below it.
+ * A spec that gives the app another USERPROFILE gets the AppData folders in it, because Electron does not start on
+ * Windows without them.
  * View names of the checks map to the nearest real views: workspaces is worktrees, usage is resources, extensions is claude.
  * clickSwitch clicks the visible label of a kit switch: its input is clipped to one pixel and positioned against a far
  * ancestor, so a forced click on the input lands on whatever element sits at that point, often another switch.
  */
 
-import { _electron as electron, type ElectronApplication, type Locator, type Page } from '@playwright/test'
+import { _electron as electron, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -125,6 +127,9 @@ export async function launchApp(
     JSON.stringify({ language: 'en', tourDone: true, theme: 'light', ...QUIET_SETTINGS })
   )
   seed?.(dir)
+  if (process.platform === 'win32' && env.USERPROFILE)
+    for (const name of ['Roaming', 'Local'])
+      fs.mkdirSync(path.join(env.USERPROFILE, 'AppData', name), { recursive: true })
   const app = await electron.launch({
     args: [entry, `--user-data-dir=${dir}`],
     cwd: root,
@@ -142,6 +147,13 @@ export async function launchApp(
       fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
     }
   }
+}
+
+export async function composerMenu(page: Page, box: Locator = page.locator('.dock .composer-box')): Promise<Locator> {
+  const menu = page.getByRole('menu', { name: 'More actions' })
+  if (!(await menu.isVisible())) await box.getByRole('button', { name: 'More actions' }).click()
+  await expect(menu).toBeVisible()
+  return menu
 }
 
 export async function settle(page: Page, ms = 700): Promise<void> {
@@ -177,17 +189,6 @@ export async function setTheme(page: Page, value: Theme): Promise<void> {
       : value
   await page.waitForFunction((want) => document.documentElement.dataset.theme === want, resolved)
   await settle(page, 300)
-}
-
-export async function composerMenu(page: Page, place = '.dock'): Promise<Locator> {
-  await page.locator(place).locator('.composer-field').getByRole('button', { name: 'More', exact: true }).click()
-  const menu = page.getByRole('menu')
-  await menu.waitFor({ state: 'visible' })
-  return menu
-}
-
-export async function composerAction(page: Page, name: string, place = '.dock'): Promise<void> {
-  await (await composerMenu(page, place)).getByRole('menuitem', { name, exact: true }).click()
 }
 
 const live = async (target: Locator): Promise<boolean> =>

@@ -66,7 +66,7 @@ Commands that act on an existing pane take a `<target>`:
 | `current`  | `current`                                       | the pane the command was called from (only in a Skribly terminal)                                               |
 
 Agent kinds (`--kind`): `claude`, `codex`, `cursor`, `gemini`, `opencode`, `copilot`, `aider`, `amp`, `droid`,
-`qwen`, `goose`, `crush`, `kimi` and `custom:<id>` for custom agents from settings. `--project` takes a project name,
+`qwen`, `goose`, `crush`, `kimi`, `grok`, `antigravity` and `custom:<id>` for custom agents from settings. `--project` takes a project name,
 id or path.
 
 ## Commands
@@ -294,17 +294,17 @@ With **Settings → Experimental → The Skribly MCP server in every agent pane*
 app hands `skribly mcp`, read only, to every agent session it starts on this computer: a pane, a chat, a pipeline step
 and an ACP session. Nothing is installed and no configuration file of an agent is written.
 
-| Agent                          | How the session gets the server                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------- |
-| Claude Code, Qwen Code         | `--mcp-config <file>`                                                           |
-| GitHub Copilot CLI             | `--additional-mcp-config=@<file>`                                               |
-| Amp                            | `--mcp-config <file>`, a file with the servers alone                            |
-| Codex                          | `-c mcp_servers.skribly.command=…` and `-c mcp_servers.skribly.args=…`          |
-| Goose                          | `--with-extension "<command> mcp"`                                              |
-| OpenCode                       | `OPENCODE_CONFIG_CONTENT`, joined to what the variable already holds            |
-| every ACP agent                | `mcpServers` of `session/new`                                                   |
-| Gemini CLI, Cursor (terminal)  | nothing: no option for one session. Add the server to their configuration above |
-| Aider, Droid, Crush, Kimi Code | nothing: no MCP, or no option for one session                                   |
+| Agent                                                       | How the session gets the server                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Claude Code, Qwen Code                                      | `--mcp-config <file>`                                                           |
+| GitHub Copilot CLI                                          | `--additional-mcp-config=@<file>`                                               |
+| Amp                                                         | `--mcp-config <file>`, a file with the servers alone                            |
+| Codex                                                       | `-c mcp_servers.skribly.command=…` and `-c mcp_servers.skribly.args=…`          |
+| Goose                                                       | `--with-extension "<command> mcp"`                                              |
+| OpenCode                                                    | `OPENCODE_CONFIG_CONTENT`, joined to what the variable already holds            |
+| every ACP agent                                             | `mcpServers` of `session/new`                                                   |
+| Gemini CLI, Cursor (terminal)                               | nothing: no option for one session. Add the server to their configuration above |
+| Aider, Droid, Crush, Kimi Code, Grok Build, Antigravity CLI | nothing: no MCP, or no option for one session                                   |
 
 The files are `servers.json` and `bare.json` in `session-mcp/` of the data folder. They name the app's own command by its
 full path, so it works without the command in `PATH`.

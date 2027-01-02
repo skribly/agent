@@ -278,6 +278,15 @@ export const MANIFESTS: Partial<Record<AgentId, Rule[]>> = {
       n: 8,
       any: [/^\s*[🌕🌖🌗🌘🌑🌒🌓🌔]/mu, new RegExp(`^\\s*[${BRAILLE}]\\s+(thinking|working|using )`, 'im')]
     }
+  ],
+  antigravity: [
+    {
+      id: 'antigravity.approval',
+      state: 'blocked',
+      n: 30,
+      all: [/^[\s│]*([❯>]\s*)?\d\.\s*yes, (accept this change|allow creation|and always allow)\b/im],
+      any: [/\?\s*$/m]
+    }
   ]
 }
 
@@ -336,7 +345,9 @@ const BINARIES: Array<[RegExp, AgentId]> = [
   [/^(qwen|qwen-code)$/, 'qwen'],
   [/^goose$/, 'goose'],
   [/^crush$/, 'crush'],
-  [/^(kimi|kimi-code)$/, 'kimi']
+  [/^(kimi|kimi-code)$/, 'kimi'],
+  [/^grok$/, 'grok'],
+  [/^agy$/, 'antigravity']
 ]
 
 export const INTERPRETERS = /^(node|nodejs|bun|deno|python[\d.]*|Python|uv|npx|pnpm|ruby|\d+\.\d+\.\d+.*)$/
@@ -365,6 +376,8 @@ export function agentFromArgs(args: string | undefined): AgentId | undefined {
   if (/[\\/]droid(\s|$)/.test(args)) return 'droid'
   if (/[\\/]goose(\s|$)/.test(args)) return 'goose'
   if (/[\\/]cursor-agent(\s|$)/.test(args)) return 'cursor'
+  if (/[\\/]grok(\.exe)?(\s|$)/.test(args)) return 'grok'
+  if (/[\\/]agy(\.exe)?(\s|$)/.test(args)) return 'antigravity'
   return undefined
 }
 

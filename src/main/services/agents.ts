@@ -9,7 +9,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { PermissionMode } from '@shared/permission-mode'
-import { claudePermissionFlag } from '@shared/permission-mode'
+import { claudePermissionFlag, fromAllowEdits } from '@shared/permission-mode'
 import type { AgentId, AgentInfo, CustomAgent, SessionKind } from '@shared/types'
 import { refreshPath, run, which } from '../env'
 import { getSettings } from './settings'
@@ -20,6 +20,7 @@ interface AgentSpec {
   vendor: string
   command: string
   install: string
+  installWindows?: string
   docs: string
   color: string
   headless: boolean
@@ -36,6 +37,25 @@ interface AgentSpec {
 }
 
 const CTRL_C = '\u0003'
+
+const CURSOR_MODE: Record<PermissionMode, string[]> = {
+  supervised: ['--mode', 'ask'],
+  'accept-edits': [],
+  auto: ['--auto-review'],
+  full: ['--force']
+}
+const ANTIGRAVITY_MODE: Record<PermissionMode, string[]> = {
+  supervised: ['--mode', 'plan'],
+  'accept-edits': ['--mode', 'accept-edits'],
+  auto: ['--mode', 'auto'],
+  full: ['--dangerously-skip-permissions']
+}
+const CODEX_MODE: Record<PermissionMode, string[]> = {
+  supervised: ['--sandbox', 'read-only'],
+  'accept-edits': ['--sandbox', 'workspace-write'],
+  auto: ['--sandbox', 'workspace-write'],
+  full: ['--dangerously-bypass-approvals-and-sandbox']
+}
 
 export const AGENTS: AgentSpec[] = [
   {
@@ -62,7 +82,7 @@ export const AGENTS: AgentSpec[] = [
       'stream-json',
       '--verbose',
       '--permission-mode',
-      claudePermissionFlag(mode ?? (edits ? 'accept-edits' : 'supervised')),
+      claudePermissionFlag(mode ?? fromAllowEdits(edits)),
       ...(session ? ['--resume', session] : [])
     ]
   },
@@ -80,10 +100,13 @@ export const AGENTS: AgentSpec[] = [
     resumeArgs: (id) => ['resume', id],
     modelArgs: (m) => ['-m', m],
     modelCommand: 'picker',
-    headlessArgs: (p, edits, session) =>
-      session
-        ? ['exec', '--json', ...(edits ? ['--full-auto'] : ['--sandbox', 'read-only']), 'resume', session, p]
-        : ['exec', '--json', ...(edits ? ['--full-auto'] : ['--sandbox', 'read-only']), p]
+    headlessArgs: (p, edits, session, mode) => [
+      'exec',
+      '--json',
+      ...CODEX_MODE[mode ?? fromAllowEdits(edits)],
+      ...(session ? ['resume', session] : []),
+      p
+    ]
   },
   {
     id: 'cursor',
@@ -95,17 +118,19 @@ export const AGENTS: AgentSpec[] = [
     headless: true,
     json: true,
     install: 'curl https://cursor.com/install -fsS | bash',
+    installWindows: 'irm "https://cursor.com/install?win32=true" | iex',
     docs: 'https://docs.cursor.com/en/cli/overview',
     interactive: (p) => (p ? [p] : []),
     resumeArgs: (id) => ['--resume', id],
     modelArgs: (m) => ['--model', m],
     modelCommand: 'argument',
-    headlessArgs: (p, edits, session) => [
+    headlessArgs: (p, edits, session, mode) => [
       '-p',
       p,
       '--output-format',
       'stream-json',
-      ...(edits ? ['--force'] : []),
+      '--trust',
+      ...CURSOR_MODE[mode ?? fromAllowEdits(edits)],
       ...(session ? ['--resume', session] : [])
     ]
   },
@@ -254,8 +279,52 @@ export const AGENTS: AgentSpec[] = [
     interactive: () => [],
     resumeArgs: (id) => ['--session', id],
     headlessArgs: (p) => ['--print', '-p', p]
+  },
+  {
+    id: 'grok',
+    name: 'Grok Build',
+    vendor: 'xAI',
+    command: 'grok',
+    color: '#94A3B8',
+    stopKey: CTRL_C,
+    headless: true,
+    json: false,
+    install: 'curl -fsSL https://x.ai/cli/unified/install.sh | bash',
+    installWindows: 'irm https://x.ai/cli/unified/install.ps1 | iex',
+    docs: 'https://docs.grok.com/build/overview',
+    interactive: (p) => (p ? [p] : []),
+    resumeArgs: (id) => ['--resume', id],
+    modelArgs: (m) => ['--model', m],
+    effortArgs: (level) => ['--effort', level],
+    headlessArgs: (p, edits) => ['-p', p, ...(edits ? ['--permission-mode', 'acceptEdits'] : [])]
+  },
+  {
+    id: 'antigravity',
+    name: 'Antigravity CLI',
+    vendor: 'Google',
+    command: 'agy',
+    color: '#34A853',
+    headless: true,
+    json: true,
+    install: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+    installWindows: 'irm https://antigravity.google/cli/install.ps1 | iex',
+    docs: 'https://antigravity.google/docs/cli/overview',
+    interactive: (p) => (p ? ['-i', p] : []),
+    resumeArgs: (id) => ['--conversation', id],
+    modelArgs: (m) => ['--model', m],
+    headlessArgs: (p, edits, session, mode) => [
+      '-p',
+      p,
+      '--output-format',
+      'stream-json',
+      ...(mode || edits ? ANTIGRAVITY_MODE[mode ?? 'accept-edits'] : []),
+      ...(session ? ['--conversation', session] : [])
+    ]
   }
 ]
+
+export const installCommandOf = (spec: AgentSpec, platform: NodeJS.Platform = process.platform): string =>
+  (platform === 'win32' && spec.installWindows) || spec.install
 
 export const agentSpec = (id: AgentId): AgentSpec => {
   const spec = AGENTS.find((a) => a.id === id)
@@ -334,9 +403,10 @@ async function describeAgent(spec: (typeof AGENTS)[number]): Promise<AgentInfo> 
     modelCommand: _c,
     effortArgs: _e,
     remoteArgs: _a,
+    installWindows: _w,
     ...info
   } = spec
-  return { ...info, installed: Boolean(found), path: found, version }
+  return { ...info, install: installCommandOf(spec), installed: Boolean(found), path: found, version }
 }
 
 let cache: { at: number; list: AgentInfo[] } | undefined
@@ -351,6 +421,7 @@ export async function detectAgents(force = false): Promise<AgentInfo[]> {
 
 export function agentPath(id: AgentId): string {
   const found = resolveAgent(id)
-  if (!found) throw new Error(`${agentSpec(id).name} nie jest zainstalowany. Instalacja: ${agentSpec(id).install}`)
+  if (!found)
+    throw new Error(`${agentSpec(id).name} nie jest zainstalowany. Instalacja: ${installCommandOf(agentSpec(id))}`)
   return found
 }

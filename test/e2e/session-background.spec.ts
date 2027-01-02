@@ -17,6 +17,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { eachSequential } from '../../src/main/sequential'
 import { goTo, launchApp, setTheme, settle, THEMES, type Launched } from './helpers'
 
 let launched: Launched
@@ -81,6 +82,15 @@ async function openDialog(page: Page): Promise<void> {
   await expect(card).toContainText(VERSION)
   await card.click()
   await dialog(page).getByText('Chat', { exact: true }).click()
+}
+
+async function several(page: Page, ...models: string[]): Promise<void> {
+  await dialog(page).getByText('Send the same task to several agents').click()
+  await dialog(page).locator('.several-agent summary').click()
+  const box = (name: string) => dialog(page).locator('.several-models-list').getByText(name, { exact: false }).first()
+  await box(models[0]).click()
+  await box('Default').click()
+  await eachSequential(models.slice(1), (name) => box(name).click())
 }
 
 async function newTree(page: Page, name: string): Promise<void> {
@@ -151,15 +161,11 @@ test('a session starts in the background and the dialog is ready for the next on
 test('one message goes to two models, each in its own session and worktree', async () => {
   const { page } = launched
   await openDialog(page)
-  await dialog(page).getByText('Send to chosen models').click()
-  await dialog(page).getByText('Opus', { exact: false }).first().click()
-  await dialog(page).getByText('Sonnet', { exact: false }).first().click()
+  await several(page, 'Opus', 'Sonnet')
   await branch(page).fill('compare/basket')
-  const chosen = dialog(page).getByRole('list', { name: 'Chosen models' }).getByRole('listitem')
-  await expect(chosen).toHaveText([
-    /Claude Code · Opus\s*compare\/basket-opus/,
-    /Claude Code · Sonnet\s*compare\/basket-sonnet/
-  ])
+  await expect(dialog(page).locator('.several-agent summary')).toHaveText(
+    /Model: Opus, Sonnet\s*compare\/basket-opus, compare\/basket-sonnet/
+  )
   await message(page).fill('Compare the baskets')
   await dialog(page).getByRole('button', { name: 'Run sessions: 2' }).click()
   await expect(dialog(page)).toBeHidden({ timeout: 20_000 })
@@ -185,8 +191,7 @@ for (const theme of THEMES)
     const { page } = launched
     await setTheme(page, theme)
     await openDialog(page)
-    await dialog(page).getByText('Send to chosen models').click()
-    await dialog(page).getByText('Opus', { exact: false }).first().click()
+    await several(page, 'Opus')
     await branch(page).fill('not..valid')
     await message(page).fill(`Broken in ${theme}`)
     await dialog(page).getByRole('button', { name: 'Run in the background' }).click()
@@ -210,8 +215,7 @@ for (const theme of THEMES)
 test('the dialog fits a narrow window', async () => {
   const { page } = launched
   await openDialog(page)
-  await dialog(page).getByText('Send to chosen models').click()
-  await dialog(page).getByText('Opus', { exact: false }).first().click()
+  await several(page, 'Opus')
   await branch(page).fill('feature/a-rather-long-branch-name-for-a-narrow-window')
   await page.setViewportSize({ width: 390, height: 844 })
   await shot(page, 'background-390')
