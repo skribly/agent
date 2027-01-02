@@ -51,6 +51,11 @@ export async function olderLogin(id: AgentId): Promise<string | undefined> {
   return version && newer(older.before, version) ? older.command : undefined
 }
 
+export function signInFile(id: AgentId): (() => boolean) | undefined {
+  const file = AGENT_LOGIN[id]?.file
+  return file && (() => fs.existsSync(file()))
+}
+
 export async function signedIn(id: AgentId): Promise<boolean> {
   const login = AGENT_LOGIN[id]
   if (login?.file) return fs.existsSync(login.file())

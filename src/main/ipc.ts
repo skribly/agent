@@ -333,7 +333,7 @@ import {
 import { normalizeGuardSettings, type AgentGuardDraft } from '@shared/agent-guard'
 import { guardDraftAllowed } from '@shared/settings-experimental'
 import os from 'node:os'
-import { currentPlan, installTool } from './services/install'
+import { answerInstall, currentPlan, installTool } from './services/install'
 import { acpRegistryList } from './services/acp/registry'
 import {
   listVcsAccounts,
@@ -1221,6 +1221,7 @@ const handlers: Api = {
 
   installPlan: async (id) => currentPlan(id),
   installTool: async (id, confirmed) => installTool(id, typeof confirmed === 'string' ? confirmed : undefined),
+  installAnswer: async (terminalId, key, answer) => answerInstall(terminalId, key, answer),
 
   vcsAccounts: async () => listVcsAccounts(),
   vcsCliStatus: async () => vcsCliStatus(),

@@ -102,6 +102,7 @@
  * project in the Agents view or opens Settings.
  */
 import type { AttachmentPreview } from './attachment-preview'
+import type { InstallAnswer, InstallScreen } from './install-screen'
 import type { CommitDiff, CommitFiles } from './commit-files'
 import type { AcpPaneStart, AcpRegistryChoice, AcpTranscript } from './acp-pane'
 import type { AcpRegistryEntry } from './acp-registry'
@@ -1157,6 +1158,7 @@ export interface InstallPlan {
   requires?: 'node' | 'python' | 'brew'
   interactive: boolean
   stays?: boolean
+  signIn?: boolean
   url?: string
 }
 
@@ -1849,6 +1851,7 @@ export interface Api {
 
   installPlan(id: string): Promise<InstallPlan>
   installTool(id: string, confirmed?: string): Promise<InstallStart>
+  installAnswer(terminalId: string, key: string, answer: InstallAnswer): Promise<boolean>
 
   opencodeProvider(
     action: OpencodeProviderAction,
@@ -1924,6 +1927,7 @@ export interface Events {
   'theme:system': { dark: boolean }
   'settings:changed': Settings
   'agent-cli:updated': { id: AgentId; name: string; ok: boolean; version: string }
+  'install:step': { id: string; terminalId: string; step: InstallScreen }
   'install:done': { id: string; terminalId: string; ok: boolean; code: number; missing?: boolean; next?: string }
   'design:download': DesignDownload
   'docker:alert': DockerAlert

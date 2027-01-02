@@ -337,6 +337,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `i18n-plural.ts`: Plural forms of the interface, with the plural rules of each language from Intl.PluralRules.
 - `i18n.ts`: Machine translation of the interface: shared, pure functions for the main process, the demo mode and the tests.
 - `image-annotate.ts`: Which attached files can be marked before they go to an agent, and the name of the marked copy.
+- `install-screen.ts`: Reads the screen of a hidden installer or sign-in and says what the app should show instead of a terminal: how far a download is, the address and the one-time code of a sign-in, and the question the program waits on.
 - `keep-awake.ts`: Pure rule for keeping the computer awake while agents work: it is kept awake only when the setting is on and at least one session is working or starting.
 - `keep-sessions.ts`: Terminals that survive a restart.
 - `labels.ts`: Labels of a project: names with a colour that the person puts on a task, a TODO item or a pipeline.
@@ -550,6 +551,7 @@ Shared React components.
 - `HtmlPreview.tsx`: A sandboxed preview of HTML an agent wrote in a chat answer.
 - `ImageAnnotate.tsx`: A canvas editor for marking an image with a pen, arrows and boxes before it is sent to an agent.
 - `Install.tsx`: This module manages agent and tool installation jobs from the renderer.
+- `InstallStep.tsx`: What the install window shows instead of a terminal: the steps of the way (what is needed first, the agent, its sign-in), a progress bar with a percentage when the installer prints one, the address and the one-time code of a sign-in with buttons to open and copy them, and the question an installer asks as buttons or a field.
 - `Labels.tsx`: The labels of the open project in the look of the kit: a badge per label (a kit tone, or a custom colour that passed the 3:1 check, filled with it and with black or white text, whichever contrasts more), a menu that puts labels on one item (opened from a button or from the context menu of a task, a TODO item or a pipeline), the manager where a label is created, renamed, recoloured and deleted, and the filter and group bar of a list.
 - `LanguageSettings.tsx`: Settings, "Language and translation": the interface language select and "Translate the Agent", where a user adds or fixes a language without a build.
 - `LayoutSettings.tsx`: Settings → Układ i skróty: the view shown at start, the sidebar (pinned at start, labels, panel width), the panels of a tab (how many, where a new one stands), the agent panel (open at start, width) and the keyboard shortcuts.
