@@ -14,6 +14,7 @@ vi.mock('../src/main/services/pty', () => ({ createTerminal: async () => ({}) })
 
 import { parseCloudSend, parseLive } from '../src/main/services/claude-sessions'
 import { TAIL_BYTES, parseClaudeName, readMessages } from '../src/main/services/session-history'
+import { withGoal } from '../src/shared/chat-goal'
 import { chatLabel, groupChats, newerMessages } from '../src/shared/agent-chats'
 import { addCloudChat, cloudUrl, markSent, parseCloudRef, readCloudChats } from '../src/shared/cloud-chats'
 import type { HistorySession } from '../src/shared/types'
@@ -71,6 +72,13 @@ describe('newerMessages', () => {
   })
   it('adds the answer when the chat has none yet', () => {
     expect(newerMessages([u('one')], [u('one'), a('1')])).toEqual([a('1')])
+  })
+  it('finds a message that was sent with a goal or is cut in the file', () => {
+    const goal = { text: 'Ship it\n\nsoon', status: 'active' as const }
+    const long = 'x'.repeat(5000)
+    const later = [a('1'), u('two'), a('2')]
+    expect(newerMessages([u('one'), a('1')], [u(withGoal('one', goal)), ...later])).toEqual(later.slice(1))
+    expect(newerMessages([u(long), a('1')], [u(`${long.slice(0, 4000)}…`), ...later])).toEqual(later.slice(1))
   })
   it('adds nothing when the last turn is the newest or is not found', () => {
     expect(newerMessages([u('two'), a('2')], [u('one'), a('1'), u('two'), a('2')])).toEqual([])

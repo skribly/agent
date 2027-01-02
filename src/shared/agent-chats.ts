@@ -7,8 +7,10 @@
  *   that Claude Code made (<repository>/.claude/worktrees/<name>) counts to the repository.
  * - newerMessages finds what was said in a session after the last message the open chat knows, for a session that went on
  *   in Claude Code meanwhile. The last message of the person is the anchor; without a match nothing is added, so no
- *   message shows twice.
+ *   message shows twice. The file holds what was sent, so a goal stands before the text and a long text ends in an added
+ *   ellipsis; wasSent looks past both.
  */
+import { hasGoalHead } from './chat-goal'
 import type { TranscriptMessage } from './history-import'
 import type { HistorySession } from './types'
 
@@ -46,9 +48,17 @@ export function groupChats(sessions: readonly HistorySession[], currentPath = ''
 const ANCHOR_MIN = 20
 
 const sameText = (a: string, b: string): boolean => {
-  const [x, y] = [a.trim(), b.trim()]
+  const [x, y] = [a, b].map((text) => text.trim().replace(/…$/, ''))
   if (x === y) return true
   return Math.min(x.length, y.length) >= ANCHOR_MIN && (x.startsWith(y) || y.startsWith(x))
+}
+
+const wasSent = (sent: string, shown: string): boolean => {
+  if (sameText(sent, shown)) return true
+  if (!hasGoalHead(sent)) return false
+  for (let at = sent.indexOf('\n\n'); at >= 0; at = sent.indexOf('\n\n', at + 1))
+    if (sameText(sent.slice(at + 2), shown)) return true
+  return false
 }
 
 export function newerMessages(
@@ -57,7 +67,7 @@ export function newerMessages(
 ): TranscriptMessage[] {
   const last = shown.findLast((m) => m.role === 'user' && !m.shell && m.text.trim())
   if (!last) return []
-  const at = transcript.findLastIndex((m) => m.role === 'user' && sameText(m.text, last.text))
+  const at = transcript.findLastIndex((m) => m.role === 'user' && wasSent(m.text, last.text))
   if (at < 0) return []
   const answered = shown.slice(shown.lastIndexOf(last) + 1).some((m) => m.role === 'agent' && m.text.trim())
   if (!answered) return transcript.slice(at + 1)

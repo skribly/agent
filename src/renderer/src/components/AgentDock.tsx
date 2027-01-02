@@ -208,7 +208,7 @@ export function AgentDock({ onClose, onResize }: { onClose: () => void; onResize
   const firstAgent = agents.find((a) => a.installed)?.id
 
   const focusPending = Boolean(focusId && mine.some((c) => c.id === focusId))
-  if (focusPending && focusId !== selected) setSelected(focusId)
+  if (focusPending && (browsing || focusId !== selected)) pick(focusId)
   useEffect(() => void load(), [load])
   useEffect(() => {
     if (focusPending && focusId === selected) clearFocus()
