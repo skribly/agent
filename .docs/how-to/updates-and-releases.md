@@ -115,12 +115,13 @@ first job. A re-run of a failed run picks up a draft it left; a published releas
 
 The workflows live in `.github/workflows/`:
 
-| Workflow           | When                                                         | What it does                                                                                                                                                               |
-| ------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`           | pull request, push to `develop`; the release gate            | `npm ci`, `npm run check` (types, lint, format, tests, build, headers, licences), gitleaks; on a pull request also the end-to-end specs on macOS, Windows and Linux (xvfb) |
-| `branch-flow.yml`  | push to `main`                                               | fails when a commit new on `main` is neither a merge nor in `develop`                                                                                                      |
-| `release.yml`      | push of a tag `v*`; by hand with a tag (`workflow_dispatch`) | the release below                                                                                                                                                          |
-| `install-test.yml` | pull request that changes `scripts/install/`; by hand        | runs the one-line installers on macOS, Linux and Windows (above)                                                                                                           |
+| Workflow           | When                                                                   | What it does                                                                                                                                                               |
+| ------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`           | pull request, push to `develop`; the release gate                      | `npm ci`, `npm run check` (types, lint, format, tests, build, headers, licences), gitleaks; on a pull request also the end-to-end specs on macOS, Windows and Linux (xvfb) |
+| `branch-flow.yml`  | push to `main`                                                         | fails when a commit new on `main` is neither a merge nor in `develop`                                                                                                      |
+| `release.yml`      | push of a tag `v*`; by hand with a tag (`workflow_dispatch`)           | the release below                                                                                                                                                          |
+| `winget-test.yml`  | pull request that changes `scripts/winget.mjs`; by hand with a version | writes, validates and installs the winget manifests of a release ([below](#submitting-to-winget))                                                                          |
+| `install-test.yml` | pull request that changes `scripts/install/`; by hand                  | runs the one-line installers on macOS, Linux and Windows (above)                                                                                                           |
 
 ```mermaid
 flowchart LR
@@ -204,7 +205,7 @@ All of them read the fixed names above, so a release needs no change to them:
 | `irm https://agent.skribly.pl/install.ps1 \| iex`        | `scripts/install/install.ps1`, published the same way                                                            | the same; runs the NSIS installer with `/S /currentuser`                                                                                  |
 | `brew install --cask skribly/tap/skribly-agent`          | [skribly/homebrew-tap](https://github.com/skribly/homebrew-tap)                                                  | its `bump.yml` checks every 6 hours (or `gh workflow run bump.yml -R skribly/homebrew-tap`), commits the new version and test-installs it |
 | `scoop install skribly/skribly-agent`                    | [skribly/scoop-bucket](https://github.com/skribly/scoop-bucket)                                                  | the same, with `gh workflow run bump.yml -R skribly/scoop-bucket`                                                                         |
-| `winget install Skribly.Agent`                           | `build/winget/`, not submitted yet ([Code signing](code-signing.md#what-the-owner-can-get-for-free))             | a new manifest per version in `microsoft/winget-pkgs`                                                                                     |
+| `winget install Skribly.Agent`                           | `scripts/winget.mjs`, not submitted yet ([Code signing](code-signing.md#every-route-and-what-it-costs))          | a new manifest per version in `microsoft/winget-pkgs`                                                                                     |
 
 `.github/workflows/install-test.yml` runs both scripts for real on macOS, Ubuntu (deb with sudo, AppImage without),
 Fedora (rpm) and Windows (PowerShell 5.1 and 7) on every pull request that changes them, and by hand with
@@ -212,27 +213,27 @@ Fedora (rpm) and Windows (PowerShell 5.1 and 7) on every pull request that chang
 
 ### Submitting to winget
 
-The manifests for 1.1.0 are in `build/winget/manifests/s/Skribly/Agent/1.1.0/` (schema 1.9.0): the x64 and arm64
-NSIS installers, each for the user (`/currentuser`) and the machine (`/allusers`), with the SHA-256 of
-`SHA256SUMS.txt`. Nothing is submitted yet; it is the owner's call, because a manifest in `microsoft/winget-pkgs` is
-public and reviewed by Microsoft's bots and moderators. To submit, from a Windows machine:
+`node scripts/winget.mjs <version> <folder>` writes the manifests of a release (schema 1.28.0): the x64 and arm64 NSIS
+installers, each for the user (`/currentuser`) and the machine (`/allusers`), with the SHA-256 of `SHA256SUMS.txt`.
+`.github/workflows/winget-test.yml` validates them and installs and uninstalls the app for the user with them on
+Windows, on a pull request that changes the script and by hand for any version
+(`gh workflow run winget-test.yml -R skribly/agent -f version=<version>`); its artifact `winget-manifests` holds the
+files. winget marks an installer of its reviewed source as trusted, but one of a local manifest as a file from the
+internet, which makes SmartScreen ask. The workflow therefore puts `github.com` into the trusted zone of its throwaway
+runner, so the installer carries the same mark as it will from the reviewed source.
 
-```powershell
-winget validate build\winget\manifests\s\Skribly\Agent\1.1.0
-winget install --manifest build\winget\manifests\s\Skribly\Agent\1.1.0   # needs: winget settings --enable LocalManifestFiles
-wingetcreate submit build\winget\manifests\s\Skribly\Agent\1.1.0        # opens the pull request with a GitHub token
-```
+Nothing is submitted yet. It is the owner's call: the pull request in `microsoft/winget-pkgs` is public, goes out under
+the owner's GitHub account and asks once for Microsoft's contributor licence agreement. To submit, copy the `manifests`
+folder of the artifact into a fork of `microsoft/winget-pkgs` and open a pull request with that one version:
 
-The pull request text, to send once the first two commands pass (neither has been run yet):
-
-> **New package: Skribly.Agent version 1.1.0**
+> **New package: Skribly.Agent version &lt;version&gt;**
 >
 > Skribly Agent is an open-source (MIT) desktop IDE that runs coding agents such as Claude Code, Codex and Gemini CLI
 > side by side. Source: https://github.com/skribly/agent. The installers are electron-builder NSIS installers built
 > by the repository's public release workflow; they are not code-signed. `winget validate` passes and the package
-> installs and uninstalls with `winget install --manifest` for the user and the machine scope.
+> installs and uninstalls with `winget install --manifest` for the user scope.
 
-Later versions: `wingetcreate update Skribly.Agent --version <version> --urls <x64 url> <arm64 url> --submit`.
+Each later version is one more such pull request.
 
 ## Why the configuration looks the way it does
 

@@ -1,8 +1,8 @@
 /*
  * End-to-end check, on macOS and Linux, that one click installs an agent and opens its sign-in. Nothing is downloaded:
  * a stand-in `curl` first in PATH prints an installer that writes a small program to ~/.local/bin of a temporary home
- * folder. Grok Build signs in with a command that ends by itself; Antigravity CLI keeps its own screen open until Done
- * is clicked; stopping an install ends it and leaves the agent missing.
+ * folder. Grok Build and Antigravity CLI sign in with a command that ends by itself; Gemini CLI, which comes from a
+ * stand-in `npm`, keeps its own screen open until Done is clicked; stopping an install ends it and leaves the agent missing.
  * Run: npm run build, then npm run test:e2e -- one-click-agent
  */
 
@@ -29,6 +29,17 @@ const GROK = `#!/bin/bash
 `
 const AGY = `#!/bin/bash
 [ "$1" = --version ] && echo 2.0.0 && exit 0
+[ "$*" = "login --status" ] && { [ -f "$HOME/agy-signed-in" ]; exit; }
+[ "$*" = login ] && touch "$HOME/agy-signed-in"
+`
+const NPM = `#!/bin/bash
+[ "$1" = --version ] && echo 11.0.0 && exit 0
+[ "$1" = install ] || [ "$1" = i ] || exit 0
+mkdir -p "$HOME/.local/bin"
+cp "$HOME/fake/gemini.txt" "$HOME/.local/bin/gemini"
+`
+const GEMINI = `#!/bin/bash
+[ "$1" = --version ] && echo 3.0.0 && exit 0
 echo waiting-for-google
 sleep 600
 `
@@ -42,6 +53,9 @@ test('one click installs an agent and opens its sign-in', async () => {
   fs.writeFileSync(path.join(fake, 'curl'), CURL, { mode: 0o755 })
   fs.writeFileSync(path.join(fake, 'grok.txt'), GROK, { mode: 0o755 })
   fs.writeFileSync(path.join(fake, 'agy.txt'), AGY, { mode: 0o755 })
+  fs.writeFileSync(path.join(fake, 'node'), '#!/bin/bash\necho v26.0.0\n', { mode: 0o755 })
+  fs.writeFileSync(path.join(fake, 'npm'), NPM, { mode: 0o755 })
+  fs.writeFileSync(path.join(fake, 'gemini.txt'), GEMINI, { mode: 0o755 })
   fs.writeFileSync(path.join(home, '.bash_profile'), `export PATH="${home}/.local/bin:${start}"\n`)
   const { page, close } = await launchApp(undefined, { HOME: home, SHELL: '/bin/bash', PATH: start, GROK_HOME: '' })
   const chip = (name: string) => page.getByRole('button', { name, exact: true })
@@ -59,11 +73,18 @@ test('one click installs an agent and opens its sign-in', async () => {
     await expect(chip('Grok Build')).toBeHidden()
 
     await chip('Antigravity CLI').click()
-    await expect(dialog).toContainText('then click “Done”', { timeout: 20_000 })
-    expect(program('agy')).toBe(true)
-    await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect.poll(() => fs.existsSync(path.join(home, 'agy-signed-in')), { timeout: 20_000 }).toBe(true)
+    await expect(dialog).toContainText('Done.')
+    await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
     await expect(dialog).toBeHidden()
     await expect(chip('Antigravity CLI')).toBeHidden()
+
+    await chip('Gemini CLI').click()
+    await expect(dialog).toContainText('then click “Done”', { timeout: 20_000 })
+    expect(program('gemini')).toBe(true)
+    await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(dialog).toBeHidden()
+    await expect(chip('Gemini CLI')).toBeHidden()
 
     await chip('Cursor Agent').click()
     await dialog.getByRole('button', { name: 'Stop and close', exact: true }).click()

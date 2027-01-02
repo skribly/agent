@@ -18,7 +18,7 @@
  * ancestor, so a forced click on the input lands on whatever element sits at that point, often another switch.
  */
 
-import { _electron as electron, type ElectronApplication, type Locator, type Page } from '@playwright/test'
+import { _electron as electron, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -147,6 +147,13 @@ export async function launchApp(
       fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
     }
   }
+}
+
+export async function composerMenu(page: Page, box: Locator = page.locator('.dock .composer-box')): Promise<Locator> {
+  const menu = page.getByRole('menu', { name: 'More actions' })
+  if (!(await menu.isVisible())) await box.getByRole('button', { name: 'More actions' }).click()
+  await expect(menu).toBeVisible()
+  return menu
 }
 
 export async function settle(page: Page, ms = 700): Promise<void> {

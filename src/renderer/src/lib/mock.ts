@@ -167,7 +167,7 @@ import { createResourcesMockApi } from './mock-resources'
 import { createWorkMockApi } from './mock-work'
 import { createPlanMockApi } from './mock-plan'
 import { createGuardMockApi } from './mock-guard'
-import { createDraftsMockApi } from './mock-drafts'
+import { createDraftsMockApi, liftMockQueueItem } from './mock-drafts'
 import { createRecentMockApi } from './mock-recent'
 import { createPoolMockApi } from './mock-pool'
 import { createTokensMockApi } from './mock-tokens'
@@ -7689,6 +7689,23 @@ export const mockApi: Api = {
     demoChats.delete(chatId)
     markDemoDay(chatId, undefined)
   },
+  async secondReview() {
+    await tick()
+    return {
+      files: 3,
+      cut: false,
+      base: 'main',
+      remarks: [
+        {
+          title: 'The list is empty after midnight',
+          file: 'src/stops.ts',
+          line: 42,
+          fails: 'With a departure at 00:05 the filter compares it with the day before, so no row is shown.'
+        }
+      ]
+    }
+  },
+  async secondReviewStop() {},
   async chatNextPrompt() {
     await tick()
     return 'Demo: add a test for this change and run it.'
@@ -8089,6 +8106,11 @@ export const mockApi: Api = {
       repo?.status.files || [],
       (repo?.status.files || []).map((f, i) => `${12 - i}\t${i}\t${f.path}`).join('\n')
     )
+  },
+  async folderChanges(cwd) {
+    await tick()
+    const repo = repoOf((projects.find((p) => p.path === cwd) ?? projects[0]).id)
+    return paneChanges(repo.status.branch, repo.status.files, '')
   },
   async termDiff(id, changed) {
     const { projectId } = getSim(id).info
@@ -8830,6 +8852,25 @@ export const mockApi: Api = {
     demoSchedules = demoSchedules.filter((item) => item.id !== id)
     return demoSchedules
   },
+  async limitBrakeLift(target) {
+    await tick()
+    if (target.kind === 'schedule') {
+      const schedule = demoSchedules.find((s) => s.id === target.id)
+      if (!schedule?.hold) return false
+      delete schedule.hold
+      emitLocal('schedule:list', clone(demoSchedules))
+      return true
+    }
+    if (target.kind === 'pipeline') {
+      const run = liveRuns.get(target.id)
+      if (!run?.hold) return false
+      delete run.hold
+      for (const s of run.steps) if (s.hold) delete s.hold
+      publishRun(run)
+      return true
+    }
+    return liftMockQueueItem(target.id)
+  },
 
   async pluginsCatalog(_projectId, force) {
     await tick(force ? 700 : 150, force ? 1200 : 300)
@@ -9163,6 +9204,23 @@ export const mockApi: Api = {
     const session = historyDemo().sessions.find((x) => x.agent === agent && x.id === id)
     if (!session) throw new Error('Tej sesji nie ma już na liście. Odśwież listę.')
     return historyMessagesDemo(session)
+  },
+
+  async claudeLive() {
+    await tick(60, 140)
+    const open = historyDemo().sessions.find((s) => s.agent === 'claude')
+    return open ? { [open.id]: 'idle' as const } : {}
+  },
+
+  async cloudSend() {
+    await tick(200, 400)
+    return { ok: true }
+  },
+
+  async chatPicker(agent, projectId) {
+    const project = projects.find((p) => p.id === projectId)
+    if (!project) throw new Error('Wybierz najpierw projekt.')
+    return mockApi.termCreate({ kind: agent, cwd: project.path, projectId })
   },
 
   async usageBoardExport(csv) {
@@ -10193,7 +10251,7 @@ function mockInstallPlan(id: string): InstallPlan {
     'login:cursor': 'cursor-agent login',
     'login:gemini': 'gemini',
     'login:grok': 'grok login',
-    'login:antigravity': 'agy',
+    'login:antigravity': 'agy login',
     'login:gh': 'gh auth login --web',
     'login:glab': 'glab auth login'
   }
@@ -10203,7 +10261,7 @@ function mockInstallPlan(id: string): InstallPlan {
       name: `Logowanie: ${AGENTS.find((a) => a.id === id.slice(6))?.name ?? id.slice(6)}`,
       command: login[id],
       interactive: true,
-      ...(id === 'login:gemini' || id === 'login:antigravity' ? { stays: true } : {})
+      ...(id === 'login:gemini' ? { stays: true } : {})
     }
   const agent = AGENTS.find((a) => a.id === id)
   if (agent)

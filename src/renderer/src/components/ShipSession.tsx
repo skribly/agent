@@ -1,11 +1,10 @@
 /*
  * Finishes a session in one confirmed step: commit what changed, push the branch and open a pull or merge request.
- * It is used by the session composer toolbar next to the pull request watch button.
+ * The chat composer opens it from its menu; the hook gives the action and the dialog.
  *
  * The dialog first reads the git status, the forge login and a proposed commit message, lists the steps that will
  * run and anything that stops them, and runs nothing until the person confirms. Base branches are refused.
  */
-import { Rocket } from 'lucide-react'
 import { useState } from 'react'
 import type { ForgePrInfo, GitStatus } from '@shared/types'
 import { shipBlockers, shipSteps, type ShipStep } from '@shared/ship-flow'
@@ -14,8 +13,7 @@ import { api } from '../lib/api'
 import { attempt, useApp } from '../store/app'
 import { tr } from '../i18n'
 import { Modal, Spinner } from './ui'
-import { Button, IconButton } from '@skribly/ui/actions'
-import { Tooltip } from '@skribly/ui/overlays'
+import { Button } from '@skribly/ui/actions'
 
 interface Plan {
   status: GitStatus
@@ -29,7 +27,7 @@ const LABEL: Record<ShipStep, string> = {
   pr: 'Pull request albo merge request'
 }
 
-export function ShipSession({ projectId: own, disabled }: { projectId?: string; disabled?: boolean }) {
+export function useShipSession(own?: string): { ready: boolean; open: () => void; dialog: React.JSX.Element | null } {
   const appProjectId = useApp((s) => s.projectId)
   const projectId = own || appProjectId
   const project = useApp((s) => s.projects.find((p) => p.id === projectId))
@@ -39,7 +37,7 @@ export function ShipSession({ projectId: own, disabled }: { projectId?: string; 
   const [loading, setLoading] = useState(false)
 
   const open = () =>
-    attempt(async () => {
+    void attempt(async () => {
       if (!projectId) throw new Error('Wybierz projekt.')
       setLoading(true)
       try {
@@ -91,70 +89,55 @@ export function ShipSession({ projectId: own, disabled }: { projectId?: string; 
   const blockers = plan ? shipBlockers({ status: plan.status, base: plan.base, forge: plan.info }) : []
   const noun = plan?.info.forge === 'gitlab' ? 'merge request' : 'pull request'
 
-  return (
-    <>
-      <Tooltip content="Commit, push i pull request w jednym kroku — po potwierdzeniu">
-        <IconButton
-          label="Wyślij do recenzji"
-          tooltip={false}
-          size="sm"
-          isDisabled={disabled || !projectId || loading}
-          onPress={() => void open()}
-        >
-          {loading ? <Spinner /> : <Rocket size={13} />}
-        </IconButton>
-      </Tooltip>
-      {plan && (
-        <Modal
-          title="Wyślij do recenzji"
-          onClose={close}
-          footer={
-            <>
-              <Button variant="outline" isDisabled={Boolean(running)} onPress={close}>
-                Anuluj
-              </Button>
-              <Button
-                variant="primary"
-                isDisabled={
-                  Boolean(blockers.length) || Boolean(running) || (steps.includes('commit') && !message.trim())
-                }
-                onPress={() => void run(plan, steps)}
-              >
-                {running ? <Spinner /> : 'Zatwierdź i wyślij'}
-              </Button>
-            </>
-          }
-        >
-          <div className="small col">
-            <div>
-              {tr('Gałąź')}: <code>{plan.status.branch || '—'}</code>
-              {plan.base ? ` → ${plan.base}` : ''} · {noun}
-            </div>
-            <ol className="ship-steps">
-              {steps.map((s) => (
-                <li key={s} className={running === s ? 'active' : undefined}>
-                  {tr(LABEL[s])}
-                  {s === 'commit' ? ` (${plan.status.files.length})` : ''}
-                </li>
-              ))}
-            </ol>
-            {steps.includes('commit') && (
-              <textarea
-                className="sk-textarea"
-                aria-label={tr('Wiadomość commita')}
-                placeholder={tr('Wiadomość commita')}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-              />
-            )}
-            {blockers.map((b) => (
-              <div key={b} className="ship-blocker">
-                {tr(b)}
-              </div>
-            ))}
+  const dialog = plan ? (
+    <Modal
+      title="Wyślij do recenzji"
+      onClose={close}
+      footer={
+        <>
+          <Button variant="outline" isDisabled={Boolean(running)} onPress={close}>
+            Anuluj
+          </Button>
+          <Button
+            variant="primary"
+            isDisabled={Boolean(blockers.length) || Boolean(running) || (steps.includes('commit') && !message.trim())}
+            onPress={() => void run(plan, steps)}
+          >
+            {running ? <Spinner /> : 'Zatwierdź i wyślij'}
+          </Button>
+        </>
+      }
+    >
+      <div className="small col">
+        <div>
+          {tr('Gałąź')}: <code>{plan.status.branch || '—'}</code>
+          {plan.base ? ` → ${plan.base}` : ''} · {noun}
+        </div>
+        <ol className="ship-steps">
+          {steps.map((s) => (
+            <li key={s} className={running === s ? 'active' : undefined}>
+              {tr(LABEL[s])}
+              {s === 'commit' ? ` (${plan.status.files.length})` : ''}
+            </li>
+          ))}
+        </ol>
+        {steps.includes('commit') && (
+          <textarea
+            className="sk-textarea"
+            aria-label={tr('Wiadomość commita')}
+            placeholder={tr('Wiadomość commita')}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+        )}
+        {blockers.map((b) => (
+          <div key={b} className="ship-blocker">
+            {tr(b)}
           </div>
-        </Modal>
-      )}
-    </>
-  )
+        ))}
+      </div>
+    </Modal>
+  ) : null
+
+  return { ready: Boolean(projectId) && !loading, open, dialog }
 }

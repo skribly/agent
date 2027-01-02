@@ -17,7 +17,7 @@ import { expect, test, type Page } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { clickSwitch, launchApp, openView, setTheme, settle, type Launched } from './helpers'
+import { composerMenu, clickSwitch, launchApp, openView, setTheme, settle, type Launched } from './helpers'
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 let launched: Launched
@@ -151,7 +151,7 @@ test('a saved prompt is offered again while typing', async () => {
   await openDock(page)
   await emptyAndFocus(page)
   await page.keyboard.type('Explain the payment module and its tests')
-  await page.getByRole('button', { name: 'Save this prompt' }).click()
+  await (await composerMenu(page)).getByRole('menuitem', { name: 'Save this prompt' }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Payment module')
   await dialog.getByRole('button', { name: 'Save prompt' }).click()

@@ -178,3 +178,11 @@ Ideas from the commits of Herdr (herdrdev/herdr, herdrdev/herdr-core and herdrde
 - [x] **Merge #762 before the release of 1.4.0.** The release notes tell people with Scoop to run `scoop update skribly-agent`, because 1.3.0 still installs a second copy. Done: #762, 2027-01-01.
 - [ ] **Should "Stop every agent" stop pipelines too?** Today it leaves them running and says so. Who: person.
 - [ ] **Should each step of a pipeline get its own worktree?** And who merges the work back. Not built until decided. Who: person.
+
+### After 1.5.0 (2027-01-01)
+
+- [ ] **Test a page with one command.** A file of steps in the repository (open, click, type, expect) that the Browser view and `skribly` run and report on, so an agent can prove a change on a page by itself.
+- [ ] **A pull request that fixes itself.** When the checks of a watched pull request fail or a review asks for a change, the chat that opened it gets the details and pushes a fix. Off by default, at most twice per pull request, and never a merge.
+- [ ] **Agents that survive a restart on Windows.** Sessions go on after a restart of the app only on macOS and Linux today; find a way without a module that needs a rebuild.
+- [ ] **Two end-to-end tests that fail on some Windows runs.** `extend-review` (a plugin moved to the trash stays in the list) and `session-archive` (an archived terminal stays in the list). Find out on a real Windows computer whether people meet this too.
+- [ ] **Two end-to-end tests that always fail on Windows.** `session-folder` (the line "resuming the … session") and `session-mcp` (a folder with its own entry for the server).

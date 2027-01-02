@@ -9,7 +9,8 @@
  *   whether amounts under the smallest step show as "< 0.01". A preview formats sample amounts.
  * - Subscriptions: per agent, "I pay a subscription" with the plan and its monthly price, so its cost reads as the
  *   API equivalent beside the plan; Copilot's premium request price (0 means included in the plan).
- * - Subscription limits: the title bar switch and the Claude Code limits recorder (components/PlanLimits.tsx).
+ * - Subscription limits: the title bar switch, the Claude Code limits recorder (components/PlanLimits.tsx) and the
+ *   automatic limit brake for Claude.
  * - Budgets: daily and monthly limits in total and per agent, and the two notifications (80% and 100%). Nothing is
  *   ever blocked.
  * - Prices: the table in force with the user's prices marked, a filter, an editor for any model, a new model, and
@@ -71,8 +72,18 @@ const fetchRates = (force: boolean) =>
     return undefined
   })
 
-const Option = ({ title, text, children }: { title: string; text?: ReactNode; children: ReactNode }) => (
-  <div className="setting">
+const Option = ({
+  id,
+  title,
+  text,
+  children
+}: {
+  id?: string
+  title: string
+  text?: ReactNode
+  children: ReactNode
+}) => (
+  <div className="setting" id={id}>
     <div className="text">
       <strong>{title}</strong>
       {text && <span>{text}</span>}
@@ -667,6 +678,19 @@ export function CostSettings({ settings }: { settings: Settings }) {
           <span className="grow">Limity abonamentu</span>
         </div>
         <LimitsSettings />
+        <div style={{ marginTop: 10, borderTop: '1px solid var(--border)' }}>
+          <Option
+            id="setting-cost.brake"
+            title="Wstrzymuj automatyczną pracę przy niskim limicie Claude"
+            text="Automatyczne starty Claude czekają od 80% limitu 5-godzinnego albo 90% tygodniowego, a praca uruchamiana ręcznie nigdy nie czeka."
+          >
+            <Switch
+              on={cost.brake}
+              onChange={(brake) => save({ brake })}
+              label="Wstrzymuj automatyczną pracę przy niskim limicie Claude"
+            />
+          </Option>
+        </div>
       </div>
 
       <div className="card" style={{ padding: '4px 16px', marginBottom: 14 }}>

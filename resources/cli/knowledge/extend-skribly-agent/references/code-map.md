@@ -45,6 +45,7 @@ One module per feature of the main process.
 - `agent-tools.ts`: Implements tools and command handling for running and tracking coding agent sessions.
 - `agent-work.ts`: Reads what the agents did for the Agent work view: every session of one local day, and one whole session.
 - `agents.ts`: Manages configured coding agents and their project-specific specifications.
+- `antigravity-stream.ts`: Reads one line of `agy -p … --output-format stream-json` as chat events.
 - `app-schedule.ts`: Schedules that start an agent, a pipeline or a task stage at a set time, or when a new issue or pull request appears.
 - `approvals.ts`: The link between the places that answer an approval (the pane's buttons through IPC and the buttons of a system notification) and the sessions that own the screens.
 - `attach-folder.ts`: Turns a mixed list of files and folders into the files that can be attached to a message.
@@ -58,6 +59,7 @@ One module per feature of the main process.
 - `chat-shell.ts`: Runs a shell command typed in the chat composer in a terminal of the chat's folder and returns its output.
 - `chat-stash.ts`: Stores half-written chat drafts (text and attachment paths) in the app data folder.
 - `chat.ts`: Maintains chat messages and command state for agent sessions.
+- `claude-sessions.ts`: What the claude command itself offers other programs about its sessions, used by the agent panel.
 - `cli-auto-update.ts`: Updates the CLIs of installed agents by itself when Settings → Agents → "Aktualizuj CLI agentów automatycznie" (autoUpdateAgents, off by default) is on.
 - `cli-shim.ts`: Creates compatibility command line shims for installed Skribly command names.
 - `cli-update.ts`: Asks the public npm registry whether an installed agent's CLI has a newer version, then hands the UI the agent's own update command.
@@ -99,6 +101,7 @@ One module per feature of the main process.
 - `keep-awake.ts`: Keeps the computer from sleeping while agents work, when the setting keepAwake is on (src/shared/keep-awake.ts).
 - `ledger-export.ts`: Exports the 90-day outbound network ledger to a user-chosen JSON or CSV file through the native save dialog.
 - `ledger.ts`: Persistent 90-day outbound network ledger for Skribly Agent (W3-A-T21).
+- `limit-brake.ts`: Shared main-process reader for the automatic limit brake.
 - `limit-resume.ts`: Continues a session after its usage limit resets, when the person asked for it on the limit badge of that session.
 - `local-skills.ts`: The skills found on this computer, for the colon list of the chat composer (shared/skill-colon-expand.ts): the skill folders of the agents in the folder of the chat first, then the ones in the home folder.
 - `mac-updater.ts`: Checks for and applies application updates on macOS.
@@ -141,6 +144,7 @@ One module per feature of the main process.
 - `review-range.ts`: The changes between two points a person chose on the review page (shared/compare-range.ts): the folder now, a commit or the start of an agent's turn.
 - `script-worker.ts`: Runs one script in a worker thread of the running app and collects its output.
 - `search.ts`: This service searches project files with ripgrep or a Node based fallback.
+- `second-review.ts`: Runs the review of a chat's changes by a second agent: collects what changed in the chat's folder since the base branch, or since the last commit when there is none or nothing differs from it, asks the chosen agent without the right to edit, and returns its remarks.
 - `secrets-warning.ts`: The one warning shown on Linux when safeStorage has no password store and falls back to basic_text: tokens are then only obfuscated (or kept until the app closes), and the dialog says how to install a keyring.
 - `selftest.ts`: The hidden start flag `--self-test-secrets`: the release workflow runs it on each packaged app (scripts/release-smoke.mjs) to prove that the system password store works through the asynchronous safeStorage API.
 - `session-archive.ts`: The archive of terminal sessions, kept in session-archive.json in the app data folder.
@@ -260,6 +264,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `acp-pane.ts`: Shared shapes of an ACP session shown in a pane: the start request from the registry list, one line of the pane's transcript (the person's prompt, the agent's message, a tool call, the plan or a note), and the transcript answer.
 - `acp-registry.ts`: Shared shape of one agent of the ACP Registry as the ACP Registry page in Settings lists it: the name, version and description, the repository link, the registry's install instructions as read-only text, and the package install command that runs only after the person confirms it (none for a binary distribution).
 - `additions.ts`: Shared model of the Extensions tab ("Rozszerzenia"): the kinds of additions a developer can bring to an agent or to a technology, their scopes, the checks every addition passes before it is stored, and the one-file bundle used by export and import.
+- `agent-chats.ts`: Rules of the list of agents' own chats in the agent panel (AgentChats.tsx): which project a chat belongs to, what it is called, and which messages of its file the open chat does not show yet.
 - `agent-fork.ts`: The fork path of "Extend the Agent" (.docs/adr/0005-extension-runtime-and-review.md, "Fork path"): the shapes and pure rules shared by the main process, the view and the demo.
 - `agent-guard.ts`: The agent guard: which dangerous commands always ask, which groups of commands an agent may run without asking, and the rule entries these become for each agent (Claude Code, Codex, OpenCode).
 - `agent-handoff.ts`: Builds structured multi-agent handoff packets and completion reports so a coordinator can delegate bounded file scopes, done criteria, and budgets to worker agents without losing context.
@@ -301,6 +306,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `cli-update.ts`: How the app tells that a newer version of an agent's CLI exists, and which command updates it.
 - `clip.ts`: Cuts a text to a number of UTF-16 units without leaving half of a surrogate pair at its end: `slice` can cut an emoji in two, and the lone half is not a valid character (a model API refuses it, a file shows a replacement mark).
 - `closed-tabs.ts`: Pure helper for reopening a closed editor tab of the Code view: the list of closed tabs, newest last, at most MAX_CLOSED_TABS.
+- `cloud-chats.ts`: The chats of Claude Code on the web that the person added to the agent panel: how a link or an id is read, the address of a chat, and the saved list.
 - `command-shape.ts`: The shape of a command and of an agent's question: the only form in which they leave the computer in the work record.
 - `commit-files.ts`: The files one commit changed, for the git history: the shape the interface shows and the parser of `git diff-tree --name-status -z`, where a rename or a copy carries two paths.
 - `compact.ts`: When to offer compacting an agent session: the threshold of Settings → Agents in tokens of context and the check the session bar runs.
@@ -336,6 +342,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `labels.ts`: Labels of a project: names with a colour that the person puts on a task, a TODO item or a pipeline.
 - `languages.ts`: The catalogue of interface languages: code (BCP 47, as the machine translator and Intl take it), native name and Polish name.
 - `large-attachment.ts`: Decides what happens to a file that is too large to attach to a chat message: when it has a local path, the path goes into the draft instead of the file being refused, however the file was added (picked, dropped or pasted).
+- `limit-brake.ts`: Pure rule for the automatic limit brake: decides when background work for Claude must wait because Claude's subscription limit is running low, and names the holding window so the interface can explain why.
 - `linear-text.ts`: Cuts markup out of text that does not come from us (tracker pages, attachments, Word files) in one pass.
 - `markdown-preview.ts`: Which files of the Code view open as a rendered Markdown preview: a .md or .markdown file opened from the file tree (a new tab, with no line to jump to).
 - `markdown-table.ts`: The Markdown tables of an agent's answer and the ways to copy one: the GFM pipe tables (a header row, a separator row of one or more dashes with optional colons, then the body rows) found outside code fences, as tab-separated text for a spreadsheet and as a plain HTML table for documents and mail.
@@ -343,6 +350,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `merge-request.ts`: The address of the "new merge request" page of a forge, for GitHub and GitLab alike.
 - `missing-folder.ts`: Decides whether a pane starts without its working folder: a local folder that was given but no longer exists, so the pane falls back to the home folder.
 - `model-change.ts`: The small row in the chat where the model or the reasoning effort was switched: it names what changed, from which value to which.
+- `model-name.ts`: The readable name of a model id that an agent reports: claude-opus-5-6 is Opus 5.6, gpt-5.1-codex is GPT-5.1 Codex.
 - `next-prompt.ts`: Suggests the next message of a chat session, on request: the last turns go to a one-shot, read-only agent that answers with a single message the person might send next.
 - `next-waiting.ts`: Picks the next session that waits for the person, for "send and go to the next session that waits".
 - `opencode-provider.ts`: An OpenAI-compatible provider for OpenCode: the checks of what the person types and the provider entry that goes into OpenCode's own configuration.
@@ -399,6 +407,7 @@ Types and pure helpers compiled into both processes; no Node or Electron import.
 - `run-links.ts`: Pure helpers for linking a pipeline run to a subject (a task, a pull request or a session) and to tags, so the run can be found from them.
 - `schedule-examples.ts`: Examples for scheduled tasks, offered while the list of schedules is empty.
 - `scratch-chat.ts`: Scratch chats: a thread that is not tied to a project, run in an empty folder under the app data folder, that can be attached to a project later.
+- `second-review.ts`: The review of a chat's changes by a second agent, without the screen: the question with the diff, reading the answer and the message that sends the remarks back to the author.
 - `secret-text.ts`: Finds API keys and tokens in a text by the shape their services give them, and masks a value for display.
 - `session-archive.ts`: Pure rules for archived sessions and for taking back a session action, shared by the main process, the renderer and tests.
 - `session-folder.ts`: Pure rules for the working folder of a session: moving a chat to another folder or project, and repairing a session whose folder is gone.
@@ -490,6 +499,7 @@ Shared React components.
 - `ActivityCard.tsx`: This component displays repository activity as recent charts and contribution heatmaps.
 - `AdditionsPanel.tsx`: Tab "Rozszerzenia" of the Plugins and MCP view: the developer's own prompts, rules, skills, MCP servers and shell commands, per agent or per technology.
 - `AgentChat.tsx`: This component renders agent chat messages and the message composer.
+- `AgentChats.tsx`: The list of the agents' own chats in the agent panel: the projects and chats that Claude Code, Codex and Copilot CLI keep on this computer, and the chats of Claude Code on the web that the person added (CloudChats.tsx).
 - `AgentDock.tsx`: This component provides the docked agent conversation panel.
 - `AgentGuardSettings.tsx`: This component renders the agent guard section in Settings: the main switch (off by default), per agent the groups of commands it may run without asking, the read-only list of commands that always ask, a preview of the exact files and entries that will change, and the removal of everything Skribly added.
 - `AgentHandoff.tsx`: The dialog that hands a plan item or a document to an agent as a task, the same way the Code view sends code: the prompt is shown first and the person edits it, then it goes to a running session of the project (typed into its terminal) or starts a new session of an installed agent in the Agents layout.
@@ -510,9 +520,11 @@ Shared React components.
 - `ChatExport.tsx`: The button that saves a chat as a Markdown file, in the header of a chat and beside a chat read in the archive.
 - `ChatFind.tsx`: The find bar of an open chat.
 - `ChatProjectMenu.tsx`: The menu in the header of a chat that moves it to another project of the app.
-- `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the key button adds a secret by hand or attaches a stored one.
+- `ChatSecrets.tsx`: Secrets of the chat composer: a key found in a text that enters it (store/composer-door.ts) becomes a chip and leaves its reference in the text, and the composer's menu adds a secret by hand or attaches a stored one.
 - `CloneRepo.tsx`: This component provides a dialog for cloning a repository from a link.
+- `CloudChats.tsx`: The remote part of the agent panel's chat list: chats of Claude Code on the web.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
+- `ComposerMenu.tsx`: The one menu of the chat composer for everything that is not needed for every message: each action has its name, the groups say what it works on, and a switch decides if a message steers a running turn.
 - `Confirm.tsx`: A question before something is removed: a title, one sentence and a button that stays busy until the action ends.
 - `ControlSettings.tsx`: Settings → Sesje i sterowanie: session restore, tmux keep-alive, auto-settle, reminders, worktree directory, agent hooks, SSH machines, remote view, local control API, the skribly CLI, the skribly skill and MCP snippets, grouped into tabs with lifted form drafts so switching tabs preserves half-filled inputs.
 - `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.
@@ -529,6 +541,7 @@ Shared React components.
 - `Formula.tsx`: One LaTeX formula, drawn by KaTeX (lib/math.ts), and the text of an agent's answer with its formulas drawn.
 - `GeneralSettings.tsx`: Settings → Edytor i powiadomienia: editor, language, tray, search engine, links to appearance and the tour, notifications and mutes, and date, time and number formats, grouped into tabs.
 - `GitGraph.tsx`: This component lays out Git commits into lanes and renders their history graph.
+- `GoalBar.tsx`: The goal of a chat above the message field: its text on one line and a menu to pause, resume, finish, change or clear it.
 - `GuestShare.tsx`: Sharing one chat thread with a guest on the local network, from the chat composer toolbar.
 - `HandOverNotice.tsx`: The dialog of store/hand-over.ts: a text on its way to an agent holds a key.
 - `HarnessStatusBar.tsx`: The work of the agents in the status bar: how many work and wait now, what today costs, and a panel with the day.
@@ -541,6 +554,7 @@ Shared React components.
 - `LanguageSettings.tsx`: Settings, "Language and translation": the interface language select and "Translate the Agent", where a user adds or fixes a language without a build.
 - `LayoutSettings.tsx`: Settings → Układ i skróty: the view shown at start, the sidebar (pinned at start, labels, panel width), the panels of a tab (how many, where a new one stands), the agent panel (open at start, width) and the keyboard shortcuts.
 - `LeftSessions.tsx`: The reminder about agent sessions that were left without a snooze: a part of the attention inbox and one message.
+- `LimitHoldBar.tsx`: Compact status line and override button shown wherever an automatic Claude job waits for the subscription limit brake (the start queue, schedules and pipeline runs).
 - `Logo.tsx`: The Skribly Agent mark, drawn by the Logo of @skribly/ui (kind `agent`), the same mark as ui.skribly.pl.
 - `McpHealth.tsx`: The two dialogs behind the buttons of an MCP server row: the health check and the copy of one entry to another agent.
 - `MermaidBlock.tsx`: One Mermaid diagram of a document or a Markdown preview: the drawing as an image, with its source one click below for a screen reader and for copying.
@@ -566,6 +580,7 @@ Shared React components.
 - `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.
 - `RemoteViewSettings.tsx`: The Settings card of the remote view in the "Sesje i sterowanie" section.
 - `RemoveProject.tsx`: Taking a project off the list, from every place that lists projects: the project picker, the dashboard, the Agents sidebar and Settings.
+- `SecondReviewDialog.tsx`: The review of a chat's changes by a second agent: the person picks the reviewer (another agent than the author is offered first and the choice is remembered), sees at most five remarks with the way each one fails, can leave some out, and one button sends the rest back to the author as a message.
 - `SessionArchive.tsx`: The archive of agent sessions, shown in the Agents view in place of the panes, and the button that opens it.
 - `SessionGroups.tsx`: Named groups of agent sessions in the sidebar of the Agents view, above the projects.
 - `SessionHistory.tsx`: The session history: one list of the past sessions of the agents whose own files the app reads, for the open project or for all projects, with search by text and a filter by agent.
@@ -578,7 +593,7 @@ Shared React components.
 - `SessionWarnings.tsx`: The warnings about an agent session: another session changes the same files at the same time, or the agent keeps running a command that keeps failing.
 - `SessionWindow.tsx`: One agent session in a window of its own: its terminal or ACP conversation, the approval bar and the toolbar, with the files its folder changed beside it.
 - `SettingsTabs.tsx`: Shared tab strip for long Settings sections: wraps @skribly/ui's Tabs and TabPanel, remembers each section's last selected tab in localStorage, responds to external section/tab events and mounts only the active panel's content.
-- `SeveralModels.tsx`: The model choice of the New session dialog: the models of the chosen agent as checkboxes, a field for a model the list does not have, and the chosen ones with the git branch each will get.
+- `SeveralModels.tsx`: The models of the agents that get one message together, in the New session dialog.
 - `ShipSession.tsx`: Finishes a session in one confirmed step: commit what changed, push the branch and open a pull or merge request.
 - `SideResizer.tsx`: The handle that changes the width of the list on the left of a view: Agents, Tasks, Documents and Code.
 - `SideResult.tsx`: The way back from a side chat (src/shared/side-chat.ts): a button on a finished answer puts it as a quote into the message field of the main chat and shows that chat, in the agent panel or in its pane, with the caret after the quote.
@@ -645,6 +660,7 @@ Components of the Code and changes view.
 
 Zustand stores of the renderer.
 
+- `agent-chats.ts`: Opens a session from an agent's own files as a chat of the agent panel, for the panel's list (AgentChats.tsx) and the session history window (SessionHistory.tsx).
 - `app.ts`: This module stores application-wide state such as projects, settings, agents, themes, and updates.
 - `archive.ts`: Archiving and restoring agent sessions, and the Undo of a session action, for every place in the interface that offers them.
 - `chats.ts`: This module stores chat sessions, messages, and their active conversation state.
@@ -674,6 +690,7 @@ Renderer helpers, the IPC proxy and the demo API.
 - `format.ts`: Formats relative dates, token counts, plurals, and short dates for the active language.
 - `help-centre.ts`: The address of the Skribly Agent topic in the help centre, help.skribly.pl.
 - `legacy-storage.ts`: Interface settings in localStorage that were saved before the product was renamed (keys that start with "skryba.").
+- `limit-brake-text.ts`: Formats the one-line explanation for an automatic job held by Claude's subscription limit brake.
 - `mark-seen.ts`: Marks a finished or unseen session as looked at while its pane is on screen and the window has the focus, unless the person marked it as unseen and has not opened it anew (unread.ts).
 - `markdown.ts`: Converts Markdown text into sanitized HTML with common Markdown extensions and LaTeX formulas (math.ts).
 - `mask.ts`: Hides secrets, account details and pairing codes in the window while the person shares or records the screen (setting maskPrivate).
@@ -747,3 +764,4 @@ Build, release, screenshot and documentation scripts.
 - `screenshots.mjs`: Screenshots for the README and .docs/how-to from the demo mode (the interface in a browser on the data of src/renderer/src/lib/mock.ts), first with the interface in English, then in Polish: a Polish file has the name of the English one with the ending -pl.
 - `smoke-tracker-session.mjs`: Owner smoke script for W3-A-T18: exercises startAgentSession, updateAgentPlan, postAgentActivity (including a STATE.md handoff), and finishAgentSession against a local Skribly Tracker instance.
 - `win-signed.mjs`: Puts the Windows installers signed by SignPath back into release/ and makes the update feed match them.
+- `winget.mjs`: Writes the winget manifests of one published release: the version, installer and default locale files of Skribly.Agent, in the folder layout of microsoft/winget-pkgs.

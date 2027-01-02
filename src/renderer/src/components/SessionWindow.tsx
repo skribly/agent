@@ -145,7 +145,7 @@ export function SessionWindow({ id }: { id: string }) {
                 {t.acp ? <AcpPaneBody t={t} /> : <TerminalView key={t.startedAt} id={t.id} />}
               </div>
               {file && <FileDiffPanel key={file} id={t.id} file={file} onBack={back} />}
-              {changes && <PaneChanges t={t} visible onOpen={setFile} />}
+              {changes && <PaneChanges id={t.id} status={t.status} visible onOpen={setFile} />}
             </div>
             <PaneMessages t={t} />
             <SessionWarningBar id={t.id} alone />

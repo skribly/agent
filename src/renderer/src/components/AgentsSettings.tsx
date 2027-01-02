@@ -68,6 +68,8 @@ function ShortTextSettings({
     void attempt(async () => {
       const next = url.trim() && model.trim() ? { url: url.trim(), model: model.trim() } : undefined
       await saveSettings({ shortText: next })
+      const kept = useApp.getState().settings?.shortText
+      setDraft({ baseUrl: kept?.url || '', baseModel: kept?.model || '', url, model })
       if (next && !useApp.getState().settings?.shortText)
         throw new Error(
           'Adres musi wskazywać ten komputer (localhost, 127.0.0.1 albo [::1]), zaczynać się od http:// albo https:// i nie może zawierać hasła.'

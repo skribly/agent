@@ -321,7 +321,9 @@ In **Przypisane do mnie** tick several tasks and choose **Pobierz i wyceń**. Ea
 the estimate stage starts for it with the project's default agent and the model suggested for the estimate. The starts
 wait in a background queue and run a few at a time (**Settings → Agents → Started at once in the background**, 1 to 6,
 default 2); the strip above the list shows each job. The sessions appear in the Agents view and the waiting list. The
-queue is in memory only: it is empty after a restart.
+queue is in memory only: it is empty after a restart. When Claude's subscription limit reaches 80% of the 5-hour window
+or 90% of the weekly window, waiting Claude jobs pause in the queue with a **Start anyway** button while other agents
+keep starting (Settings → Cost turns this off).
 
 ## Recent work
 

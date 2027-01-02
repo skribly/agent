@@ -58,7 +58,7 @@ const seed = (dir: string): void => {
 }
 
 const dock = (page: Page) => page.locator('.dock')
-const field = (page: Page) => dock(page).locator('.composer-box > textarea')
+const field = (page: Page) => dock(page).locator('.composer-box textarea')
 const add = (page: Page) => dock(page).getByRole('button', { name: 'Add to the main conversation' })
 const pick = async (page: Page, title: string) => {
   await dock(page).getByRole('button', { name: 'Conversations in this project' }).click()
@@ -109,7 +109,7 @@ test('the main chat offers its side chat after @', async () => {
 
 test('an answer goes to the pane of a main chat that is not in the panel, after the text that is there', async () => {
   const { page } = launched
-  const pane = page.locator('[data-pane="main-pane"] .composer-box > textarea')
+  const pane = page.locator('[data-pane="main-pane"] .composer-box textarea')
   await page.keyboard.press('ControlOrMeta+2')
   await pane.fill('My draft')
   await pick(page, 'Pobocznie · Timetable')

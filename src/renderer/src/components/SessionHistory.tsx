@@ -15,17 +15,18 @@
  * - "Szukaj w wiadomościach" also looks for the words in the messages of the listed sessions (HistoryMessages.tsx). The
  *   sessions found that way come after the others and show the part of the message with the hit.
  * - "Otwórz w" chooses a terminal pane or an in-app chat. A chat keeps the session id, so the next message continues
- *   that session through the agent's headless resume; its title is the agent and a short id, not the first line.
+ *   that session through the agent's headless resume (store/agent-chats.ts).
  *   With Ustawienia → Prywatność → "Wczytuj wcześniejsze wiadomości" on, the chat also shows the last messages.
  */
 import { FolderOpen, GitBranch, History, RefreshCw, Search } from 'lucide-react'
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react'
 import type { HistoryResult, HistorySession } from '@shared/types'
+import { chatLabel } from '@shared/agent-chats'
 import { HISTORY_AGENTS, filterSessions, sumTokens, type HistoryFilter } from '@shared/history'
 import { messageOnly, searchTerms, SEARCH_QUERY_MAX } from '@shared/history-search'
 import { readRecentSearches, rememberSearch } from '@shared/recent-searches'
-import { canOpenInChat, importNote, importTitle, readTarget, type HistoryTarget } from '@shared/history-import'
-import { useChats } from '../store/chats'
+import { canOpenInChat, readTarget, type HistoryTarget } from '@shared/history-import'
+import { openAgentChat } from '../store/agent-chats'
 import { tr } from '../i18n/current'
 import { api } from '../lib/api'
 import { clock, dateTime, plural, tokens } from '../lib/format'
@@ -160,30 +161,7 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
     if (!s || busy || !s.exists) return
     remember()
     if (target === 'chat' && canOpenInChat(s)) {
-      const chats = useChats.getState()
-      const id = chats.open({
-        agent: s.agent,
-        cwd: s.cwd,
-        projectId: projects.find((p) => p.path === s.project)?.id,
-        title: importTitle(name(s.agent), s.id),
-        sessionId: s.id,
-        allowEdits: false,
-        dock: true
-      })
-      chats.patch(id, { messages: [{ role: 'tool', text: importNote(s) }] })
-      useChats.setState({ focusId: id })
-      useApp.getState().toast('ok', tr('Otwarto sesję w czacie. Następna wiadomość ją kontynuuje.'))
-      if (useApp.getState().settings?.historyTranscript)
-        void attempt(async () => {
-          const earlier = await api.historyTranscript(s.agent, s.id)
-          if (!earlier.length) return
-          const later =
-            useChats
-              .getState()
-              .chats.find((c) => c.id === id)
-              ?.messages.slice(1) ?? []
-          chats.patch(id, { messages: [{ role: 'tool', text: importNote(s, earlier.length) }, ...earlier, ...later] })
-        })
+      void attempt(() => openAgentChat(s, name(s.agent)))
       onClose()
       return
     }
@@ -414,7 +392,7 @@ export function SessionHistory({ onClose }: { onClose: () => void }) {
               <AgentAvatar id={s.agent} size={22} />
               <div className="grow" style={{ minWidth: 0 }}>
                 <div className="ellipsis" style={{ fontWeight: 500 }}>
-                  {s.title || <span className="muted">{tr('Bez pierwszej linii w pliku agenta')}</span>}
+                  {chatLabel(s) || <span className="muted">{tr('Bez pierwszej linii w pliku agenta')}</span>}
                 </div>
                 <div className="muted row wrap" style={{ fontSize: 11.5, gap: 10 }}>
                   <span>{name(s.agent)}</span>

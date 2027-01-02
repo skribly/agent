@@ -113,7 +113,7 @@ function Facts({ row, against }: { row: WorktreeRow; against: string[] }) {
           <Check /> Czysto
         </span>
       )}
-      {!row.main && row.merged && (
+      {!row.main && row.merged && !row.changes && (
         <span className="badge ok">
           <Check /> Scalona z {row.mainBranch}
         </span>

@@ -6,7 +6,7 @@
  *   chat store with their mark (src/shared/session-archive.ts).
  * - archiveSession asks first when the agent still works, because archiving stops it. The pin, snooze, label and group
  *   move into the archive, so the lists, the groups and the label filter no longer see the session.
- * - restoreSession brings a session back where it was; openSession also shows it: a chat of the agent panel in the
+ * - restoreSession brings a session back where it was; openSession also shows it (showSession, for one not archived): a chat of the agent panel in the
  *   panel, with its project, anything else in the Agents view.
  * - offerUndo shows what happened with an Undo button for a few seconds, with the title of one session or the number of
  *   several. A session closed in the meantime is skipped, and so is one that was already restored.
@@ -118,11 +118,16 @@ export async function restoreSession(id: string): Promise<void> {
 
 export async function openSession(id: string): Promise<void> {
   await restoreSession(id)
+  showSession(id)
+}
+
+export function showSession(id: string): void {
   const app = useApp.getState()
   const chat = useChats.getState().chats.find((c) => c.id === id)
   const project = app.projects.find((p) => p.id === chat?.projectId)
-  if (chat?.dock && (project || chat.scratch)) {
-    if (project) app.setProject(project.id)
+  if (chat?.dock && (project || !chat.projectId)) {
+    if (project && app.projectId !== project.id) app.setProject(project.id)
+    useChats.setState({ focusId: id })
     try {
       localStorage.setItem('skribly.dock.open', '1')
     } catch {}
