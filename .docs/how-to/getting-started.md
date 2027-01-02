@@ -108,7 +108,14 @@ as a VS Code, Cursor, Windsurf or VSCodium extension, in `~/.claude/local`, in `
 with the Claude app. A missing one is installed by clicking it on the dashboard or with its button in **Settings → Agents**; nothing has to
 be typed. Skribly first installs what the installer needs (Node.js or Python; on macOS Homebrew asks for a click) and
 then opens the sign-in of Claude Code, Codex, Cursor, Gemini, Grok Build or Antigravity, unless you are signed in
-already. Gemini CLI signs in on its own screen: finish there and click **Done**.
+already.
+
+No terminal opens on the way. The window shows the steps and a progress bar, with a percentage when the installer prints
+one. What an installer asks appears as buttons, or as a password field whose content goes straight to the installer and
+is saved nowhere. The sign-in opens your browser; if it does not, **Open the sign-in page** and **Copy link** are
+beside it, and a code that the page shows is pasted into the field below. The window notices by itself when you are
+signed in. Only when Gemini CLI uses an API key, or Antigravity CLI is older than 1.5.28, click **Done** yourself. The
+command and the output of the program are under **Technical details**.
 
 | Agent           | Command        | Installation                                                                                                                      |
 | --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |

@@ -30,6 +30,7 @@
  */
 
 import { resetTime } from '@shared/usage-limit'
+import type { InstallScreen } from '@shared/install-screen'
 import type { PaneMessage } from '@shared/pane-message'
 import { fetchJsonWith, googleUrl, isLangCode, normalizeKey, translateTexts } from '@shared/i18n'
 import { guardAnswer, parseApproval } from '@shared/approval'
@@ -10145,25 +10146,43 @@ export const mockApi: Api = {
     const plan = mockInstallPlan(id)
     const term = await mockApi.termCreate({ kind: 'shell', cwd: HOME, title: plan.name, hidden: true })
     setTimeout(() => void mockApi.termWrite(term.id, `${plan.command}\r`), 400)
-    if (plan.stays) return { kind: 'terminal' as const, plan, terminalId: term.id }
-    setTimeout(() => {
-      const agent = AGENTS.find((a) => a.id === id)
-      if (agent)
-        Object.assign(agent, {
-          installed: true,
-          version: agent.version || '1.0.0',
-          path: `${HOME}/.local/bin/${agent.command}`
-        })
-      const next = mockInstallPlan(`login:${id}`)
-      emitLocal('install:done', {
-        id,
-        terminalId: term.id,
-        ok: true,
-        code: 0,
-        ...(agent && next.interactive ? { next: next.id } : {})
+    const login = id.startsWith('login:')
+    const show = (at: number, step: InstallScreen) =>
+      setTimeout(() => emitLocal('install:step', { id, terminalId: term.id, step }), at)
+    if (login)
+      show(700, {
+        line: 'Waiting for the browser',
+        url: 'https://example.com/oauth/authorize?demo=1',
+        ask: { kind: 'text', question: 'Paste code here if prompted', key: 'text|demo' }
       })
-    }, 3200)
+    else
+      for (const [i, percent] of [12, 38, 64, 91].entries()) show(600 + i * 600, { line: plan.command ?? '', percent })
+    if (plan.stays) return { kind: 'terminal' as const, plan, terminalId: term.id }
+    setTimeout(
+      () => {
+        const agent = AGENTS.find((a) => a.id === id)
+        if (agent)
+          Object.assign(agent, {
+            installed: true,
+            version: agent.version || '1.0.0',
+            path: `${HOME}/.local/bin/${agent.command}`
+          })
+        const next = mockInstallPlan(`login:${id}`)
+        emitLocal('install:done', {
+          id,
+          terminalId: term.id,
+          ok: true,
+          code: 0,
+          ...(agent && next.interactive ? { next: next.id } : {})
+        })
+      },
+      login ? 20_000 : 3200
+    )
     return { kind: 'terminal' as const, plan, terminalId: term.id }
+  },
+  async installAnswer() {
+    await tick()
+    return true
   },
   ...createWorktreesMockApi({
     projects: () => projects,
@@ -10271,7 +10290,8 @@ function mockInstallPlan(id: string): InstallPlan {
       command: agent.install,
       requires: /^npm\b/.test(agent.install) ? 'node' : undefined,
       interactive: false,
-      url: agent.docs
+      url: agent.docs,
+      ...(login[`login:${id}`] ? { signIn: true } : {})
     }
   const other: Record<string, [string, string]> = {
     gh: ['GitHub CLI', 'brew install gh'],

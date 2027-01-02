@@ -3155,7 +3155,8 @@ mark.hl {
 }
 
 .install-term {
-  height: 320px;
+  height: 280px;
+  margin-top: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
@@ -3501,29 +3502,88 @@ body.resizing .side-resizer::after {
   flex-direction: column;
   gap: 6px;
 }
-.install-bar {
-  position: relative;
-  height: 4px;
-  border-radius: 4px;
-  background: var(--hover);
-  overflow: hidden;
+.install-way {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
 }
-.install-bar span {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 35%;
-  border-radius: 4px;
-  background: var(--accent);
-  animation: install-slide 1.2s ease-in-out infinite;
+.install-way li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
-@keyframes install-slide {
-  from {
-    inset-inline-start: -35%;
-  }
-  to {
-    inset-inline-start: 100%;
-  }
+.install-way li.now {
+  color: var(--fg);
+  font-weight: 600;
+}
+.install-way-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 12px;
+}
+.install-way li.now .install-way-dot {
+  border-color: var(--accent);
+}
+.install-way li.done .install-way-dot {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.install-way-dot svg {
+  width: 13px;
+  height: 13px;
+}
+.install-step,
+.install-link {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.install-step:empty {
+  display: none;
+}
+.install-link {
+  gap: 6px;
+}
+.install-step p {
+  margin: 0;
+}
+.install-ask {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.install-ask legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+.install-ask > :has(input) {
+  width: 100%;
+}
+.install-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.install-code strong {
+  font-family: var(--mono);
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  user-select: text;
 }
 .install-chip .spinner,
 button .spinner {
