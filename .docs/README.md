@@ -39,6 +39,7 @@ This is the full documentation for Skribly Agent, a desktop IDE built around AI 
 | [Languages and translation](how-to/languages.md)       | Twelve installed languages, fifty more by machine, right to left, translating the Agent yourself and sending a language back to the project.          |
 | [Updates and releases](how-to/updates-and-releases.md) | How auto-update works, releases from a tag, the fixed download names and the notes for unsigned installers.                                           |
 | [Code signing](how-to/code-signing.md)                 | Why the one-line installers, Homebrew and Scoop open with no warning, and the free SignPath route for Windows.                                        |
+| [Microsoft Store package](how-to/store-package.md)     | The MSIX package for the Microsoft Store: what is ready, what the owner does, the texts for the submission and the limits.                            |
 | [Install footprint](reference/install-footprint.md)    | Every path an install, an update and an uninstall create or remove on each system, and how to remove what stays.                                      |
 | [Troubleshooting](how-to/troubleshooting.md)           | Agent not detected, node-pty, Gatekeeper, SmartScreen, AppImage, CDP port in use, tracker 401/403 and more.                                           |
 

@@ -761,6 +761,7 @@
   "Tej sesji już nie ma": "لم تعد هذه الجلسة موجودة",
   "Tego pliku nie ma już wśród zmian.": "لم يعد هذا الملف ضمن التغييرات.",
   "Nowa sesja: {0}": "جلسة جديدة: {0}",
+  "Tę kopię aktualizuje Microsoft Store.": "يحدّث Microsoft Store هذه النسخة.",
   "Tę kopię aktualizuje Scoop. Zamknij aplikację i wpisz w PowerShellu to polecenie:": "يحدّث Scoop هذه النسخة. أغلق التطبيق واكتب هذا الأمر في PowerShell:",
   "Wersja przenośna nie podmienia się sama. Pobierz nowy plik Skribly-Portable i zastąp nim obecny.": "النسخة المحمولة لا تستبدل نفسها. نزّل ملف Skribly-Portable الجديد وضعه مكان الملف الحالي.",
   "Wersja przenośna nie podmienia się sama. Aplikacja mówi, gdy na GitHub Releases jest nowa.": "النسخة المحمولة لا تستبدل نفسها. يخبرك التطبيق عندما تتوفر نسخة جديدة في GitHub Releases.",

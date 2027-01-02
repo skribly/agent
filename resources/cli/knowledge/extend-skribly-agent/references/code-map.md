@@ -747,3 +747,4 @@ Build, release, screenshot and documentation scripts.
 - `screenshots.mjs`: Screenshots for the README and .docs/how-to from the demo mode (the interface in a browser on the data of src/renderer/src/lib/mock.ts), first with the interface in English, then in Polish: a Polish file has the name of the English one with the ending -pl.
 - `smoke-tracker-session.mjs`: Owner smoke script for W3-A-T18: exercises startAgentSession, updateAgentPlan, postAgentActivity (including a STATE.md handoff), and finishAgentSession against a local Skribly Tracker instance.
 - `win-signed.mjs`: Puts the Windows installers signed by SignPath back into release/ and makes the update feed match them.
+- `winget.mjs`: Writes the winget manifests of one published release: the version, installer and default locale files of Skribly.Agent, in the folder layout of microsoft/winget-pkgs.
