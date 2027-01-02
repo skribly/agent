@@ -8,13 +8,8 @@
  * src/shared/preferences.ts each have a reset.
  */
 
-import { ProjectAutomationSettings, ProjectWorktreeSettings, ProjectWslSettings } from '../components/WorktreePool'
-import { activeProjects } from '@shared/project-archive'
-import { ArchivedProjects, ArchiveProjectButton } from '../components/ProjectArchive'
 import { Confirm } from '../components/Confirm'
-import { askRemoveProject } from '../components/RemoveProject'
 import {
-  BookMarked,
   Accessibility,
   ArrowLeftRight,
   Bot,
@@ -22,7 +17,6 @@ import {
   Check,
   GitBranch,
   Container,
-  Server,
   TerminalSquare,
   CircleCheck,
   CircleX,
@@ -31,14 +25,12 @@ import {
   ExternalLink,
   FolderGit2,
   FolderOpen,
-  FolderPlus,
   FlaskConical,
   Puzzle,
   Globe,
   Info,
   KeyRound,
   Languages,
-  Link2,
   ListTodo,
   Lock,
   ShieldCheck,
@@ -54,66 +46,52 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
-  Wand2,
   SunMoon,
   type LucideIcon
 } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import type {
-  AgentId,
-  ControlInfo,
-  Machine,
-  Project,
-  ProjectConfig,
-  Settings,
-  TrackerAccount,
-  TrackerKind,
-  TrackerProject
-} from '@shared/types'
-import { AgentAvatar, Choice, Empty, Modal, RefInput, Spinner, Switch } from '../components/ui'
+import type { Settings, TrackerAccount, TrackerKind } from '@shared/types'
+import { Empty, Modal, RefInput, Spinner, Switch } from '../components/ui'
 import { Segmented } from '@skribly/ui/navigation'
 import { AccessibilitySettings } from '../components/AccessibilitySettings'
 import { AcpRegistrySettings } from '../components/AcpRegistrySettings'
+import { AgentsSettings } from '../components/AgentsSettings'
 import { AppearanceSettings } from '../components/AppearanceSettings'
+import { ControlSettings } from '../components/ControlSettings'
 import { DockerSettings } from '../components/DockerSettings'
-import { RemoteViewSettings } from '../components/RemoteViewSettings'
-import { AgentHooksSettings } from '../components/AgentHooksSettings'
 import { AgentGuardSettings } from '../components/AgentGuardSettings'
 import { OpencodeProvider } from '../components/OpencodeProvider'
-import { StageModelSettings } from '../components/StageModelSettings'
-import { PromptLibrary } from '../components/PromptSuggest'
-import { PermissionModeSelect } from '../components/PermissionModePicker'
+import { ProjectsSettings } from '../components/ProjectsSettings'
 import { VcsSettings } from '../components/VcsSettings'
-import { CliUpdateButton, InstallButton, InstallDetails, useCliUpdates } from '../components/Install'
-import { LOGIN_AGENTS } from '../lib/first-agent'
 import { PrivacySettings } from '../components/PrivacySettings'
 import { PolicySettings } from '../components/PolicySettings'
 import { CostSettings } from '../components/CostSettings'
 import { TransferSettings } from '../components/TransferSettings'
-import { api, isMac, platform } from '../lib/api'
+import { api, isMac } from '../lib/api'
 import { reloadNames } from '../lib/mask'
 import { UPDATE_TEXT } from '../lib/update-text'
 import { AboutSettings } from '../components/AboutSettings'
 import { NAV, NAV_BOTTOM } from '../nav'
 import { attempt, useApp } from '../store/app'
-import { repoNameFromPath, type ProjectRepo } from '@shared/project-repos'
-import { LanguageSelect } from '../i18n/LanguagePicker'
 import { LanguageSettings } from '../components/LanguageSettings'
 import { LayoutSettings } from '../components/LayoutSettings'
-import { engineName, SEARCH_ENGINES } from '@shared/browser-search'
-import { PrefRow, PrefSelect, ResetSetting } from '../components/PrefRow'
+import { GeneralSettings } from '../components/GeneralSettings'
+import { copy, focusOnMount, Head, Option, Snippet } from '../components/settings-rows'
 import { searchSettings, SETTINGS_INDEX, type SettingEntry } from '../lib/settings-index'
+import {
+  parseSettingsSectionDetail,
+  selectSettingsTab,
+  SETTINGS_SECTION_EVENT,
+  settingsTabLabel
+} from '../lib/settings-section'
 import { tr } from '../i18n/current'
 import { plural } from '../lib/format'
-import type { WorkRecordMode } from '@shared/work-record'
-import { validModelName } from '@shared/preferences'
-import { SETTLE_DAYS } from '@shared/session-settle'
 import { withoutFinalSlashes } from '@shared/slash-edges'
 import { Button, IconButton } from '@skribly/ui/actions'
 import { Tooltip } from '@skribly/ui/overlays'
-import { Checkbox, Input, SearchField, Select } from '@skribly/ui/forms'
+import { Input, SearchField } from '@skribly/ui/forms'
 import { RELEASES_PAGE } from '@shared/update-feed'
-import { EXPERIMENTAL_FEATURES, normalizeExperimental, wslSettingShown } from '@shared/settings-experimental'
+import { EXPERIMENTAL_FEATURES, normalizeExperimental } from '@shared/settings-experimental'
 
 type Section =
   | 'appearance'
@@ -241,91 +219,6 @@ const KINDS: Record<
     tokenUrl: () => 'https://linear.app/settings/account/security'
   }
 }
-
-const focusOnMount = (el: HTMLElement | null) => {
-  el?.focus()
-}
-
-const splitArgs = (s: string) => (s.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((a) => a.replace(/^["']|["']$/g, ''))
-
-const copy = (text: string, what = 'Skopiowano do schowka.') =>
-  void navigator.clipboard.writeText(text).then(
-    () => useApp.getState().toast('ok', what),
-    () => useApp.getState().toast('error', 'Nie udało się skopiować do schowka.')
-  )
-
-const Head = ({ title, text, children }: { title: string; text: ReactNode; children?: ReactNode }) => (
-  <div className="view-head">
-    <div className="titles">
-      <h1>{title}</h1>
-      <p>{text}</p>
-    </div>
-    {children && <div className="toolbar">{children}</div>}
-  </div>
-)
-
-const Option = ({
-  title,
-  text,
-  stacked,
-  children
-}: {
-  title: string
-  text?: ReactNode
-  stacked?: boolean
-  children: ReactNode
-}) => (
-  <div className={stacked ? 'setting stacked' : 'setting'}>
-    <div className="text">
-      <strong>{title}</strong>
-      {text && <span>{text}</span>}
-    </div>
-    {children}
-  </div>
-)
-
-function MuteList({
-  label,
-  items,
-  muted,
-  onChange
-}: {
-  label: string
-  items: Array<{ id: string; name: string }>
-  muted: string[]
-  onChange: (next: string[]) => void
-}) {
-  if (!items.length) return <span className="muted">—</span>
-  return (
-    <fieldset
-      className="row"
-      aria-label={label}
-      style={{ flexWrap: 'wrap', gap: '8px 16px', border: 0, padding: 0, margin: 0, minWidth: 0 }}
-    >
-      {items.map((item) => (
-        <Checkbox
-          key={item.id}
-          isSelected={muted.includes(item.id)}
-          onChange={(on) => onChange(on ? [...muted, item.id] : muted.filter((m) => m !== item.id))}
-        >
-          {item.name}
-        </Checkbox>
-      ))}
-    </fieldset>
-  )
-}
-
-const Snippet = ({ label, text }: { label?: ReactNode; text: string }) => (
-  <div className="col" style={{ gap: 4 }}>
-    <div className="row">
-      <span className="grow small muted">{label}</span>
-      <Button variant="ghost" size="sm" onPress={() => copy(text)}>
-        <Copy /> Kopiuj
-      </Button>
-    </div>
-    <div className="output-box">{text}</div>
-  </div>
-)
 
 const TrackerBadge = ({ kind, size = 30 }: { kind: TrackerKind; size?: number }) => (
   <span
@@ -702,1169 +595,6 @@ function Trackers() {
           }
         />
       )}
-    </>
-  )
-}
-
-function Agents() {
-  const { agents, settings, saveSettings, refreshAgents } = useApp()
-  const updates = useCliUpdates()
-  const [busy, setBusy] = useState(false)
-  const [library, setLibrary] = useState(false)
-  const detect = () =>
-    attempt(async () => {
-      setBusy(true)
-      try {
-        await refreshAgents(true)
-        const all = useApp.getState().agents
-        useApp.getState().toast('ok', `Wykryto ${all.filter((a) => a.installed).length} z ${all.length} agentów.`)
-      } finally {
-        setBusy(false)
-      }
-    })
-
-  return (
-    <>
-      <Head
-        title="Agenci"
-        text="Skribly szuka agentów w PATH i w typowych katalogach instalacji. Po zainstalowaniu nowego kliknij „Wykryj ponownie”."
-      >
-        <Button variant="outline" onPress={() => void detect()} isDisabled={busy}>
-          {busy ? <Spinner /> : <RefreshCw />} Wykryj ponownie
-        </Button>
-      </Head>
-      {settings && (
-        <div className="card" style={{ padding: '4px 16px', marginBottom: 14 }}>
-          <Option title="Agent domyślny" text="Podpowiadany przy zadaniach, audytach, skillach i poprawianiu commitów.">
-            <Choice
-              label="Agent domyślny"
-              value={settings.defaultAgent}
-              onChange={(defaultAgent: AgentId) => void attempt(() => saveSettings({ defaultAgent }))}
-              options={agents.map((a) => ({
-                value: a.id,
-                label: a.name,
-                description: a.installed ? undefined : 'nie zainstalowano',
-                disabled: !a.installed && a.id !== settings.defaultAgent
-              }))}
-            />
-          </Option>
-          <DefaultModels settings={settings} />
-          <Option
-            title="Aktualizuj CLI agentów automatycznie"
-            text="Gdy pojawi się nowsza wersja, aplikacja sama uruchomi w tle polecenie aktualizacji, to samo co pod przyciskiem Aktualizuj. Czeka, aż zamkniesz wszystkie sesje tego agenta. Dotyczy agentów zainstalowanych przez npm."
-          >
-            <Switch
-              on={settings.autoUpdateAgents}
-              onChange={(autoUpdateAgents) => void attempt(() => saveSettings({ autoUpdateAgents }))}
-              label="Aktualizuj CLI agentów automatycznie"
-            />
-          </Option>
-          <Option
-            title="Podpowiedzi promptów"
-            text="Podczas pisania do agenta pole wiadomości podpowiada skille projektu po znaku /, zapisane prompty i propozycje na start: wznowienie zadania, przegląd zmian, commit, naprawę nieudanego sprawdzenia, otwarty plik."
-          >
-            <div className="row" style={{ gap: 8 }}>
-              <Button variant="outline" size="sm" onPress={() => setLibrary(true)}>
-                <BookMarked /> Zapisane prompty
-              </Button>
-              <Switch
-                on={settings.prompts.suggestions}
-                onChange={(suggestions) =>
-                  void attempt(() => saveSettings({ prompts: { ...settings.prompts, suggestions } }))
-                }
-                label="Podpowiedzi promptów"
-              />
-            </div>
-          </Option>
-          <ShortTextSettings settings={settings} />
-          <TitleInstructionSettings settings={settings} />
-        </div>
-      )}
-      {library && <PromptLibrary onClose={() => setLibrary(false)} />}
-      <StageModelSettings />
-      <div className="grid cols-2">
-        {agents.map((a) => {
-          const offer = updates[a.id]
-          return (
-            <div key={a.id} className="card col" style={{ gap: 10 }}>
-              <div className="row" style={{ gap: 10 }}>
-                <AgentAvatar id={a.id} size={32} />
-                <div className="grow" style={{ minWidth: 0 }}>
-                  <div className="row" style={{ gap: 6 }}>
-                    <strong className="ellipsis">{a.name}</strong>
-                    {settings?.defaultAgent === a.id && <span className="badge accent">domyślny</span>}
-                  </div>
-                  <div className="tiny muted ellipsis">
-                    {a.vendor} · <code>{a.command}</code>
-                  </div>
-                </div>
-                {a.installed ? (
-                  <span className="badge ok">
-                    <Check /> {a.version || 'zainstalowany'}
-                  </span>
-                ) : (
-                  <span className="badge warn">nie zainstalowano</span>
-                )}
-                {offer && <CliUpdateButton id={a.id} name={a.name} update={offer} />}
-              </div>
-              {a.installed ? (
-                <div className="row" style={{ gap: 6 }}>
-                  <div className="tiny muted ellipsis grow" style={{ fontFamily: 'var(--mono)' }} title={a.path}>
-                    {a.path || a.command}
-                  </div>
-                  {LOGIN_AGENTS.includes(a.id) && <InstallButton tool={`login:${a.id}`} primary={false} small />}
-                </div>
-              ) : (
-                <div className="col" style={{ gap: 6 }}>
-                  <InstallButton tool={a.id} small label={`Zainstaluj ${a.name}`} />
-                  <InstallDetails tool={a.id} command={a.install} />
-                </div>
-              )}
-              <div className="row" style={{ gap: 6, marginTop: 'auto' }}>
-                <span className="badge" title={a.headless ? 'Ma tryb bez interfejsu' : 'Tylko interaktywny terminal'}>
-                  {a.headless ? 'terminal · czat · potoki' : 'terminal'}
-                </span>
-                <span className="grow" />
-                <Button variant="ghost" size="sm" onPress={() => void api.openExternal(a.docs)}>
-                  <ExternalLink /> Dokumentacja
-                </Button>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-      <CustomAgents />
-    </>
-  )
-}
-
-function ShortTextSettings({ settings }: { settings: Settings }) {
-  const saveSettings = useApp((s) => s.saveSettings)
-  const [url, setUrl] = useState(settings.shortText?.url || '')
-  const [model, setModel] = useState(settings.shortText?.model || '')
-  const save = () =>
-    void attempt(async () => {
-      const next = url.trim() && model.trim() ? { url: url.trim(), model: model.trim() } : undefined
-      await saveSettings({ shortText: next })
-      if (next && !useApp.getState().settings?.shortText)
-        throw new Error(
-          'Adres musi wskazywać ten komputer (localhost, 127.0.0.1 albo [::1]), zaczynać się od http:// albo https:// i nie może zawierać hasła.'
-        )
-    })
-  return (
-    <Option
-      title="Model do krótkich tekstów"
-      text="Opcjonalny punkt zgodny z OpenAI na tym komputerze (na przykład lokalna Ollama: http://localhost:11434/v1). Nadaje czatom tytuł po pierwszej odpowiedzi, zamiast używać do tego agenta. Puste pola wyłączają tę funkcję. Adres spoza tego komputera jest odrzucany i żaden klucz nie jest wysyłany."
-    >
-      <div className="row" style={{ gap: 8 }}>
-        <Input
-          aria-label="Adres modelu do krótkich tekstów"
-          placeholder="http://localhost:11434/v1"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          onBlur={save}
-          style={{ fontFamily: 'var(--mono)', fontSize: 12, minWidth: 220 }}
-        />
-        <Input
-          aria-label="Nazwa modelu do krótkich tekstów"
-          placeholder="llama3.2"
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          onBlur={save}
-          style={{ fontFamily: 'var(--mono)', fontSize: 12, width: 140 }}
-        />
-      </div>
-    </Option>
-  )
-}
-
-function TitleInstructionSettings({ settings }: { settings: Settings }) {
-  const saveSettings = useApp((s) => s.saveSettings)
-  const [instruction, setInstruction] = useState(settings.titleInstruction || '')
-  const save = () =>
-    void attempt(async () => {
-      const next = instruction.trim() || undefined
-      if ((next || '') === (useApp.getState().settings?.titleInstruction || '')) return
-      await saveSettings({ titleInstruction: next })
-    })
-  return (
-    <Option
-      title="Instrukcja do tytułów czatów"
-      text="Własna wskazówka dodawana do polecenia, które pisze tytuł czatu, na przykład „zacznij od nazwy projektu” albo „po angielsku”. Działa, gdy ustawiony jest model do krótkich tekstów. Puste pole nic nie dodaje."
-    >
-      <Input
-        aria-label="Instrukcja do tytułów czatów"
-        placeholder="na przykład: zacznij od nazwy projektu"
-        value={instruction}
-        maxLength={500}
-        onChange={(e) => setInstruction(e.target.value)}
-        onBlur={save}
-        style={{ fontSize: 12, minWidth: 320 }}
-      />
-    </Option>
-  )
-}
-
-function DefaultModels({ settings }: { settings: Settings }) {
-  const { agents, saveSettings } = useApp()
-  const [drafts, setDrafts] = useState<Record<string, string>>({})
-  const installed = agents.filter((a) => a.installed)
-  const commit = (agent: string) => {
-    if (drafts[agent] === undefined) return
-    const text = drafts[agent].trim()
-    const rest = { ...drafts }
-    delete rest[agent]
-    setDrafts(rest)
-    if (text && !validModelName(text)) {
-      useApp.getState().toast('error', 'Nieprawidłowa nazwa modelu.')
-      return
-    }
-    if (text === (settings.defaultModels[agent] ?? '')) return
-    const next = { ...settings.defaultModels }
-    if (text) next[agent] = text
-    else delete next[agent]
-    void attempt(() => saveSettings({ defaultModels: next }))
-  }
-  if (!installed.length) return null
-  return (
-    <div className="setting stacked" id="setting-defaultModels">
-      <div className="text">
-        <strong>Domyślny model</strong>
-        <span>Model nowej sesji agenta, gdy nie wybierzesz innego. Puste pole: domyślny model samego agenta.</span>
-      </div>
-      <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-        {installed.map((a) => (
-          <label key={a.id} className="row" style={{ gap: 6 }}>
-            <span className="small">{a.name}</span>
-            <Input
-              aria-label={`${tr('Domyślny model')}: ${a.name}`}
-              value={drafts[a.id] ?? settings.defaultModels[a.id] ?? ''}
-              spellCheck={false}
-              style={{ width: 160 }}
-              onChange={(e) => setDrafts({ ...drafts, [a.id]: e.target.value })}
-              onBlur={() => commit(a.id)}
-            />
-          </label>
-        ))}
-        <ResetSetting setting="defaultModels" />
-      </div>
-    </div>
-  )
-}
-
-function CustomAgents() {
-  const { settings, saveSettings } = useApp()
-  const [draft, setDraft] = useState({ name: '', command: '', args: '', resume: '', color: '#64748B' })
-  const list = settings?.customAgents || []
-  const add = () => {
-    const id =
-      draft.name
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '') || `agent-${Date.now().toString(36)}`
-    if (list.some((c) => c.id === id)) return useApp.getState().toast('error', 'Agent o tej nazwie już istnieje.')
-    void attempt(
-      () =>
-        saveSettings({
-          customAgents: [
-            ...list,
-            {
-              id,
-              name: draft.name.trim(),
-              command: draft.command.trim(),
-              args: splitArgs(draft.args),
-              resumeArgs: draft.resume.trim() ? splitArgs(draft.resume) : undefined,
-              color: draft.color
-            }
-          ]
-        }),
-      `Dodano ${draft.name}. Znajdziesz go w oknie „Nowa sesja”.`
-    )
-    setDraft({ name: '', command: '', args: '', resume: '', color: '#64748B' })
-  }
-  return (
-    <>
-      <h3 style={{ margin: '22px 0 8px' }}>Własni agenci</h3>
-      <p className="muted small" style={{ marginBottom: 10 }}>
-        Dowolne narzędzie wiersza poleceń jako agent — z panelem, stanem, powiadomieniami i sterowaniem przez{' '}
-        <code>skribly</code>. Pierwsza wiadomość trafia jako ostatni argument. W poleceniu wznowienia{' '}
-        <code>{'{id}'}</code> zastępuje identyfikator sesji.
-      </p>
-      <div className="card" style={{ padding: 0 }}>
-        {list.map((c) => (
-          <div key={c.id} className="plugin-row">
-            <AgentAvatar id={`custom:${c.id}`} color={c.color} />
-            <div className="grow">
-              <strong>{c.name}</strong> <code className="small muted">{[c.command, ...(c.args || [])].join(' ')}</code>
-            </div>
-            <IconButton
-              label="Usuń"
-              variant="danger"
-              size="sm"
-
-              onPress={() => void attempt(() => saveSettings({ customAgents: list.filter((x) => x.id !== c.id) }))}
-            >
-              <Trash2 />
-            </IconButton>
-          </div>
-        ))}
-        <div className="plugin-row" style={{ flexWrap: 'wrap' }}>
-          <Input
-            style={{ width: 150 }}
-            placeholder="Nazwa"
-            value={draft.name}
-            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          />
-          <Input
-            style={{ width: 150 }}
-            placeholder="Polecenie, np. llm"
-            value={draft.command}
-            onChange={(e) => setDraft({ ...draft, command: e.target.value })}
-          />
-          <Input
-            className="grow"
-            placeholder="Argumenty (opcjonalnie)"
-            value={draft.args}
-            onChange={(e) => setDraft({ ...draft, args: e.target.value })}
-          />
-          <Input
-            style={{ width: 170 }}
-            placeholder="Wznowienie, np. --resume {id}"
-            value={draft.resume}
-            onChange={(e) => setDraft({ ...draft, resume: e.target.value })}
-          />
-          <input
-            type="color"
-            aria-label="Kolor"
-            value={draft.color}
-            onChange={(e) => setDraft({ ...draft, color: e.target.value })}
-            style={{ width: 34, height: 30, border: 0, background: 'none' }}
-          />
-          <Button size="sm" isDisabled={!draft.name.trim() || !draft.command.trim()} onPress={add}>
-            <Plus /> Dodaj
-          </Button>
-        </div>
-      </div>
-    </>
-  )
-}
-
-function withRepoField(repos: ProjectRepo[], index: number, field: 'name' | 'path', value: string): ProjectRepo[] {
-  return repos.map((repo, at) => (at === index ? Object.assign({}, repo, { [field]: value }) : repo))
-}
-
-function withoutRepo(repos: ProjectRepo[], index: number): ProjectRepo[] {
-  return repos.filter((repo, at) => at !== index)
-}
-
-function ProjectEditor({ project, onRemove }: { project: Project; onRemove: () => void }) {
-  const refreshProjects = useApp((s) => s.refreshProjects)
-  const experimental = normalizeExperimental(useApp((s) => s.settings)?.experimental)
-  const [name, setName] = useState(project.name)
-  const [color, setColor] = useState(project.color)
-  const [config, setConfig] = useState<ProjectConfig>(project.config)
-  const [checks, setChecks] = useState((project.config.checks || []).join(', '))
-  const [busy, setBusy] = useState<'detect' | 'save'>()
-  const patch = (p: Partial<ProjectConfig>) => setConfig((c) => ({ ...c, ...p }))
-  const [trackers, setTrackers] = useState<TrackerAccount[]>([])
-  const [places, setPlaces] = useState<TrackerProject[]>([])
-  useEffect(() => {
-    void api.trackersList().then(setTrackers, () => undefined)
-  }, [])
-  useEffect(() => {
-    setPlaces([])
-    if (config.trackerId) void api.trackerProjects(config.trackerId, project.id).then(setPlaces, () => undefined)
-  }, [config.trackerId, project.id])
-  const text = (key: 'baseBranch' | 'branchTemplate' | 'commitTemplate' | 'devUrl') => ({
-    value: config[key] || '',
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => patch({ [key]: e.target.value })
-  })
-
-  const detect = () =>
-    attempt(async () => {
-      setBusy('detect')
-      try {
-        const found = await api.projectDetectConfig(project.id)
-        setConfig((c) => ({ ...c, ...found }))
-        if (found.checks) setChecks(found.checks.join(', '))
-      } finally {
-        setBusy(undefined)
-      }
-    }, 'Wykryto konwencje repozytorium — sprawdź je i zapisz.')
-
-  const save = () =>
-    attempt(async () => {
-      setBusy('save')
-      try {
-        await api.projectUpdate(project.id, {
-          name: name.trim() || project.name,
-          color,
-          config: {
-            ...config,
-            checks: checks
-              .split(',')
-              .map((c) => c.trim())
-              .filter(Boolean)
-          }
-        })
-        await refreshProjects()
-      } finally {
-        setBusy(undefined)
-      }
-    }, 'Zapisano ustawienia projektu.')
-
-  return (
-    <div className="col" style={{ gap: 12, paddingTop: 12, borderTop: '1px solid var(--border)', marginTop: 12 }}>
-      <div className="grid cols-2" style={{ gap: 10 }}>
-        <div className="field">
-          <span>Nazwa i kolor</span>
-          <div className="row" style={{ gap: 6 }}>
-            <input
-              type="color"
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-              aria-label="Kolor projektu"
-              title="Kolor projektu"
-              style={{
-                width: 34,
-                height: 30,
-                padding: 2,
-                border: '1px solid var(--border)',
-                borderRadius: 7,
-                background: 'var(--input)',
-                cursor: 'pointer',
-                flex: 'none'
-              }}
-            />
-            <Input
-              className="grow"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              aria-label="Nazwa projektu"
-            />
-          </div>
-        </div>
-        <label className="field">
-          <span>Gałąź bazowa</span>
-          <Input placeholder="main" {...text('baseBranch')} />
-        </label>
-        <label className="field" htmlFor="project-permission-mode">
-          <span>Domyślny tryb uprawnień</span>
-          <PermissionModeSelect
-            id="project-permission-mode"
-            value={config.defaultPermissionMode}
-            onChange={(defaultPermissionMode) => patch({ defaultPermissionMode })}
-          />
-        </label>
-        <div className="field" style={{ gridColumn: '1 / -1' }}>
-          <span>Repozytoria projektu</span>
-          <p className="muted small">
-            Projekt może obejmować kilka repozytoriów. Zmiany w widoku kodu są pogrupowane i wybierane z listy.
-          </p>
-          {(config.repos || []).map((repo) => (
-            <div key={repo.path} className="row" style={{ gap: 6, marginTop: 6 }}>
-              <Input
-                className="grow"
-                value={repo.name}
-                aria-label="Nazwa repozytorium"
-                onChange={(e) =>
-                  patch({
-                    repos: withRepoField(config.repos || [], (config.repos || []).indexOf(repo), 'name', e.target.value)
-                  })
-                }
-              />
-              <Input
-                className="grow"
-                value={repo.path}
-                aria-label="Ścieżka repozytorium"
-                onChange={(e) =>
-                  patch({
-                    repos: withRepoField(config.repos || [], (config.repos || []).indexOf(repo), 'path', e.target.value)
-                  })
-                }
-              />
-              <Button
-                size="sm"
-                variant="outline"
-                onPress={() => patch({ repos: withoutRepo(config.repos || [], (config.repos || []).indexOf(repo)) })}
-              >
-                Usuń
-              </Button>
-            </div>
-          ))}
-          <div className="row" style={{ gap: 6, marginTop: 6 }}>
-            <Button
-              size="sm"
-              variant="outline"
-              onPress={() =>
-                void attempt(async () => {
-                  const folder = await api.pickFolder('Dodaj repozytorium do projektu')
-                  if (!folder) return
-                  const folderName = repoNameFromPath(folder)
-                  patch({ repos: [...(config.repos || []), { name: folderName, path: folder }] })
-                })
-              }
-            >
-              Dodaj repozytorium
-            </Button>
-          </div>
-        </div>
-        <label className="field">
-          <span>Wzór gałęzi</span>
-          <Input
-            style={{ fontFamily: 'var(--mono)', fontSize: 12 }}
-            placeholder="feature/{key}-{slug}"
-            {...text('branchTemplate')}
-          />
-        </label>
-        <label className="field">
-          <span>Wzór commita</span>
-          <Input
-            style={{ fontFamily: 'var(--mono)', fontSize: 12 }}
-            placeholder="puste = wzór z historii repozytorium"
-            {...text('commitTemplate')}
-          />
-        </label>
-        <Select
-          label="Język commitów"
-          items={[
-            { id: 'auto', label: 'Automatycznie — jak w historii' },
-            { id: 'pl', label: 'Polski' },
-            { id: 'en', label: 'Angielski' }
-          ]}
-          selectedKey={config.commitLanguage || 'auto'}
-          onSelectionChange={(k) => patch({ commitLanguage: String(k) as ProjectConfig['commitLanguage'] })}
-        />
-        <label className="field">
-          <span>Adres aplikacji w trybie dev</span>
-          <Input
-            style={{ fontFamily: 'var(--mono)', fontSize: 12 }}
-            placeholder="http://localhost:5173"
-            {...text('devUrl')}
-          />
-        </label>
-      </div>
-      <div className="grid cols-2" style={{ gap: 10 }}>
-        <Select
-          label="Tracker projektu"
-          items={[
-            { id: '', label: 'Brak — wszystkie trackery' },
-            ...trackers.map((t) => ({ id: t.id, label: t.name }))
-          ]}
-          selectedKey={config.trackerId || ''}
-          onSelectionChange={(k) => patch({ trackerId: String(k), trackerProject: '' })}
-        />
-        <label className="field">
-          <span>Projekt / repozytorium / zespół w trackerze</span>
-          <Input
-            style={{ fontFamily: 'var(--mono)', fontSize: 12 }}
-            list={`tracker-places-${project.id}`}
-            disabled={!config.trackerId}
-            placeholder={config.trackerId ? 'np. WEB, org/web, api-odjazdow' : 'najpierw wybierz tracker'}
-            value={config.trackerProject || ''}
-            onChange={(e) => patch({ trackerProject: e.target.value })}
-          />
-          <datalist id={`tracker-places-${project.id}`}>
-            {places.map((p) => (
-              <option key={p.id} value={p.key || p.id}>
-                {p.name}
-              </option>
-            ))}
-          </datalist>
-        </label>
-      </div>
-      <label className="field">
-        <span>Sprawdzenia (po przecinku)</span>
-        <Input
-          style={{ fontFamily: 'var(--mono)', fontSize: 12 }}
-          placeholder="npm run lint, npm run typecheck, npm test"
-          value={checks}
-          onChange={(e) => setChecks(e.target.value)}
-        />
-      </label>
-      <ProjectWorktreeSettings projectId={project.id} config={config} patch={patch} />
-      {trackers.some((t) => t.id === config.trackerId && t.kind === 'skribly') && (
-        <TrackerSessionReporting projectId={project.id} />
-      )}
-      <ProjectAutomationSettings config={config} patch={patch} />
-      {platform === 'win32' && wslSettingShown(experimental, config.wsl) && (
-        <ProjectWslSettings config={config} patch={patch} />
-      )}
-      <div className="tiny muted" style={{ lineHeight: 1.6 }}>
-        Wzór gałęzi: <code>{'{key}'}</code> — numer zadania, <code>{'{slug}'}</code> — tytuł małymi literami z
-        myślnikami. Wzór commita: <code>{'{type}'}</code>, <code>{'{scope}'}</code>, <code>{'{subject}'}</code>,{' '}
-        <code>{'{key}'}</code>, np. <code>{'{type}({scope}): {subject}'}</code> albo <code>{'[{key}] {subject}'}</code>.
-        Skribly nigdy nie dodaje stopek Co-Authored-By. Adres dev otwiera przeglądarka podglądu i audyty WCAG/SEO.
-      </div>
-      <div className="row wrap">
-        <Tooltip content="Gałąź bazowa, polecenia sprawdzeń i adres dev z repozytorium">
-          <Button variant="outline" onPress={() => void detect()} isDisabled={!!busy}>
-            {busy === 'detect' ? <Spinner /> : <Wand2 />} Wykryj
-          </Button>
-        </Tooltip>
-        <Button variant="outline" onPress={() => void api.revealPath(project.path)}>
-          <FolderOpen /> Pokaż katalog
-        </Button>
-        <span className="grow" />
-        <ArchiveProjectButton project={project} />
-        <Button variant="danger" onPress={onRemove}>
-          <Trash2 /> Usuń z listy
-        </Button>
-        <Button onPress={() => void save()} isDisabled={!!busy}>
-          {busy === 'save' ? <Spinner /> : <Save />} Zapisz
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-function Projects() {
-  const { projects: all, projectId, refreshProjects, setProject } = useApp()
-  const projects = activeProjects(all)
-  const [open, setOpen] = useState<string | undefined>(projectId)
-
-  const add = () =>
-    attempt(async () => {
-      const p = await api.projectAdd()
-      if (!p) return
-      await refreshProjects()
-      setProject(p.id)
-      setOpen(p.id)
-    })
-
-  return (
-    <>
-      <Head
-        title="Projekty"
-        text="Konwencje każdego repozytorium: gałąź bazowa, wzór nazw gałęzi i commitów, język commitów, adres aplikacji i polecenia sprawdzeń, które agenci uruchamiają przed oddaniem pracy."
-      >
-        <Button variant="outline" onPress={() => useApp.getState().set({ cloneOpen: true })}>
-          <Link2 /> Sklonuj z linku
-        </Button>
-        <Button onPress={() => void add()}>
-          <FolderPlus /> Dodaj projekt
-        </Button>
-      </Head>
-      {projects.length ? (
-        <div className="col" style={{ gap: 10 }}>
-          {projects.map((p) => (
-            <div key={p.id} className="card" data-project={p.id}>
-              <div
-                className="row"
-                role="presentation"
-                style={{ gap: 10, cursor: 'pointer' }}
-                onClick={() => setOpen(open === p.id ? undefined : p.id)}
-              >
-                <span className="status-dot" style={{ background: p.color, width: 12, height: 12 }} />
-                <div className="grow" style={{ minWidth: 0 }}>
-                  <div className="row" style={{ gap: 6 }}>
-                    <strong className="ellipsis">{p.name}</strong>
-                    {p.id === projectId && <span className="badge accent">bieżący</span>}
-                    {p.config.baseBranch && <span className="badge">{p.config.baseBranch}</span>}
-                  </div>
-                  <div className="tiny muted ellipsis" style={{ fontFamily: 'var(--mono)' }}>
-                    {p.path}
-                  </div>
-                </div>
-                <Button variant="ghost" size="sm" onPress={() => setOpen(open === p.id ? undefined : p.id)}>
-                  <Pencil /> {open === p.id ? 'Zwiń' : 'Konfiguruj'}
-                </Button>
-              </div>
-              {open === p.id && (
-                <ProjectEditor key={p.id + JSON.stringify(p.config)} project={p} onRemove={() => askRemoveProject(p)} />
-              )}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="card">
-          <Empty
-            icon={<FolderGit2 />}
-            title="Brak projektów"
-            text="Dodaj katalog z repozytorium — Skribly wykryje gałąź bazową, wzór commitów i polecenia sprawdzeń."
-          >
-            <Button onPress={() => void add()}>
-              <FolderPlus /> Dodaj projekt
-            </Button>
-          </Empty>
-        </div>
-      )}
-      <ArchivedProjects onRemove={askRemoveProject} />
-    </>
-  )
-}
-
-const dayChoices = () =>
-  SETTLE_DAYS.map((n) => ({
-    value: String(n),
-    label: n ? `${n} ${tr(n === 1 ? 'dzień' : 'dni')}` : tr('Nigdy')
-  }))
-
-function Control({ settings }: { settings: Settings }) {
-  const { saveSettings, projects, projectId } = useApp()
-  const save = (patch: Partial<Settings>) => void attempt(() => saveSettings(patch))
-  const [info, setInfo] = useState<ControlInfo>()
-  const [dir, setDir] = useState(settings.worktreesDir)
-  const [machine, setMachine] = useState<Machine>({ id: '', label: '', host: '' })
-  const [target, setTarget] = useState(projectId || activeProjects(projects)[0]?.id || '')
-  useEffect(() => {
-    void api
-      .controlInfo()
-      .then(setInfo)
-      .catch(() => undefined)
-  }, [settings.controlApi])
-  const cli = info?.cliInstalled ? 'skribly' : info?.cliPath || 'skribly'
-  const [mcpAccess, setMcpAccess] = useState<'read' | 'write'>('read')
-  const mcpArgs = mcpAccess === 'write' ? ['mcp', '--allow-writes'] : ['mcp']
-  return (
-    <>
-      <Head
-        title="Sesje i sterowanie"
-        text="Jak multiplekser agentów: sesje przetrwają restart, każdy agent może dostać własny worktree albo pracować na serwerze przez SSH, a inni agenci i skrypty sterują nimi poleceniem skribly albo przez MCP."
-      />
-      <div className="card" style={{ padding: '4px 16px' }}>
-        <Option
-          title="Odtwarzaj sesje po restarcie"
-          text="Karty, podziały i panele wracają na swoje miejsca. Claude Code i Codex wznawiają rozmowę z natywnej sesji (claude --resume, codex resume); pozostałe panele startują jako świeża powłoka w tym samym katalogu."
-        >
-          <Switch
-            on={settings.restoreSessions}
-            onChange={(restoreSessions) => save({ restoreSessions })}
-            label="Odtwarzaj sesje"
-          />
-        </Option>
-        <Option
-          title="Agenci działają dalej po restarcie"
-          text="Lokalne panele działają w sesjach tmux na osobnym serwerze (gniazdo „skribly”). Zamknięcie albo aktualizacja aplikacji tylko odłącza panele, a po starcie wracają do tych samych procesów. Wymaga zainstalowanego tmux (macOS, Linux); bez niego panele działają jak zwykle. Zamknięcie panelu kończy jego sesję."
-        >
-          <Switch
-            on={settings.keepSessions}
-            onChange={(keepSessions) => save({ keepSessions })}
-            label="Agenci działają dalej po restarcie"
-          />
-        </Option>
-        <Option
-          title="Załatwiaj sesje bez aktywności"
-          text="Bezczynna sesja agenta bez żadnej tury i bez wpisywania przez tyle dni dostaje znak „Załatwiona”. Otworzysz ją ponownie tym samym przyciskiem. Przypięte i odłożone sesje zostają."
-        >
-          <Choice
-            label="Załatwiaj sesje bez aktywności"
-            className="choice-narrow"
-            value={String(settings.settleAfterDays)}
-            onChange={(value) => save({ settleAfterDays: Number(value) })}
-            options={dayChoices()}
-          />
-        </Option>
-        <Option
-          title="Przypominaj o zostawionych sesjach"
-          text="Sesja agenta bez żadnej tury i bez wpisywania przez tyle dni trafia na listę w Skrzynce widoku Agenci, a aplikacja mówi o niej jeden raz. Przypięte, odłożone i załatwione sesje pomija."
-        >
-          <Choice
-            label="Przypominaj o zostawionych sesjach"
-            className="choice-narrow"
-            value={String(settings.remindAfterDays)}
-            onChange={(value) => save({ remindAfterDays: Number(value) })}
-            options={dayChoices()}
-          />
-        </Option>
-        <Option
-          title="Załatwiaj sesje po scaleniu pull requesta"
-          text="Gdy pull request gałęzi z katalogu sesji zostanie scalony, bezczynna sesja dostaje znak „Załatwiona”. Aplikacja pyta gh co 10 minut, tylko przy widocznym oknie."
-        >
-          <Switch
-            on={settings.settleMerged}
-            onChange={(settleMerged) => save({ settleMerged })}
-            label="Załatwiaj sesje po scaleniu pull requesta"
-          />
-        </Option>
-        <Option
-          title="Katalog worktree"
-          text="Gdzie powstają osobne kopie robocze dla agentów (pusty = ~/.skribly/worktrees/<repo>/<gałąź>). Usunięcie worktree nigdy nie kasuje gałęzi."
-        >
-          <div className="row">
-            <Input
-              style={{ width: 280 }}
-              value={dir}
-              placeholder="~/.skribly/worktrees"
-              onChange={(e) => setDir(e.target.value)}
-              onBlur={() => dir !== settings.worktreesDir && save({ worktreesDir: dir.trim() })}
-            />
-          </div>
-        </Option>
-      </div>
-
-      <h3 style={{ margin: '22px 0 8px' }}>Maszyny SSH</h3>
-      <p className="muted small" style={{ marginBottom: 10 }}>
-        Agent może pracować na serwerze: Skribly otwiera <code>ssh -t</code>, przechodzi do katalogu i uruchamia agenta
-        tam. Logowanie obsługuje OpenSSH (klucze w ssh-agent albo ~/.ssh/config) — Skribly nie przechowuje haseł.
-      </p>
-      <div className="card" style={{ padding: 0 }}>
-        {settings.machines.map((m) => (
-          <div key={m.id} className="plugin-row">
-            <Server size={16} color="var(--muted)" />
-            <div className="grow">
-              <strong>{m.label}</strong> <code className="small muted">{m.host}</code>
-            </div>
-            <IconButton
-              label="Usuń"
-              variant="danger"
-              size="sm"
-
-              onPress={() => save({ machines: settings.machines.filter((x) => x.id !== m.id) })}
-            >
-              <Trash2 />
-            </IconButton>
-          </div>
-        ))}
-        <div className="plugin-row">
-          <Input
-            placeholder="Nazwa, np. serwer-ci"
-            value={machine.label}
-            onChange={(e) => setMachine({ ...machine, label: e.target.value })}
-            style={{ width: 180 }}
-          />
-          <Input
-            className="grow"
-            placeholder="user@host albo alias z ~/.ssh/config"
-            value={machine.host}
-            onChange={(e) => setMachine({ ...machine, host: e.target.value })}
-          />
-          <Button
-            size="sm"
-            isDisabled={!machine.label.trim() || !/^[\w.@:-]+$/.test(machine.host.trim())}
-            onPress={() => (
-              save({
-                machines: [
-                  ...settings.machines,
-                  { id: `m${Date.now().toString(36)}`, label: machine.label.trim(), host: machine.host.trim() }
-                ]
-              }),
-              setMachine({ id: '', label: '', host: '' })
-            )}
-          >
-            <Plus /> Dodaj
-          </Button>
-        </div>
-      </div>
-
-      <h3 style={{ margin: '22px 0 8px' }}>Sterowanie agentami z CLI i MCP</h3>
-      <div className="card" style={{ padding: '4px 16px' }} data-tour="control-mcp">
-        <Option
-          title="Lokalne API sterowania"
-          text={
-            <>
-              Nasłuchuje tylko na 127.0.0.1 z losowym tokenem zapisanym w{' '}
-              <code>{info?.file || '~/.skribly/control.json'}</code> (prawa 600). Dzięki niemu agent może uruchomić
-              drugiego agenta, wysłać mu polecenie, poczekać na wynik i go przeczytać.
-            </>
-          }
-        >
-          <div className="row">
-            {info && (
-              <span className={`badge ${info.running ? 'ok' : ''}`}>
-                {info.running ? `działa · port ${info.port}` : 'wyłączone'}
-              </span>
-            )}
-            <Switch
-              on={settings.controlApi}
-              onChange={(controlApi) => save({ controlApi })}
-              label="Lokalne API sterowania"
-            />
-          </div>
-        </Option>
-        <Option
-          title="Polecenie skribly"
-          text={
-            info?.cliInstalled ? (
-              <>
-                Zainstalowane: <code>{info.cliPath}</code>
-              </>
-            ) : (
-              'Dodaje polecenie skribly do PATH (~/.local/bin na macOS i Linuksie, %LOCALAPPDATA%\\Skribly\\bin na Windows).'
-            )
-          }
-        >
-          <Button
-            variant="outline"
-            onPress={() =>
-              void attempt(
-                async () => (
-                  useApp.getState().toast('ok', await api.controlInstallCli()),
-                  setInfo(await api.controlInfo())
-                )
-              )
-            }
-          >
-            <Download /> {info?.cliInstalled ? 'Zainstaluj ponownie' : 'Zainstaluj'}
-          </Button>
-        </Option>
-        <Option
-          title="Skill „skribly” dla agentów"
-          text="Uczy Claude Code i Codexa, kiedy i jak delegować pracę innym agentom: recenzent obok, wykonawca w osobnym worktree, czekanie na wynik i jego odczyt."
-        >
-          <div className="row">
-            <Choice
-              label="Projekt"
-              value={target || undefined}
-              onChange={setTarget}
-              options={activeProjects(projects, target).map((p) => ({ value: p.id, label: p.name }))}
-            />
-            <Button
-              variant="outline"
-              isDisabled={!target}
-              onPress={() =>
-                void attempt(
-                  async () => (await api.skillInstallSkribly(target)).join('\n'),
-                  'Skill skribly zainstalowany w projekcie.'
-                )
-              }
-            >
-              <Wand2 /> Zainstaluj
-            </Button>
-          </div>
-        </Option>
-      </div>
-      <div className="col" style={{ gap: 10, marginTop: 14 }}>
-        <Snippet
-          label="Przykład z terminala albo od agenta"
-          text={`${cli} agent start reviewer --kind claude --project . --prompt "Przejrzyj zmiany z git diff"\n${cli} agent wait reviewer --until done --timeout 600\n${cli} agent read reviewer --lines 60`}
-        />
-        <div className="row wrap" style={{ gap: 8 }}>
-          <Segmented
-            label="Narzędzia serwera MCP"
-            size="sm"
-            value={mcpAccess}
-            onChange={setMcpAccess}
-            options={[
-              { value: 'read', label: 'Tylko odczyt (domyślnie)' },
-              { value: 'write', label: 'Z zapisem (--allow-writes)' }
-            ]}
-          />
-          <span className="small muted">
-            Z --allow-writes każde narzędzie, które coś zmienia, najpierw pyta Cię w oknie Skribly i działa dopiero po
-            Twojej zgodzie.
-          </span>
-        </div>
-        <Snippet
-          label="Claude Code — serwer MCP"
-          text={
-            mcpAccess === 'write'
-              ? `claude mcp add skribly -- ${cli} mcp --allow-writes`
-              : `claude mcp add skribly -- ${cli} mcp`
-          }
-        />
-        <Snippet
-          label="Codex — ~/.codex/config.toml"
-          text={`[mcp_servers.skribly]\ncommand = "${cli}"\nargs = ${JSON.stringify(mcpArgs).replace(/,/g, ', ')}`}
-        />
-        <Snippet
-          label="Cursor / Gemini — mcp.json / settings.json"
-          text={JSON.stringify({ mcpServers: { skribly: { command: cli, args: mcpArgs } } }, null, 2)}
-        />
-      </div>
-
-      <RemoteViewSettings />
-      <AgentHooksSettings />
-    </>
-  )
-}
-
-function General({ settings }: { settings: Settings }) {
-  const { saveSettings, setView, set, agents, projects } = useApp()
-  const save = (patch: Partial<Settings>) => void attempt(() => saveSettings(patch))
-  return (
-    <>
-      <Head
-        title="Edytor i powiadomienia"
-        text="Gdzie otwierać pliki, kiedy Cię powiadamiać i w jakim języku mówi aplikacja."
-      />
-      <div className="card" style={{ padding: '4px 16px' }}>
-        <Option
-          title="Edytor kodu"
-          text="Pliki z widoków Kod, Audyty i Skille otwierają się w nim. Polecenie edytora musi być w PATH albo w standardowym katalogu aplikacji."
-        >
-          <Choice
-            label="Edytor kodu"
-            value={settings.editor}
-            onChange={(editor: Settings['editor']) => save({ editor })}
-            options={[
-              { value: 'vscode', label: 'VS Code' },
-              { value: 'cursor', label: 'Cursor' },
-              { value: 'windsurf', label: 'Windsurf' },
-              { value: 'none', label: 'Domyślna aplikacja systemu' }
-            ]}
-          />
-        </Option>
-        <Option
-          title="Powiadomienia"
-          text="Powiadomienie systemowe, gdy agent skończy pracę albo czeka na Twoją odpowiedź. Kliknięcie przenosi do jego okna."
-        >
-          <Switch
-            on={settings.notifications}
-            onChange={(notifications) => save({ notifications })}
-            label="Powiadomienia"
-          />
-        </Option>
-        <Option
-          title="Dźwięk powiadomień"
-          text="Domyślnie powiadomienie jest ciche. Powiadomienie pojawia się tylko wtedy, gdy nie patrzysz na sesję: okno jest w tle albo jej panelu nie widać."
-        >
-          <Switch
-            on={settings.quiet.sound}
-            onChange={(sound) => save({ quiet: { ...settings.quiet, sound } })}
-            label="Dźwięk powiadomień"
-          />
-        </Option>
-        <PrefRow title="Gdy agent czeka na decyzję" setting="notifyEvents" field="blocked">
-          <Switch
-            on={settings.notifyEvents.blocked}
-            onChange={(blocked) => save({ notifyEvents: { ...settings.notifyEvents, blocked } })}
-            label="Gdy agent czeka na decyzję"
-          />
-        </PrefRow>
-        <PrefRow title="Gdy agent skończy turę" setting="notifyEvents" field="done">
-          <Switch
-            on={settings.notifyEvents.done}
-            onChange={(done) => save({ notifyEvents: { ...settings.notifyEvents, done } })}
-            label="Gdy agent skończy turę"
-          />
-        </PrefRow>
-        <PrefRow
-          title="Komunikaty w oknie"
-          text="Krótki komunikat w rogu okna, gdy sesja poza ekranem czeka albo skończy."
-          setting="notifyEvents"
-          field="toasts"
-        >
-          <Switch
-            on={settings.notifyEvents.toasts}
-            onChange={(toasts) => save({ notifyEvents: { ...settings.notifyEvents, toasts } })}
-            label="Komunikaty w oknie"
-          />
-        </PrefRow>
-        <Option
-          stacked
-          title="Wyciszeni agenci"
-          text="Sesje zaznaczonych agentów nie wysyłają powiadomień systemowych. Nadal trafiają do skrzynki uwagi."
-        >
-          <MuteList
-            label="Wyciszeni agenci"
-            items={[
-              ...agents.map((a) => ({ id: a.id as string, name: a.name })),
-              ...settings.customAgents.map((c) => ({ id: `custom:${c.id}`, name: c.name }))
-            ]}
-            muted={settings.quiet.mutedAgents}
-            onChange={(mutedAgents) => save({ quiet: { ...settings.quiet, mutedAgents } })}
-          />
-        </Option>
-        <Option
-          stacked
-          title="Wyciszone projekty"
-          text="Sesje z zaznaczonych projektów nie wysyłają powiadomień systemowych. Kilka powiadomień w ciągu paru sekund łączy się w jedno, które otwiera skrzynkę uwagi."
-        >
-          <MuteList
-            label="Wyciszone projekty"
-            items={activeProjects(projects).map((p) => ({ id: p.id, name: p.name }))}
-            muted={settings.quiet.mutedProjects}
-            onChange={(mutedProjects) => save({ quiet: { ...settings.quiet, mutedProjects } })}
-          />
-        </Option>
-        <Option
-          stacked
-          title="Język interfejsu"
-          text="Wbudowane języki działają bez internetu, „Jak system” wybiera język systemu. Zmiana działa od razu w całej aplikacji, także w menu i powiadomieniach. Własne tłumaczenia: Język i tłumaczenie."
-        >
-          <LanguageSelect value={settings.language || 'pl'} onChange={(language) => save({ language })} />
-        </Option>
-        <PrefRow
-          title="Ikona w zasobniku"
-          text="Ikona w pasku menu albo w zasobniku systemu, z licznikiem i menu."
-          setting="tray"
-          field="show"
-        >
-          <Switch
-            on={settings.tray.show}
-            onChange={(show) => save({ tray: { ...settings.tray, show } })}
-            label="Ikona w zasobniku"
-          />
-        </PrefRow>
-        <PrefRow
-          title="Zamknięte okno zostawia aplikację w zasobniku"
-          text="Windows i Linux: agenci pracują dalej po zamknięciu okna. Na macOS aplikacja zostaje zawsze."
-          setting="tray"
-          field="closeToTray"
-        >
-          <Switch
-            on={settings.tray.closeToTray}
-            disabled={!settings.tray.show}
-            onChange={(closeToTray) => save({ tray: { ...settings.tray, closeToTray } })}
-            label="Zamknięte okno zostawia aplikację w zasobniku"
-          />
-        </PrefRow>
-        <PrefSelect
-          label="Wyszukiwarka w przeglądarce aplikacji"
-          setting="searchEngine"
-          value={settings.searchEngine}
-          items={SEARCH_ENGINES.map((id) => ({ id, label: engineName(id) }))}
-          onChange={(searchEngine) => save({ searchEngine })}
-        />
-        <PrefSelect
-          label="Format daty"
-          setting="formats"
-          field="date"
-          value={settings.formats.date}
-          items={[
-            { id: 'auto', label: tr('Jak język interfejsu') },
-            { id: 'dmy', label: '31.12.2026' },
-            { id: 'mdy', label: '12/31/2026' },
-            { id: 'iso', label: '2026-12-31 (ISO)' }
-          ]}
-          onChange={(date) => save({ formats: { ...settings.formats, date } })}
-        />
-        <PrefSelect
-          label="Format godziny"
-          setting="formats"
-          field="time"
-          value={settings.formats.time}
-          items={[
-            { id: 'auto', label: tr('Jak język interfejsu') },
-            { id: 'h23', label: tr('24-godzinny') },
-            { id: 'h12', label: tr('12-godzinny') }
-          ]}
-          onChange={(time) => save({ formats: { ...settings.formats, time } })}
-        />
-        <PrefSelect
-          label="Format liczb"
-          text="Pełne liczby, na przykład tokeny i zasoby. Skrócone wartości zostają w języku interfejsu."
-          setting="formats"
-          field="number"
-          value={settings.formats.number}
-          items={[
-            { id: 'auto', label: tr('Jak język interfejsu') },
-            { id: 'space', label: '1 234,5' },
-            { id: 'comma', label: '1,234.5' },
-            { id: 'dot', label: '1.234,5' },
-            { id: 'apostrophe', label: "1'234.5" }
-          ]}
-          onChange={(number) => save({ formats: { ...settings.formats, number } })}
-        />
-        <Option
-          title="Motyw i rozmiar tekstu"
-          text="Motywy z VS Code, Cursora i Open VSX, tryb dzień / noc i rozmiar tekstu."
-        >
-          <Button variant="outline" onPress={() => setView('themes')}>
-            Otwórz Wygląd
-          </Button>
-        </Option>
-        <Option
-          title="Przewodnik po aplikacji"
-          text="Animowany przewodnik, w którym kursor sam pokazuje najważniejsze miejsca."
-        >
-          <Button variant="outline" onPress={() => set({ tourOpen: true })}>
-            Uruchom
-          </Button>
-        </Option>
-      </div>
     </>
   )
 }
@@ -2307,15 +1037,23 @@ export default function SettingsView() {
   }
   const sectionLabel = (id: string) => tr(SECTIONS.find((s) => s.id === id)?.label ?? '')
   const matches = searchSettings(query, sectionLabel)
-  const hintOf = (entry: SettingEntry) =>
-    entry.view ? tr([...NAV, ...NAV_BOTTOM].find((n) => n.id === entry.view)?.label ?? '') : sectionLabel(entry.section)
+  const hintOf = (entry: SettingEntry) => {
+    if (entry.view) return tr([...NAV, ...NAV_BOTTOM].find((n) => n.id === entry.view)?.label ?? '')
+    const sectionName = sectionLabel(entry.section)
+    const tabName = entry.tab ? settingsTabLabel(entry.section, entry.tab) : undefined
+    const tabLabel = tabName ? tr(tabName) : undefined
+    return tabLabel && tabLabel !== sectionName ? [sectionName, tabLabel].join(', ') : sectionName
+  }
   const open = (key: string, id: string) => {
     const entry = SETTINGS_INDEX.find((e) => e.key === key)
     const target = SECTIONS.find((s) => s.id === id)
     if (!target) return
     setQuery('')
     if (entry?.view) useApp.getState().setView(entry.view)
-    else go(target.id)
+    else {
+      if (entry?.tab) selectSettingsTab(target.id, entry.tab)
+      go(target.id)
+    }
     const titles = entry ? [entry.label, tr(entry.label)] : []
     const before = document.activeElement
     const reveal = (left: number) =>
@@ -2335,16 +1073,16 @@ export default function SettingsView() {
         const control = row.matches(focusable) ? row : row.querySelector<HTMLElement>(focusable)
         control?.focus()
       }, 120)
-    reveal(entry?.view ? 15 : 0)
+    reveal(entry?.view || entry?.tab ? 15 : 0)
   }
   useEffect(() => {
     const onSection = (e: Event) => {
-      const id = (e as CustomEvent<string>).detail
-      const found = SECTIONS.find((s) => s.id === id)
+      const parsed = parseSettingsSectionDetail((e as CustomEvent<unknown>).detail)
+      const found = parsed ? SECTIONS.find((s) => s.id === parsed.section) : undefined
       if (found) setSection(found.id)
     }
-    window.addEventListener('skribly:settings-section', onSection)
-    return () => window.removeEventListener('skribly:settings-section', onSection)
+    window.addEventListener(SETTINGS_SECTION_EVENT, onSection)
+    return () => window.removeEventListener(SETTINGS_SECTION_EVENT, onSection)
   }, [])
 
   return (
@@ -2443,17 +1181,17 @@ export default function SettingsView() {
             ) : section === 'vcs' ? (
               <VcsSettings />
             ) : section === 'agents' ? (
-              <Agents />
+              <AgentsSettings />
             ) : section === 'acp' ? (
               <AcpRegistrySettings />
             ) : section === 'cost' ? (
               <CostSettings settings={settings} />
             ) : section === 'projects' ? (
-              <Projects />
+              <ProjectsSettings />
             ) : section === 'control' ? (
-              <Control settings={settings} />
+              <ControlSettings settings={settings} />
             ) : section === 'general' ? (
-              <General settings={settings} />
+              <GeneralSettings settings={settings} />
             ) : section === 'language' ? (
               <LanguageSettings settings={settings} />
             ) : section === 'skills' ? (
@@ -2483,118 +1221,6 @@ export default function SettingsView() {
             )}
           </div>
         </div>
-      </div>
-    </div>
-  )
-}
-
-function TrackerSessionReporting({ projectId }: { projectId: string }) {
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    let live = true
-    void api.trackerSessionReportingGet(projectId).then((value) => {
-      if (live) setOn(value)
-      return value
-    })
-    return () => {
-      live = false
-    }
-  }, [projectId])
-  return (
-    <div className="setting" id="setting-trackerSessionReporting">
-      <div className="grow">
-        <div>Raportuj sesje agenta do Skribly Trackera</div>
-        <div className="meta">
-          Wyłączone domyślnie. Gdy włączone, zmiany stanu paneli agenta uruchomionych dla zadania i przekazanie z
-          STATE.md trafiają do sesji agenta w zadaniu Skribly Trackera.
-        </div>
-        <div className="meta">Do zadania trafią też linki do wypchniętej gałęzi, jej commitów i pull requesta.</div>
-      </div>
-      <Switch
-        on={on}
-        label="Raportuj sesje agenta do Skribly Trackera"
-        onChange={(value) => {
-          setOn(value)
-          void attempt(() => api.trackerSessionReportingSet(projectId, value))
-        }}
-      />
-      {on ? <TrackerMessages projectId={projectId} /> : null}
-      {on ? <TrackerWorkRecord projectId={projectId} /> : null}
-    </div>
-  )
-}
-
-function TrackerMessages({ projectId }: { projectId: string }) {
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    let live = true
-    void api.trackerMessagesGet(projectId).then((value) => {
-      if (live) setOn(value)
-      return value
-    })
-    return () => {
-      live = false
-    }
-  }, [projectId])
-  return (
-    <div className="setting-extra" id="setting-trackerMessages">
-      <div className="row">
-        <div className="grow">Przyjmuj wiadomości ze strony zadania</div>
-        <Switch
-          on={on}
-          label="Przyjmuj wiadomości ze strony zadania"
-          onChange={(value) => {
-            setOn(value)
-            void attempt(async () => setOn(await api.trackerMessagesSet(projectId, value)))
-          }}
-        />
-      </div>
-      <div className="meta">
-        Osobny wybór, wyłączony domyślnie. Gdy ktoś odpisze agentowi w Trackerze na stronie zadania, wiadomość pojawi
-        się pod panelem z podpisem autora. Aplikacja pyta Trackera o nowe wiadomości co 20 s, a co 60 s, gdy jej okno
-        jest ukryte.
-      </div>
-      <div className="meta">
-        Każda wiadomość czeka na Twoje „Przekaż teraz”, przy każdym agencie i w każdym trybie. Dopiero po kliknięciu
-        agent dostaje ją w pliku MESSAGES.md. Nic nie trafia do niego samo.
-      </div>
-    </div>
-  )
-}
-
-function TrackerWorkRecord({ projectId }: { projectId: string }) {
-  const [mode, setMode] = useState<WorkRecordMode>('off')
-  useEffect(() => {
-    let live = true
-    void api.trackerWorkRecordGet(projectId).then((value) => {
-      if (live) setMode(value)
-      return value
-    })
-    return () => {
-      live = false
-    }
-  }, [projectId])
-  return (
-    <div className="setting-extra">
-      <Select
-        label="Zapis pracy agenta w Trackerze"
-        items={[
-          { id: 'off', label: 'Nie wysyłaj' },
-          { id: 'api', label: 'Wysyłaj, płacę za API' },
-          { id: 'subscription', label: 'Wysyłaj, mam abonament' }
-        ]}
-        selectedKey={mode}
-        onSelectionChange={(k) => {
-          const next = String(k) as WorkRecordMode
-          setMode(next)
-          void attempt(() => api.trackerWorkRecordSet(projectId, next))
-        }}
-      />
-      <div className="meta">
-        Osobny wybór, wyłączony domyślnie. Po każdej skończonej turze Tracker dostaje liczbę tokenów z plików agenta, a
-        do tego skrót AGENTS.md i pytania agenta, na które odpowiadasz przyciskami aplikacji. Z pytania i jego polecenia
-        trafiają tam tylko zwykłe słowa oraz nazwy znanych programów, podpoleceń i opcji, a wartości, ścieżki i adresy
-        są ukryte. Koszt trafia tam tylko przy płatnym API, według cennika aplikacji.
       </div>
     </div>
   )

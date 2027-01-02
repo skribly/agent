@@ -203,6 +203,7 @@ test('the switch in Settings turns the suggestions off', async () => {
     .getByRole('button', { name: /^Agents/ })
     .first()
     .click()
+  await page.getByRole('tab', { name: 'Prompts', exact: true }).click()
   const toggle = page.getByRole('switch', { name: 'Prompt suggestions' })
   await expect(toggle).toBeChecked()
   await clickSwitch(toggle)

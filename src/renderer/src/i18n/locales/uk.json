@@ -5221,5 +5221,17 @@
   "nowy folder tymczasowy systemu (skribly-text-…)": "нова тимчасова папка системи (skribly-text-…)",
   "Gdy Antigravity pisze dla Ciebie krótki tekst, na przykład opis commita, uruchamia go w nowym pustym folderze, a po odpowiedzi od razu usuwa ten folder.": "Коли Antigravity пише для вас короткий текст, наприклад повідомлення коміту, він працює в новій порожній папці, яка видаляється одразу після відповіді.",
   "Gdy prosisz Antigravity o opis commita, opis pull requesta, przewodnik po zmianach albo propozycję następnej wiadomości.": "Коли ви просите в Antigravity повідомлення коміту, опис pull request, огляд змін або пропозицію наступного повідомлення.",
-  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Щоб Antigravity не міг при цьому змінити файли проєкту, бо він не має режиму, який лише відповідає."
+  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Щоб Antigravity не міг при цьому змінити файли проєкту, бо він не має режиму, який лише відповідає.",
+  "Modele": "Моделі",
+  "Limity": "Ліміти",
+  "Maszyny": "Машини",
+  "API i MCP": "API і MCP",
+  "Ogólne": "Загальні",
+  "Formaty": "Формати",
+  "Pasek boczny": "Бічна панель",
+  "Panele i czat": "Панелі й чат",
+  "Ochrona": "Захист",
+  "Połączenia": "З'єднання",
+  "Git i worktree": "Git і worktree",
+  "Tracker": "Трекер"
 }

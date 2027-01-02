@@ -5221,5 +5221,17 @@
   "nowy folder tymczasowy systemu (skribly-text-…)": "nová dočasná složka systému (skribly-text-…)",
   "Gdy Antigravity pisze dla Ciebie krótki tekst, na przykład opis commita, uruchamia go w nowym pustym folderze, a po odpowiedzi od razu usuwa ten folder.": "Když pro vás Antigravity píše krátký text, například zprávu commitu, běží v nové prázdné složce, která se hned po odpovědi smaže.",
   "Gdy prosisz Antigravity o opis commita, opis pull requesta, przewodnik po zmianach albo propozycję następnej wiadomości.": "Když požádáte Antigravity o zprávu commitu, popis pull requestu, průvodce změnami nebo návrh další zprávy.",
-  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Aby Antigravity přitom nemohl změnit soubory projektu, protože nemá režim, který jen odpovídá."
+  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Aby Antigravity přitom nemohl změnit soubory projektu, protože nemá režim, který jen odpovídá.",
+  "Modele": "Modely",
+  "Limity": "Limity",
+  "Maszyny": "Stroje",
+  "API i MCP": "API a MCP",
+  "Ogólne": "Obecné",
+  "Formaty": "Formáty",
+  "Pasek boczny": "Boční panel",
+  "Panele i czat": "Panely a chat",
+  "Ochrona": "Ochrana",
+  "Połączenia": "Připojení",
+  "Git i worktree": "Git a worktree",
+  "Tracker": "Tracker"
 }

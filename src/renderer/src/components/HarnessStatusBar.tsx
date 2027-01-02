@@ -79,7 +79,7 @@ function DayUse({ state, tools, budget }: { state: HarnessState; tools: CostTool
     return (
       <div className="work-day-part">
         <p>Tokeny i koszt dnia pojawią się, gdy pozwolisz czytać historię agentów.</p>
-        <Button variant="outline" size="sm" onPress={() => openSettingsSection('privacy', setView)}>
+        <Button variant="outline" size="sm" onPress={() => openSettingsSection('privacy', setView, 'files')}>
           Otwórz ustawienia prywatności
         </Button>
       </div>

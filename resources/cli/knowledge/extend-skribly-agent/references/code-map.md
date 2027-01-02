@@ -500,6 +500,7 @@ Shared React components.
 - `AgentHooksSettings.tsx`: The Settings card of agent state from hooks in the "Sesje i sterowanie" section.
 - `AgentOverview.tsx`: This component shows a keyboard navigable overview of active agent sessions.
 - `AgentToolbar.tsx`: This module contains controls shared by agent chats and terminal sessions.
+- `AgentsSettings.tsx`: Settings → Agenci: default agent, automatic CLI updates, detected agent cards, custom CLI agents, default and stage-based models, prompt suggestions, short-text model, chat title instruction, and queue, compacting, keep-awake and concurrency pool limits, grouped into tabs with lifted form drafts so switching tabs keeps half-filled inputs.
 - `AppSidebar.tsx`: The sidebar of the window, built on the kit's SidebarRail: a compact rail with one button per section, the section's panel opening to the side over the content (the pin docks it), and below 900 px a drawer whose levels slide in as screens.
 - `AppearanceSettings.tsx`: This component renders appearance and onboarding preferences.
 - `ApprovalBar.tsx`: The bar under a pane whose agent waits for a decision: the question, the subagent name when the screen names one, the command or file it is about, and a button for each choice the screen offers (yes, yes and do not ask again, no), labelled with the agent's own words.
@@ -518,6 +519,7 @@ Shared React components.
 - `CodeEditor.tsx`: This module wraps Monaco's editor and diff editor for project code and comparisons.
 - `ComposerMenu.tsx`: The one menu of the chat composer for everything that is not needed for every message: each action has its name, the groups say what it works on, and a switch decides if a message steers a running turn.
 - `Confirm.tsx`: A question before something is removed: a title, one sentence and a button that stays busy until the action ends.
+- `ControlSettings.tsx`: Settings → Sesje i sterowanie: session restore, tmux keep-alive, auto-settle, reminders, worktree directory, agent hooks, SSH machines, remote view, local control API, the skribly CLI, the skribly skill and MCP snippets, grouped into tabs with lifted form drafts so switching tabs preserves half-filled inputs.
 - `Cost.tsx`: The estimated cost next to a token count, in a muted tone with tabular figures, and its breakdown.
 - `CostNotice.tsx`: What a message or a pipeline will use, said before it starts.
 - `CostSettings.tsx`: Settings → Koszt: every option of the cost estimate, each with a one-line explanation.
@@ -530,6 +532,7 @@ Shared React components.
 - `ExtensionProfiles.tsx`: Extension profiles in the "Extend the Agent" view (.docs/adr/0005-extension-runtime-and-review.md, "Profiles"): a named set of plugins for a project (kept on this computer) or a team (kept in the repository), each plugin with the wish it was built from.
 - `FolderRepair.tsx`: The offer shown on a session whose working folder is gone: choose another folder, continue without the project, or check again once the folder is back.
 - `Formula.tsx`: One LaTeX formula, drawn by KaTeX (lib/math.ts), and the text of an agent's answer with its formulas drawn.
+- `GeneralSettings.tsx`: Settings → Edytor i powiadomienia: editor, language, tray, search engine, links to appearance and the tour, notifications and mutes, and date, time and number formats, grouped into tabs.
 - `GitGraph.tsx`: This component lays out Git commits into lanes and renders their history graph.
 - `GoalBar.tsx`: The goal of a chat above the message field: its text on one line and a menu to pause, resume, finish, change or clear it.
 - `GuestShare.tsx`: Sharing one chat thread with a guest on the local network, from the chat composer toolbar.
@@ -563,6 +566,7 @@ Shared React components.
 - `ProjectArchive.tsx`: The archived projects in Settings → Projects: a list under the active ones with a button that brings a project back and one that takes it off the list for good.
 - `ProjectProfile.tsx`: The project profile dialog of the Skills view: what `agent-skills init` wrote to `.skribly/project.json` (stack, commands, conventions) and the workflow file, as the Agent reads them and adds them to every task's TASK.md.
 - `ProjectSkills.tsx`: The skills of the open workspace, as the agent-skills CLI sees them.
+- `ProjectsSettings.tsx`: Settings → Projekty: the list of active and archived projects and the tabbed ProjectEditor for one project.
 - `PromptSuggest.tsx`: Prompt suggestions while the person types to an agent, and the library of saved prompts.
 - `QueueEdit.tsx`: Editing a message that waits in the queue of a chat.
 - `RecentWork.tsx`: The Recent work card on Home: the tasks agents worked on during the last working day that had sessions (weekends are skipped), each with a choice between the last session and a fresh one from the state file, and between a terminal and a chat.
@@ -580,12 +584,13 @@ Shared React components.
 - `SessionStarts.tsx`: The sessions that start behind the New session dialog (store/session-starts.ts): which wait, which start, which work and which did not start and why.
 - `SessionWarnings.tsx`: The warnings about an agent session: another session changes the same files at the same time, or the agent keeps running a command that keeps failing.
 - `SessionWindow.tsx`: One agent session in a window of its own: its terminal or ACP conversation, the approval bar and the toolbar, with the files its folder changed beside it.
+- `SettingsTabs.tsx`: Shared tab strip for long Settings sections: wraps @skribly/ui's Tabs and TabPanel, remembers each section's last selected tab in localStorage, responds to external section/tab events and mounts only the active panel's content.
 - `SeveralModels.tsx`: The models of the agents that get one message together, in the New session dialog.
 - `ShipSession.tsx`: Finishes a session in one confirmed step: commit what changed, push the branch and open a pull or merge request.
 - `SideResizer.tsx`: The handle that changes the width of the list on the left of a view: Agents, Tasks, Documents and Code.
 - `SideResult.tsx`: The way back from a side chat (src/shared/side-chat.ts): a button on a finished answer puts it as a quote into the message field of the main chat and shows that chat, in the agent panel or in its pane, with the caret after the quote.
 - `SkillsOffer.tsx`: The skills offer of a live agent session: when the project has skills switched on that this agent does not have yet in the folder where it reads skills, the session bar shows a button with their number.
-- `StageModelSettings.tsx`: Settings → Agents, "Models by task size": for each installed agent that can take a model, a model and effort for small, medium and large tasks, one model for every stage, or no suggestion.
+- `StageModelSettings.tsx`: Settings → Agents cards for task-size models and agent limits.
 - `StartQueue.tsx`: The start queue strip: shows the jobs waiting or starting in the background queue (batch estimates, resumed work), with the number of concurrent starts allowed, and clears the finished ones.
 - `StateChip.tsx`: The state of an agent session as a coloured dot with its name, and the names of all states.
 - `StopAgents.tsx`: The question before every agent is stopped at once, opened from the panel of today's work in the status bar and from the command palette.
@@ -610,6 +615,7 @@ Shared React components.
 - `WindowCaptureDialog.tsx`: Shows the windows open on the desktop so the person can attach a snapshot of one to the draft.
 - `WorktreeConflicts.tsx`: The pairs of worktrees that will conflict when they are merged, above the list of the Worktrees view: the two branches, the files both changed in the same place, and a button to the session of either tree, so the agents can be told before anybody merges.
 - `WorktreePool.tsx`: The interface of busy-folder detection and the pool of prepared worktrees: the "main folder is busy" notice in the start dialog with "Pracuj równolegle", the first-worktree questions (setup command, local files to copy, "Nie czekaj"), the project settings for them, and the "Usuń wolne worktree" button.
+- `settings-rows.tsx`: Shared row, header, snippet, mute list and small form helpers used across the Settings view and its section modules.
 - `ui.tsx`: Contains shared renderer controls such as modals, empty states, badges, and toggles.
 
 ## `src/renderer/src/components/code/`
@@ -709,7 +715,8 @@ Renderer helpers, the IPC proxy and the demo API.
 - `session-plan.ts`: What the New session dialog starts, as plain data.
 - `session.ts`: Matches agent slash commands and formats durations and token counts.
 - `settings-index.ts`: The index behind the search field of Settings: every stored setting with the title it has on screen and the section that holds it.
-- `settings-section.ts`: Opens one section of the Settings view from anywhere in the renderer: the remembered section is set first, so a Settings view that mounts now starts on it, and the skribly:settings-section event moves a view that is already open.
+- `settings-section.ts`: Shared tab definitions and navigation helpers for the Settings view: opens one section (and optionally one tab inside it) from anywhere in the renderer by saving the choice in localStorage for a view that mounts now and dispatching one custom event for a Settings view or tab strip that is already open.
+- `settings-tabs.ts`: Tab definitions and pure helpers for the split Settings sections, kept free of React and browser globals so both the renderer and Node tests share one source of truth.
 - `shortcuts.ts`: Converts shortcut specifications into platform-specific labels.
 - `stamp-watch.ts`: Reloads a view when the files it shows change, the way the Code view notices an edit on disk: a cheap stamp of the files (paths, sizes, modification times) is asked for at once, then every few seconds, only while the window is visible and focused, and again when the window comes back.
 - `table-copy.ts`: Copies a Markdown table of a chat answer to the clipboard as tab-separated text, as HTML with a plain-text fallback, or as a PNG drawn on a canvas in the theme's text and border colours over the panel background.

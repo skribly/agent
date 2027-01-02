@@ -177,7 +177,7 @@ export function LeftSessions({ left, listRef, onOpen, onAct }: Props) {
         <h3 id="left-sessions-title" className="grow">
           Zostawione sesje ({left.length})
         </h3>
-        <Button variant="ghost" size="sm" onPress={() => openSettingsSection('control', setView)}>
+        <Button variant="ghost" size="sm" onPress={() => openSettingsSection('control', setView, 'sessions')}>
           Kiedy przypominać
         </Button>
         <p className="muted small">

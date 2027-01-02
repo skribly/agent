@@ -5221,5 +5221,17 @@
   "nowy folder tymczasowy systemu (skribly-text-…)": "システムの新しい一時フォルダー (skribly-text-…)",
   "Gdy Antigravity pisze dla Ciebie krótki tekst, na przykład opis commita, uruchamia go w nowym pustym folderze, a po odpowiedzi od razu usuwa ten folder.": "Antigravity がコミットメッセージなどの短い文章を書くとき、新しい空のフォルダーで実行し、回答後すぐにそのフォルダーを削除します。",
   "Gdy prosisz Antigravity o opis commita, opis pull requesta, przewodnik po zmianach albo propozycję następnej wiadomości.": "Antigravity にコミットメッセージ、プルリクエストの説明、変更の案内、次のメッセージの提案を頼んだとき。",
-  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Antigravity には回答だけを行うモードがないため、その間にプロジェクトのファイルを変更できないようにするためです。"
+  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Antigravity には回答だけを行うモードがないため、その間にプロジェクトのファイルを変更できないようにするためです。",
+  "Modele": "モデル",
+  "Limity": "制限",
+  "Maszyny": "マシン",
+  "API i MCP": "API と MCP",
+  "Ogólne": "一般",
+  "Formaty": "形式",
+  "Pasek boczny": "サイドバー",
+  "Panele i czat": "パネルとチャット",
+  "Ochrona": "保護",
+  "Połączenia": "接続",
+  "Git i worktree": "Git と worktree",
+  "Tracker": "トラッカー"
 }

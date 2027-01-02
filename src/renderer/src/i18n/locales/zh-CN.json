@@ -5221,5 +5221,17 @@
   "nowy folder tymczasowy systemu (skribly-text-…)": "新的系统临时文件夹 (skribly-text-…)",
   "Gdy Antigravity pisze dla Ciebie krótki tekst, na przykład opis commita, uruchamia go w nowym pustym folderze, a po odpowiedzi od razu usuwa ten folder.": "当 Antigravity 为你撰写提交信息等短文本时，它在一个新的空文件夹中运行，回答后立即删除该文件夹。",
   "Gdy prosisz Antigravity o opis commita, opis pull requesta, przewodnik po zmianach albo propozycję następnej wiadomości.": "当你让 Antigravity 撰写提交信息、拉取请求说明、变更导览或下一条消息的建议时。",
-  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Antigravity 没有只回答的模式，这样可以防止它在此过程中更改项目文件。"
+  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Antigravity 没有只回答的模式，这样可以防止它在此过程中更改项目文件。",
+  "Modele": "模型",
+  "Limity": "限制",
+  "Maszyny": "机器",
+  "API i MCP": "API 和 MCP",
+  "Ogólne": "常规",
+  "Formaty": "格式",
+  "Pasek boczny": "侧边栏",
+  "Panele i czat": "面板与聊天",
+  "Ochrona": "保护",
+  "Połączenia": "连接",
+  "Git i worktree": "Git 与 worktree",
+  "Tracker": "任务跟踪器"
 }

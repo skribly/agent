@@ -177,6 +177,7 @@ test('a given consent offers only to withdraw it', async () => {
   await page.reload()
   await goTo(page, 'settings')
   await page.locator('[aria-labelledby^="sec-privacy-label"]').click()
+  await page.getByRole('tab', { name: 'Files', exact: true }).click()
   const claude = page.locator('li.card', { hasText: 'Claude Code' }).filter({ has: page.getByRole('button') })
   await expect(claude.getByRole('button')).toHaveText(['Withdraw consent'])
   await claude.getByRole('button').click()

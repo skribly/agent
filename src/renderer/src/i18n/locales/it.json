@@ -5221,5 +5221,17 @@
   "nowy folder tymczasowy systemu (skribly-text-…)": "una nuova cartella temporanea di sistema (skribly-text-…)",
   "Gdy Antigravity pisze dla Ciebie krótki tekst, na przykład opis commita, uruchamia go w nowym pustym folderze, a po odpowiedzi od razu usuwa ten folder.": "Quando Antigravity scrive per te un testo breve, come un messaggio di commit, viene eseguito in una nuova cartella vuota, eliminata subito dopo la risposta.",
   "Gdy prosisz Antigravity o opis commita, opis pull requesta, przewodnik po zmianach albo propozycję następnej wiadomości.": "Quando chiedi ad Antigravity un messaggio di commit, la descrizione di una pull request, un percorso tra le modifiche o una proposta per il messaggio successivo.",
-  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Perché Antigravity non possa modificare i file del progetto mentre lo fa, dato che non ha una modalità che risponde soltanto."
+  "Żeby Antigravity nie mógł przy tym zmienić plików projektu, bo nie ma trybu, który tylko odpowiada.": "Perché Antigravity non possa modificare i file del progetto mentre lo fa, dato che non ha una modalità che risponde soltanto.",
+  "Modele": "Modelli",
+  "Limity": "Limiti",
+  "Maszyny": "Macchine",
+  "API i MCP": "API e MCP",
+  "Ogólne": "Generale",
+  "Formaty": "Formati",
+  "Pasek boczny": "Barra laterale",
+  "Panele i czat": "Pannelli e chat",
+  "Ochrona": "Protezione",
+  "Połączenia": "Connessioni",
+  "Git i worktree": "Git e worktree",
+  "Tracker": "Tracker"
 }

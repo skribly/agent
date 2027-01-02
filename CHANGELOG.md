@@ -12,6 +12,7 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **One tidy row under the message field.** Attach, the model, the permission mode and send stay in sight; the other fifteen controls moved into one menu with names, and nothing wraps in a narrow panel. The goal of a chat is one line with its own menu ([Session tools](.docs/how-to/session-tools.md#the-bar-under-the-message-field)).
 - **A model menu that reads well.** Models have names such as **Opus 5.6** instead of ids, the effort is a scale of five bars, and the field for another model opens only when you ask for it.
+- **Long Settings sections are split into tabs.** **Agents**, **Sessions & control**, **Editor & notifications**, **Layout and shortcuts**, **Privacy and network** and each project editor in **Projects** now group their controls into tabs and remember the tab you last opened. Settings search opens the right tab; unsaved edits stay when you change the tab.
 
 ### Fixed
 
