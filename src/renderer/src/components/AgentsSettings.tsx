@@ -420,7 +420,7 @@ export function AgentsSettings() {
                           className="badge"
                           title={a.headless ? 'Ma tryb bez interfejsu' : 'Tylko interaktywny terminal'}
                         >
-                          <span className="ellipsis">{a.headless ? 'terminal · czat · potoki' : 'terminal'}</span>
+                          <span className="ellipsis">{a.headless ? <>terminal · czat · potoki</> : 'terminal'}</span>
                         </span>
                         <Button
                           variant="ghost"

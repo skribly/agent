@@ -46,3 +46,34 @@ describe('forkTitle with long titles', () => {
     expect(Date.now() - started).toBeLessThan(1000)
   })
 })
+
+describe('forkTitle across interface languages', () => {
+  const en = { copy: 'copy', fallback: 'Copy' }
+
+  it('uses the interface language suffix and fallback', () => {
+    expect(forkTitle('Auth', en)).toBe('Auth (copy)')
+    expect(forkTitle('  ', en)).toBe('Copy')
+    expect(forkTitle('Plan', { copy: 'Kopie', fallback: 'Kopie' })).toBe('Plan (Kopie)')
+  })
+
+  it('recognises a copy of a copy in the same, Polish or another language', () => {
+    expect(forkTitle('Auth (copy)', en)).toBe('Auth (copy)')
+    expect(forkTitle('Auth  (COPY)  ', en)).toBe('Auth (copy)')
+    expect(forkTitle('Auth (kopia)', en)).toBe('Auth (copy)')
+    expect(forkTitle('Auth (Kopie)', en)).toBe('Auth (copy)')
+    expect(forkTitle('Auth (copie)', en)).toBe('Auth (copy)')
+    expect(forkTitle('Auth (cópia)', en)).toBe('Auth (copy)')
+    expect(forkTitle('Auth (копія)', en)).toBe('Auth (copy)')
+    expect(forkTitle('Auth (コピー)', en)).toBe('Auth (copy)')
+    expect(forkTitle('Auth (副本)', en)).toBe('Auth (copy)')
+    expect(forkTitle('Auth （副本）', en)).toBe('Auth (copy)')
+    expect(forkTitle('Auth (نسخة)', en)).toBe('Auth (copy)')
+    expect(forkTitle('Auth (copy)')).toBe('Auth (kopia)')
+    expect(forkTitle('Auth (Kopie)')).toBe('Auth (kopia)')
+  })
+
+  it('recognises a copy made in a user or custom language', () => {
+    expect(forkTitle('Auth (사본)', { copy: '사본', fallback: '사본' })).toBe('Auth (사본)')
+    expect(forkTitle('Auth (사본)', { ...en, known: ['사본'] })).toBe('Auth (copy)')
+  })
+})

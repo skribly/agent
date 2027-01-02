@@ -488,7 +488,7 @@ export const useChats = create<ChatState>((set, get) => ({
     const forkId = `chat-${Date.now().toString(36)}`
     const next: Chat = Object.assign({}, chat)
     next.id = forkId
-    next.title = forkTitle(chat.title)
+    next.title = forkTitle(chat.title, { copy: tr('kopia'), fallback: chat.title.trim() ? undefined : tr('Kopia') })
     next.messages = messages
     next.sessionId = undefined
     next.busy = false

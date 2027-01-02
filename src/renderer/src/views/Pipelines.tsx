@@ -39,6 +39,7 @@ import {
   Tag,
   CircleHelp
 } from 'lucide-react'
+import { forkTitle } from '@shared/chat-fork'
 import { parseQuestion, type WaitingPipelineQuestion } from '@shared/pipeline-questions'
 import { groupByLabel, matchesLabel, pipelineItemKey } from '@shared/labels'
 import { pipelineWorkId } from '@shared/pipeline-writers'
@@ -1182,7 +1183,10 @@ export default function Pipelines() {
                     setEditing({
                       ...structuredClone(pipeline),
                       id: `p${Date.now().toString(36)}`,
-                      name: `${pipeline.name} (kopia)`
+                      name: forkTitle(pipeline.name, {
+                        copy: tr('kopia'),
+                        fallback: pipeline.name.trim() ? undefined : tr('Kopia')
+                      })
                     })
                   }
                 >

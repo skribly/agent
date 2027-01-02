@@ -141,9 +141,8 @@ export function ControlSettings({ settings }: { settings: Settings }) {
             <>
               <h3 style={{ margin: '0 0 8px' }}>Maszyny SSH</h3>
               <p className="muted small" style={{ marginBottom: 10 }}>
-                Agent może pracować na serwerze: Skribly otwiera <code>ssh -t</code>, przechodzi do katalogu i uruchamia
-                agenta tam. Logowanie obsługuje OpenSSH (klucze w ssh-agent albo ~/.ssh/config) — Skribly nie
-                przechowuje haseł.
+                Agent może pracować na serwerze: Skribly otwiera ssh -t, przechodzi do katalogu i uruchamia agenta tam.
+                Logowanie obsługuje OpenSSH (klucze w ssh-agent albo ~/.ssh/config) — Skribly nie przechowuje haseł.
               </p>
               <div className="card" style={{ padding: 0 }}>
                 {settings.machines.map((m) => (
@@ -205,13 +204,7 @@ export function ControlSettings({ settings }: { settings: Settings }) {
               <div className="card" style={{ padding: '4px 16px' }} data-tour="control-mcp">
                 <Option
                   title="Lokalne API sterowania"
-                  text={
-                    <>
-                      Nasłuchuje tylko na 127.0.0.1 z losowym tokenem zapisanym w{' '}
-                      <code>{info?.file || '~/.skribly/control.json'}</code> (prawa 600). Dzięki niemu agent może
-                      uruchomić drugiego agenta, wysłać mu polecenie, poczekać na wynik i go przeczytać.
-                    </>
-                  }
+                  text={`Nasłuchuje tylko na 127.0.0.1 z losowym tokenem zapisanym w ${info?.file || '~/.skribly/control.json'} (prawa 600). Dzięki niemu agent może uruchomić drugiego agenta, wysłać mu polecenie, poczekać na wynik i go przeczytać.`}
                 >
                   <div className="row">
                     {info && (
@@ -234,7 +227,10 @@ export function ControlSettings({ settings }: { settings: Settings }) {
                         Zainstalowane: <code>{info.cliPath}</code>
                       </>
                     ) : (
-                      'Dodaje polecenie skribly do PATH (~/.local/bin na macOS i Linuksie, %LOCALAPPDATA%\\Skribly\\bin na Windows).'
+                      <>
+                        Dodaje polecenie skribly do PATH (~/.local/bin na macOS i Linuksie, %LOCALAPPDATA%\Skribly\bin
+                        na Windows).
+                      </>
                     )
                   }
                 >
