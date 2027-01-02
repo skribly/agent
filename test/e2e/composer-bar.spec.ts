@@ -109,6 +109,7 @@ test('the menu switches steering and sets a goal that has its own menu', async (
   await page.keyboard.press('Escape')
 
   await (await composerMenu(page)).getByRole('menuitem', { name: 'Set a goal' }).click()
+  await expect(page.locator('.dock .composer-goal input')).toBeFocused()
   await page.keyboard.type('Times are right')
   await page.keyboard.press('Enter')
   const goal = page.locator('.dock .composer-goal')
@@ -129,6 +130,7 @@ test('the slash command of the menu lands in the field with the focus', async ()
 
 test('the effort is a scale, and axe finds nothing in the open menu', async () => {
   const { page } = launched
+  await pick(page, 'Stop times')
   await page
     .locator('.dock .composer-bar')
     .getByRole('button', { name: /Opus 5\.6/ })
