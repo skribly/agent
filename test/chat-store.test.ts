@@ -4,12 +4,13 @@
  * change keep their marks through a save and a restart, as a sent message keeps the paths of its files.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Chat, chatStatus, isUnseen, useChats as Store } from '../src/renderer/src/store/chats'
+import type { Chat, chatStatus, isUnseen, useChats as Store, waitingChats } from '../src/renderer/src/store/chats'
 
 const sent: { method: string; args: unknown[] }[] = []
 let useChats: typeof Store
 let statusOf: typeof chatStatus
 let waits: typeof isUnseen
+let waiting: typeof waitingChats
 let saved: (chats: Chat[]) => Chat[]
 
 const chat = (patch: Partial<Chat> = {}): Chat =>
@@ -38,6 +39,7 @@ beforeEach(async () => {
   useChats = store.useChats
   statusOf = store.chatStatus
   waits = store.isUnseen
+  waiting = store.waitingChats
   saved = (chats) => store.restoreChats(JSON.parse(JSON.stringify(store.chatsToSave(chats))))
 })
 
@@ -107,5 +109,13 @@ describe('the state of a chat', () => {
     expect(statusOf(chat())).toBe('idle')
     expect(waits(chat({ unseen: true }))).toBe(true)
     expect(waits(chat({ unseen: true, archived: { at: 1 } as Chat['archived'] }))).toBe(false)
+  })
+
+  it('says that the turn failed, and a snoozed or settled chat does not wait', () => {
+    expect(statusOf(chat({ unseen: true, failed: true }))).toBe('failed')
+    expect(statusOf(chat({ failed: true }))).toBe('idle')
+    const list = ['a', 'b', 'c'].map((id) => chat({ id, unseen: true }))
+    expect(waiting(list, { a: { snoozeUntil: 50 }, b: { settledAt: 1 } }, 10).map((c) => c.id)).toEqual(['c'])
+    expect(waiting(list, { a: { snoozeUntil: 50 }, b: { settledAt: 1 } }, 60).map((c) => c.id)).toEqual(['a', 'c'])
   })
 })
