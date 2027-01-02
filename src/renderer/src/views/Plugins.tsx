@@ -234,7 +234,7 @@ function PluginsTab({ projectId }: { projectId?: string }) {
                 <strong>{p.title}</strong>
                 <code className="tiny muted">{p.id}</code>
                 {p.version && <span className="tiny muted">v{p.version}</span>}
-                {p.scope && <span className="badge">{SCOPE[p.scope]}</span>}
+                {p.scope && <span className="badge">{SCOPE[p.scope] ?? p.scope}</span>}
               </div>
               <div className="small muted clamp-2">{p.description}</div>
             </div>

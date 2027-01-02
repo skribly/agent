@@ -64,7 +64,7 @@ where to save the file. The button waits until the answer ends.
 
 ## Settle a session automatically
 
-A settled session leaves the attention inbox and the "waiting for you" list for good, until you open it again with the
+A settled session leaves the attention inbox and the "waiting for you" list for good, until you send a message in that chat or open it again with the
 same check-mark button. Settings → Sessions & control can set the mark for you; both settings are off by default:
 
 - **Settle sessions without activity** (`settleAfterDays`: never, 1, 3, 7, 14 or 30 days). Activity is an agent's turn, a
@@ -199,12 +199,15 @@ asks about it even when no key was found.
 
 ## Rewind to a message
 
-On one of your messages in a chat, choose **Rewind to this message**. That prompt returns to the composer and the later
+Under one of your messages in a chat, press **…** (**More message actions**) and choose **Rewind to this message**. That prompt returns to the composer and the later
 turns are dropped. The next send starts a new agent session with the remaining history.
 
 When the app stored a git checkpoint as you sent that message and no other chat uses the same folder, **Rewind and
 restore files** also resets the worktree to that commit (`git reset --hard`), after a confirmation. Changes made since
 then are lost, so commit or stash anything you want to keep first.
+
+**Open a copy of this chat** in the same menu opens a second chat with a copy of the conversation up to that message. The first
+chat stays as it is, and closing the copy does not change it.
 
 ## Keep a goal on a session
 

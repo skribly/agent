@@ -34,12 +34,19 @@ another, and the session survives a restart.
 | --------------------------------- | ------------------------------------------------------------------------------------ |
 | ← → ⟳                             | back, forward, reload                                                                |
 | devices                           | **Full width**, **Laptop 1366**, **Tablet 820**, **Phone 390** (preview frame width) |
-| 🐞                                | the tab's developer tools                                                            |
+| 🐞                                | the tab's [developer tools](#developer-tools), opened and closed                     |
 | 🔍                                | find on this page (Ctrl/⌘+F)                                                         |
 | 📷                                | screenshot for the agent                                                             |
 | pointer                           | pick an element or a region of the page for the chat                                 |
 | 🛡                                 | WCAG / SEO audit of this page ([Audits](audits.md))                                  |
 | **Share** / **Agents can see it** | CDP sharing configuration                                                            |
+
+## Developer tools
+
+🐞 opens the developer tools of the tab beside the page, and closes them again. Drag the divider, or use the arrow keys on
+it, to give them more or less room; the button in their title moves them below the page or back beside it. The side and
+the size are kept for the next time, and each tab has tools of its own. While a menu or a dialog lies over the tools,
+they are hidden.
 
 ## Find on the page
 

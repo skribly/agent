@@ -44,7 +44,7 @@ import { announceAttention, onAttention, pruneAttention } from './services/atten
 import { pruneParks } from './services/session-park'
 import { holdSavedSessions, killAll, listTerminals, restoreSessions } from './services/pty'
 import { killAllAcpPanes } from './services/acp/panes'
-import { appMenuTemplate } from './menus'
+import { appMenuTemplate, textMenuTemplate } from './menus'
 import { trayMenuTemplate, type TrayMenuState } from './tray-menu'
 import { getSettings, onSettingsChange, setSettings } from './services/settings'
 import { applySystemCertificates } from './services/system-certs'
@@ -112,6 +112,10 @@ function appWindow(size: Electron.BrowserWindowConstructorOptions, hash?: string
   })
   created.once('ready-to-show', () => (showsQuietly() ? created.showInactive() : created.show()))
   secureMainWindow(created.webContents, appUrl, (url) => shell.openExternal(url))
+  created.webContents.on('context-menu', (_event, text) => {
+    const items = textMenuTemplate(mt, text)
+    if (items.length) Menu.buildFromTemplate(items).popup({ window: created })
+  })
   created.webContents.on('did-attach-webview', (_event, guest) =>
     watchFindKey(guest, (contentsId) => emit('browser:find', { contentsId }))
   )
