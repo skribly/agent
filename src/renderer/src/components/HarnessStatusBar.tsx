@@ -21,6 +21,7 @@ import { useCost, type CostTools } from '../lib/cost'
 import { formatTokens } from '../lib/session'
 import { openSettingsSection } from '../lib/settings-section'
 import { useApp } from '../store/app'
+import { isUnseen, useChats } from '../store/chats'
 import { Button } from '@skribly/ui/actions'
 import { Meter } from '@skribly/ui/feedback'
 import { Popover } from '@skribly/ui/overlays'
@@ -78,7 +79,7 @@ function DayUse({ state, tools, budget }: { state: HarnessState; tools: CostTool
     return (
       <div className="work-day-part">
         <p>Tokeny i koszt dnia pojawią się, gdy pozwolisz czytać historię agentów.</p>
-        <Button variant="outline" size="sm" onPress={() => openSettingsSection('privacy', setView)}>
+        <Button variant="outline" size="sm" onPress={() => openSettingsSection('privacy', setView, 'files')}>
           Otwórz ustawienia prywatności
         </Button>
       </div>
@@ -119,7 +120,8 @@ export function HarnessStatusBar() {
   const panes = terminals.filter((t) => isAgentPane(t) && t.status === 'working').length
   const working = panes + (state?.chats ?? 0) + (state?.runs ?? 0)
   const questions = state?.questions ?? []
-  const waiting = attention.length + questions.length
+  const answers = useChats((s) => s.chats.filter(isUnseen).length)
+  const waiting = attention.length + questions.length + answers
   const usd = tools.shown ? (state?.use?.usd ?? 0) : 0
   const budget =
     tools.shown && usd > 0 ? dayBudget(toCurrency(usd, tools.rate), tools.cost.budgets.total.daily) : undefined

@@ -17,7 +17,8 @@
  *   agent runs on a subscription) or "included in the plan" (Copilot without a request price); normalizeCost reads
  *   stored settings safely. Amounts the user types (budgets, plan prices, the Copilot request price) are in the
  *   chosen currency; requestUsd turns the request price back into USD for rowCost. `limits` switches the subscription
- *   limits in the title bar (shared/plan-limits.ts).
+ *   limits in the title bar (shared/plan-limits.ts); `brake` pauses automatic Claude starts when those limits run low
+ *   (shared/limit-brake.ts).
  *   `largePrompt` is the number of tokens from which the message field warns about a prompt (cost-estimate.ts), 0 is off.
  * - budgetAlerts says which 80% and 100% budget alerts are due, each once per day or month.
  * - parseEcb reads the ECB daily reference rates XML.
@@ -79,6 +80,7 @@ export interface CostSettings {
   tiny: boolean
   plans: Record<UsageAgent, CostPlan>
   limits: boolean
+  brake: boolean
   largePrompt: number
   copilotRequest: number
   budgets: {
@@ -103,6 +105,7 @@ export const DEFAULT_COST: CostSettings = {
   tiny: true,
   plans: { claude: noPlan(), codex: noPlan(), copilot: noPlan() },
   limits: true,
+  brake: true,
   largePrompt: LARGE_PROMPT_TOKENS,
   copilotRequest: 0,
   budgets: {
@@ -196,6 +199,7 @@ export function normalizeCost(value: unknown): CostSettings {
     tiny: raw.tiny !== false,
     plans: { claude: plan(plans.claude), codex: plan(plans.codex), copilot: plan(plans.copilot) },
     limits: raw.limits !== false,
+    brake: raw.brake !== false,
     largePrompt: Math.round(amount(raw.largePrompt, DEFAULT_COST.largePrompt)),
     copilotRequest: amount(raw.copilotRequest),
     budgets: {

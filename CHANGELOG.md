@@ -4,6 +4,30 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
+## [1.5.0] - 2027-01-02
+
+### Added
+
+- **Review by a second agent.** In a chat, **…** → **Review by a second agent** gives the changes of its folder to another agent, which answers with at most five remarks, each with the way it fails. **Fix** sends the ones you keep back to the author. Another agent than the author, and not Claude when there is a choice, is offered first ([Session tools](.docs/how-to/session-tools.md#let-a-second-agent-review)).
+- **Pause automatic Claude work when the limit runs low.** Background starts for Claude in the start queue, schedules and scheduled pipelines wait from 80% of the 5-hour limit or 90% of the weekly limit, say why and when the limit resets, and each waiting item can be started anyway. In a pipeline you start yourself, the first stage starts at once and later Claude steps wait; other work you start by hand never waits. Settings → Cost has a switch to turn this off ([Usage cost](.docs/how-to/usage-cost.md)).
+- **The chats of Claude Code in the agent panel.** The folder button in the header of the agent panel lists the projects and chats that Claude Code, Codex and Copilot CLI keep on this computer, with their names, and marks a chat that is open in Claude Code right now. Choosing one shows its messages, and the next message goes on in the same session, without a copy. A chat that was opened before opens again with what was said in Claude Code meanwhile. Chats in folders that are not projects of the app open too; before, such a chat did not show in the panel.
+- **Remote chats of Claude Code.** Under **Remote** in the same list, a chat of Claude Code on the web can be added by its link, gets messages from here, opens on claude.ai or is copied to this computer in a terminal. Claude Code gives other programs neither the list of these chats nor their content, so the answers are read on claude.ai. For Cursor, a button opens its own list of chats in a terminal.
+
+### Changed
+
+- **One tidy row under the message field.** Attach, the model, the permission mode and send stay in sight; the other fifteen controls moved into one menu with names, and nothing wraps in a narrow panel. The goal of a chat is one line with its own menu ([Session tools](.docs/how-to/session-tools.md#the-bar-under-the-message-field)).
+- **A model menu that reads well.** Models have names such as **Opus 5.6** instead of ids, the effort is a scale of five bars, and the field for another model opens only when you ask for it.
+- **Long Settings sections are split into tabs.** **Agents**, **Sessions & control**, **Editor & notifications**, **Layout and shortcuts**, **Privacy and network** and each project editor in **Projects** now group their controls into tabs and remember the tab you last opened. Settings search opens the right tab; unsaved edits stay when you change the tab.
+
+### Fixed
+
+- **The hint of a header button goes away with its list.** It stayed after the list was closed with Escape and covered what was under it.
+- **Several agents on one task are easier to start and follow.** In **New session** the installed agents stand first and the others are folded. **Send the same task to several agents** now works by clicking the cards: each chosen agent gets the message, a session and a worktree of its own, with its default model unless you open its row. The branch is named after the message when you type none, and the window says what is still missing when **Run** is off. A chat that ends in a pane you do not see is marked as done, counted with the sessions that wait for you and listed in the inbox, and a chat pane can show the files its agent changed ([Agents and workspaces](.docs/how-to/workspaces.md#send-one-task-to-several-agents)).
+- **A branch with unsaved work is not called merged.** The **Worktrees** view marked a new branch whose changes are not committed yet as merged into the main branch.
+- **A chat with Antigravity remembers the conversation.** Each message went to Antigravity as a new conversation, so it forgot the earlier ones, and the chat did not show the tools it used. Now a message continues the same conversation, also after a restart, and the chat shows each tool and the answer as it is written. Antigravity cannot ask for a consent in a chat; when it skips a step for that reason the chat says so, and the new **Auto** permission mode lets it run the commands that it finds safe. Its models are in the model list, attached files are open to it, and a session in a terminal shows when Antigravity waits for a decision.
+- **Antigravity writes short texts away from your files.** A commit message, a pull request description or a tour of a pull request written by Antigravity ran in the project folder, where it could also change files. It now runs in an empty folder that is removed afterwards.
+- **Antigravity CLI says whether you are signed in.** Installing it from the app now skips the sign-in when you are signed in already, and otherwise opens `agy login` in the browser, which closes by itself when it is done. A version older than 1.5.28 still signs in on its own screen.
+
 ## [1.4.1] - 2027-01-01
 
 ### Fixed
@@ -24,6 +48,10 @@ All notable changes to Skribly Agent are recorded here. The format follows [Keep
 
 - **Developer tools stand beside the page.** The tools of the Browser view opened in a window of their own, which covered a full-screen app on macOS. They now open beside or below the page, with a divider to drag; the side and the size are kept ([Browser](.docs/how-to/browser.md#developer-tools)).
 - **A new session starts as a chat.** **New session** opens with **Chat** chosen and remembers the mode you pick after that. An agent on an SSH machine still runs in a terminal.
+
+### Changed
+
+- **More earlier messages in a chat.** A session opened as a chat shows up to 150 of its last messages instead of 40, also when long tool results stand between them.
 
 ## [1.4.0] - 2027-01-01
 

@@ -13,7 +13,7 @@ Every network call of the app goes through one small module, `src/main/services/
 ## What the switch does not cover
 
 - **Agents in panes.** Claude Code, Codex, Cursor and the others are programs you run in panes. They have their own connections, their own tokens and their own settings. This switch does not reach them.
-- **Agents started in the background.** The commit suggestion, pipelines and tasks from the MCP tools start the same agents without a pane. Their network traffic is the agent's, not the app's.
+- **Agents started in the background.** Commit suggestions, pipelines, the review by a second agent and tasks from MCP tools run the same agents without a panel. The reviewer gets the changes of the chat's folder, without the keys found in them. Their network traffic is the agent's traffic, not the app's.
 - **MCP servers and npx.** The claude mcp and npx commands started from the MCP server configuration make their own network traffic. That is the traffic of those programs, not of the app.
 - **Terminals and SSH.** The shell, commands and SSH connections in panes work as in an ordinary terminal.
 - **Browser preview.** The pages you open in the preview are loaded by the browser itself, as in any other. Text that is not an address goes to the search engine chosen in Settings (DuckDuckGo at first).
@@ -112,6 +112,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Carries a token:** no
 - **Code:** `src/main/services/git.ts`
 
+### Message to a remote Claude Code chat (`cloud-chats`)
+
+- **To:** the Anthropic servers the claude command connects to
+- **What:** Runs claude -p --cloud with the id of a chat you added in the agent panel and passes it the message you typed. The claude command signs in by itself; the app does not read its token.
+- **When:** Only when you send a message to a chat in the Remote tab.
+- **Why:** To write to a chat that runs in the cloud without going to the browser.
+- **Carries a token:** no
+- **Code:** `src/main/services/claude-sessions.ts`
+
 ### Skills repository (`skills-sync`)
 
 - **To:** github.com/skribly/agent-skills or the address from Settings
@@ -196,7 +205,7 @@ Every network call of the app goes through one small module, `src/main/services/
 ### Agent sign-in check (`agent-login`)
 
 - **To:** the server of the agent's maker, if its CLI asks it
-- **What:** Asks the agent's CLI whether you are signed in: claude auth status, codex login status or cursor-agent status. The app does not see the token and makes no network call itself.
+- **What:** Asks the agent's CLI whether you are signed in: claude auth status, codex login status, cursor-agent status or agy login --status. The app does not see the token and makes no network call itself.
 - **When:** Once, after an agent is installed from the app.
 - **Why:** To open the sign-in right after the install, but only when it is needed.
 - **Carries a token:** no
@@ -271,7 +280,7 @@ Every network call of the app goes through one small module, `src/main/services/
 
 - **Where:** ~/.claude/projects, ~/.codex/sessions, ~/.copilot/session-state (or the folders named by CLAUDE_CONFIG_DIR, CODEX_HOME, COPILOT_HOME)
 - **Access:** read only
-- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message. The first line is shown only in the history window and in the Agent work view and goes neither to a command nor to the network. It changes nothing in these files. If you turn on “Load earlier messages” in Settings → Privacy and network (off by default), opening a history session as a chat also reads the end of that one file and shows the last messages in the chat; they never reach the network or the logs. With “Search in messages” on in the history window (off by default), a search also reads the content of the listed files and shows the part of the message with the hit in that window, with keys masked; it stores nothing and sends nothing to the network or the logs. The Agent work view, when you open it, reads the messages, changed files, approvals, times and the last answer from these files (the files of sub agents too), and the list of commits from git in the folder of the session; it shows them with keys masked, keeps them in memory until the app closes, stores nothing and sends nothing to the network or the logs.
+- **What:** Reads the agents' session files to count tokens, to resume a session of the same agent and to show the session history. For the history it reads only the start of each file: the id, the start time, the folder, the branch and the first line of the first message, and for Claude Code also the name of the session from the end of the file. The first line is shown only in the history window, in the chat list of the agent panel and in the Agent work view and goes neither to a command nor to the network. It changes nothing in these files. If you turn on “Load earlier messages” in Settings → Privacy and network (off by default), opening a history session as a chat also reads the end of that one file and shows the last messages in the chat; they never reach the network or the logs. With “Search in messages” on in the history window (off by default), a search also reads the content of the listed files and shows the part of the message with the hit in that window, with keys masked; it stores nothing and sends nothing to the network or the logs. The Agent work view, when you open it, reads the messages, changed files, approvals, times and the last answer from these files (the files of sub agents too), and the list of commits from git in the folder of the session; it shows them with keys masked, keeps them in memory until the app closes, stores nothing and sends nothing to the network or the logs.
 - **When:** Only after one-time consent for the agent (Settings → Privacy and network): when you open the token chart, the usage board or the session history, when you resume a session, and also after an agent's turn, so that the status bar and the tray show today's use.
 - **Why:** To show usage and the list of past sessions, and to resume them without a database of its own.
 - **Code:** `src/main/services/usage.ts`, `src/main/services/native-sessions.ts`, `src/main/services/session-history.ts`, `src/main/services/history-search.ts`, `src/main/services/agent-work.ts`
@@ -335,9 +344,9 @@ Every network call of the app goes through one small module, `src/main/services/
 - **Where:** ~/.claude/settings.json and the newest file in ~/.codex/sessions (or the folders from CLAUDE_CONFIG_DIR, CODEX_HOME)
 - **Access:** read and write
 - **What:** Only when you install the recorder yourself in Settings → Cost and confirm: it sets Claude Code's statusLine to a script in the app's data folder, copies the file first, and remembers your own status line and keeps running it. The script saves only the percentages and reset times of the 5-hour and weekly limits in the data folder. Removing it restores the previous status line. For Codex it reads the end of the newest session file, only after you allow reading its history, and changes nothing there.
-- **When:** Install and removal only after a confirmation; reading when the window opens and every 3 minutes while the window is visible, if the limits in the title bar are on.
+- **When:** Install and removal only after a confirmation; reading when the window opens and every 3 minutes while the window is visible, if the limits in the title bar are on; also reading the saved Claude limits from the app's own data folder before an automatic start of Claude, when pausing at a low limit is on.
 - **Why:** So the Claude and Codex subscription limits show in the title bar without switching to the terminal.
-- **Code:** `src/main/services/plan-limits.ts`, `src/main/ipc.ts`
+- **Code:** `src/main/services/plan-limits.ts`, `src/main/services/limit-brake.ts`, `src/main/ipc.ts`
 
 ### Agent commands and skills (`agent-commands`)
 
@@ -464,6 +473,15 @@ Every network call of the app goes through one small module, `src/main/services/
 - **When:** Only when you run a plugin's tests or agree to run its code during a build.
 - **Why:** So the plugin's code cannot see your home folder and leaves no files outside its own folder.
 - **Code:** `resources/hooks/plugin-sandbox.mjs`, `src/main/services/plugin-git.ts`
+
+### Empty folder for short texts (`text-only-run`)
+
+- **Where:** a new system temporary folder (skribly-text-…)
+- **Access:** read and write
+- **What:** When Antigravity writes a short text for you, such as a commit message, it runs in a new empty folder, which is removed right after the answer.
+- **When:** When you ask Antigravity for a commit message, a pull request description, a tour of the changes or a suggestion for the next message.
+- **Why:** So that Antigravity cannot change project files while it does this, because it has no mode that only answers.
+- **Code:** `src/main/services/headless.ts`
 
 ### Pane start folder (`pane-start`)
 

@@ -191,6 +191,22 @@ async function hears(version: string, file: string | undefined, as: NodeJS.Platf
   return { updater, said: h.emitted.mock.calls.at(-1)?.[1] }
 }
 
+describe('the Microsoft Store package', () => {
+  const store = process as { windowsStore?: boolean }
+  afterEach(() => {
+    delete store.windowsStore
+  })
+
+  it('leaves updates to the Store and sets up no feed', async () => {
+    store.windowsStore = true
+    h.setFeedURL.mockClear()
+    const { said } = await hears('1.5.0', undefined)
+    expect(said).toMatchObject({ status: 'none', message: 'Tę kopię aktualizuje Microsoft Store.' })
+    expect(h.setFeedURL).not.toHaveBeenCalled()
+    expect(h.heard.get('update-available')).toBeUndefined()
+  })
+})
+
 describe('the portable build of Windows', () => {
   const SCOOP = 'C:\\Users\\ada\\scoop\\apps\\skribly-agent\\current\\Skribly-Agent.exe'
   const RELEASE = 'https://github.com/skribly/agent/releases/tag'

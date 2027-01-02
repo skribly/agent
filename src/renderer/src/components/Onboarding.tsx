@@ -25,6 +25,7 @@ import {
 import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../lib/api'
 import { PREFIX } from '../lib/shortcuts'
+import { openSettingsSection } from '../lib/settings-section'
 import { tr } from '../i18n/current'
 import { attempt, useApp } from '../store/app'
 import { agentOffers } from '../lib/first-agent'
@@ -103,11 +104,7 @@ export function Onboarding() {
 
   if (dismissed) return null
 
-  const openSettings = (section: string) => {
-    store.set('skribly.settings', section)
-    setView('settings')
-    window.dispatchEvent(new CustomEvent('skribly:settings-section', { detail: section }))
-  }
+  const openSettings = (section: string, tab?: string) => openSettingsSection(section, setView, tab)
   const firstAgent = agents.find((a) => a.installed)
   const offers = agentOffers(agents, startedAgent)
   const agentButtons = offers.length > 0 && (
@@ -170,7 +167,7 @@ export function Onboarding() {
             const found = useApp.getState().agents.filter((a) => a.installed)
             if (!found.length) {
               toast('info', 'Nie znaleziono agentów — w Ustawieniach → Agenci masz polecenia instalacji.')
-              openSettings('agents')
+              openSettings('agents', 'agents')
             } else toast('ok', `Wykryto ${found.length} ${found.length === 1 ? 'agenta' : 'agentów'}.`)
           } finally {
             setBusy('')
@@ -203,7 +200,7 @@ export function Onboarding() {
       text: 'Serwer MCP dla Twojego agenta: projekty, zadania i podsumowanie zmian bez kopiowania. Polecenie do wklejenia jest w Ustawieniach.',
       done: store.get(`${KEY}.mcp`) === '1',
       action: 'Pokaż',
-      run: () => (markOnboarding('mcp'), setTick((n) => n + 1), openSettings('control'))
+      run: () => (markOnboarding('mcp'), setTick((n) => n + 1), openSettings('control', 'api'))
     },
     {
       id: 'privacy',
@@ -212,7 +209,7 @@ export function Onboarding() {
       text: 'Co aplikacja robi sama w sieci i na dysku, oraz jeden przełącznik, który wyłącza jej połączenia.',
       done: store.get(`${KEY}.privacy`) === '1',
       action: 'Pokaż',
-      run: () => (markOnboarding('privacy'), setTick((n) => n + 1), openSettings('privacy'))
+      run: () => (markOnboarding('privacy'), setTick((n) => n + 1), openSettings('privacy', 'protection'))
     },
     {
       id: 'prefix',

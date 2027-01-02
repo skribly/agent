@@ -12,6 +12,7 @@ import { expect, test } from '@playwright/test'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { installCursor } from './fake-cursor'
 import { launchApp } from './helpers'
 
 const AGENT = (calls: string) => `
@@ -30,23 +31,6 @@ if (args[0] === '-p') {
 
 const PROMPT = 'First line & echo one\nsecond "line" %PATH% | more'
 
-function installCursor(dir: string, calls: string): void {
-  if (process.platform !== 'win32') {
-    fs.writeFileSync(path.join(dir, 'index.js'), AGENT(calls))
-    const script = `#!/bin/sh\nexec "${process.execPath}" "$(dirname "$0")/index.js" "$@"\n`
-    fs.writeFileSync(path.join(dir, 'cursor-agent'), script, { mode: 0o755 })
-    return
-  }
-  const release = path.join(dir, 'versions', '2026.11.30-abc')
-  fs.mkdirSync(release, { recursive: true })
-  fs.copyFileSync(process.execPath, path.join(release, 'node.exe'))
-  fs.writeFileSync(path.join(release, 'index.js'), AGENT(calls))
-  fs.writeFileSync(
-    path.join(dir, 'cursor-agent.cmd'),
-    '@echo off\r\npowershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0cursor-agent.ps1" %*\r\n'
-  )
-}
-
 test('a message with several lines reaches Cursor and makes no second chat', async () => {
   const temp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'skribly-cursor-')))
   const log = path.join(temp, 'calls')
@@ -62,7 +46,7 @@ test('a message with several lines reaches Cursor and makes no second chat', asy
   const folder = path.join(temp, 'demo')
   fs.mkdirSync(bin)
   fs.mkdirSync(folder)
-  installCursor(bin, log)
+  installCursor(bin, AGENT(log))
   fs.writeFileSync(path.join(temp, 'no-shell'), '#!/bin/sh\nexit 1\n', { mode: 0o755 })
   const project = {
     id: 'p1',
@@ -95,7 +79,7 @@ test('a message with several lines reaches Cursor and makes no second chat', asy
     }
   )
   const dock = page.locator('.dock')
-  const composer = dock.locator('.composer-box > textarea')
+  const composer = dock.locator('.composer-box textarea')
   const user = dock.locator('.bubble.user')
   try {
     if (!(await dock.isVisible())) await page.getByRole('button', { name: 'Agent panel' }).click()

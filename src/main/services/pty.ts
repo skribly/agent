@@ -508,6 +508,7 @@ function whenReady(s: Session, maxMs: number, fn: () => void): void {
 function conversationArgs(builtin: AgentId | undefined, args: string[]): { id?: string; args: string[] } {
   const flags = builtin && agentSpec(builtin).sessionArgs
   if (!flags) return { args }
+  if (args.includes('--teleport')) return { args }
   const at = args.indexOf(flags('')[0])
   if (at >= 0) return { id: args[at + 1], args }
   const id = randomUUID()

@@ -1,9 +1,12 @@
 /*
  * What the New session dialog starts: one plan for each chosen model with a branch and a session name of its own that
- * are free, one model that keeps the typed branch, and the branch proposed for the next draft.
+ * are free, one model that keeps the typed branch, the branch proposed for the next draft, and the branch named after the
+ * message when none was typed.
  */
 import { describe, expect, it } from 'vitest'
 import {
+  branchFrom,
+  freeBranch,
   modelTags,
   nextBranch,
   plansOf,
@@ -98,5 +101,19 @@ describe('the branch of the next draft', () => {
 
   it('leaves the number of a task alone', () => {
     expect(nextBranch('fix/WEB-142', ['fix/WEB-143'])).toBe('fix/WEB-142-2')
+  })
+})
+
+describe('a branch for a person who typed none', () => {
+  it('takes the first words of the message in plain letters', () => {
+    expect(branchFrom('Dodaj łączną sumę: koszyk i płatności (pilne!)')).toBe('agents/dodaj-laczna-sume')
+    expect(branchFrom('修正')).toBe('agents/task')
+    expect(branchFrom('  ')).toBe('')
+    expect(branchFrom('x'.repeat(200)).length).toBeLessThan(33)
+  })
+
+  it('gets a number when the name is taken, also on the remote', () => {
+    expect(freeBranch('agents/fix', ['main'])).toBe('agents/fix')
+    expect(freeBranch('agents/fix', ['agents/Fix', 'origin/agents/fix-2'])).toBe('agents/fix-3')
   })
 })

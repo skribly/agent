@@ -40,7 +40,7 @@ export function readTarget(raw: string | null): HistoryTarget {
   return raw === 'chat' ? 'chat' : 'terminal'
 }
 
-export const TRANSCRIPT_MAX = 40
+export const TRANSCRIPT_MAX = 150
 export const TRANSCRIPT_CHARS = 4000
 
 export interface TranscriptMessage {

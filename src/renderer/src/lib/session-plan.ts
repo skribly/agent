@@ -4,8 +4,11 @@
  * the branch and the name of the session get the model at the end, and a number when that is taken. A draft with one
  * model keeps the branch as it was typed. nextBranch proposes the branch of the next draft after a session was started
  * in the background: the first typed one with the next free number, so the next prompt can be written at once.
+ * branchFrom names a branch after the first words of the message, for a person who typed no name, and freeBranch gives it
+ * a number when it is taken.
  */
 import type { PermissionMode } from '@shared/permission-mode'
+import { agentLabel } from '@shared/session-handoff'
 import type { AgentId, SessionKind } from '@shared/types'
 
 export type SessionMode = 'terminal' | 'chat' | 'acp'
@@ -36,6 +39,8 @@ export const norm = (path: string): string => path.replace(/\\/g, '/').replace(/
 
 export const sameChoice = (a: ModelChoice, b: ModelChoice): boolean => a.agent === b.agent && a.model === b.model
 
+export const defaultChoice = (agent: AgentId): ModelChoice => ({ agent, label: agentLabel(agent) })
+
 const NAME_LENGTH = 32
 const LONG_TAG = 20
 
@@ -56,6 +61,18 @@ function free(name: string, taken: { has: (name: string) => boolean }): string {
 const lower = (names: Iterable<string>) => new Set([...names].map((name) => name.toLowerCase()))
 
 const localName = (branch: string): string => branch.replace(/^origin\//, '')
+
+const WORDS = 3
+const BRANCH_LENGTH = 24
+
+export function branchFrom(prompt: string): string {
+  const plain = prompt.replace(/ł/gi, 'l').normalize('NFD').replace(/\p{M}/gu, '')
+  const words = tagOf(plain).split('-').filter(Boolean).slice(0, WORDS).join('-').slice(0, BRANCH_LENGTH)
+  return prompt.trim() && `agents/${words.replace(/-+$/, '') || 'task'}`
+}
+
+export const freeBranch = (name: string, branches: Iterable<string>): string =>
+  free(name, lower([...branches].map(localName)))
 
 export function modelTags(choices: readonly ModelChoice[]): string[] {
   const plain = choices.map((c) => tagOf(c.model || '') || c.agent)

@@ -1,10 +1,11 @@
 /*
- * Settings → Agents, "Models by task size": for each installed agent that can take a model, a model and effort for
- * small, medium and large tasks, one model for every stage, or no suggestion. The stage buttons and the start dialog
- * of a task read it. Only agents that accept a model on the command line are listed; effort is offered only where
- * the agent has an effort switch. Below it are how many background sessions start at once and the context size from
- * which the session bar offers to compact an idle session, with the switch that compacts by itself (src/shared/compact.ts).
- * Named concurrency pools, next to the start-queue limit, cap how many pipeline steps or runs of a kind work at once.
+ * Settings → Agents cards for task-size models and agent limits. StageModelsCard (Models tab) lets each installed
+ * agent that accepts a model on the command line pick a model and effort for small, medium and large tasks, one model
+ * for every stage, or no suggestion; the stage buttons and the start dialog of a task read it, and effort is offered
+ * only where the agent has an effort switch. AgentLimitsCard (Limits tab) holds how many background sessions start at
+ * once, the context size from which the session bar offers to compact an idle session with the switch that compacts by
+ * itself (src/shared/compact.ts), keeping the computer awake while agents work, and named concurrency pools that cap
+ * how many pipeline steps or runs of a kind work at once.
  */
 
 import { useEffect, useState } from 'react'
@@ -140,8 +141,8 @@ function renamePool(list: ConcurrencyPool[], current: string, nextName: string):
   return parsePools(rows)
 }
 
-export function StageModelSettings() {
-  const { agents, settings, saveSettings } = useApp()
+export function StageModelsCard() {
+  const { agents, settings } = useApp()
   const installed = agents.filter((a) => a.installed)
   if (!settings || !installed.length) return null
   return (
@@ -157,6 +158,15 @@ export function StageModelSettings() {
       {installed.map((a) => (
         <AgentRow key={a.id} agent={a.id} name={a.name} plan={settings.stageModels?.[a.id]} />
       ))}
+    </div>
+  )
+}
+
+export function AgentLimitsCard() {
+  const { settings, saveSettings } = useApp()
+  if (!settings) return null
+  return (
+    <div className="card col" style={{ gap: 10, marginBottom: 14 }}>
       <div className="row" style={{ gap: 8 }}>
         <span className="grow small">
           Naraz startuje w tle

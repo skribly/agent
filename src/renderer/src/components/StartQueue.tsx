@@ -10,6 +10,7 @@ import type { QueueItem, QueueState } from '@shared/types'
 import { Button } from '@skribly/ui/actions'
 import { api, on } from '../lib/api'
 import { attempt } from '../store/app'
+import { LimitHoldBar } from './LimitHoldBar'
 
 export function useQueue(): QueueState | undefined {
   const [state, setState] = useState<QueueState>()
@@ -57,14 +58,20 @@ export function StartQueue() {
       </div>
       {state.items.map((item) => {
         const Icon = ICON[item.status]
+        const held = item.status === 'waiting' ? item.hold : undefined
         return (
-          <div key={item.id} className={`row tiny queue-${item.status}`} style={{ gap: 6 }}>
-            <Icon size={12} />
-            <span className="grow ellipsis">{item.label}</span>
-            <span className="muted" title={item.error}>
-              {STATUS_TEXT[item.status]}
-              {item.error ? `: ${item.error}` : ''}
-            </span>
+          <div key={item.id} className="col" style={{ gap: 2 }}>
+            <div className={`row tiny queue-${item.status}`} style={{ gap: 6 }}>
+              <Icon size={12} />
+              <span className="grow ellipsis">{item.label}</span>
+              {!held && (
+                <span className="muted" title={item.error}>
+                  {STATUS_TEXT[item.status]}
+                  {item.error ? `: ${item.error}` : ''}
+                </span>
+              )}
+            </div>
+            {held && <LimitHoldBar hold={held} target={{ kind: 'queue', id: item.id }} itemName={item.label} />}
           </div>
         )
       })}

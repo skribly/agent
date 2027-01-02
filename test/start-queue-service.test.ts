@@ -22,6 +22,10 @@ let limit = 2
 
 vi.mock('../src/main/bus', () => ({ emit }))
 vi.mock('../src/main/services/settings', () => ({ getSettings: () => ({ startQueueLimit: limit }) }))
+vi.mock('../src/main/services/limit-brake', () => ({
+  claudeHold: () => undefined,
+  onBrakeTrigger: () => () => undefined
+}))
 vi.mock('../src/main/services/task-stage', () => ({ runTaskStage }))
 vi.mock('../src/main/services/trackers', () => ({ client: async () => ({ get }) }))
 vi.mock('../src/main/services/recent-work', () => ({ freshTaskSession }))
